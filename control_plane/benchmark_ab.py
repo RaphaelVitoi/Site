@@ -1034,7 +1034,7 @@ def run_ab_benchmark(
 
     arm_a_metrics = _run_arm_a_suite(tasks, arm_a_models, live)
 
-    svc = ControlPlaneService(config=ControlPlaneConfig(db_path=":memory:"))
+    svc = ControlPlaneService(config=ControlPlaneConfig(db_path=":memory:", z3_timeout_ms=500))
     try:
         arm_b_metrics = _run_arm_b_suite(
             svc,

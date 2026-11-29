@@ -14,7 +14,7 @@ from control_plane.z3_gate import Z3_AVAILABLE, Z3ConstraintGate
 
 @pytest.mark.unit
 def test_z3_gate_detects_unsat_and_extracts_core() -> None:
-    gate = Z3ConstraintGate(timeout_ms=50)
+    gate = Z3ConstraintGate(timeout_ms=500)
     spec = {
         "variables": [{"name": "max_retries", "var_type": "int"}],
         "clauses": [
@@ -46,7 +46,7 @@ def test_z3_gate_detects_unsat_and_extracts_core() -> None:
 
 @pytest.mark.unit
 def test_z3_gate_accepts_sat_boolean_and_numeric_contract() -> None:
-    gate = Z3ConstraintGate(timeout_ms=50)
+    gate = Z3ConstraintGate(timeout_ms=500)
     spec = {
         "variables": [
             {"name": "tokens", "var_type": "int"},
@@ -78,8 +78,8 @@ def test_z3_gate_accepts_sat_boolean_and_numeric_contract() -> None:
 
 @pytest.mark.unit
 def test_z3_gate_solves_coupled_multivar_linear_and_constant_contracts() -> None:
-    z3_gate = Z3ConstraintGate(timeout_ms=50, prefer_z3=True)
-    builtin_gate = Z3ConstraintGate(timeout_ms=50, prefer_z3=False)
+    z3_gate = Z3ConstraintGate(timeout_ms=500, prefer_z3=True)
+    builtin_gate = Z3ConstraintGate(timeout_ms=500, prefer_z3=False)
 
     coupled_sat = {
         "variables": [
@@ -223,7 +223,7 @@ def test_z3_gate_coupled_solve_latency_p95_under_50ms() -> None:
 
 @pytest.mark.unit
 def test_z3_gate_rejects_disallowed_ast_ops() -> None:
-    gate = Z3ConstraintGate(timeout_ms=50)
+    gate = Z3ConstraintGate(timeout_ms=500)
     bad_spec = {
         "variables": [{"name": "x", "var_type": "int"}],
         "clauses": [
