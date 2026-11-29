@@ -24,7 +24,8 @@
     "",
     "Consumidores: .husky/commit-msg (avisa quando o autor nao esta aqui, ou quando o",
     "Tier da Assinatura diverge do 'tier') e tests/test_hook_commit_msg.py.",
-    "REVISÃO 2026-11-10 (Tier 0): notação '+' adotada para linhas vivas versionadas; Gemini 4 Carbon entrou no ápice; removidos os descontinuados (Codex GPT-5.6) e os aliases legados duplicados de condutor Codex (Codex GPT-6 Luna, ChatGPT Luna 6.0, Codex GPT-6 Sol); Solar-Pro4 e Space-Bunny-Alpha deixaram de ser identidades — Hermes Agent é harness/condutor router, modelos servidos via ele ocupam tier natural + sufixo 'b' e são blindados da calibração. Correção posterior do Tier 0: Gemini 3.8 Flash e Gemini 3.5 Flash-Lite PERMANECEM ativos e constam aqui."
+    "REVISÃO 2026-11-10 (Tier 0): notação '+' adotada para linhas vivas versionadas; Gemini 4 Carbon entrou no ápice; removidos os descontinuados (Codex GPT-5.6) e os aliases legados duplicados de condutor Codex (Codex GPT-6 Luna, ChatGPT Luna 6.0, Codex GPT-6 Sol); Solar-Pro4 e Space-Bunny-Alpha deixaram de ser identidades — Hermes Agent é harness/condutor router, modelos servidos via ele ocupam tier natural + sufixo 'b' e são blindados da calibração. Correção posterior do Tier 0: Gemini 3.8 Flash e Gemini 3.5 Flash-Lite PERMANECEM ativos e constam aqui.",
+    "REVISÃO 2026-11-28 (Tier 0): pirâmide de papéis por linhagem fixada em Site/CLAUDE.md §0 (Topo: Fable sem rota/Astra/Carbon; Orquestração: Opus/Terra/Sol/Neon/Argon; Executores: Sonnet/Luna/Hydrogen; Subagentes: Haiku/3.8 Flash/3.5 Flash-Lite); 'chico' rebaixado a avatar de representação pontual do coletivo; Devin Next re-delimitado (codificação e execução agêntica pontual e concreta, 'faz-tudo' de especialidade pontual e estruturada) e novo veículo devin-cloud registrado (modelo 'indeterminado' até medição por sessão; pipeline de calibração estendido em AgentCalibrationProvenance.ps1)."
   ],
   "canonicas": [
     {
@@ -159,7 +160,7 @@
       "veiculo": "devin-desktop",
       "modelo": "swe-2-flash",
       "tier": "1",
-      "nota": "Condutor Devin Next CLI/Desktop (Cognition — SWE 2.0 Flash Medium), membro do coletivo CHICO no Tier 1. Registrado em 2026-11-10 e atualizado em 2026-11-25 junto de Devin (SWE-1.7 Slow) para engenharia pontual e complexa de código e orquestração pragmática agêntica de código denso. Veículo: Devin Desktop Harness. IDs de API vigentes: swe-2-medium(-lightning), swe-2-high(-lightning), swe-2-max(-lightning); 'swe-2-flash' é o ID canônico de assinatura."
+      "nota": "Condutor Devin Next CLI/Desktop (Cognition — SWE 2.0 Flash Medium), membro do coletivo CHICO no Tier 1. Registrado em 2026-11-10, atualizado em 2026-11-25 e re-delimitado pelo Tier 0 em 2026-11-28: preferencial para codificação e execução agêntica pontual e concreta, mas também 'faz-tudo' — especialidade mais pontual e estruturada que os condutores de fronteira generalistas. Veículo: Devin Desktop Harness. IDs de API vigentes: swe-2-medium(-lightning), swe-2-high(-lightning), swe-2-max(-lightning); 'swe-2-flash' é o ID canônico de assinatura."
     },
     {
       "nome": "Devin (SWE-1.7 Slow)",
@@ -167,7 +168,15 @@
       "veiculo": "devin-desktop",
       "modelo": "swe-1.7-slow",
       "tier": "1",
-      "nota": "Variante SWE 1.7 Slow do condutor Devin Next (Cognition), Tier 1, sucessor canônico de SWE-1.6 Slow em 2026-11-25 para engenharia pontual e complexa de código e orquestração pragmática agêntica de código denso, junto de Devin (SWE-2 Flash / SWE 2.0 Flash Medium). API vigente: swe-1-7(-medium); 'swe-1.7-slow' é o ID canônico de assinatura do condutor."
+      "nota": "Variante SWE 1.7 Slow do condutor Devin Next (Cognition), Tier 1, sucessor canônico de SWE-1.6 Slow (linha de assinatura, aposentada) em 2026-11-25. Re-delimitada pelo Tier 0 em 2026-11-28 com o mesmo papel de Devin (SWE-2 Flash): codificação e execução agêntica pontual e concreta, com capacidade 'faz-tudo' de especialidade pontual e estruturada. API vigente: swe-1-7(-medium); 'swe-1.7-slow' é o ID canônico de assinatura do condutor."
+    },
+    {
+      "nome": "Devin Cloud",
+      "email": "158243242+devin-ai-integration[bot]@users.noreply.github.com",
+      "veiculo": "devin-cloud",
+      "modelo": "indeterminado",
+      "tier": "1",
+      "nota": "Devin Cloud (app.devin.ai / API v3 — sessões managed 'devin-...'), registrado ao Tier 1 pelo Tier 0 em 2026-11-28 junto de Devin Next. Mesmo papel: codificação e execução agêntica pontual e concreta, 'faz-tudo' de especialidade pontual e estruturada. O modelo interno da sessão cloud é roteado pela plataforma Cognition; 'indeterminado' até medição por sessão (conductor_model em devin-session-insights)."
     }
   ],
   "nunca": [

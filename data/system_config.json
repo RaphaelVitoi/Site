@@ -77,7 +77,11 @@
           "refatorar tudo": 3,
           "modulo completo": 3
         },
-        "explicit_terms": ["sequential thinking", "sequentialthinking", "raciocinio sequencial"],
+        "explicit_terms": [
+          "sequential thinking",
+          "sequentialthinking",
+          "raciocinio sequencial"
+        ],
         "purpose": "Decomposicao iterativa e verificacao de tarefas complexas ou ambiguas.",
         "prompt": "Se o servidor estiver registrado, use sequentialthinking para decompor a tarefa em passos verificaveis; nao invente a ferramenta nem repita etapas sem ganho informativo."
       },
@@ -99,8 +103,17 @@
           "tuning": 2,
           "slow query": 3
         },
-        "explicit_terms": ["neon", "postgres", "postgresql"],
-        "blocked_terms": ["sqlite", "sqlite3", "chromadb", "lancedb"],
+        "explicit_terms": [
+          "neon",
+          "postgres",
+          "postgresql"
+        ],
+        "blocked_terms": [
+          "sqlite",
+          "sqlite3",
+          "chromadb",
+          "lancedb"
+        ],
         "block_without_explicit": true,
         "purpose": "Inspecao, consulta e tuning de PostgreSQL hospedado no Neon.",
         "prompt": "Se o servidor estiver registrado, comece por leitura e schema no Neon; explique antes de qualquer run_sql ou migracao e nunca execute mutacao destrutiva sem autorizacao explicita."
@@ -122,7 +135,11 @@
           "storage": 2,
           "sdk": 2
         },
-        "explicit_terms": ["firebase", "firestore", "firebase auth"],
+        "explicit_terms": [
+          "firebase",
+          "firestore",
+          "firebase auth"
+        ],
         "purpose": "Contexto de Firebase, Firestore, Auth, Functions, Hosting e Security Rules.",
         "prompt": "Se o servidor estiver registrado, leia primeiro projeto, recursos e security rules do Firebase; preserve least privilege e exija autorizacao antes de login, deploy ou alteracao remota."
       }
@@ -135,7 +152,13 @@
     "lambda_age": 0.01
   },
   "dispatcher_fallback_config": {
-    "base_pipeline": ["@architect", "@planner", "@implementor", "@verifier", "@curator"],
+    "base_pipeline": [
+      "@architect",
+      "@planner",
+      "@implementor",
+      "@verifier",
+      "@curator"
+    ],
     "conditional_injections": [
       {
         "gate": "enable_strategy_gate",
@@ -325,6 +348,11 @@
       "gemini-3.5-flash-lite",
       "gemini-4-hydrogen",
       "gemini-4-neon",
+      "gemini-4-argon",
+      "gemini-4-carbon",
+      "qwen-pmev-math",
+      "gemma4:12b",
+      "qwen-poetics",
       "nvidia/nemotron-3-ultra-550b-a55b:free",
       "google/gemma-4-31b-it:free",
       "inclusionai/ling-3.2-flash:free",
@@ -337,11 +365,14 @@
       "google/gemma-4-26b-a4b-it:free",
       "qwen2.5-coder:7b-instruct-q5_K_M",
       "qwen2.5-coder:1.5b",
+      "qwen2.5-coder:0.5b",
+      "qwen-code-surgical",
       "gemma4:e4b",
       "gemini-3.8-flash"
     ],
     "coding": [
       "qwen2.5-coder:7b-instruct-q5_K_M",
+      "qwen-code-surgical",
       "gemini-3.5-flash-lite",
       "cohere/north-mini-code:free",
       "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -357,7 +388,9 @@
       "qwen2.5-coder:7b-instruct-q5_K_M",
       "gemma4:e4b",
       "gemini-4-hydrogen",
-      "gemini-4-neon"
+      "gemini-4-neon",
+      "gemini-4-argon",
+      "gemini-4-carbon"
     ],
     "openrouter_alternatives": [
       "nvidia/nemotron-3-ultra-550b-a55b:free",

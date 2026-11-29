@@ -29,7 +29,7 @@ function Get-AgentCalibrationModelosCanonicos {
     $code = 'import json,sys; sys.path.insert(0, sys.argv[1]); from llm.model_registry import MODEL_REGISTRY as R; ' +
     'from llm.model_registry import MODELOS_RETIRADOS as T; ' +
     'I=json.load(open(sys.argv[1]+"/data/agent_identities.json", encoding="utf-8")); ' +
-    'V={"codex","claude-code","antigravity","hermes-agent","ollama","llama-cpp","devin-desktop"}; ' +
+    'V={"codex","claude-code","antigravity","hermes-agent","ollama","llama-cpp","devin-desktop","devin-cloud"}; ' +
     'A={x["modelo"] for x in I["canonicas"] if x.get("modelo") and x.get("veiculo") in V}; ' +
     'N={c.model_name for c in R.values() if getattr(c,"model_name",None)}; ' +
     'print(json.dumps(sorted(set(R) | set(T) | set(N) | A | {"gpt-6-luna"})))'
@@ -65,7 +65,10 @@ function Resolve-AgentCalibrationExpectedVehicle {
         }
         '^claude-(?:opus|sonnet|haiku|fable)-\d+(?:[.-]\d+)*(?:-[a-z0-9]+)*$' { 'claude-code'; break }
         '^gemini-(?:\d+(?:\.\d+)*-(?:flash|pro)|(?:pro|flash(?:-lite)?)-latest)(?:-[a-z0-9]+)*$' { 'antigravity'; break }
-        '^swe-\d+(?:\.\d+)*-(?:flash|slow)$' { 'devin-desktop'; break }
+        '^swe-\d+(?:\.\d+)*-(?:flash|slow)$' {
+            if ($ConductorVehicle -ceq 'devin-cloud') { 'devin-cloud' } else { 'devin-desktop' }
+            break
+        }
         # Runtimes locais e condutores nao-API: Hermes Agent (solar-pro4),
         # Ollama (modelos GGUF como qwen2.5-coder:7b, llama3.2, etc.),
         # llama.cpp direto.
@@ -73,9 +76,15 @@ function Resolve-AgentCalibrationExpectedVehicle {
         default {
             $condutor = $null
             if ($IdentityCatalog) {
-                $condutor = $IdentityCatalog.canonicas |
-                Where-Object { $_.modelo -eq $ModelName } |
+                # 'indeterminado' e compartilhado (Jules, Devin Cloud): quando ha
+                # mais de uma identidade com o mesmo modelo, o veiculo declarado
+                # desempata — sem isso o First 1 resolvia sempre para o Jules.
+                $condutores = @($IdentityCatalog.canonicas |
+                    Where-Object { $_.modelo -eq $ModelName })
+                $condutor = $condutores |
+                Where-Object { $_.veiculo -eq $ConductorVehicle } |
                 Select-Object -First 1
+                if (-not $condutor) { $condutor = $condutores | Select-Object -First 1 }
             }
             if ($condutor) {
                 if ($condutor.veiculo) { [string]$condutor.veiculo } else { $ConductorVehicle }
@@ -109,7 +118,7 @@ function Get-AgentCalibrationProvenance {
     if ($values.supervision_mode -and $values.supervision_mode -cnotin @('assistida', 'automatizada')) {
         $reasons.Add('invalid:supervision_mode')
     }
-    if ($values.conductor_vehicle -and $values.conductor_vehicle -cnotin @('codex', 'claude-code', 'antigravity', 'hermes-agent', 'ollama', 'llama-cpp', 'devin-desktop')) {
+    if ($values.conductor_vehicle -and $values.conductor_vehicle -cnotin @('codex', 'claude-code', 'antigravity', 'hermes-agent', 'ollama', 'llama-cpp', 'devin-desktop', 'devin-cloud')) {
         $reasons.Add('unknown:conductor_vehicle')
     }
     # Fonte unica dos condutores. O `default` do switch abaixo consulta este

@@ -27,15 +27,15 @@ de modelo, declaração, manutenção; §0 para CHICO/Tier 1 e §7 sobre este po
 Governança multiprojeto: `../CLAUDE.md`. Memória Hermes: `../memoria/HERMES.md`.
 
 No **harness Hermes**, `.hermes.md` aqui carrega o §0 resumido e indexa
-`CLAUDE.md` por seção (86.178 chars vs teto de 48.000).
+`CLAUDE.md` por seção (26.982 chars medidos; teto de 48.000 nao mais excedido).
 
 ## Pré-voo `seq 101` (Cold-Start & Pós-Upgrade)
 
 Ordem de ponteiros ao abrir tarefa não trivial no `Site`:
 
 1. `../memoria/HERMES.md` (§8 recente) → `CLAUDE.md` (§0/§2/§8.3) → `data/agent_identities.json` e `data/model_catalog.json`.
-2. `../GEMINI.md` §4 (`C1..C8` + Selo `MC`) em bifurcações, acoplamentos raiz↔`Site` e pré-fechamento.
-3. `scripts/ops/saude_da_malha.py` e `.md` recente em `reports/agent-calibration/daily/`.
+2. `../nucleo/rules_ssot/modules/metacognition-c1-c8.md` em bifurcações, acoplamentos raiz↔`Site` e pré-fechamento.
+3. `scripts/ops/saude_da_malha.py` e relatório mais recente (`.md`/`.json`) em `reports/agent-calibration/daily/`.
 
 ## Agente de nuvem (Jules / `Bolt ⚡`)
 

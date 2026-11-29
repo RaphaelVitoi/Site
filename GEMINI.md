@@ -3,7 +3,7 @@ title: "Adaptador de contexto do Gemini CLI — projeto Site"
 type: technical
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+updated_at: 2026-11-28
 ---
 
 # Adaptador de contexto do Gemini CLI — projeto Site
@@ -11,8 +11,8 @@ updated_at: 2026-10-30
 Este arquivo trata apenas da entrada do Gemini CLI; nao cria uma governanca
 paralela.
 
-- Leia `AGENTS.md` e siga o `CLAUDE.md` da raiz como governanca canonica.
-- A Fonte Canonica Unica (SSOT) de identidade do Gemini, 14 regras de Execution Code Policy, Limited Scope (Target Lock), Cognitive Pipeline e Governanca Tier 0 (Raphael Vitoi) reside em `../GEMINI.md`.
+- Leia `AGENTS.md` e siga o `CLAUDE.md` deste projeto (`Site/CLAUDE.md`) como governanca canonica; o `../CLAUDE.md` da raiz e a camada global.
+- O kernel always-on (Soberania Tier 0, Target Lock) reside em `../nucleo/rules_ssot/kernel.md`; politica de codigo em `../nucleo/rules_ssot/modules/coding-policy.md` e metacognicao C1..C8 em `../nucleo/rules_ssot/modules/metacognition-c1-c8.md`.
 - Preserve escopo, interfaces, autoria e alteracoes existentes conforme as
   regras do projeto.
 - Use `.venv`/`uv` e respeite `pyproject.toml` (`requires-python >=3.12`).

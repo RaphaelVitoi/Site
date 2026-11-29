@@ -58,7 +58,7 @@
         "Sem feudos funcionais: modelos equivalentes em tier executam com competencia plena o trabalho um do outro.",
         "Notacao '+' marca linha comercial viva versionada; identidade de autoria e nome de familia, versao concreta e detalhe de roteamento.",
         "Prioridade mandataria das assinaturas Pro/Max (Faixa.FLAT_FEE) antes de pay-as-you-go.",
-        "Trio de apice (ChatGPT 6 Astra+, Gemini 4 Argon+, Gemini 4 Carbon+) e uso ESTRITAMENTE pontual — nunca primario rotineiro.",
+        "Topo de apice (Claude Fable indisponivel/sem rota, ChatGPT 6 Astra+, Gemini 4 Carbon+) — uso ESTRITAMENTE pontual, nunca primario rotineiro; piramide de papeis por linhagem em CLAUDE.md secao 0 vence listas divergentes.",
         "Politica de descontinuacao por geracao: modelo aposentado sai da rota, nao vira fallback silencioso.",
         "IDs de condutor/alias internos nao sao IDs de API; inferencia resolve em llm/model_registry.py."
       ],
@@ -132,7 +132,7 @@
           "modelo": "gemini-4-argon",
           "identidade": "Gemini 4 Argon",
           "status": "vigente",
-          "preferencia": "Apice Tier 1 — Codigo e Reasoning de Elite; atua como Orquestrador no Antigravity App 2.35.1, ao lado de Carbon, Neon e Claude Opus 5.5",
+          "preferencia": "Orquestracao e Planejamento Tier 1 (camada intermediaria da piramide de papeis, secao 0); orquestrador no Antigravity App 2.35.1, ao lado de Carbon, Neon e Claude Opus 5.5",
           "fonte": "llm/model_registry.py"
         },
         {
@@ -141,7 +141,7 @@
           "modelo": "gemini-4-carbon",
           "identidade": "Gemini 4 Carbon",
           "status": "vigente",
-          "preferencia": "Apice Tier 1 — Projetos DENSOS e ULTRA COMPLEXOS; opera SOLO e como Orquestrador no Antigravity App 2.35.1, ao lado de Argon, Neon e Claude Opus 5.5",
+          "preferencia": "Apice pontual Tier 1 — Projetos DENSOS e ULTRA COMPLEXOS, uso estritamente cirurgico; pode orquestrar no modo bifasico do Antigravity App 2.35.1, ao lado de Argon, Neon e Claude Opus 5.5",
           "fonte": "llm/model_registry.py"
         },
         {
@@ -185,7 +185,7 @@
           "tipo": "condutor",
           "modelo": "swe-2-flash",
           "status": "vigente",
-          "preferencia": "Devin Next SWE 2.0 Flash Medium — engenharia pontual e complexa de codigo denso; IDs de API vigentes: swe-2-medium/high/max(-lightning), swe-1-7(-medium)",
+          "preferencia": "Devin Next SWE 2.0 Flash Medium — codificacao e execucao agentica pontual e concreta; 'faz-tudo' de especialidade pontual e estruturada (Tier 0, 2026-11-28); IDs de API vigentes: swe-2-medium/high/max(-lightning), swe-1-7(-medium)",
           "fonte": "data/agent_identities.json"
         },
         {
@@ -193,7 +193,16 @@
           "tipo": "condutor",
           "modelo": "swe-1.7-slow",
           "status": "vigente",
-          "preferencia": "Devin Next SWE 1.7 Slow — engenharia pontual e complexa de codigo denso (sucessor do SWE-1.6 Slow); API swe-1-7(-medium)",
+          "preferencia": "Devin Next SWE 1.7 Slow — codificacao e execucao agentica pontual e concreta; 'faz-tudo' de especialidade pontual e estruturada (Tier 0, 2026-11-28); API swe-1-7(-medium)",
+          "fonte": "data/agent_identities.json"
+        },
+        {
+          "nome": "Devin Cloud",
+          "tipo": "cloud-agent",
+          "modelo": "indeterminado",
+          "identidade": "Devin Cloud",
+          "status": "vigente",
+          "preferencia": "Sessoes managed devin-... (app.devin.ai / API v3) — codificacao e execucao agentica pontual e concreta; 'faz-tudo' de especialidade pontual e estruturada; modelo interno roteado pela Cognition, medido por sessao via devin-session-insights",
           "fonte": "data/agent_identities.json"
         },
         {
@@ -414,7 +423,7 @@
       "Gemini 3 Flash ate geracao 3.7 e Gemini 3.1 Pro (descontinuado em 2026-11-21 — inclui gemini-pro-latest e gemini-3.1-pro-preview*; permanecem vigentes apenas gemini-3.8-flash e gemini-3.5-flash-lite por decisao do Tier 0)",
       "Todo Claude abaixo da geracao 5 (familia 4.x/3.x, Fable 5.1/5, claude-3-5-haiku)",
       "ChatGPT 5.6 e aliases (gpt-5.6-*, chatgpt-5.6-*)",
-      "Devin SWE-1.6 Slow (substituido por Devin Next SWE 1.7 Slow em 2026-11-25)",
+      "Devin SWE-1.6 Slow (linha de assinatura; substituido por Devin Next SWE 1.7 Slow em 2026-11-25 — mantido apenas como referencia historica de atribuicao, fora de rota)",
       "Todos os modelos Ollama :cloud (descontinuados em 2026-11-10)"
     ],
     "fallbacks_de_resiliencia": [

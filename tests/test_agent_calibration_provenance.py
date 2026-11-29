@@ -146,9 +146,23 @@ def test_append_only_correction_restores_effective_eligibility(tmp_path):
 def _canonicos() -> list[str]:
     """Combina fonte de modelos de produto com a fonte canonica de condutores."""
     identities = json.loads((ROOT / "data" / "agent_identities.json").read_text(encoding="utf-8"))
-    vehicles = {"codex", "claude-code", "antigravity", "hermes-agent", "ollama", "llama-cpp"}
+    vehicles = {
+        "codex",
+        "claude-code",
+        "antigravity",
+        "hermes-agent",
+        "ollama",
+        "llama-cpp",
+        "devin-desktop",
+        "devin-cloud",
+    }
     conductors = {
-        entry["modelo"] for entry in identities["canonicas"] if entry.get("modelo") and entry.get("veiculo") in vehicles
+        entry["modelo"]
+        for entry in identities["canonicas"]
+        # 'indeterminado' e ambiguo por natureza (Jules tier 2, Devin Cloud tier 1):
+        # o veiculo declarado e que desempata, entao o modelo sozinho nao resolve
+        # um veiculo unico — cobertura dedicada no teste de elegiveis abaixo.
+        if entry.get("modelo") and entry.get("modelo") != "indeterminado" and entry.get("veiculo") in vehicles
     }
     return sorted(set(MODEL_REGISTRY) | set(MODELOS_RETIRADOS) | conductors)
 
@@ -277,6 +291,8 @@ def test_orchestrator_duo_accepted_and_recorded_once(tmp_path: Path, duo: str) -
         ("gemini-4-carbon", "antigravity"),
         ("swe-2-flash", "devin-desktop"),
         ("swe-1.7-slow", "devin-desktop"),
+        ("swe-2-flash", "devin-cloud"),
+        ("indeterminado", "devin-cloud"),
         ("gpt-6.0-luna", "codex"),
     ],
 )

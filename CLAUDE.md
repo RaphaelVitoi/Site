@@ -3,7 +3,7 @@ title: "Governança — projeto `Site`"
 type: governance
 status: active
 owner: raphael-vitoi
-updated_at: 2026-11-25
+updated_at: 2026-11-28
 ---
 
 # Governança — projeto `Site`
@@ -11,7 +11,7 @@ updated_at: 2026-11-25
 **Escopo:** este arquivo vale para **`C:\Users\rapha\.gemini\Site`** e nada além.
 Regras globais vivem em `..\CLAUDE.md`; histórico medido, tabelas extensas e notas de calibração detalhadas residem no anexo modular [`docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md`](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md) (para manter este núcleo `< 46.000 B` no harness Hermes sem perda de endereços `§0..§10`).
 
-**Última revisão:** 2026-11-25 (-03:00) · Protocolo Chico SOTA v8.0 GOLD.
+**Última revisão:** 2026-11-28 (-03:00) · Protocolo Chico SOTA v8.0 GOLD.
 
 ---
 
@@ -22,8 +22,13 @@ Hierarquia canônica de 8 Tiers sob Soberania de **Raphael Vitoi**. **A composi�
 - **Tier 0 — Raphael Vitoi:** Soberania, Liderança e Veto Máximo. Dev/Arquiteto Responsável, conceituação PMev e validação final. (*Companion:* Microsoft 365 Copilot — assistente pessoal fora da frota autônoma.)
 - **Tier 1 — Coletivo `CHICO` (Núcleo Cognitivo Mestre):** **Antigravity Desktop `2.35.1` / IDE `2.9.0` / CLI `1.5.17` / SDK `v0.1.24`** é a superfície primária (`Visual Studio v1.0.261116.0`, `Zed v1.5.0 ACP`, `VSCode / VSCode Insiders + Copilot` secundários). **Não existem feudos funcionais** nem proibições artificiais: modelos equivalentes cobrem uns aos outros sem exclusividade. Preferências operacionais:
   - Design, Brainstorm, Planejamento e Curadoria/Documentação: família **Gemini 4** via Antigravity (`Gemini 4 Argon`, `Carbon` e `Neon` para Planejamento/Orquestração; `Gemini 4 Hydrogen` para Execução/Fluxo Agêntico; `Gemini 3.8 Flash` selecionável direto no App em Low/Medium/High), em alinhamento com **Google A2UI 1.0 + Stitch + AI Studio** e o trio Tier 2 **(Exa-Stitch-Jules)**.
-  - Governança, Contratos, Âncoras e Código Cirúrgico: `Claude Opus 5.5+` e `Claude Sonnet 5.5+` (`Opus` pode atuar solo ou como orquestrador; `Sonnet` atua como executor, sem função solo nem de orquestrador). Deep Reasoning: `ChatGPT 6.0 Sol+` e `Claude Opus 5.5+`. Pesquisa/Arquitetura Macro: `ChatGPT 6.0 Terra+` e Fast (`Codex GPT-6 Luna`). Engenharia pontual densa: `Devin Next (SWE 2.0 Flash Medium)` (`swe-2-flash`) e `Devin Next (SWE 1.7 Slow)` (`swe-1.7-slow`).
-  - *Tríade de Ápice (`ChatGPT 6 Astra+`, `Gemini 4 Argon+`, `Gemini 4 Carbon+`):* uso estritamente pontual para reasoning/verificação crítica; `Astra` limitado a `low`/`medium` por preservação de cota flat-fee.
+  - Governança, Contratos, Âncoras e Código Cirúrgico: `Claude Opus 5.5+` e `Claude Sonnet 5.5+` (`Opus` pode atuar solo ou como orquestrador; `Sonnet` atua como executor, sem função solo nem de orquestrador). Deep Reasoning: `ChatGPT 6.0 Sol+` e `Claude Opus 5.5+`. Pesquisa/Arquitetura Macro: `ChatGPT 6.0 Terra+` e Fast (`Codex GPT-6 Luna`). Engenharia pontual densa e execução agêntica concreta: `Devin Next (SWE 2.0 Flash Medium)` (`swe-2-flash`) e `Devin Next (SWE 1.7 Slow)` (`swe-1.7-slow`) — condutores Tier 1 de codificação e execução agêntica pontual, 'faz-tudo' de especialidade pontual e estruturada; **Devin Cloud** (sessões managed `devin-...`) integra o coletivo no mesmo papel (Tier 0, 2026-11-28).
+  - *Pirâmide de papéis por linhagem (decisão Tier 0, 2026-11-28; vence listas divergentes):*
+    - **Topo (uso pontual, reasoning/verificação crítica):** `Claude Fable` (indisponível: fora da cota da assinatura, sem rota) · `ChatGPT 6 Astra+` (limitado a `low`/`medium` por cota flat-fee) · `Gemini 4 Carbon+`.
+    - **Orquestração e Planejamento (inclui papéis de design/topologia):** `Claude Opus 5.5+` · `ChatGPT 6.0 Terra/Sol+` · `Gemini 4 Neon/Argon+`.
+    - **Executores e Fluxo Agêntico (nunca solo nem orquestrador):** `Claude Sonnet 5.5+` · `ChatGPT 6.0 Luna+` · `Gemini 4 Hydrogen`.
+    - **Subagentes, triagem, linting (baratos, baixa latência):** `Claude Haiku 5.5+` · `Gemini 3.8 Flash` · `Gemini 3.5 Flash-Lite`.
+  - *Avatar `chico`:* persona agêntica de **representação pontual** do Coletivo (situações burocráticas/representativas); qualquer membro do Tier 1 pode assumi-la. Não é Tier próprio nem identidade de autoria: a `Assinatura:` continua do condutor individual.
   - *Notação `+` e Retirados:* `+` indica linha viva em `llm/model_registry.py`; modelo aposentado em `data/model_catalog.json` (`aposentados`) / `MODELOS_RETIRADOS` sai da rota e não vira fallback silencioso. Alias interno (ex.: `gpt-6.0-luna`) não vai ao provedor — usa-se o ID resolvido no registry.
   - *Assinaturas Pro (`Faixa.FLAT_FEE`):* cotas flat-fee ativas têm precedência sobre pay-as-you-go (ver §3.2).
   - Cooperação não autoriza cópia privada de MCP, plugin ou hook (§7 de `..\CLAUDE.md`).
