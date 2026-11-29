@@ -28,7 +28,10 @@ import core.runtime as _te
 
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg")
 DOCX_EXT = ".docx"
+PPTX_EXT = ".pptx"
 JSON_EXT = ".json"
+INVALID_JSON_BODY_MESSAGE = "Corpo JSON invalido."
+_PPTX_SLIDE_RE = re.compile(r"^ppt/slides/slide(\d+)\.xml$")
 SPREADSHEET_EXTS = (".csv", ".xlsx", ".ods", ".xls")
 ARCHIVE_EXTS = (".zip", ".rar", ".7z")
 MEDIA_EXTS = (".mp4", ".avi", ".mkv", ".mov", ".webm", ".mp3", ".wav", ".ogg", ".flac", ".m4a")
@@ -276,46 +279,83 @@ def _scan_root_with_stats(
     for current_root, dirs, files in os.walk(root_resolved):
         current_path = Path(current_root)
         rel_dir = current_path.relative_to(root_resolved)
-        if is_cloud and len(rel_dir.parts) >= _CLOUD_MAX_DEPTH:
-            dirs.clear()
-        else:
-            dirs[:] = [
-                directory
-                for directory in dirs
-                if not _should_prune_directory(
-                    directory,
-                    rel_dir.parts,
-                    ignored_folders=ignored_folders,
-                    is_ecosystem=is_ecosystem,
-                    is_cloud=is_cloud,
-                )
-            ]
-
-        if (
-            restrict_gdrive_subdirs
-            and bool(rel_dir.parts)
-            and rel_dir.parts[0] not in ("Documentos", "GD", "Documents")
+        if _exclude_scan_directory(
+            dirs,
+            rel_dir,
+            ignored_folders=ignored_folders,
+            is_ecosystem=is_ecosystem,
+            is_cloud=is_cloud,
+            restrict_gdrive_subdirs=restrict_gdrive_subdirs,
         ):
-            dirs.clear()
             continue
-
-        for f in files:
-            fpath = current_path / f
-            candidate = _file_matches_scan(fpath, f, docs_only=docs_only, is_cloud=is_cloud)
-            if candidate is None:
-                continue  # a listagem nao anuncia o que a leitura recusa
-            ext_lower = candidate
-            rel_path_posix = fpath.relative_to(root_resolved).as_posix()
-            if not _matches_scan_query(query_norm, f, rel_path_posix):
-                continue
-            entry = _scan_entry(fpath, f, rel_path_posix, ext_lower)
-            if entry is not None:
-                collected.append(entry)
+        collected.extend(
+            _scan_directory_entries(
+                current_path,
+                files,
+                root_resolved,
+                query_norm=query_norm,
+                docs_only=docs_only,
+                is_cloud=is_cloud,
+            )
+        )
 
     collected.sort(key=lambda item: item[0])
     total_count = len(collected)
     truncated = total_count > capped_limit
     return [entry for _, entry in collected[:capped_limit]], total_count, truncated
+
+
+def _exclude_scan_directory(
+    dirs: list[str],
+    rel_dir: Path,
+    *,
+    ignored_folders: set[str],
+    is_ecosystem: bool,
+    is_cloud: bool,
+    restrict_gdrive_subdirs: bool,
+) -> bool:
+    if is_cloud and len(rel_dir.parts) >= _CLOUD_MAX_DEPTH:
+        dirs.clear()
+    else:
+        dirs[:] = [
+            directory
+            for directory in dirs
+            if not _should_prune_directory(
+                directory,
+                rel_dir.parts,
+                ignored_folders=ignored_folders,
+                is_ecosystem=is_ecosystem,
+                is_cloud=is_cloud,
+            )
+        ]
+    if restrict_gdrive_subdirs and rel_dir.parts and rel_dir.parts[0] not in ("Documentos", "GD", "Documents"):
+        dirs.clear()
+        return True
+    return False
+
+
+def _scan_directory_entries(
+    current_path: Path,
+    filenames: list[str],
+    root_resolved: Path,
+    *,
+    query_norm: str,
+    docs_only: bool,
+    is_cloud: bool,
+) -> list[tuple[tuple[int, int, str], dict[str, Any]]]:
+    entries: list[tuple[tuple[int, int, str], dict[str, Any]]] = []
+    for filename in filenames:
+        file_path = current_path / filename
+        ext_lower = _file_matches_scan(file_path, filename, docs_only=docs_only, is_cloud=is_cloud)
+        if ext_lower is None:
+            continue
+        relative_path = file_path.relative_to(root_resolved).as_posix()
+        if not _matches_scan_query(query_norm, filename, relative_path):
+            continue
+        entry = _scan_entry(file_path, filename, relative_path, ext_lower)
+        if entry is not None:
+            entries.append(entry)
+    return entries
 
 
 def _scan_root(
@@ -338,46 +378,56 @@ def _scan_root(
     return files_list
 
 
+def _existing_absolute_directory(value: str) -> Path | None:
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    candidate = Path(cleaned)
+    if not candidate.is_absolute() or not candidate.is_dir():
+        return None
+    return candidate.resolve()
+
+
+def _first_existing_directory(candidates: tuple[Path, ...]) -> Path | None:
+    for candidate in candidates:
+        if candidate.is_dir():
+            return candidate.resolve()
+    return None
+
+
+def _environment_directories(keys: tuple[str, ...]) -> tuple[Path, ...]:
+    directories: list[Path] = []
+    for key in keys:
+        value = os.environ.get(key, "").strip()
+        if value:
+            candidate = Path(value)
+            if candidate.is_absolute() and candidate.is_dir():
+                directories.append(candidate)
+    return tuple(directories)
+
+
 def _resolve_gdrive_root(base_dir: Path | None = None) -> Path | None:
     raw = getattr(_te, "PATH_GDRIVE_ROOT", None)
     if raw is not None:
         candidate = raw if isinstance(raw, Path) else Path(str(raw).strip())
-        if str(candidate).strip() in ("", ".") or not candidate.is_absolute():
-            return None
-        return candidate
+        return candidate if str(candidate).strip() not in ("", ".") and candidate.is_absolute() else None
+
     env_gdrive = os.environ.get("NEXUS_GDRIVE_ROOT")
     if env_gdrive is not None:
-        cleaned = env_gdrive.strip()
-        if not cleaned:
-            return None
-        cand = Path(cleaned)
-        return cand.resolve() if cand.is_absolute() and cand.exists() and cand.is_dir() else None
-    if base_dir is not None and _resolve_ecosystem_root(base_dir) is not None:
-        for mount in (Path(r"F:\Meu Drive"), Path(r"G:\Meu Drive"), Path(r"G:\My Drive")):
-            if mount.exists() and mount.is_dir():
-                return mount.resolve()
-    return None
+        return _existing_absolute_directory(env_gdrive)
+    if base_dir is None or _resolve_ecosystem_root(base_dir) is None:
+        return None
+    return _first_existing_directory((Path(r"F:\Meu Drive"), Path(r"G:\Meu Drive"), Path(r"G:\My Drive")))
 
 
 def _resolve_onedrive_root(base_dir: Path | None = None) -> Path | None:
     env_od = os.environ.get("NEXUS_ONEDRIVE_ROOT")
     if env_od is not None:
-        cleaned = env_od.strip()
-        if not cleaned:
-            return None
-        cand = Path(cleaned)
-        return cand.resolve() if cand.is_absolute() and cand.exists() and cand.is_dir() else None
-    if base_dir is not None and _resolve_ecosystem_root(base_dir) is not None:
-        for env_key in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial"):
-            val = os.environ.get(env_key, "").strip()
-            if val:
-                cand = Path(val)
-                if cand.is_absolute() and cand.exists() and cand.is_dir():
-                    return cand.resolve()
-        fallback = Path.home() / "OneDrive"
-        if fallback.exists() and fallback.is_dir():
-            return fallback.resolve()
-    return None
+        return _existing_absolute_directory(env_od)
+    if base_dir is None or _resolve_ecosystem_root(base_dir) is None:
+        return None
+    candidates = _environment_directories(("OneDrive", "OneDriveConsumer", "OneDriveCommercial"))
+    return _first_existing_directory((*candidates, Path.home() / "OneDrive"))
 
 
 def _resolve_ecosystem_root(base_dir: Path) -> Path | None:
@@ -685,25 +735,43 @@ def _e_modelo_publico(name: str) -> bool:
     return any(marker in name for marker in _ENV_TEMPLATE_MARKERS)
 
 
-def _is_sensitive_path(file_path: Path) -> bool:
-    # Ponto e espaco finais sao descartados pelo Windows ao abrir o arquivo.
-    parts = [p.rstrip(". ").lower() for p in file_path.parts]
-    name = parts[-1] if parts else ""
-    if any(p in _SENSITIVE_DIR_COMPONENTS or p.startswith(_SENSITIVE_DIR_PREFIXES) for p in parts[:-1]):
-        return True
-    if (
+def _has_sensitive_filename(name: str, file_path: Path) -> bool:
+    sensitive_json = name.endswith(JSON_EXT) and name.startswith(_SENSITIVE_JSON_PREFIXES)
+    return (
         name in _SENSITIVE_NAMES
         or name.endswith("_creds.json")
-        or (name.endswith(JSON_EXT) and name.startswith(_SENSITIVE_JSON_PREFIXES))
+        or sensitive_json
         or file_path.suffix.lower() in _SENSITIVE_SUFFIXES
-        or any(name.endswith(sfx) for sfx in _SENSITIVE_SUFFIXES)
-    ):
+        or any(name.endswith(suffix) for suffix in _SENSITIVE_SUFFIXES)
+    )
+
+
+def _is_sensitive_path(file_path: Path) -> bool:
+    # Ponto e espaco finais sao descartados pelo Windows ao abrir o arquivo.
+    parts = [part.rstrip(". ").lower() for part in file_path.parts]
+    name = parts[-1] if parts else ""
+    sensitive_parent = any(
+        part in _SENSITIVE_DIR_COMPONENTS or part.startswith(_SENSITIVE_DIR_PREFIXES) for part in parts[:-1]
+    )
+    if sensitive_parent or _has_sensitive_filename(name, file_path):
         return True
-    if (name in _SENSITIVE_DIR_COMPONENTS or name.startswith(_SENSITIVE_DIR_PREFIXES)) and file_path.is_dir():
+    is_sensitive_directory = name in _SENSITIVE_DIR_COMPONENTS or name.startswith(_SENSITIVE_DIR_PREFIXES)
+    if is_sensitive_directory and file_path.is_dir():
         return True
-    if _nome_e_da_familia_ambiente(name):
-        return not _e_modelo_publico(name)
-    return False
+    return _nome_e_da_familia_ambiente(name) and not _e_modelo_publico(name)
+
+
+def _is_path_in_gdrive_area(file_path: Path, gdrive_root: Path) -> bool:
+    if not file_path.is_relative_to(gdrive_root):
+        return False
+    if not _gdrive_uses_doc_subdirs(gdrive_root):
+        return True
+    relative_parts = file_path.relative_to(gdrive_root).parts
+    return bool(relative_parts) and relative_parts[0] in ("Documentos", "GD", "Documents")
+
+
+def _is_file_in_root(file_path: Path, root: Path | None) -> bool:
+    return root is not None and root.exists() and file_path.is_relative_to(root)
 
 
 def _is_file_access_allowed(file_path: Path) -> bool:
@@ -713,24 +781,13 @@ def _is_file_access_allowed(file_path: Path) -> bool:
     if file_path.is_relative_to(base_dir):
         return True
     eco_root = _resolve_ecosystem_root(base_dir)
-    if eco_root is not None and eco_root.exists() and file_path.is_relative_to(eco_root):
-        return True
-    gdrive_base = _resolve_gdrive_root(base_dir)
-    if gdrive_base is not None:
-        gdrive_resolved = gdrive_base.resolve()
-        if gdrive_resolved.exists() and file_path.is_relative_to(gdrive_resolved):
-            if _gdrive_uses_doc_subdirs(gdrive_resolved):
-                rel = file_path.relative_to(gdrive_resolved)
-                if len(rel.parts) > 0 and rel.parts[0] in ("Documentos", "GD", "Documents"):
-                    return True
-            else:
-                return True
-    onedrive_base = _resolve_onedrive_root(base_dir)
-    if onedrive_base is not None:
-        onedrive_resolved = onedrive_base.resolve()
-        if onedrive_resolved.exists() and file_path.is_relative_to(onedrive_resolved):
-            return True
-    return False
+    gdrive_root = _resolve_gdrive_root(base_dir)
+    onedrive_root = _resolve_onedrive_root(base_dir)
+    return (
+        _is_file_in_root(file_path, eco_root)
+        or (gdrive_root is not None and _is_path_in_gdrive_area(file_path, gdrive_root.resolve()))
+        or _is_file_in_root(file_path, onedrive_root.resolve() if onedrive_root is not None else None)
+    )
 
 
 RAW_MIME_TYPES: dict[str, str] = {
@@ -844,6 +901,27 @@ def _docx_style_level(style_name: str) -> int:
     return -1
 
 
+def _docx_paragraph_block(paragraph: Any) -> dict[str, Any] | None:
+    text = paragraph.text.strip()
+    if not text:
+        return None
+    style = paragraph.style
+    style_name = (style.name if style is not None else None) or ""
+    level = _docx_style_level(style_name)
+    if level == 0:
+        return {"type": "title", "text": text}
+    if level > 0:
+        return {"type": "heading", "level": min(level, 4), "text": text}
+    if "list" in style_name.lower():
+        return {"type": "item", "text": text}
+    return {"type": "paragraph", "text": text}
+
+
+def _docx_table_block(table: Any) -> dict[str, Any] | None:
+    rows = [[cell.text.strip().replace("\n", " ") for cell in row.cells[:50]] for row in table.rows[:200]]
+    return {"type": "table", "rows": rows} if rows else None
+
+
 def _extract_docx_structured(file_path: Path) -> dict[str, Any]:
     """Extrai blocos semanticos de .docx (python-docx): headings, paragrafos,
     itens de lista e tabelas — a base do viewer estruturado."""
@@ -857,29 +935,13 @@ def _extract_docx_structured(file_path: Path) -> dict[str, Any]:
         if len(blocks) >= _MAX_STRUCTURED_BLOCKS:
             break
         tag = child.tag.rsplit("}", 1)[-1]
+        block = None
         if tag == "p":
-            paragraph = Paragraph(child, document)
-            text = paragraph.text.strip()
-            if not text:
-                continue
-            style_name = paragraph.style.name if paragraph.style is not None else ""
-            level = _docx_style_level(style_name)
-            style_lower = style_name.lower()
-            if level == 0:
-                blocks.append({"type": "title", "text": text})
-            elif level > 0:
-                blocks.append({"type": "heading", "level": min(level, 4), "text": text})
-            elif "list" in style_lower:
-                blocks.append({"type": "item", "text": text})
-            else:
-                blocks.append({"type": "paragraph", "text": text})
+            block = _docx_paragraph_block(Paragraph(child, document))
         elif tag == "tbl":
-            table = Table(child, document)
-            rows: list[list[str]] = []
-            for row in table.rows[:200]:
-                rows.append([cell.text.strip().replace("\n", " ") for cell in row.cells[:50]])
-            if rows:
-                blocks.append({"type": "table", "rows": rows})
+            block = _docx_table_block(Table(child, document))
+        if block is not None:
+            blocks.append(block)
     return {"kind": "docx", "blocks": blocks}
 
 
@@ -902,6 +964,33 @@ def _pptx_placeholder_type(sp_el: Any, ns_p: str) -> str:
     return str(ph.get("type") or "obj")
 
 
+def _partition_pptx_shapes(
+    shapes: list[tuple[str, list[str]]],
+) -> tuple[list[str], list[str], list[str]]:
+    title_parts: list[str] = []
+    body_parts: list[str] = []
+    aux_parts: list[str] = []
+    for placeholder, lines in shapes:
+        if placeholder in ("title", "ctrTitle"):
+            title_parts.extend(lines)
+        elif placeholder in ("body", "obj", "subTitle"):
+            body_parts.extend(lines)
+        else:
+            aux_parts.extend(lines)
+    return title_parts, body_parts, aux_parts
+
+
+def _fallback_pptx_title(
+    shapes: list[tuple[str, list[str]]],
+    body_parts: list[str],
+) -> tuple[list[str], list[str]]:
+    first_type, first_lines = shapes[0]
+    if first_type in ("body", "obj", "subTitle") and len(shapes) > 1:
+        return first_lines[:1], first_lines[1:] + body_parts
+    remaining_lines = [line for _, lines in shapes[1:] for line in lines]
+    return first_lines, remaining_lines
+
+
 def _extract_pptx_slide(root: Any, ns_a: str, ns_p: str) -> dict[str, Any]:
     """Slide -> {title, bullets} agrupado por shape, nao por ordem crua de runs.
 
@@ -916,30 +1005,14 @@ def _extract_pptx_slide(root: Any, ns_a: str, ns_p: str) -> dict[str, Any]:
     if not shapes:
         return {"title": "", "bullets": []}
 
-    title_parts: list[str] = []
-    body_parts: list[str] = []
-    aux_parts: list[str] = []
-    for ph_type, lines in shapes:
-        if ph_type in ("title", "ctrTitle"):
-            title_parts.extend(lines)
-        elif ph_type in ("body", "obj", "subTitle"):
-            body_parts.extend(lines)
-        else:
-            aux_parts.extend(lines)
-
+    title_parts, body_parts, aux_parts = _partition_pptx_shapes(shapes)
     if not title_parts:
         # Sem placeholder de titulo: primeiro shape com texto assume o papel.
-        first_type, first_lines = shapes[0]
-        if first_type in ("body", "obj", "subTitle") and len(shapes) > 1:
-            title_parts = first_lines[:1]
-            body_parts = first_lines[1:] + body_parts
-        else:
-            title_parts = first_lines
-            body_parts = [line for _, lines in shapes[1:] for line in lines]
+        title_parts, body_parts = _fallback_pptx_title(shapes, body_parts)
     elif not body_parts:
         body_parts = aux_parts
 
-    title = " — ".join(title_parts) if len(title_parts) > 1 else (title_parts[0] if title_parts else "")
+    title = " — ".join(title_parts)
     return {"title": title, "bullets": body_parts}
 
 
@@ -951,12 +1024,9 @@ def _extract_pptx_structured(file_path: Path) -> dict[str, Any]:
     ns_a = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
     ns_p = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
     slides: list[dict[str, Any]] = []
-    slide_re = re.compile(r"^ppt/slides/slide(\d+)\.xml$")
     with zipfile.ZipFile(file_path, "r") as zf:
-        names = sorted(
-            (n for n in zf.namelist() if slide_re.match(n)),
-            key=lambda n: int(slide_re.match(n).group(1)) if slide_re.match(n) else 0,
-        )[:_MAX_PPTX_SLIDES]
+        slide_names = [name for name in zf.namelist() if _PPTX_SLIDE_RE.match(name)]
+        names = sorted(slide_names, key=_pptx_slide_number)[:_MAX_PPTX_SLIDES]
         for name in names:
             try:
                 root = ET.fromstring(zf.read(name))
@@ -966,26 +1036,43 @@ def _extract_pptx_structured(file_path: Path) -> dict[str, Any]:
     return {"kind": "pptx", "slides": slides}
 
 
+def _pptx_slide_number(name: str) -> int:
+    match = _PPTX_SLIDE_RE.match(name)
+    return int(match.group(1)) if match is not None else 0
+
+
+def _docx_blocks_plain_text(blocks: list[dict[str, Any]]) -> list[str]:
+    lines: list[str] = []
+    for block in blocks:
+        block_type = block.get("type")
+        if block_type == "table":
+            lines.extend(" | ".join(str(cell) for cell in row) for row in block.get("rows", []))
+        elif block_type in ("heading", "title", "paragraph", "item"):
+            prefix = "#" * int(block.get("level", 1)) + " " if block_type == "heading" else ""
+            marker = "- " if block_type == "item" else ""
+            lines.append(f"{prefix}{marker}{block.get('text', '')}")
+    return lines
+
+
+def _pptx_slides_plain_text(slides: list[dict[str, Any]]) -> list[str]:
+    lines: list[str] = []
+    for index, slide in enumerate(slides, start=1):
+        lines.append(f"--- Slide {index} ---")
+        title = slide.get("title")
+        if title:
+            lines.append(str(title))
+        lines.extend(f"  - {bullet}" for bullet in slide.get("bullets", []))
+    return lines
+
+
 def _structured_plain_text(structured: dict[str, Any]) -> str:
     """Fallback textual dos blocos estruturados (aba 'Texto' do viewer)."""
-    lines: list[str] = []
     if structured.get("kind") == "docx":
-        for block in structured.get("blocks", []):
-            btype = block.get("type")
-            if btype == "table":
-                for row in block.get("rows", []):
-                    lines.append(" | ".join(str(c) for c in row))
-            elif btype in ("heading", "title", "paragraph", "item"):
-                prefix = "#" * int(block.get("level", 1)) + " " if btype == "heading" else ""
-                marker = "- " if btype == "item" else ""
-                lines.append(f"{prefix}{marker}{block.get('text', '')}")
+        lines = _docx_blocks_plain_text(structured.get("blocks", []))
     elif structured.get("kind") == "pptx":
-        for i, slide in enumerate(structured.get("slides", []), start=1):
-            lines.append(f"--- Slide {i} ---")
-            if slide.get("title"):
-                lines.append(str(slide["title"]))
-            for bullet in slide.get("bullets", []):
-                lines.append(f"  - {bullet}")
+        lines = _pptx_slides_plain_text(structured.get("slides", []))
+    else:
+        lines = []
     return "\n".join(lines)
 
 
@@ -1000,40 +1087,51 @@ async def _serve_parsed_file(file_path: Path, ext: str, *, sheet_name: str | Non
         return await _parse_image_response(ext, file_path)
     if ext in MEDIA_EXTS:
         return web.json_response({"type": "media", "message": "Streaming de media disponivel."})
-    if ext in (DOCX_EXT, ".pptx"):
-        try:
-            structured = await asyncio.to_thread(
-                _extract_docx_structured if ext == DOCX_EXT else _extract_pptx_structured, file_path
-            )
-            plain = _structured_plain_text(structured)
-            words_count = len(plain.split()) if plain else 0
-            return web.json_response(
-                {
-                    "type": "document",
-                    "content": plain,
-                    "format": ext.lstrip("."),
-                    "words": words_count,
-                    "chars": len(plain),
-                    "structured": structured,
-                }
-            )
-        except Exception as e:
-            _internal_error(e, f"structured_{ext.lstrip('.')}")
+    if ext in (DOCX_EXT, PPTX_EXT):
+        return await _serve_structured_office_document(file_path, ext)
+    if _uses_rag_document_parser(ext):
+        return await _serve_rag_document(file_path, ext)
+    return await _serve_plain_text(file_path, ext)
 
-    if ext in (".pdf", DOCX_EXT, ".odt", ".doc", ".ppt", ".pptx", ".odp"):
-        rag = await _te.get_rag_async()
-        extracted_text = await rag._extract_text_from_file(file_path)  # pyright: ignore[reportPrivateUsage] # pylint: disable=protected-access
-        words_count = len(extracted_text.split()) if extracted_text else 0
+
+async def _serve_structured_office_document(file_path: Path, ext: str) -> web.Response:
+    try:
+        parser = _extract_docx_structured if ext == DOCX_EXT else _extract_pptx_structured
+        structured = await asyncio.to_thread(parser, file_path)
+        plain = _structured_plain_text(structured)
         return web.json_response(
             {
                 "type": "document",
-                "content": extracted_text,
+                "content": plain,
                 "format": ext.lstrip("."),
-                "words": words_count,
-                "chars": len(extracted_text) if extracted_text else 0,
+                "words": len(plain.split()),
+                "chars": len(plain),
+                "structured": structured,
             }
         )
+    except Exception as error:
+        return _internal_error(error, f"structured_{ext.lstrip('.')}")
 
+
+def _uses_rag_document_parser(ext: str) -> bool:
+    return ext in (".pdf", DOCX_EXT, ".odt", ".doc", ".ppt", PPTX_EXT, ".odp")
+
+
+async def _serve_rag_document(file_path: Path, ext: str) -> web.Response:
+    rag = await _te.get_rag_async()
+    extracted_text = await rag._extract_text_from_file(file_path)  # pyright: ignore[reportPrivateUsage] # pylint: disable=protected-access
+    return web.json_response(
+        {
+            "type": "document",
+            "content": extracted_text,
+            "format": ext.lstrip("."),
+            "words": len(extracted_text.split()) if extracted_text else 0,
+            "chars": len(extracted_text) if extracted_text else 0,
+        }
+    )
+
+
+async def _serve_plain_text(file_path: Path, ext: str) -> web.Response:
     file_size = (await asyncio.to_thread(file_path.stat)).st_size
     if file_size > 5 * 1024 * 1024:
         return web.json_response(
@@ -1053,7 +1151,6 @@ async def _serve_parsed_file(file_path: Path, ext: str, *, sheet_name: str | Non
                 "lines": 0,
             }
         )
-
     return web.json_response(
         {
             "type": "text",
@@ -1134,7 +1231,7 @@ _WRITE_BLOCKED_EXTS = frozenset(
         ".xlsx",
         ".xls",
         ".ods",
-        ".pptx",
+        PPTX_EXT,
         ".epub",
         ".db",
         ".sqlite",
@@ -1197,7 +1294,7 @@ async def handle_files_mkdir(request: web.Request) -> web.Response:
     """POST /api/files/mkdir — cria pasta (com pais) dentro das raizes permitidas."""
     payload = await _read_json_object(request)
     if payload is None:
-        return web.json_response({"error": "Corpo JSON invalido."}, status=400)
+        return web.json_response({"error": INVALID_JSON_BODY_MESSAGE}, status=400)
     target = _resolve_write_target(str(payload.get("path", "")))
     if target is None:
         return _write_denied()
@@ -1228,7 +1325,7 @@ async def handle_files_create(request: web.Request) -> web.Response:
     """POST /api/files/create — cria arquivo vazio (ou com `content` inicial)."""
     payload = await _read_json_object(request)
     if payload is None:
-        return web.json_response({"error": "Corpo JSON invalido."}, status=400)
+        return web.json_response({"error": INVALID_JSON_BODY_MESSAGE}, status=400)
     target = _resolve_write_target(str(payload.get("path", "")))
     if target is None:
         return _write_denied()
@@ -1236,23 +1333,12 @@ async def handle_files_create(request: web.Request) -> web.Response:
         return web.json_response({"error": "Ja existe um arquivo neste caminho."}, status=409)
 
     content = payload.get("content")
-    if content is not None and not isinstance(content, str):
-        return web.json_response({"error": "Campo 'content' deve ser texto."}, status=400)
-    if isinstance(content, str) and len(content.encode("utf-8")) > _MAX_WRITE_CONTENT_BYTES:
-        return web.json_response({"error": "Conteudo excede o limite de 8MB."}, status=413)
-
-    def _op() -> str:
-        probe = target.parent
-        while not probe.exists() and probe != probe.parent:
-            probe = probe.parent
-        if probe.exists() and not probe.is_dir():
-            return "blocked"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content or "", encoding="utf-8", newline="")
-        return "ok"
+    validation_error = _validate_create_content(content)
+    if validation_error is not None:
+        return validation_error
 
     try:
-        result = await asyncio.to_thread(_op)
+        result = await asyncio.to_thread(_create_file_on_disk, target, content or "")
     except FileExistsError:
         return web.json_response({"error": "Ja existe um arquivo neste caminho."}, status=409)
     except OSError as e:
@@ -1262,11 +1348,30 @@ async def handle_files_create(request: web.Request) -> web.Response:
     return web.json_response({"status": "SUCCESS", "path": target.as_posix()})
 
 
+def _validate_create_content(content: Any) -> web.Response | None:
+    if content is not None and not isinstance(content, str):
+        return web.json_response({"error": "Campo 'content' deve ser texto."}, status=400)
+    if isinstance(content, str) and len(content.encode("utf-8")) > _MAX_WRITE_CONTENT_BYTES:
+        return web.json_response({"error": "Conteudo excede o limite de 8MB."}, status=413)
+    return None
+
+
+def _create_file_on_disk(target: Path, content: str) -> str:
+    probe = target.parent
+    while not probe.exists() and probe != probe.parent:
+        probe = probe.parent
+    if probe.exists() and not probe.is_dir():
+        return "blocked"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8", newline="")
+    return "ok"
+
+
 async def handle_files_save(request: web.Request) -> web.Response:
     """POST /api/files/save — sobrescreve arquivo de texto existente."""
     payload = await _read_json_object(request)
     if payload is None:
-        return web.json_response({"error": "Corpo JSON invalido."}, status=400)
+        return web.json_response({"error": INVALID_JSON_BODY_MESSAGE}, status=400)
     target = _resolve_write_target(str(payload.get("path", "")))
     if target is None:
         return _write_denied()
@@ -1294,7 +1399,7 @@ async def handle_files_delete(request: web.Request) -> web.Response:
     """POST /api/files/delete — exclusao permanente com `confirm` = nome do item."""
     payload = await _read_json_object(request)
     if payload is None:
-        return web.json_response({"error": "Corpo JSON invalido."}, status=400)
+        return web.json_response({"error": INVALID_JSON_BODY_MESSAGE}, status=400)
     target = _resolve_write_target(str(payload.get("path", "")))
     if target is None:
         return _write_denied()

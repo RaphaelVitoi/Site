@@ -336,9 +336,27 @@ async function postFilesApi(endpoint: string, body: Record<string, unknown>): Pr
 }
 
 function joinVirtualPath(dirPath: string, name: string): string {
-  const cleanDir = dirPath.replace(/[\\/]+$/, '');
-  const cleanName = name.trim().replace(/^[\\/]+/, '');
+  const cleanDir = trimTrailingSeparators(dirPath);
+  const cleanName = trimLeadingSeparators(name.trim());
   return `${cleanDir}/${cleanName}`;
+}
+
+function trimTrailingSeparators(value: string): string {
+  let end = value.length;
+  while (end > 0 && (value[end - 1] === '/' || value[end - 1] === '\\')) end -= 1;
+  return value.slice(0, end);
+}
+
+function trimLeadingSeparators(value: string): string {
+  let start = 0;
+  while (start < value.length && (value[start] === '/' || value[start] === '\\')) start += 1;
+  return value.slice(start);
+}
+
+function stripTrailingPeriods(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '.') end -= 1;
+  return value.slice(0, end);
 }
 
 const FILE_TEMPLATES: readonly { id: string; label: string; content: string }[] = [
@@ -933,7 +951,7 @@ function SelectedFilePanel({
           loadingContent={loadingContent}
           onNavigateRelativeLink={onNavigateRelativeLink}
           onSelectSheet={onSelectSheet}
-          onSaveContent={onSaveContent}
+          {...(onSaveContent ? { onSaveContent } : {})}
         />
       </div>
     </GlassPanel>
@@ -941,20 +959,32 @@ function SelectedFilePanel({
 }
 
 function DialogBackdrop({ children, onClose }: { readonly children: React.ReactNode; readonly onClose: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
+  }, []);
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      className="fixed inset-0 z-50 m-0 flex h-full w-full max-w-none items-center justify-center border-0 bg-transparent p-4 text-inherit"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
     >
-      <div
-        className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0d1117]/95 p-5 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0d1117]/95 p-5 shadow-2xl">
         {children}
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -991,10 +1021,14 @@ function CreateItemDialog({ dialog, busy, onClose, onSubmit }: Readonly<CreateIt
         Em <span className="text-indigo-300">{dialog.dirLabel}</span>
         <span className="text-text-muted/60"> — {dialog.dirPath}</span>
       </p>
-      <label className="text-text-muted mb-1 block text-[10px] font-bold tracking-widest uppercase">
+      <label
+        htmlFor="new-file-item-name"
+        className="text-text-muted mb-1 block text-[10px] font-bold tracking-widest uppercase"
+      >
         Nome{isDir ? ' da pasta' : ' do arquivo'}
       </label>
       <input
+        id="new-file-item-name"
         ref={inputRef}
         type="text"
         value={name}
@@ -1008,9 +1042,7 @@ function CreateItemDialog({ dialog, busy, onClose, onSubmit }: Readonly<CreateIt
       />
       {!isDir && (
         <>
-          <label className="text-text-muted mb-1 block text-[10px] font-bold tracking-widest uppercase">
-            Modelo inicial
-          </label>
+          <p className="text-text-muted mb-1 block text-[10px] font-bold tracking-widest uppercase">Modelo inicial</p>
           <div className="mb-4 flex flex-wrap gap-1.5">
             {FILE_TEMPLATES.map((t) => (
               <button
@@ -1068,6 +1100,12 @@ function DeleteConfirmDialog({
   onConfirm,
 }: Readonly<DeleteConfirmDialogProps>) {
   const matches = confirmText.trim() === target.name;
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
   return (
     <DialogBackdrop onClose={onClose}>
       <div className="mb-3 flex items-center space-x-3">
@@ -1088,6 +1126,7 @@ function DeleteConfirmDialog({
         {target.name}
       </p>
       <input
+        ref={inputRef}
         type="text"
         value={confirmText}
         onChange={(e) => onConfirmTextChange(e.target.value)}
@@ -1096,7 +1135,6 @@ function DeleteConfirmDialog({
           if (e.key === 'Escape') onClose();
         }}
         placeholder={target.name}
-        autoFocus
         className="placeholder:text-text-muted/50 mb-4 w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-rose-400/60"
       />
       <div className="flex justify-end gap-2">
@@ -1334,7 +1372,7 @@ export default function FilesDashboardPage() {
   const nodeActions = useMemo<FolderNodeActions>(
     () => ({
       onNewItem: (dirPath, kind) => {
-        const dirLabel = dirPath.split(/[\\/]/).filter(Boolean).pop() ?? dirPath;
+        const dirLabel = dirPath.split(/[\\/]/).findLast((segment) => segment.length > 0) ?? dirPath;
         setCreateDialog({ kind, dirPath, dirLabel });
       },
       onDeleteNode: (target) => {
@@ -1351,10 +1389,7 @@ export default function FilesDashboardPage() {
       setActionBusy(true);
       try {
         const isDir = createDialog.kind === 'folder';
-        const safeName = name
-          .trim()
-          .replace(/[\\/:*?"<>|]/g, '')
-          .replace(/\.+$/, '');
+        const safeName = stripTrailingPeriods(name.trim().replace(/[\\/:*?"<>|]/g, ''));
         if (!safeName) throw new Error('Nome inválido.');
         const target = joinVirtualPath(createDialog.dirPath, safeName);
         const endpoint = isDir ? '/api/vitoi/files/mkdir' : '/api/vitoi/files/create';
@@ -1390,7 +1425,7 @@ export default function FilesDashboardPage() {
         throw new Error(result.error ?? 'Falha ao excluir item.');
       }
       showNotice('success', `"${deleteTarget.name}" excluído permanentemente.`);
-      if (selectedFile && selectedFile.path === deleteTarget.path) {
+      if (selectedFile?.path === deleteTarget.path) {
         setSelectedFile(null);
       }
       setDeleteTarget(null);
@@ -1636,8 +1671,8 @@ export default function FilesDashboardPage() {
       </div>
 
       {actionNotice && (
-        <div
-          role="status"
+        <output
+          aria-live="polite"
           className={`fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg border px-4 py-2.5 text-xs font-medium shadow-2xl backdrop-blur-md ${
             actionNotice.kind === 'error'
               ? 'border-rose-500/40 bg-rose-950/90 text-rose-200'
@@ -1648,7 +1683,7 @@ export default function FilesDashboardPage() {
             className={`fa-solid ${actionNotice.kind === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'} mr-2`}
           ></i>
           {actionNotice.msg}
-        </div>
+        </output>
       )}
 
       {createDialog && (

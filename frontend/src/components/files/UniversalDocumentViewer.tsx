@@ -185,9 +185,9 @@ export interface UniversalDocumentViewerProps {
   readonly loadingContent: boolean;
   readonly rawUrl?: string;
   readonly onClose?: () => void;
-  readonly onNavigateRelativeLink?: ((href: string) => void) | undefined;
-  readonly onSelectSheet?: ((sheet: string) => void) | undefined;
-  readonly onSaveContent?: ((content: string) => Promise<{ ok: boolean; error?: string }>) | undefined;
+  readonly onNavigateRelativeLink?: (href: string) => void;
+  readonly onSelectSheet?: (sheet: string) => void;
+  readonly onSaveContent?: (content: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
 function computeCsvChartData(fileContent: FileContent | null): ChartDataPoint[] | null {
@@ -309,7 +309,7 @@ interface ViewerHeaderToolbarProps {
   readonly rawUrl: string;
   readonly downloadUrl: string;
   readonly onClose: (() => void) | undefined;
-  readonly onStartEdit?: (() => void) | undefined;
+  readonly onStartEdit?: () => void;
 }
 
 function ViewerHeaderToolbar({
@@ -876,7 +876,7 @@ interface MarkdownViewerProps {
   readonly mdTab: MarkdownTabMode;
   readonly wrapLines: boolean;
   readonly setWrapLines: (w: boolean) => void;
-  readonly onNavigateRelativeLink?: ((href: string) => void) | undefined;
+  readonly onNavigateRelativeLink?: (href: string) => void;
 }
 
 function MarkdownViewer({
@@ -1349,6 +1349,16 @@ interface JsonTreeViewerProps {
   readonly content: string | undefined;
 }
 
+function createStableKeys<T>(items: readonly T[], identity: (item: T) => string): string[] {
+  const occurrences = new Map<string, number>();
+  return items.map((item) => {
+    const value = identity(item);
+    const occurrence = occurrences.get(value) ?? 0;
+    occurrences.set(value, occurrence + 1);
+    return `${value}:${occurrence}`;
+  });
+}
+
 const JSON_PRIMITIVE_CLASS: Record<string, string> = {
   string: 'text-emerald-300',
   number: 'text-sky-300',
@@ -1364,8 +1374,9 @@ function jsonTypeOf(value: JsonValue): string {
 
 function JsonPrimitive({ value }: { readonly value: Exclude<JsonValue, object> }) {
   const type = jsonTypeOf(value);
-  const rendered =
-    type === 'string' ? `"${value}"` : type === 'null' ? 'null' : String(value as string | number | boolean);
+  let rendered = String(value as string | number | boolean);
+  if (type === 'string') rendered = `"${value}"`;
+  if (type === 'null') rendered = 'null';
   return (
     <span className={`font-mono text-[11px] ${JSON_PRIMITIVE_CLASS[type] ?? 'text-neutral-200'}`}>{rendered}</span>
   );
@@ -1377,7 +1388,7 @@ function JsonNode({
   depth,
   defaultOpenDepth,
 }: {
-  readonly name?: string | undefined;
+  readonly name?: string;
   readonly value: JsonValue;
   readonly depth: number;
   readonly defaultOpenDepth: number;
@@ -1385,11 +1396,12 @@ function JsonNode({
   const [open, setOpen] = useState(depth < defaultOpenDepth);
   const type = jsonTypeOf(value);
   const isContainer = type === 'object' || type === 'array';
-  const entries: [string, JsonValue][] = isContainer
-    ? Array.isArray(value)
-      ? value.map((v, i) => [String(i), v])
-      : Object.entries(value)
-    : [];
+  let entries: [string, JsonValue][] = [];
+  if (Array.isArray(value)) {
+    entries = value.map((item, index) => [String(index), item]);
+  } else if (type === 'object' && value !== null) {
+    entries = Object.entries(value);
+  }
   const count = isContainer ? entries.length : 0;
   const openBrace = type === 'array' ? '[' : '{';
   const closeBrace = type === 'array' ? ']' : '}';
@@ -1440,7 +1452,7 @@ function JsonNode({
           {entries.map(([k, v], i) => (
             <JsonNode
               key={`${depth}-${k}-${i}`}
-              name={Array.isArray(value) ? undefined : k}
+              {...(!Array.isArray(value) ? { name: k } : {})}
               value={v}
               depth={depth + 1}
               defaultOpenDepth={defaultOpenDepth}
@@ -1526,34 +1538,56 @@ function JsonTreeViewer({ content }: Readonly<JsonTreeViewerProps>) {
         <span className="text-text-muted/60 text-[10px]">JSON • UTF-8</span>
       </div>
 
-      {view === 'source' ? (
+      <JsonTreeContent view={view} parsed={parsed} content={content} openDepth={openDepth} />
+    </div>
+  );
+}
+
+type ParsedJson = { ok: true; value: JsonValue } | { ok: false; error: string };
+
+function JsonTreeContent({
+  view,
+  parsed,
+  content,
+  openDepth,
+}: {
+  readonly view: 'tree' | 'source';
+  readonly parsed: ParsedJson;
+  readonly content: string | undefined;
+  readonly openDepth: number;
+}) {
+  if (view === 'source') {
+    return (
+      <CodeMirrorPane
+        filename="documento.json"
+        value={content ?? ''}
+        readOnly
+        lineWrap={false}
+        className="max-h-[68vh] min-h-64 w-full rounded-xl border border-white/5 bg-black/40"
+      />
+    );
+  }
+  if (!parsed.ok) {
+    return (
+      <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
+        <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-amber-300">
+          <i aria-hidden="true" className="fa-solid fa-triangle-exclamation"></i>
+          <span>JSON inválido — exibindo fonte</span>
+        </p>
         <CodeMirrorPane
           filename="documento.json"
           value={content ?? ''}
           readOnly
           lineWrap={false}
-          className="max-h-[68vh] min-h-64 w-full rounded-xl border border-white/5 bg-black/40"
+          className="max-h-[60vh] min-h-48 w-full"
         />
-      ) : !parsed.ok ? (
-        <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
-          <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-amber-300">
-            <i className="fa-solid fa-triangle-exclamation"></i>
-            JSON inválido — exibindo fonte
-          </p>
-          <CodeMirrorPane
-            filename="documento.json"
-            value={content ?? ''}
-            readOnly
-            lineWrap={false}
-            className="max-h-[60vh] min-h-48 w-full"
-          />
-          <p className="text-text-muted mt-2 font-mono text-[10px]">{parsed.error}</p>
-        </div>
-      ) : (
-        <div className="max-h-[68vh] grow overflow-auto rounded-xl border border-white/5 bg-black/40 p-2">
-          <JsonNode value={parsed.value} depth={0} defaultOpenDepth={openDepth} />
-        </div>
-      )}
+        <p className="text-text-muted mt-2 font-mono text-[10px]">{parsed.error}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="max-h-[68vh] grow overflow-auto rounded-xl border border-white/5 bg-black/40 p-2">
+      <JsonNode value={parsed.value} depth={0} defaultOpenDepth={openDepth} />
     </div>
   );
 }
@@ -1574,6 +1608,37 @@ function HtmlDocumentViewer({
   readonly setWrapLines: (w: boolean) => void;
 }) {
   const [tab, setTab] = useState<'preview' | 'code'>('preview');
+  const previewContent =
+    content === undefined ? (
+      <div className="text-text-muted rounded-xl border border-white/5 bg-black/40 p-4 text-xs italic">
+        Sem conteúdo HTML disponível.
+      </div>
+    ) : (
+      <div className="flex min-h-0 grow flex-col overflow-hidden rounded-xl border border-white/10 bg-white">
+        <div className="flex items-center space-x-1.5 border-b border-black/10 bg-neutral-100 px-3 py-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-rose-400"></span>
+          <span className="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+          <span className="text-text-muted ml-2 truncate font-mono text-[10px]">{filename}</span>
+          <span className="text-text-muted/70 ml-auto text-[9px] uppercase">sandbox isolado</span>
+        </div>
+        <iframe
+          title={`Preview de ${filename}`}
+          sandbox=""
+          srcDoc={content}
+          className="min-h-96 w-full flex-1 bg-white"
+        />
+      </div>
+    );
+  const codeContent = (
+    <CodeMirrorPane
+      filename={filename}
+      value={content ?? ''}
+      readOnly
+      lineWrap={wrapLines}
+      className="max-h-[68vh] min-h-64 w-full rounded-xl border border-white/5 bg-black/40"
+    />
+  );
 
   return (
     <div className="flex min-h-0 grow flex-col space-y-2">
@@ -1611,37 +1676,8 @@ function HtmlDocumentViewer({
         )}
       </div>
 
-      {tab === 'preview' ? (
-        content === undefined ? (
-          <div className="text-text-muted rounded-xl border border-white/5 bg-black/40 p-4 text-xs italic">
-            Sem conteúdo HTML disponível.
-          </div>
-        ) : (
-          <div className="flex min-h-0 grow flex-col overflow-hidden rounded-xl border border-white/10 bg-white">
-            <div className="flex items-center space-x-1.5 border-b border-black/10 bg-neutral-100 px-3 py-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-rose-400"></span>
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
-              <span className="text-text-muted ml-2 truncate font-mono text-[10px]">{filename}</span>
-              <span className="text-text-muted/70 ml-auto text-[9px] uppercase">sandbox isolado</span>
-            </div>
-            <iframe
-              title={`Preview de ${filename}`}
-              sandbox=""
-              srcDoc={content}
-              className="min-h-96 w-full flex-1 bg-white"
-            />
-          </div>
-        )
-      ) : (
-        <CodeMirrorPane
-          filename={filename}
-          value={content ?? ''}
-          readOnly
-          lineWrap={wrapLines}
-          className="max-h-[68vh] min-h-64 w-full rounded-xl border border-white/5 bg-black/40"
-        />
-      )}
+      {tab === 'preview' && previewContent}
+      {tab === 'code' && codeContent}
     </div>
   );
 }
@@ -1651,18 +1687,21 @@ function HtmlDocumentViewer({
 // ---------------------------------------------------------------------------
 
 function DocxBlocksView({ blocks }: { readonly blocks: readonly DocxBlock[] }) {
+  const blockKeys = createStableKeys(blocks, (block) => JSON.stringify(block));
   return (
     <article className="mx-auto w-full max-w-3xl space-y-1 pb-6">
       {blocks.map((block, i) => {
+        const key = blockKeys[i];
         switch (block.type) {
           case 'title':
             return (
-              <h1 key={i} className="pt-4 pb-3 text-2xl leading-tight font-black tracking-tight text-white">
+              <h1 key={key} className="pt-4 pb-3 text-2xl leading-tight font-black tracking-tight text-white">
                 {block.text}
               </h1>
             );
           case 'heading': {
             const level = Math.min(Math.max(block.level ?? 1, 1), 4);
+            const Heading = `h${level}` as 'h1' | 'h2' | 'h3' | 'h4';
             const cls = [
               'pt-5 pb-1.5 font-bold text-white',
               level === 1 && 'border-accent-indigo/40 border-l-2 pl-3 text-xl',
@@ -1673,14 +1712,14 @@ function DocxBlocksView({ blocks }: { readonly blocks: readonly DocxBlock[] }) {
               .filter(Boolean)
               .join(' ');
             return (
-              <h2 key={i} className={cls} role="heading" aria-level={level}>
+              <Heading key={key} className={cls}>
                 {block.text}
-              </h2>
+              </Heading>
             );
           }
           case 'item':
             return (
-              <div key={i} className="flex items-start gap-2 py-0.5 pl-4 text-sm leading-6 text-neutral-200">
+              <div key={key} className="flex items-start gap-2 py-0.5 pl-4 text-sm leading-6 text-neutral-200">
                 <i className="fa-solid fa-caret-right text-accent-indigo-light mt-1 shrink-0 text-[10px]"></i>
                 <span>{block.text}</span>
               </div>
@@ -1689,28 +1728,37 @@ function DocxBlocksView({ blocks }: { readonly blocks: readonly DocxBlock[] }) {
             const rows = block.rows ?? [];
             if (rows.length === 0) return null;
             const [head, ...body] = rows;
+            if (!head) return null;
+            const headKeys = createStableKeys(head, (cell) => cell);
+            const bodyKeys = createStableKeys(body, (row) => JSON.stringify(row));
             return (
-              <div key={i} className="my-3 overflow-x-auto rounded-lg border border-white/10">
+              <div key={key} className="my-3 overflow-x-auto rounded-lg border border-white/10">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
                     <tr className="bg-white/5">
                       {head.map((cell, ci) => (
-                        <th key={ci} className="border-b border-white/10 px-3 py-2 font-semibold text-indigo-200">
+                        <th
+                          key={headKeys[ci]}
+                          className="border-b border-white/10 px-3 py-2 font-semibold text-indigo-200"
+                        >
                           {cell}
                         </th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {body.map((row, ri) => (
-                      <tr key={ri} className="odd:bg-white/[0.02] hover:bg-white/5">
-                        {row.map((cell, ci) => (
-                          <td key={ci} className="border-b border-white/5 px-3 py-1.5 text-neutral-300">
-                            {cell}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
+                    {body.map((row, ri) => {
+                      const cellKeys = createStableKeys(row, (cell) => cell);
+                      return (
+                        <tr key={bodyKeys[ri]} className="odd:bg-white/[0.02] hover:bg-white/5">
+                          {row.map((cell, ci) => (
+                            <td key={cellKeys[ci]} className="border-b border-white/5 px-3 py-1.5 text-neutral-300">
+                              {cell}
+                            </td>
+                          ))}
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1718,7 +1766,7 @@ function DocxBlocksView({ blocks }: { readonly blocks: readonly DocxBlock[] }) {
           }
           default:
             return (
-              <p key={i} className="py-1 text-sm leading-7 text-neutral-200">
+              <p key={key} className="py-1 text-sm leading-7 text-neutral-200">
                 {block.text}
               </p>
             );
@@ -1733,6 +1781,8 @@ function PptxDeckView({ slides }: { readonly slides: readonly PptxSlide[] }) {
   const total = slides.length;
   const safeIndex = Math.min(index, Math.max(total - 1, 0));
   const slide = slides[safeIndex];
+  const slideKeys = createStableKeys(slides, (item) => `${item.title}\u0000${item.bullets.join('\u0000')}`);
+  const bulletKeys = slide ? createStableKeys(slide.bullets, (bullet) => bullet) : [];
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1762,7 +1812,10 @@ function PptxDeckView({ slides }: { readonly slides: readonly PptxSlide[] }) {
             {slide.bullets.length > 0 && (
               <ul className="space-y-2.5">
                 {slide.bullets.map((bullet, i) => (
-                  <li key={i} className="flex items-start gap-3 text-sm leading-6 text-indigo-100/90 md:text-base">
+                  <li
+                    key={bulletKeys[i]}
+                    className="flex items-start gap-3 text-sm leading-6 text-indigo-100/90 md:text-base"
+                  >
                     <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400"></span>
                     <span>{bullet}</span>
                   </li>
@@ -1792,7 +1845,7 @@ function PptxDeckView({ slides }: { readonly slides: readonly PptxSlide[] }) {
         <div className="flex items-center gap-1">
           {slides.map((_, i) => (
             <button
-              key={i}
+              key={slideKeys[i]}
               type="button"
               onClick={() => setIndex(i)}
               aria-label={`Ir para slide ${i + 1}`}
@@ -1841,9 +1894,9 @@ function StructuredDocumentViewer({ structured }: { readonly structured: Structu
 interface SpreadsheetViewerProps {
   readonly headers: string[];
   readonly rows: unknown[][];
-  readonly sheets?: string[] | undefined;
-  readonly activeSheet?: string | null | undefined;
-  readonly onSelectSheet?: ((sheet: string) => void) | undefined;
+  readonly sheets?: string[];
+  readonly activeSheet?: string | null;
+  readonly onSelectSheet?: (sheet: string) => void;
   readonly gridSearch: string;
   readonly setGridSearch: (val: string) => void;
   readonly chartData: ChartDataPoint[] | null;
@@ -2176,7 +2229,7 @@ function clearViewerFindMarks(root: HTMLElement): void {
     const parent = mark.parentNode;
     if (!parent) return;
     while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
-    parent.removeChild(mark);
+    mark.remove();
     parent.normalize();
   });
 }
@@ -2190,7 +2243,7 @@ function applyViewerFindMarks(root: HTMLElement, query: string): HTMLElement[] {
       const el = node.parentElement;
       if (!el || el.closest(FIND_SKIP_SELECTOR)) return NodeFilter.FILTER_REJECT;
       const value = node.nodeValue;
-      if (!value || !value.toLowerCase().includes(lower)) return NodeFilter.FILTER_REJECT;
+      if (!value?.toLowerCase().includes(lower)) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     },
   });
@@ -2219,9 +2272,230 @@ function applyViewerFindMarks(root: HTMLElement, query: string): HTMLElement[] {
       marks.push(mark);
       i = idx + q.length;
     }
-    parent.replaceChild(frag, node);
+    node.replaceWith(frag);
   }
   return marks;
+}
+
+interface ViewerContentPanelProps {
+  readonly isEditing: boolean;
+  readonly selectedFile: FileItem;
+  readonly fileContent: FileContent | null;
+  readonly rawUrl: string;
+  readonly isPdfVisual: boolean;
+  readonly isReader: boolean;
+  readonly isMarkdown: boolean;
+  readonly isJsonFile: boolean;
+  readonly isHtmlFile: boolean;
+  readonly isCodeOrText: boolean;
+  readonly setPdfTab: (tab: PdfTabMode) => void;
+  readonly docViewTab: 'structured' | 'text';
+  readonly setDocViewTab: (tab: 'structured' | 'text') => void;
+  readonly docSearch: string;
+  readonly setDocSearch: (search: string) => void;
+  readonly fontSize: ReaderFontSize;
+  readonly setFontSize: (size: ReaderFontSize) => void;
+  readonly mdTab: MarkdownTabMode;
+  readonly wrapLines: boolean;
+  readonly setWrapLines: (wrap: boolean) => void;
+  readonly onNavigateRelativeLink: ((href: string) => void) | undefined;
+  readonly onSelectSheet: ((sheet: string) => void) | undefined;
+  readonly gridSearch: string;
+  readonly setGridSearch: (search: string) => void;
+  readonly chartData: ChartDataPoint[] | null;
+  readonly editValue: string;
+  readonly isDirty: boolean;
+  readonly editEngine: 'simple' | 'advanced';
+  readonly saving: boolean;
+  readonly saveFeedback: { ok: boolean; msg: string } | null;
+  readonly onEngineChange: (engine: 'simple' | 'advanced') => void;
+  readonly onEditChange: (value: string) => void;
+  readonly onSave: () => void;
+  readonly onCancel: () => void;
+}
+
+function ReaderContent({
+  selectedFile,
+  fileContent,
+  docViewTab,
+  setDocViewTab,
+  docSearch,
+  setDocSearch,
+  fontSize,
+  setFontSize,
+}: Pick<
+  ViewerContentPanelProps,
+  | 'selectedFile'
+  | 'fileContent'
+  | 'docViewTab'
+  | 'setDocViewTab'
+  | 'docSearch'
+  | 'setDocSearch'
+  | 'fontSize'
+  | 'setFontSize'
+>) {
+  const structured = fileContent?.structured;
+  if (!structured) {
+    return (
+      <EditorialReaderViewer
+        category={selectedFile.category}
+        words={fileContent?.words}
+        content={fileContent?.content}
+        docSearch={docSearch}
+        setDocSearch={setDocSearch}
+        fontSize={fontSize}
+        setFontSize={setFontSize}
+      />
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 grow flex-col space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center rounded-lg border border-white/10 bg-black/30 p-0.5">
+          <button
+            type="button"
+            onClick={() => setDocViewTab('structured')}
+            className={`flex items-center space-x-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+              docViewTab === 'structured' ? 'bg-accent-indigo-surface text-white' : 'text-text-muted hover:text-white'
+            }`}
+          >
+            <i className="fa-solid fa-file-lines text-[10px]"></i>
+            <span>{structured.kind === 'pptx' ? 'Apresentação' : 'Documento'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setDocViewTab('text')}
+            className={`flex items-center space-x-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+              docViewTab === 'text' ? 'bg-accent-indigo-surface text-white' : 'text-text-muted hover:text-white'
+            }`}
+          >
+            <i className="fa-solid fa-book-open text-[10px]"></i>
+            <span>Texto</span>
+          </button>
+        </div>
+        <span className="text-text-muted/60 text-[10px] uppercase">{fileContent.format ?? structured.kind}</span>
+      </div>
+      {docViewTab === 'structured' ? (
+        <StructuredDocumentViewer structured={structured} />
+      ) : (
+        <EditorialReaderViewer
+          category={selectedFile.category}
+          words={fileContent.words}
+          content={fileContent.content}
+          docSearch={docSearch}
+          setDocSearch={setDocSearch}
+          fontSize={fontSize}
+          setFontSize={setFontSize}
+        />
+      )}
+    </div>
+  );
+}
+
+function ReadOnlyViewerPanels(props: ViewerContentPanelProps) {
+  const {
+    selectedFile,
+    fileContent,
+    rawUrl,
+    isPdfVisual,
+    isReader,
+    isMarkdown,
+    isJsonFile,
+    isHtmlFile,
+    isCodeOrText,
+    setPdfTab,
+    docViewTab,
+    setDocViewTab,
+    docSearch,
+    setDocSearch,
+    fontSize,
+    setFontSize,
+    mdTab,
+    wrapLines,
+    setWrapLines,
+    onNavigateRelativeLink,
+    onSelectSheet,
+    gridSearch,
+    setGridSearch,
+    chartData,
+  } = props;
+  return (
+    <>
+      {isPdfVisual && <PdfVisualViewer rawUrl={rawUrl} fileName={selectedFile.name} setPdfTab={setPdfTab} />}
+      {isReader && (
+        <ReaderContent
+          selectedFile={selectedFile}
+          fileContent={fileContent}
+          docViewTab={docViewTab}
+          setDocViewTab={setDocViewTab}
+          docSearch={docSearch}
+          setDocSearch={setDocSearch}
+          fontSize={fontSize}
+          setFontSize={setFontSize}
+        />
+      )}
+      {isMarkdown && (
+        <MarkdownViewer
+          content={fileContent?.content}
+          mdTab={mdTab}
+          wrapLines={wrapLines}
+          setWrapLines={setWrapLines}
+          {...(onNavigateRelativeLink ? { onNavigateRelativeLink } : {})}
+        />
+      )}
+      {isJsonFile && <JsonTreeViewer content={fileContent?.content} />}
+      {isHtmlFile && (
+        <HtmlDocumentViewer
+          content={fileContent?.content}
+          filename={selectedFile.name}
+          wrapLines={wrapLines}
+          setWrapLines={setWrapLines}
+        />
+      )}
+      {isCodeOrText && !isJsonFile && !isHtmlFile && (
+        <CodeTextViewer
+          content={fileContent?.content}
+          filename={selectedFile.name}
+          wrapLines={wrapLines}
+          setWrapLines={setWrapLines}
+        />
+      )}
+      {fileContent?.type === 'spreadsheet' && fileContent.data && (
+        <SpreadsheetViewer
+          headers={fileContent.data.headers}
+          rows={fileContent.data.rows}
+          {...(fileContent.data.sheets !== undefined ? { sheets: fileContent.data.sheets } : {})}
+          {...(fileContent.data.active_sheet !== undefined ? { activeSheet: fileContent.data.active_sheet } : {})}
+          {...(onSelectSheet ? { onSelectSheet } : {})}
+          gridSearch={gridSearch}
+          setGridSearch={setGridSearch}
+          chartData={chartData}
+        />
+      )}
+      <MediaOrArchiveViewer selectedFile={selectedFile} fileContent={fileContent} rawUrl={rawUrl} />
+    </>
+  );
+}
+
+function ViewerContentPanel(props: ViewerContentPanelProps) {
+  if (props.isEditing) {
+    return (
+      <FileEditorPanel
+        filename={props.selectedFile.name}
+        value={props.editValue}
+        dirty={props.isDirty}
+        engine={props.editEngine}
+        saving={props.saving}
+        feedback={props.saveFeedback}
+        onEngineChange={props.onEngineChange}
+        onChange={props.onEditChange}
+        onSave={props.onSave}
+        onCancel={props.onCancel}
+      />
+    );
+  }
+  return <ReadOnlyViewerPanels {...props} />;
 }
 
 export function UniversalDocumentViewer({
@@ -2339,8 +2613,8 @@ export function UniversalDocumentViewer({
     marks[findIdx]?.classList.remove('vf-current');
     const next = (findIdx + dir + marks.length) % marks.length;
     setFindIdx(next);
-    marks[next].classList.add('vf-current');
-    marks[next].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    marks[next]?.classList.add('vf-current');
+    marks[next]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
 
   const closeFind = () => {
@@ -2484,7 +2758,7 @@ export function UniversalDocumentViewer({
         rawUrl={rawUrl}
         downloadUrl={downloadUrl}
         onClose={onClose}
-        onStartEdit={isEditable && !isEditing ? startEditing : undefined}
+        {...(isEditable && !isEditing ? { onStartEdit: startEditing } : {})}
       />
 
       {findOpen && !isEditing && (
@@ -2538,128 +2812,42 @@ export function UniversalDocumentViewer({
         </div>
       )}
 
-      {isEditing ? (
-        <FileEditorPanel
-          filename={selectedFile.name}
-          value={editValue}
-          dirty={isDirty}
-          engine={editEngine}
-          saving={saving}
-          feedback={saveFeedback}
-          onEngineChange={setEditEngine}
-          onChange={setEditValue}
-          onSave={() => void handleSaveEdit()}
-          onCancel={cancelEditing}
-        />
-      ) : (
-        <>
-          {isPdfVisual && <PdfVisualViewer rawUrl={rawUrl} fileName={selectedFile.name} setPdfTab={setPdfTab} />}
-
-          {isReader && fileContent?.structured && (
-            <div className="flex min-h-0 grow flex-col space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center rounded-lg border border-white/10 bg-black/30 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setDocViewTab('structured')}
-                    className={`flex items-center space-x-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                      docViewTab === 'structured'
-                        ? 'bg-accent-indigo-surface text-white'
-                        : 'text-text-muted hover:text-white'
-                    }`}
-                  >
-                    <i className="fa-solid fa-file-lines text-[10px]"></i>
-                    <span>{fileContent.structured.kind === 'pptx' ? 'Apresentação' : 'Documento'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDocViewTab('text')}
-                    className={`flex items-center space-x-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                      docViewTab === 'text' ? 'bg-accent-indigo-surface text-white' : 'text-text-muted hover:text-white'
-                    }`}
-                  >
-                    <i className="fa-solid fa-book-open text-[10px]"></i>
-                    <span>Texto</span>
-                  </button>
-                </div>
-                <span className="text-text-muted/60 text-[10px] uppercase">
-                  {fileContent.format ?? fileContent.structured.kind}
-                </span>
-              </div>
-              {docViewTab === 'structured' ? (
-                <StructuredDocumentViewer structured={fileContent.structured} />
-              ) : (
-                <EditorialReaderViewer
-                  category={selectedFile.category}
-                  words={fileContent?.words}
-                  content={fileContent?.content}
-                  docSearch={docSearch}
-                  setDocSearch={setDocSearch}
-                  fontSize={fontSize}
-                  setFontSize={setFontSize}
-                />
-              )}
-            </div>
-          )}
-
-          {isReader && !fileContent?.structured && (
-            <EditorialReaderViewer
-              category={selectedFile.category}
-              words={fileContent?.words}
-              content={fileContent?.content}
-              docSearch={docSearch}
-              setDocSearch={setDocSearch}
-              fontSize={fontSize}
-              setFontSize={setFontSize}
-            />
-          )}
-
-          {isMarkdown && (
-            <MarkdownViewer
-              content={fileContent?.content}
-              mdTab={mdTab}
-              wrapLines={wrapLines}
-              setWrapLines={setWrapLines}
-              onNavigateRelativeLink={onNavigateRelativeLink}
-            />
-          )}
-
-          {isJsonFile && <JsonTreeViewer content={fileContent?.content} />}
-
-          {isHtmlFile && (
-            <HtmlDocumentViewer
-              content={fileContent?.content}
-              filename={selectedFile.name}
-              wrapLines={wrapLines}
-              setWrapLines={setWrapLines}
-            />
-          )}
-
-          {isCodeOrText && !isJsonFile && !isHtmlFile && (
-            <CodeTextViewer
-              content={fileContent?.content}
-              filename={selectedFile.name}
-              wrapLines={wrapLines}
-              setWrapLines={setWrapLines}
-            />
-          )}
-
-          {fileContent?.type === 'spreadsheet' && fileContent.data && (
-            <SpreadsheetViewer
-              headers={fileContent.data.headers}
-              rows={fileContent.data.rows}
-              sheets={fileContent.data.sheets}
-              activeSheet={fileContent.data.active_sheet}
-              onSelectSheet={onSelectSheet}
-              gridSearch={gridSearch}
-              setGridSearch={setGridSearch}
-              chartData={chartData}
-            />
-          )}
-
-          <MediaOrArchiveViewer selectedFile={selectedFile} fileContent={fileContent} rawUrl={rawUrl} />
-        </>
-      )}
+      <ViewerContentPanel
+        isEditing={isEditing}
+        selectedFile={selectedFile}
+        fileContent={fileContent}
+        rawUrl={rawUrl}
+        isPdfVisual={isPdfVisual}
+        isReader={isReader}
+        isMarkdown={isMarkdown}
+        isJsonFile={isJsonFile}
+        isHtmlFile={isHtmlFile}
+        isCodeOrText={isCodeOrText}
+        setPdfTab={setPdfTab}
+        docViewTab={docViewTab}
+        setDocViewTab={setDocViewTab}
+        docSearch={docSearch}
+        setDocSearch={setDocSearch}
+        fontSize={fontSize}
+        setFontSize={setFontSize}
+        mdTab={mdTab}
+        wrapLines={wrapLines}
+        setWrapLines={setWrapLines}
+        onNavigateRelativeLink={onNavigateRelativeLink}
+        onSelectSheet={onSelectSheet}
+        gridSearch={gridSearch}
+        setGridSearch={setGridSearch}
+        chartData={chartData}
+        editValue={editValue}
+        isDirty={isDirty}
+        editEngine={editEngine}
+        saving={saving}
+        saveFeedback={saveFeedback}
+        onEngineChange={setEditEngine}
+        onEditChange={setEditValue}
+        onSave={() => void handleSaveEdit()}
+        onCancel={cancelEditing}
+      />
     </div>
   );
 }

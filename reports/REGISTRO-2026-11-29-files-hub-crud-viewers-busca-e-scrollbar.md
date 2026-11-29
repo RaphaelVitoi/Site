@@ -899,6 +899,98 @@ revisoes_de_ancora:
   parecer: 'Revisado em 2026-11-29 (Devin, SWE-2 Flash Medium): alteracao aditiva na Central de Documentos
     (CRUD, viewers multimodais, busca Ctrl+F, scrollbars .files-hub). Contratos de API e portoes preservados;
     verificacoes focadas verdes (tsc, eslint, jest, pytest, ruff).'
+- registro: auditoria-2026-10-08-integralidade-frontend
+  caminhos:
+  - frontend/src/components/files/UniversalDocumentViewer.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): refatoracao do viewer manteve tipagem estrita, sanitizacao
+    e renderizacao; lint, typecheck e 15 testes focados passaram.'
+- registro: handoff-2026-09-19-documentos-loopback-sonar-e-download
+  caminhos:
+  - frontend/src/components/files/UniversalDocumentViewer.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): as alteracoes do viewer preservam o fluxo de leitura;
+    testes focados passaram.'
+- registro: handoff-2026-10-08-remediacao-e-evolucao-frontend
+  caminhos:
+  - frontend/src/components/files/UniversalDocumentViewer.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): componentes extraidos mantem props opcionais e contratos
+    estritos; lint e typecheck passaram.'
+- registro: handoff-2026-11-21-deps-sota-roi-neon-orchestrator-e-calibracao
+  caminhos:
+  - frontend/src/app/(user)/dashboard/files/page.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): pagina preserva a virtualizacao; modal nativo, validacao
+    de nomes e controles acessiveis passaram no lint, typecheck e testes focados.'
+- registro: handoff-2026-11-28-dashboard-files-ecossistema-cloud
+  caminhos:
+  - api/v1/handlers_files.py
+  - frontend/src/app/(user)/dashboard/files/page.tsx
+  - frontend/src/components/files/UniversalDocumentViewer.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): contratos de arquivos e nuvens permanecem; refatoracoes
+    de parser, pagina e viewer passaram nos gates focados: 45 testes Python, Pyright, Ruff, ESLint, TypeScript e
+    15 testes Jest.'
+- registro: registro-2026-09-19-loopback-e-visualizador-pdf-chrome
+  caminhos:
+  - frontend/src/components/files/UniversalDocumentViewer.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): mudancas de renderizacao mantem o fluxo de visualizacao;
+    15 testes focados passaram.'
+- registro: registro-2026-09-19-operador-local-dev-autenticacao
+  caminhos:
+  - frontend/src/app/(user)/dashboard/files/page.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): mudancas de interacao no dashboard preservam a selecao
+    de arquivos; lint, typecheck e testes focados passaram.'
+- registro: registro-2026-09-19-universal-document-viewer-e-seguranca-csp-pdf
+  caminhos:
+  - frontend/src/app/(user)/dashboard/files/page.tsx
+  - frontend/src/components/files/UniversalDocumentViewer.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): CSP nao foi alterada; o modal nao injeta HTML e o viewer
+    mantem a renderizacao protegida; lint, typecheck e testes focados passaram.'
+- registro: registro-2026-10-08-auditoria-e-evolucao-frontend
+  caminhos:
+  - frontend/src/components/files/UniversalDocumentViewer.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): sem regressao observada na estrutura semantica do viewer;
+    lint, typecheck e testes focados passaram.'
+- registro: registro-2026-10-18-resolucao-sonarqube-e-saneamento-global
+  caminhos:
+  - frontend/src/app/(user)/dashboard/files/page.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): achados Sonar da pagina enderecados com regex linear
+    e controles acessiveis; ESLint passou sem warnings.'
+- registro: registro-2026-11-17-auditoria-fortificacao-backend-5-fases
+  caminhos:
+  - api/v1/handlers_files.py
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): validacoes de caminhos e arquivos permanecem cobertas;
+    45 testes passaram, com Ruff e Pyright limpos.'
+- registro: registro-2026-11-17-fase-3-backend-estrutural-sota
+  caminhos:
+  - api/v1/handlers_files.py
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): extracao de helpers reduz complexidade sem alterar contratos
+    exercitados; 45 testes passaram, com Ruff e Pyright limpos.'
+- registro: registro-2026-11-19-auditoria-evolucao-frontend-sota
+  caminhos:
+  - frontend/src/app/(user)/dashboard/files/page.tsx
+  - frontend/src/components/files/UniversalDocumentViewer.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): achados de acessibilidade e complexidade enderecados;
+    ESLint, TypeScript e 15 testes Jest passaram.'
+- registro: registro-2026-11-21-blindagem-ascii-e-saneamento-linters
+  caminhos:
+  - frontend/src/app/(user)/dashboard/files/page.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): alteracoes seguem ASCII nos trechos tocados; ESLint
+    e TypeScript passaram.'
+- registro: registro-2026-11-21-deps-sota-roi-neon-orchestrator-e-calibracao
+  caminhos:
+  - frontend/src/app/(user)/dashboard/files/page.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): pagina manteve a dependencia de virtualizacao existente;
+    lint, typecheck e testes focados passaram.'
+- registro: registro-2026-11-28-pdfjs-fontawesome-deps-e-hmr
+  caminhos:
+  - frontend/src/components/files/UniversalDocumentViewer.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): fluxo PDF e recursos existentes nao foram alterados
+    nesta refatoracao; lint, typecheck e testes focados passaram.'
+- registro: registro-2026-11-29-files-hub-crud-viewers-busca-e-scrollbar
+  caminhos:
+  - api/v1/handlers_files.py
+  - frontend/src/app/(user)/dashboard/files/page.tsx
+  - frontend/src/components/files/UniversalDocumentViewer.tsx
+  parecer: 'Revisado em 2026-11-29 (Codex GPT-6 via Codex): refatoracoes solicitadas de Pyrefly/Sonar aplicadas;
+    45 testes Python, Pyright, Ruff, ESLint, TypeScript e 15 testes Jest passaram. Gate CWV e assinatura final pendentes.'
 ---
 
 # Registro — Central de Documentos: CRUD, viewers multimodais, busca Ctrl+F
