@@ -1203,3 +1203,52 @@ dialog::backdrop {
     transition: none;
   }
 }
+
+/* Viewer universal — highlights de busca Ctrl+F */
+mark.vf-hit {
+  background: rgba(250, 204, 21, 0.28);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+mark.vf-current {
+  background: rgba(249, 115, 22, 0.55);
+  outline: 1px solid rgba(249, 115, 22, 0.9);
+}
+
+/* ==========================================================================
+   files-hub — scrollbars visíveis e refinadas (Central de Documentos)
+   O design global oculta scrollbars; dentro do hub de arquivos o acesso
+   direto à cauda de listas e documentos é funcionalidade, não enfeite.
+   ========================================================================== */
+.files-hub * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.files-hub ::-webkit-scrollbar {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+
+.files-hub ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.files-hub ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.files-hub ::-webkit-scrollbar-thumb:hover {
+  background: rgba(165, 180, 252, 0.55);
+  background-clip: padding-box;
+}
+
+.files-hub ::-webkit-scrollbar-corner {
+  background: transparent;
+}

@@ -1158,6 +1158,9 @@
 
 
 
+.fa-file-circle-plus {
+  --fa: "\e494";
+}
 
 
 
@@ -1556,7 +1559,13 @@
 
 
 
+.fa-bold {
+  --fa: "\f032";
+}
 
+.fa-italic {
+  --fa: "\f033";
+}
 
 
 
@@ -1701,6 +1710,9 @@
 
 
 
+.fa-chevron-up {
+  --fa: "\f077";
+}
 
 .fa-chevron-down {
   --fa: "\f078";
@@ -1818,6 +1830,9 @@
   --fa: "\f0c6";
 }
 
+.fa-floppy-disk {
+  --fa: "\f0c7";
+}
 
 
 
@@ -1831,6 +1846,20 @@
 }
 
 
+.fa-list-ol {
+  --fa: "\f0cb";
+}
+
+
+
+.fa-strikethrough {
+  --fa: "\f0cc";
+}
+
+
+.fa-table {
+  --fa: "\f0ce";
+}
 
 
 
@@ -1839,11 +1868,9 @@
 
 
 
-
-
-
-
-
+.fa-caret-right {
+  --fa: "\f0da";
+}
 
 
 
@@ -2464,6 +2491,9 @@
 
 
 
+.fa-pen {
+  --fa: "\f304";
+}
 
 
 
@@ -2477,6 +2507,9 @@
 
 
 
+.fa-file-pen {
+  --fa: "\f31c";
+}
 
 
 
@@ -3084,6 +3117,9 @@
 
 
 
+.fa-folder-plus {
+  --fa: "\f65e";
+}
 
 
 

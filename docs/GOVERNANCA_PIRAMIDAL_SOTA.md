@@ -158,8 +158,8 @@ refatorado e elevado a **motor global de pesquisa, auto-browse e handoff** em
 flowchart LR
     REQ["Requisição de Consulta\n(nexus web / -Web)"] --> TIER_POL{"Política de Tier\n(TierPolicyEngine)"}
 
-    TIER_POL -->|Tier 3, 4, 5, 6\n(Grounding Fortemente Incentivado)| AUTO_SEARCH["Auto-Grounding AI / Search"]
-    TIER_POL -->|Tier 0, 1, 2\n(Sob Demanda / Cirúrgico)| CDP_BROWSE["Chrome Dev CDP (9222/9223)"]
+    TIER_POL -->|"Tier 3, 4, 5, 6<br/>(Grounding Fortemente Incentivado)"| AUTO_SEARCH["Auto-Grounding AI / Search"]
+    TIER_POL -->|"Tier 0, 1, 2<br/>(Sob Demanda / Cirúrgico)"| CDP_BROWSE["Chrome Dev CDP (9222/9223)"]
     TIER_POL -->|Handoff Explícito| CLIP["Clipboard Bridge SOTA"]
 
     AUTO_SEARCH --> AUDIT["Auditoria Transacional\n(logs/web_browsing_audit.jsonl)"]

@@ -1,23 +1,28 @@
 ---
 title: "Runtime Keys and Routing Status"
 type: routing
-status: active
+status: snapshot
 owner: site-governance
-updated_at: 2026-10-30
+updated_at: 2026-11-29
 ---
 
 # Runtime Keys and Routing Status
+
+> Fotografia datada de 2026-08-25 — nao reflete o estado atual dos pools. Fonte
+> viva de chaves/roteamento: `../data/` (SSOT) e `../llm/routing_policy.py`.
 
 - timestamp: 2026-08-25T02:59:50.069318+00:00
 - total_keys: 9
 - online_keys: 3
 - failed_keys: 6
-- validation_method: Gemini=ListModels; OpenRouter=Models; Anthropic=Messages ping
+- validation_method: Gemini=ListModels; OpenRouter=Models; Anthropic=Messages
+  ping
 
 ## Routing Notes
 
 - Chaves Gemini validadas via endpoint /v1beta/models (ListModels).
-- Falha de modelo fixo nao invalida chave; separar problema de roteamento de modelo.
+- Falha de modelo fixo nao invalida chave; separar problema de roteamento de
+  modelo.
 
 ## Last Audit Rows
 

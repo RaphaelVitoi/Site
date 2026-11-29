@@ -28,6 +28,10 @@ from api.v1.handlers import (
     handle_deepstack_resolve,
     handle_engine_capabilities,
     handle_evaluate_roi_decision,
+    handle_files_create,
+    handle_files_delete,
+    handle_files_mkdir,
+    handle_files_save,
     handle_frontend_logs,
     handle_get_db_summary,
     handle_get_key_health_summary,
@@ -144,6 +148,9 @@ async def _on_app_cleanup(app: web.Application) -> None:
 def create_app(manager: QueueManager) -> web.Application:
     """Monta a aplicacao aiohttp com middlewares, estado e tabela de rotas."""
     app = web.Application(
+        # Saves de texto da Central de Documentos podem chegar a varios MB;
+        # o default do aiohttp (1MB) recusaria edicoes legitimas.
+        client_max_size=32 * 1024 * 1024,
         # O primeiro da lista e o mais EXTERNO. security_headers envolve as recusas
         # dos demais middlewares e adiciona nosniff/X-Frame-Options (BK-20).
         # Correlation atribui o ID antes de rate limit/auth.
@@ -155,7 +162,7 @@ def create_app(manager: QueueManager) -> web.Application:
             rate_limit_middleware,
             auth_middleware,
             cookie_middleware,
-        ]
+        ],
     )
     app.on_response_prepare.append(request_id_response_prepare)
     app.on_cleanup.append(_on_app_cleanup)
@@ -194,6 +201,10 @@ def create_app(manager: QueueManager) -> web.Application:
             web.post("/buckets", handle_bucket_op),
             web.get("/api/files/list", handle_list_files),
             web.get("/api/files/view", handle_view_file),
+            web.post("/api/files/mkdir", handle_files_mkdir),
+            web.post("/api/files/create", handle_files_create),
+            web.post("/api/files/save", handle_files_save),
+            web.post("/api/files/delete", handle_files_delete),
             web.get("/api/web-search", handle_web_search),
             web.post("/api/v1/perspective", handle_calculate_perspective),
             web.post("/api/v1/perspective/tree", handle_simulate_perspective_tree),

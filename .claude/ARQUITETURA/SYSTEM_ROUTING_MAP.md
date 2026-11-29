@@ -3,7 +3,7 @@ title: "Mapa de Roteamento de Tarefas (SOTA)"
 type: routing
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+updated_at: 2026-11-29
 ---
 
 # Mapa de Roteamento de Tarefas (SOTA)
@@ -22,54 +22,56 @@ absorção na memória coletiva.
 ```mermaid
 graph TD
     subgraph "Fase 0: Ignição"
-        A[<font size=5>👨‍💻</font><br/>Usuário] -->|`do.ps1 -Desc "..."`| B(do.ps1)
-        B --> |HTTP POST| C{API Server<br/>(task_executor.py)}
-        C --> |INSERT| D[(<font size=5>💾</font><br/>tasks.db)]
+        A["<font size=5>👨‍💻</font><br/>Usuário"] -->|do.ps1 -Desc tarefa| B(do.ps1)
+        B -->|HTTP POST| C{"API Server<br/>(task_executor.py)"}
+        C -->|INSERT| D[("<font size=5>💾</font><br/>tasks.db")]
     end
 
     subgraph "Fase 1: Triagem"
-        E(Worker) -->|`get_tasks` + `UniversalArbitrator`| F{@dispatcher}
+        E(Worker) -->|get_tasks + UniversalArbitrator| F{"@dispatcher"}
         F -->|Gera Sub-tarefas| D
     end
 
     subgraph "Fase 2: Execução Especializada"
-        E -->|`get_tasks` + `UniversalArbitrator`| G{@implementor}
+        E -->|get_tasks + UniversalArbitrator| G{"@implementor"}
         subgraph "Omnisciência Sistemica"
             direction LR
-            H1[<font size=5>🧠</font><br/>RAG<br/>(memory_rag.py)]
-            H2[<font size=5>📜</font><br/>Agent Memory]
-            H3[<font size=5>🌍</font><br/>Global Context]
+            H1["<font size=5>🧠</font><br/>RAG<br/>(memory_rag.py)"]
+            H2["<font size=5>📜</font><br/>Agent Memory"]
+            H3["<font size=5>🌍</font><br/>Global Context"]
         end
-        {H1, H2, H3} --> |Contexto| G
-        G --> |Pensa| I{<font size=g>🤖</font><br/>LLM API}
+        H1 -->|Contexto| G
+        H2 -->|Contexto| G
+        H3 -->|Contexto| G
+        G -->|Pensa| I{"<font size=g>🤖</font><br/>LLM API"}
     end
 
     subgraph "Fase 3: Materialização (God Mode)"
-        I -->|Resposta| J(Orquestrador<br/>task_executor.py)
-        J -->|`apply_god_mode`| K1[/<font size=5>📄</font><br/>Sistema de Arquivos/]
-        J -->|`apply_god_mode`| K2{<font size=5>⚙️</font><br/>Shell}
+        I -->|Resposta| J("Orquestrador<br/>task_executor.py")
+        J -->|apply_god_mode| K1["/<font size=5>📄</font><br/>Sistema de Arquivos/"]
+        J -->|apply_god_mode| K2{"<font size=5>⚙️</font><br/>Shell"}
     end
 
     subgraph "Fase 4: Homeostase (Sucesso / Falha)"
         J --> L{Resultado}
-        L -- Sucesso --> M(Tarefa 'completed')
-        L -- Falha --> N(Tarefa 'failed')
+        L -- Sucesso --> M("Tarefa 'completed'")
+        L -- Falha --> N("Tarefa 'failed'")
 
         subgraph "Caminho da Simetria (Sucesso)"
-            M --> M1(Log de Auditoria)
-            M --> M2{Auto-Handoff}
+            M --> M1("Log de Auditoria")
+            M --> M2{"Auto-Handoff"}
         end
 
         subgraph "Caminho da Entropia (Falha)"
-            N --> N1(Notificação de Erro)
-            N --> N2{{<font size=5>❤️‍🩹</font><br/>AUTOFIX<br/>(Mesmo Agente)}}
-            N --> N3{{<font size=5>🧘</font><br/>RESONANCE<br/>(@maverick)}}
+            N --> N1("Notificação de Erro")
+            N --> N2{{"<font size=5>❤️‍🩹</font><br/>AUTOFIX<br/>(Mesmo Agente)"}}
+            N --> N3{{"<font size=5>🧘</font><br/>RESONANCE<br/>(@maverick)"}}
         end
     end
 
     subgraph "Fase 5: Memória Coletiva"
-        O(@skillmaster) -->|`run_skillmaster_cron.ps1`| P(memory_rag.py ingest)
-        P --> Q[(<font size=5>🧠</font><br/>ChromaDB)]
+        O("@skillmaster") -->|skillmaster_config.json job rag-ingest-daily| P("memory_rag.py ingest")
+        P --> Q[("<font size=5>🧠</font><br/>ChromaDB")]
     end
 
     %% Styling

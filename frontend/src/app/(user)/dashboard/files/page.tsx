@@ -34,6 +34,37 @@ interface FolderNode {
   readonly fileCount: number;
 }
 
+const EXPLORER_STATE_KEY = 'files-explorer-state-v1';
+
+interface ExplorerPersistedState {
+  readonly expandedFolders: Record<string, boolean>;
+  readonly collapsedSources: Record<string, boolean>;
+  readonly viewMode: ExplorerViewMode;
+}
+
+function loadExplorerState(): ExplorerPersistedState {
+  const fallback: ExplorerPersistedState = {
+    expandedFolders: {},
+    collapsedSources: {},
+    viewMode: 'tree',
+  };
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(EXPLORER_STATE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<ExplorerPersistedState>;
+    return {
+      expandedFolders:
+        parsed.expandedFolders && typeof parsed.expandedFolders === 'object' ? parsed.expandedFolders : {},
+      collapsedSources:
+        parsed.collapsedSources && typeof parsed.collapsedSources === 'object' ? parsed.collapsedSources : {},
+      viewMode: parsed.viewMode === 'list' ? 'list' : 'tree',
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 const QUICK_FILTER_OPTIONS: readonly { readonly id: QuickFilter; readonly label: string; readonly icon: string }[] = [
   { id: 'all', label: 'Todos', icon: 'fa-layer-group' },
   { id: 'docs', label: 'Docs', icon: 'fa-book-open' },
@@ -250,9 +281,11 @@ function resolvePosixPath(baseFilePath: string, relativeHref: string): string | 
 
 function resolveFileFromInitialPath(tree: readonly SourceTree[], initialPath: string): FileItem {
   const normalizedTarget = initialPath.replaceAll('\\', '/').toLowerCase();
-  const matched = tree.flatMap((source) => source.files).find((file) => {
-    return file.path.replaceAll('\\', '/').toLowerCase() === normalizedTarget;
-  });
+  const matched = tree
+    .flatMap((source) => source.files)
+    .find((file) => {
+      return file.path.replaceAll('\\', '/').toLowerCase() === normalizedTarget;
+    });
   if (matched) return matched;
 
   const name = initialPath.split(/[/\\]/).pop() || initialPath;
@@ -280,39 +313,107 @@ function setFilesFromResponse(
 
 const FILE_VIRTUALIZATION_THRESHOLD = 40;
 
+interface FileActionResult {
+  readonly ok: boolean;
+  readonly error?: string;
+}
+
+async function postFilesApi(endpoint: string, body: Record<string, unknown>): Promise<FileActionResult> {
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = (await res.json().catch(() => null)) as { status?: string; error?: string } | null;
+    if (!res.ok || data?.status === 'ERROR') {
+      return { ok: false, error: data?.error || `Falha na operação (${res.status}).` };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Falha de conexão com a API de arquivos.' };
+  }
+}
+
+function joinVirtualPath(dirPath: string, name: string): string {
+  const cleanDir = dirPath.replace(/[\\/]+$/, '');
+  const cleanName = name.trim().replace(/^[\\/]+/, '');
+  return `${cleanDir}/${cleanName}`;
+}
+
+const FILE_TEMPLATES: readonly { id: string; label: string; content: string }[] = [
+  { id: 'empty', label: 'Vazio', content: '' },
+  {
+    id: 'markdown',
+    label: 'Documento Markdown',
+    content: '# Título\n\nEscreva aqui...\n',
+  },
+  {
+    id: 'python',
+    label: 'Script Python',
+    content: '"""Módulo SOTA."""\n\n\ndef main() -> None:\n    pass\n\n\nif __name__ == "__main__":\n    main()\n',
+  },
+  { id: 'json', label: 'JSON', content: '{\n  \n}\n' },
+  { id: 'text', label: 'Texto simples', content: '' },
+];
+
 function FileTreeItemButton({
   file,
   isSelected,
   showRelativePath,
   onSelectFile,
+  onDeleteFile,
 }: {
   readonly file: FileItem;
   readonly isSelected: boolean;
   readonly showRelativePath?: boolean;
   readonly onSelectFile: (file: FileItem) => void;
+  readonly onDeleteFile?: ((file: FileItem) => void) | undefined;
 }) {
   return (
-    <button
-      type="button"
-      onClick={() => onSelectFile(file)}
-      title={file.relative_path}
-      className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left transition-all ${
-        isSelected
-          ? 'bg-accent-indigo/20 border-accent-indigo/40 border text-white'
-          : 'text-text-muted border border-transparent hover:bg-white/5 hover:text-white'
-      }`}
-    >
-      <div className="mr-2 flex min-w-0 items-center space-x-2 overflow-hidden">
-        <i className={`fa-solid ${getFileIcon(file)} shrink-0 text-xs`}></i>
-        <div className="min-w-0">
-          <span className="block truncate text-xs">{file.name}</span>
-          {showRelativePath && file.relative_path !== file.name && (
-            <span className="text-text-muted/70 block truncate text-[9px]">{file.relative_path}</span>
-          )}
+    <div className="group relative [contain-intrinsic-size:auto_34px] [content-visibility:auto]">
+      <button
+        type="button"
+        onClick={() => onSelectFile(file)}
+        title={file.relative_path}
+        className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left transition-all ${
+          isSelected
+            ? 'bg-accent-indigo/20 border-accent-indigo/40 border text-white'
+            : 'text-text-muted border border-transparent hover:bg-white/5 hover:text-white'
+        }`}
+      >
+        <div className="mr-2 flex min-w-0 items-center space-x-2 overflow-hidden">
+          <i className={`fa-solid ${getFileIcon(file)} shrink-0 text-xs`}></i>
+          <div className="min-w-0">
+            <span className="block truncate text-xs">{file.name}</span>
+            {showRelativePath && file.relative_path !== file.name && (
+              <span className="text-text-muted/70 block truncate text-[9px]">{file.relative_path}</span>
+            )}
+          </div>
         </div>
-      </div>
-      <span className="text-text-muted shrink-0 text-[9px]">{formatSize(file.size)}</span>
-    </button>
+        <span
+          className={`text-text-muted shrink-0 text-[9px] transition-opacity duration-150 ${
+            onDeleteFile ? 'group-hover:opacity-0' : ''
+          }`}
+        >
+          {formatSize(file.size)}
+        </span>
+      </button>
+      {onDeleteFile && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDeleteFile(file);
+          }}
+          title={`Excluir ${file.name}`}
+          aria-label={`Excluir ${file.name}`}
+          className="text-text-muted absolute top-1/2 right-1 -translate-y-1/2 rounded p-1 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-rose-500/20 hover:text-rose-300"
+        >
+          <i className="fa-solid fa-trash-can text-[10px]"></i>
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -362,42 +463,99 @@ function VirtualizedFileList({
   );
 }
 
+interface FolderNodeActions {
+  readonly onNewItem: (dirPath: string, kind: 'folder' | 'file') => void;
+  readonly onDeleteNode: (target: { path: string; name: string; isDir: boolean }) => void;
+}
+
 function FolderBranch({
   source,
   node,
+  sourcePath,
   selectedFile,
   expandedFolders,
   forceExpand,
   onToggleFolder,
   onSelectFile,
+  nodeActions,
 }: {
   readonly source: string;
   readonly node: FolderNode;
+  readonly sourcePath: string;
   readonly selectedFile: FileItem | null;
   readonly expandedFolders: Record<string, boolean>;
   readonly forceExpand: boolean;
-  readonly onToggleFolder: (key: string) => void;
+  readonly onToggleFolder: (key: string, expanded: boolean) => void;
   readonly onSelectFile: (file: FileItem) => void;
+  readonly nodeActions?: FolderNodeActions | undefined;
 }) {
   const folderKey = `${source}::${node.fullPath}`;
-  const isExpanded = forceExpand || Boolean(expandedFolders[folderKey]);
+  const isExpanded = expandedFolders[folderKey] ?? forceExpand;
+  const dirPath = joinVirtualPath(sourcePath, node.fullPath);
 
   return (
-    <div className="space-y-0.5">
-      <button
-        type="button"
-        onClick={() => onToggleFolder(folderKey)}
-        className="group flex w-full items-center justify-between rounded px-2 py-1 text-left transition-colors hover:bg-white/5"
-      >
-        <div className="flex min-w-0 items-center space-x-2">
-          <i
-            className={`fa-solid ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-text-muted text-[9px]`}
-          ></i>
-          <i className={`fa-solid ${isExpanded ? 'fa-folder-open' : 'fa-folder'} text-amber-400/80 text-xs`}></i>
-          <span className="truncate text-xs font-medium text-neutral-200 group-hover:text-white">{node.name}</span>
-        </div>
-        <span className="text-text-muted shrink-0 rounded bg-white/5 px-1.5 py-0.5 text-[9px]">{node.fileCount}</span>
-      </button>
+    <div className="space-y-0.5 [contain-intrinsic-size:auto_34px] [content-visibility:auto]">
+      <div className="group/folder relative">
+        <button
+          type="button"
+          onClick={() => onToggleFolder(folderKey, !isExpanded)}
+          aria-expanded={isExpanded}
+          className="flex w-full items-center justify-between rounded px-2 py-1 text-left transition-colors hover:bg-white/5"
+        >
+          <div className="flex min-w-0 items-center space-x-2">
+            <i
+              className={`fa-solid ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-text-muted text-[9px]`}
+            ></i>
+            <i className={`fa-solid ${isExpanded ? 'fa-folder-open' : 'fa-folder'} text-xs text-amber-400/80`}></i>
+            <span className="truncate text-xs font-medium text-neutral-200 group-hover/folder:text-white">
+              {node.name}
+            </span>
+          </div>
+          <span className="text-text-muted shrink-0 rounded bg-white/5 px-1.5 py-0.5 text-[9px] transition-opacity duration-150 group-hover/folder:opacity-0">
+            {node.fileCount}
+          </span>
+        </button>
+        {nodeActions && (
+          <div className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center space-x-0.5 opacity-0 transition-opacity group-hover/folder:opacity-100">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                nodeActions.onNewItem(dirPath, 'folder');
+              }}
+              title={`Nova pasta em ${node.name}`}
+              aria-label={`Nova pasta em ${node.name}`}
+              className="text-text-muted rounded p-1 hover:bg-white/10 hover:text-amber-300"
+            >
+              <i className="fa-solid fa-folder-plus text-[10px]"></i>
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                nodeActions.onNewItem(dirPath, 'file');
+              }}
+              title={`Novo documento em ${node.name}`}
+              aria-label={`Novo documento em ${node.name}`}
+              className="text-text-muted rounded p-1 hover:bg-white/10 hover:text-sky-300"
+            >
+              <i className="fa-solid fa-file-circle-plus text-[10px]"></i>
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                nodeActions.onDeleteNode({ path: dirPath, name: node.name, isDir: true });
+              }}
+              title={`Excluir pasta ${node.name}`}
+              aria-label={`Excluir pasta ${node.name}`}
+              className="text-text-muted rounded p-1 hover:bg-rose-500/20 hover:text-rose-300"
+            >
+              <i className="fa-solid fa-trash-can text-[10px]"></i>
+            </button>
+          </div>
+        )}
+      </div>
 
       {isExpanded && (
         <div className="ml-2.5 space-y-0.5 border-l border-white/10 pl-2.5">
@@ -406,11 +564,13 @@ function FolderBranch({
               key={`${source}::${subFolder.fullPath}`}
               source={source}
               node={subFolder}
+              sourcePath={sourcePath}
               selectedFile={selectedFile}
               expandedFolders={expandedFolders}
               forceExpand={forceExpand}
               onToggleFolder={onToggleFolder}
               onSelectFile={onSelectFile}
+              nodeActions={nodeActions}
             />
           ))}
           {node.files.map((file) => (
@@ -419,6 +579,9 @@ function FolderBranch({
               file={file}
               isSelected={selectedFile?.path === file.path}
               onSelectFile={onSelectFile}
+              onDeleteFile={
+                nodeActions ? (f) => nodeActions.onDeleteNode({ path: f.path, name: f.name, isDir: false }) : undefined
+              }
             />
           ))}
         </div>
@@ -439,9 +602,10 @@ interface FileExplorerTreeProps {
   readonly collapsedSources: Record<string, boolean>;
   readonly expandedFolders: Record<string, boolean>;
   readonly onToggleSource: (source: string) => void;
-  readonly onToggleFolder: (key: string) => void;
+  readonly onToggleFolder: (key: string, expanded: boolean) => void;
   readonly onSelectFile: (file: FileItem) => void;
   readonly onRetry: () => void;
+  readonly nodeActions?: FolderNodeActions | undefined;
 }
 
 function FileExplorerTree({
@@ -459,7 +623,27 @@ function FileExplorerTree({
   onToggleFolder,
   onSelectFile,
   onRetry,
+  nodeActions,
 }: FileExplorerTreeProps) {
+  const normalizedQuery = searchTerm.trim().toLowerCase();
+  const forceExpandFolders = Boolean(normalizedQuery) || quickFilter !== 'all';
+
+  const processedSources = useMemo(() => {
+    const visible = sourceFilter === 'all' ? tree : tree.filter((src) => src.source === sourceFilter);
+    return visible.map((src) => {
+      const files = src.files.filter((f) => {
+        if (!matchesQuickFilter(f, quickFilter)) return false;
+        if (!normalizedQuery) return true;
+        return (
+          f.name.toLowerCase().includes(normalizedQuery) || f.relative_path.toLowerCase().includes(normalizedQuery)
+        );
+      });
+      const hiddenByFilter = files.length === 0 && forceExpandFolders;
+      const rootNode = !hiddenByFilter && viewMode === 'tree' ? buildFolderTree(files) : null;
+      return { src, files, hiddenByFilter, rootNode };
+    });
+  }, [tree, sourceFilter, normalizedQuery, quickFilter, forceExpandFolders, viewMode]);
+
   if (loading) {
     return (
       <div className="flex h-48 flex-col items-center justify-center space-y-2">
@@ -486,36 +670,22 @@ function FileExplorerTree({
     );
   }
 
-  const normalizedQuery = searchTerm.trim().toLowerCase();
-  const forceExpandFolders = Boolean(normalizedQuery) || quickFilter !== 'all';
-
-  const visibleTree = sourceFilter === 'all' ? tree : tree.filter((src) => src.source === sourceFilter);
-
   return (
     <>
-      {visibleTree.map((src) => {
-        const files = src.files.filter((f) => {
-          if (!matchesQuickFilter(f, quickFilter)) return false;
-          if (!normalizedQuery) return true;
-          return (
-            f.name.toLowerCase().includes(normalizedQuery) ||
-            f.relative_path.toLowerCase().includes(normalizedQuery)
-          );
-        });
+      {processedSources.map(({ src, files, hiddenByFilter, rootNode }) => {
         const isCollapsed = collapsedSources[src.source];
-        if (files.length === 0 && (normalizedQuery || quickFilter !== 'all')) return null;
+        if (hiddenByFilter) return null;
 
         let fileListContent: React.ReactNode;
         if (files.length === 0) {
           fileListContent = (
             <span className="text-text-muted block py-1 pl-2 text-[10px]">Nenhum arquivo encontrado</span>
           );
-        } else if (viewMode === 'list' || files.length > FILE_VIRTUALIZATION_THRESHOLD && viewMode !== 'tree') {
+        } else if (viewMode === 'list' || (files.length > FILE_VIRTUALIZATION_THRESHOLD && viewMode !== 'tree')) {
           fileListContent = (
             <VirtualizedFileList files={files} selectedFile={selectedFile} onSelectFile={onSelectFile} />
           );
-        } else if (viewMode === 'tree') {
-          const rootNode = buildFolderTree(files);
+        } else if (viewMode === 'tree' && rootNode) {
           fileListContent = (
             <div className="space-y-1">
               {rootNode.folders.map((folder) => (
@@ -523,11 +693,13 @@ function FileExplorerTree({
                   key={`${src.source}::${folder.fullPath}`}
                   source={src.source}
                   node={folder}
+                  sourcePath={src.path}
                   selectedFile={selectedFile}
                   expandedFolders={expandedFolders}
                   forceExpand={forceExpandFolders}
                   onToggleFolder={onToggleFolder}
                   onSelectFile={onSelectFile}
+                  nodeActions={nodeActions}
                 />
               ))}
               {rootNode.files.map((file) => (
@@ -536,6 +708,11 @@ function FileExplorerTree({
                   file={file}
                   isSelected={selectedFile?.path === file.path}
                   onSelectFile={onSelectFile}
+                  onDeleteFile={
+                    nodeActions
+                      ? (f) => nodeActions.onDeleteNode({ path: f.path, name: f.name, isDir: false })
+                      : undefined
+                  }
                 />
               ))}
             </div>
@@ -548,12 +725,15 @@ function FileExplorerTree({
               isSelected={selectedFile?.path === file.path}
               showRelativePath={true}
               onSelectFile={onSelectFile}
+              onDeleteFile={
+                nodeActions ? (f) => nodeActions.onDeleteNode({ path: f.path, name: f.name, isDir: false }) : undefined
+              }
             />
           ));
         }
 
         return (
-          <div key={src.source} className="space-y-1">
+          <div key={src.source} className="group/source relative space-y-1">
             <button
               type="button"
               onClick={() => onToggleSource(src.source)}
@@ -576,11 +756,34 @@ function FileExplorerTree({
                     +
                   </span>
                 )}
-                <span className="text-text-muted rounded-full bg-white/10 px-1.5 py-0.5 text-[10px]">
+                <span className="text-text-muted rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] transition-opacity duration-150 group-hover/source:opacity-0">
                   {files.length}
                 </span>
               </div>
             </button>
+
+            {nodeActions && (
+              <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center space-x-0.5 rounded-md border border-white/10 bg-black/80 px-1 py-0.5 opacity-0 backdrop-blur-sm transition-opacity group-hover/source:opacity-100">
+                <button
+                  type="button"
+                  onClick={() => nodeActions.onNewItem(src.path, 'folder')}
+                  title={`Nova pasta em ${getSourceShortLabel(src.source)}`}
+                  aria-label={`Nova pasta em ${getSourceShortLabel(src.source)}`}
+                  className="text-text-muted rounded p-1 hover:bg-white/10 hover:text-amber-300"
+                >
+                  <i className="fa-solid fa-folder-plus text-[10px]"></i>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => nodeActions.onNewItem(src.path, 'file')}
+                  title={`Novo documento em ${getSourceShortLabel(src.source)}`}
+                  aria-label={`Novo documento em ${getSourceShortLabel(src.source)}`}
+                  className="text-text-muted rounded p-1 hover:bg-white/10 hover:text-sky-300"
+                >
+                  <i className="fa-solid fa-file-circle-plus text-[10px]"></i>
+                </button>
+              </div>
+            )}
 
             {!isCollapsed && (
               <div className="mt-1 ml-2.5 space-y-1 border-l border-white/10 pl-3">{fileListContent}</div>
@@ -610,6 +813,7 @@ interface SelectedFilePanelProps {
   readonly onToggleReader: () => void;
   readonly onNavigateRelativeLink: (href: string) => void;
   readonly onSelectSheet: (sheet: string) => void;
+  readonly onSaveContent?: ((content: string) => Promise<{ ok: boolean; error?: string }>) | undefined;
 }
 
 function SelectedFilePanel({
@@ -624,6 +828,7 @@ function SelectedFilePanel({
   onToggleReader,
   onNavigateRelativeLink,
   onSelectSheet,
+  onSaveContent,
 }: Readonly<SelectedFilePanelProps>) {
   if (!file) {
     return (
@@ -679,11 +884,14 @@ function SelectedFilePanel({
             {file.relative_path && file.relative_path !== file.name && (
               <>
                 <span className="shrink-0">•</span>
-                <span className="truncate normal-case text-indigo-300/80">{file.relative_path}</span>
+                <span className="truncate text-indigo-300/80 normal-case">{file.relative_path}</span>
               </>
             )}
           </div>
-          <h2 className="truncate text-base font-black text-white">{file.name}</h2>
+          <h2 className="flex items-center gap-2 text-base font-black text-white">
+            <i className={`fa-solid ${getFileIcon(file)} shrink-0 text-sm`} aria-hidden="true"></i>
+            <span className="truncate">{file.name}</span>
+          </h2>
           <p className="text-text-muted mt-0.5 truncate font-mono text-[10px]" title={file.path}>
             {file.path}
           </p>
@@ -725,9 +933,190 @@ function SelectedFilePanel({
           loadingContent={loadingContent}
           onNavigateRelativeLink={onNavigateRelativeLink}
           onSelectSheet={onSelectSheet}
+          onSaveContent={onSaveContent}
         />
       </div>
     </GlassPanel>
+  );
+}
+
+function DialogBackdrop({ children, onClose }: { readonly children: React.ReactNode; readonly onClose: () => void }) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0d1117]/95 p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+interface CreateItemDialogProps {
+  readonly dialog: { kind: 'folder' | 'file'; dirPath: string; dirLabel: string };
+  readonly busy: boolean;
+  readonly onClose: () => void;
+  readonly onSubmit: (name: string, templateContent?: string) => void;
+}
+
+function CreateItemDialog({ dialog, busy, onClose, onSubmit }: Readonly<CreateItemDialogProps>) {
+  const [name, setName] = useState('');
+  const [templateId, setTemplateId] = useState('empty');
+  const isDir = dialog.kind === 'folder';
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  const submit = () => {
+    const trimmed = name.trim();
+    if (!trimmed || busy) return;
+    const template = FILE_TEMPLATES.find((t) => t.id === templateId);
+    onSubmit(trimmed, isDir ? undefined : template?.content);
+  };
+
+  return (
+    <DialogBackdrop onClose={onClose}>
+      <h3 className="mb-1 text-sm font-bold tracking-wide text-white uppercase">
+        {isDir ? 'Nova pasta' : 'Novo documento'}
+      </h3>
+      <p className="text-text-muted mb-4 truncate text-[11px]">
+        Em <span className="text-indigo-300">{dialog.dirLabel}</span>
+        <span className="text-text-muted/60"> — {dialog.dirPath}</span>
+      </p>
+      <label className="text-text-muted mb-1 block text-[10px] font-bold tracking-widest uppercase">
+        Nome{isDir ? ' da pasta' : ' do arquivo'}
+      </label>
+      <input
+        ref={inputRef}
+        type="text"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') submit();
+          if (e.key === 'Escape') onClose();
+        }}
+        placeholder={isDir ? 'minha-pasta' : 'documento.md'}
+        className="placeholder:text-text-muted/50 mb-3 w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-indigo-400/60"
+      />
+      {!isDir && (
+        <>
+          <label className="text-text-muted mb-1 block text-[10px] font-bold tracking-widest uppercase">
+            Modelo inicial
+          </label>
+          <div className="mb-4 flex flex-wrap gap-1.5">
+            {FILE_TEMPLATES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTemplateId(t.id)}
+                className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  templateId === t.id
+                    ? 'border-sky-400/50 bg-sky-500/15 text-sky-200'
+                    : 'text-text-muted border-white/10 bg-black/30 hover:text-white'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-text-muted rounded-lg border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-semibold transition-colors hover:text-white"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          onClick={submit}
+          disabled={busy || !name.trim()}
+          className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {busy ? 'Criando...' : 'Criar'}
+        </button>
+      </div>
+    </DialogBackdrop>
+  );
+}
+
+interface DeleteConfirmDialogProps {
+  readonly target: { path: string; name: string; isDir: boolean };
+  readonly confirmText: string;
+  readonly busy: boolean;
+  readonly onConfirmTextChange: (value: string) => void;
+  readonly onClose: () => void;
+  readonly onConfirm: () => void;
+}
+
+function DeleteConfirmDialog({
+  target,
+  confirmText,
+  busy,
+  onConfirmTextChange,
+  onClose,
+  onConfirm,
+}: Readonly<DeleteConfirmDialogProps>) {
+  const matches = confirmText.trim() === target.name;
+  return (
+    <DialogBackdrop onClose={onClose}>
+      <div className="mb-3 flex items-center space-x-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10">
+          <i className="fa-solid fa-triangle-exclamation text-rose-300"></i>
+        </div>
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold text-white">
+            {target.isDir ? 'Excluir pasta' : 'Excluir arquivo'} — permanente
+          </h3>
+          <p className="text-text-muted truncate text-[11px]">{target.path}</p>
+        </div>
+      </div>
+      <p className="text-text-muted mb-3 text-xs leading-relaxed">
+        Esta ação <span className="text-rose-300">não pode ser desfeita</span>. Digite o nome exato para confirmar:
+      </p>
+      <p className="mb-2 rounded-lg border border-white/10 bg-black/40 px-3 py-2 font-mono text-sm font-bold text-rose-200">
+        {target.name}
+      </p>
+      <input
+        type="text"
+        value={confirmText}
+        onChange={(e) => onConfirmTextChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && matches) onConfirm();
+          if (e.key === 'Escape') onClose();
+        }}
+        placeholder={target.name}
+        autoFocus
+        className="placeholder:text-text-muted/50 mb-4 w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-rose-400/60"
+      />
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-text-muted rounded-lg border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-semibold transition-colors hover:text-white"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={busy || !matches}
+          className="rounded-lg border border-rose-400/50 bg-rose-500/20 px-3.5 py-1.5 text-xs font-semibold text-rose-200 transition-colors hover:bg-rose-500/30 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {busy ? 'Excluindo...' : 'Excluir permanentemente'}
+        </button>
+      </div>
+    </DialogBackdrop>
   );
 }
 
@@ -738,19 +1127,34 @@ export default function FilesDashboardPage() {
   const [selectedFile, setSelectedFile] = useState<FileItem | null>(null);
   const [selectedSheet, setSelectedSheet] = useState<string | null>(null);
   const [fileContent, setFileContent] = useState<FileContent | null>(null);
+  const [contentNonce, setContentNonce] = useState(0);
   const [loadingContent, setLoadingContent] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [quickFilter, setQuickFilter] = useState<QuickFilter>('all');
   const [sourceFilter, setSourceFilter] = useState<string>('all');
-  const [viewMode, setViewMode] = useState<ExplorerViewMode>('tree');
-  const [collapsedSources, setCollapsedSources] = useState<Record<string, boolean>>({});
-  const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
+  const [viewMode, setViewMode] = useState<ExplorerViewMode>(() => loadExplorerState().viewMode);
+  const [collapsedSources, setCollapsedSources] = useState<Record<string, boolean>>(
+    () => loadExplorerState().collapsedSources,
+  );
+  const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>(
+    () => loadExplorerState().expandedFolders,
+  );
   const [isReaderExpanded, setIsReaderExpanded] = useState(false);
   const [copiedPath, setCopiedPath] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [createDialog, setCreateDialog] = useState<{
+    kind: 'folder' | 'file';
+    dirPath: string;
+    dirLabel: string;
+  } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ path: string; name: string; isDir: boolean } | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionNotice, setActionNotice] = useState<{ kind: 'error' | 'success'; msg: string } | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const copyPathTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const selectFileAndSyncUrl = useCallback((file: FileItem) => {
     setSelectedFile(file);
@@ -765,8 +1169,28 @@ export default function FilesDashboardPage() {
   useEffect(() => {
     return () => {
       if (copyPathTimerRef.current) clearTimeout(copyPathTimerRef.current);
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
     };
   }, []);
+
+  const showNotice = useCallback((kind: 'error' | 'success', msg: string) => {
+    setActionNotice({ kind, msg });
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => setActionNotice(null), 6000);
+  }, []);
+
+  // Persistência do estado do explorador (pastas expandidas, fontes recolhidas, modo de vista)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(
+        EXPLORER_STATE_KEY,
+        JSON.stringify({ expandedFolders, collapsedSources, viewMode } satisfies ExplorerPersistedState),
+      );
+    } catch {
+      // Storage indisponível (modo privado/quota): estado vive só em memória
+    }
+  }, [expandedFolders, collapsedSources, viewMode]);
 
   // Atalhos globais: '/' ou 'Ctrl+K' foca busca; 'Escape' sai do modo expandido ou limpa busca
   useEffect(() => {
@@ -865,14 +1289,14 @@ export default function FilesDashboardPage() {
     return () => {
       controller.abort();
     };
-  }, [selectedFile, selectedSheet]);
+  }, [selectedFile, selectedSheet, contentNonce]);
 
   const toggleSource = (source: string) => {
     setCollapsedSources((prev) => ({ ...prev, [source]: !prev[source] }));
   };
 
-  const toggleFolder = (folderKey: string) => {
-    setExpandedFolders((prev) => ({ ...prev, [folderKey]: !prev[folderKey] }));
+  const toggleFolder = (folderKey: string, expanded: boolean) => {
+    setExpandedFolders((prev) => ({ ...prev, [folderKey]: expanded }));
   };
 
   const handleNavigateRelativeLink = useCallback(
@@ -901,6 +1325,95 @@ export default function FilesDashboardPage() {
       });
     },
     [selectedFile, tree, selectFileAndSyncUrl],
+  );
+
+  const refreshTree = useCallback(() => {
+    setReloadNonce((n) => n + 1);
+  }, []);
+
+  const nodeActions = useMemo<FolderNodeActions>(
+    () => ({
+      onNewItem: (dirPath, kind) => {
+        const dirLabel = dirPath.split(/[\\/]/).filter(Boolean).pop() ?? dirPath;
+        setCreateDialog({ kind, dirPath, dirLabel });
+      },
+      onDeleteNode: (target) => {
+        setDeleteTarget(target);
+        setDeleteConfirm('');
+      },
+    }),
+    [],
+  );
+
+  const handleCreateSubmit = useCallback(
+    async (name: string, templateContent?: string) => {
+      if (!createDialog || actionBusy) return;
+      setActionBusy(true);
+      try {
+        const isDir = createDialog.kind === 'folder';
+        const safeName = name
+          .trim()
+          .replace(/[\\/:*?"<>|]/g, '')
+          .replace(/\.+$/, '');
+        if (!safeName) throw new Error('Nome inválido.');
+        const target = joinVirtualPath(createDialog.dirPath, safeName);
+        const endpoint = isDir ? '/api/vitoi/files/mkdir' : '/api/vitoi/files/create';
+        const result = await postFilesApi(endpoint, {
+          path: target,
+          ...(isDir ? {} : { content: templateContent ?? '' }),
+        });
+        if (!result.ok) {
+          throw new Error(result.error ?? 'Falha ao criar item.');
+        }
+        showNotice('success', `${isDir ? 'Pasta' : 'Documento'} "${safeName}" criado.`);
+        setCreateDialog(null);
+        refreshTree();
+      } catch (err: unknown) {
+        showNotice('error', err instanceof Error ? err.message : 'Falha ao criar item.');
+      } finally {
+        setActionBusy(false);
+      }
+    },
+    [createDialog, actionBusy, showNotice, refreshTree],
+  );
+
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!deleteTarget || actionBusy) return;
+    if (deleteConfirm.trim() !== deleteTarget.name) return;
+    setActionBusy(true);
+    try {
+      const result = await postFilesApi('/api/vitoi/files/delete', {
+        path: deleteTarget.path,
+        confirm: deleteTarget.name,
+      });
+      if (!result.ok) {
+        throw new Error(result.error ?? 'Falha ao excluir item.');
+      }
+      showNotice('success', `"${deleteTarget.name}" excluído permanentemente.`);
+      if (selectedFile && selectedFile.path === deleteTarget.path) {
+        setSelectedFile(null);
+      }
+      setDeleteTarget(null);
+      setDeleteConfirm('');
+      refreshTree();
+    } catch (err: unknown) {
+      showNotice('error', err instanceof Error ? err.message : 'Falha ao excluir item.');
+    } finally {
+      setActionBusy(false);
+    }
+  }, [deleteTarget, deleteConfirm, actionBusy, showNotice, refreshTree, selectedFile]);
+
+  const handleSaveContent = useCallback(
+    async (content: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!selectedFile) return { ok: false, error: 'Nenhum arquivo selecionado.' };
+      const result = await postFilesApi('/api/vitoi/files/save', { path: selectedFile.path, content });
+      if (result.ok) {
+        showNotice('success', 'Arquivo salvo.');
+        setContentNonce((n) => n + 1);
+      }
+      return result;
+    },
+    [selectedFile, showNotice],
   );
 
   const handleCopyPath = async (pathText: string) => {
@@ -939,7 +1452,7 @@ export default function FilesDashboardPage() {
   }, [tree]);
 
   return (
-    <div className="bg-bg-base text-text-bright font-body min-h-screen pb-20">
+    <div className="files-hub bg-bg-base text-text-bright font-body min-h-screen pb-20">
       <ContentPageHeader
         title="Central de Documentos"
         subtitle="Mapeamento simétrico do ecossistema (.gemini), repositório Site, Cérebro vetorial, Google Drive e OneDrive com leitor universal."
@@ -1026,6 +1539,7 @@ export default function FilesDashboardPage() {
             </div>
 
             {/* Quick Ecosystem Filters */}
+            <p className="text-text-muted/70 mb-1.5 text-[9px] font-bold tracking-[0.18em] uppercase">Filtros</p>
             <div className="mb-3 flex flex-wrap gap-1.5">
               {QUICK_FILTER_OPTIONS.map((opt) => (
                 <button
@@ -1046,33 +1560,37 @@ export default function FilesDashboardPage() {
 
             {/* Source Root Filter Pills */}
             {tree.length > 1 && (
-              <div className="mb-2.5 flex flex-wrap gap-1 border-b border-white/5 pb-2.5">
-                <button
-                  type="button"
-                  onClick={() => setSourceFilter('all')}
-                  className={`rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors ${
-                    sourceFilter === 'all'
-                      ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
-                      : 'text-text-muted border-white/10 bg-black/30 hover:text-white'
-                  }`}
-                >
-                  Todas ({tree.length})
-                </button>
-                {tree.map((src) => (
+              <div className="mb-2.5 border-b border-white/5 pb-2.5">
+                <p className="text-text-muted/70 mb-1.5 text-[9px] font-bold tracking-[0.18em] uppercase">Fontes</p>
+                <div className="flex flex-wrap gap-1">
                   <button
-                    key={src.source}
                     type="button"
-                    onClick={() => setSourceFilter(src.source)}
+                    onClick={() => setSourceFilter('all')}
                     className={`flex items-center space-x-1 rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors ${
-                      sourceFilter === src.source
-                        ? 'border-indigo-400/50 bg-indigo-500/20 text-white'
+                      sourceFilter === 'all'
+                        ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
                         : 'text-text-muted border-white/10 bg-black/30 hover:text-white'
                     }`}
                   >
-                    <i className={`fa-solid ${getSourceIcon(src)} text-[9px]`}></i>
-                    <span>{getSourceShortLabel(src.source)}</span>
+                    <i className="fa-solid fa-layer-group text-[9px]"></i>
+                    <span>Todas ({tree.length})</span>
                   </button>
-                ))}
+                  {tree.map((src) => (
+                    <button
+                      key={src.source}
+                      type="button"
+                      onClick={() => setSourceFilter(src.source)}
+                      className={`flex items-center space-x-1 rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                        sourceFilter === src.source
+                          ? 'border-indigo-400/50 bg-indigo-500/20 text-white'
+                          : 'text-text-muted border-white/10 bg-black/30 hover:text-white'
+                      }`}
+                    >
+                      <i className={`fa-solid ${getSourceIcon(src)} text-[9px]`}></i>
+                      <span>{getSourceShortLabel(src.source)}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -1092,6 +1610,7 @@ export default function FilesDashboardPage() {
                 onToggleFolder={toggleFolder}
                 onSelectFile={selectFileAndSyncUrl}
                 onRetry={() => setReloadNonce((n) => n + 1)}
+                nodeActions={nodeActions}
               />
             </div>
           </GlassPanel>
@@ -1111,9 +1630,49 @@ export default function FilesDashboardPage() {
             onToggleReader={() => setIsReaderExpanded((previous) => !previous)}
             onNavigateRelativeLink={handleNavigateRelativeLink}
             onSelectSheet={setSelectedSheet}
+            onSaveContent={handleSaveContent}
           />
         </div>
       </div>
+
+      {actionNotice && (
+        <div
+          role="status"
+          className={`fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg border px-4 py-2.5 text-xs font-medium shadow-2xl backdrop-blur-md ${
+            actionNotice.kind === 'error'
+              ? 'border-rose-500/40 bg-rose-950/90 text-rose-200'
+              : 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200'
+          }`}
+        >
+          <i
+            className={`fa-solid ${actionNotice.kind === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'} mr-2`}
+          ></i>
+          {actionNotice.msg}
+        </div>
+      )}
+
+      {createDialog && (
+        <CreateItemDialog
+          dialog={createDialog}
+          busy={actionBusy}
+          onClose={() => setCreateDialog(null)}
+          onSubmit={(name, templateContent) => void handleCreateSubmit(name, templateContent)}
+        />
+      )}
+
+      {deleteTarget && (
+        <DeleteConfirmDialog
+          target={deleteTarget}
+          confirmText={deleteConfirm}
+          busy={actionBusy}
+          onConfirmTextChange={setDeleteConfirm}
+          onClose={() => {
+            setDeleteTarget(null);
+            setDeleteConfirm('');
+          }}
+          onConfirm={() => void handleDeleteConfirm()}
+        />
+      )}
     </div>
   );
 }

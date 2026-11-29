@@ -3,7 +3,7 @@ title: "Ponteiros canonicos do projeto"
 type: index
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+updated_at: 2026-11-29
 ---
 
 # Ponteiros canonicos do projeto

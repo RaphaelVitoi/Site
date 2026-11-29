@@ -1,11 +1,6 @@
 import '@testing-library/jest-dom';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import {
-  UniversalDocumentViewer,
-  formatFileSize,
-  type FileItem,
-  type FileContent,
-} from './UniversalDocumentViewer';
+import { UniversalDocumentViewer, formatFileSize, type FileItem, type FileContent } from './UniversalDocumentViewer';
 
 const mockRender = jest.fn(() => ({
   promise: Promise.resolve(),
@@ -18,7 +13,7 @@ const mockGetPage = jest.fn(() =>
       height: 800 * scale,
     }),
     render: mockRender,
-  })
+  }),
 );
 const mockGetDocument = jest.fn(() => ({
   promise: Promise.resolve({
@@ -33,6 +28,27 @@ jest.mock('pdfjs-dist', () => ({
   GlobalWorkerOptions: { workerSrc: '' },
   getDocument: mockGetDocument,
 }));
+
+// CodeMirror 6 não roda em jsdom; stub expõe o valor para asserções de conteúdo.
+jest.mock('@/components/files/CodeMirrorPane', () => ({
+  __esModule: true,
+  default: ({ value }: { value: string }) => <div data-testid="codemirror-pane">{value}</div>,
+}));
+
+// next/dynamic + import() não resolvem no runtime vm do jest; resolve síncrono.
+jest.mock('next/dynamic', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  return {
+    __esModule: true,
+    default: () => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const Pane = require('@/components/files/CodeMirrorPane').default as React.ComponentType<Record<string, unknown>>;
+      return function DynamicStub(props: Record<string, unknown>) {
+        return React.createElement(Pane, props);
+      };
+    },
+  };
+});
 
 // Mock do SotaMarkdown para isolamento de teste e suporte a links relativos
 jest.mock('@/components/ui/layout/SotaMarkdown', () => ({
@@ -104,24 +120,12 @@ describe('UniversalDocumentViewer (SOTA Core)', () => {
   });
 
   it('exibe indicador de loading quando loadingContent for true em documentos não-PDF', () => {
-    render(
-      <UniversalDocumentViewer
-        selectedFile={baseDocxFile}
-        fileContent={null}
-        loadingContent={true}
-      />
-    );
+    render(<UniversalDocumentViewer selectedFile={baseDocxFile} fileContent={null} loadingContent={true} />);
     expect(screen.getByText(/Carregando e decodificando documento/i)).toBeInTheDocument();
   });
 
   it('renderiza visualizador PDF imediatamente mesmo enquanto Texto RAG carrega em background', async () => {
-    render(
-      <UniversalDocumentViewer
-        selectedFile={basePdfFile}
-        fileContent={null}
-        loadingContent={true}
-      />
-    );
+    render(<UniversalDocumentViewer selectedFile={basePdfFile} fileContent={null} loadingContent={true} />);
     expect(screen.getByRole('button', { name: /Visualizador PDF/i })).toBeInTheDocument();
     expect(screen.getByLabelText('documento_tecnico.pdf')).toBeInTheDocument();
     await waitFor(() => {
@@ -143,7 +147,7 @@ describe('UniversalDocumentViewer (SOTA Core)', () => {
         selectedFile={basePdfFile}
         fileContent={{ type: 'text', error: 'Arquivo corrompido' }}
         loadingContent={false}
-      />
+      />,
     );
     expect(screen.getByText(/Não foi possível visualizar este arquivo/i)).toBeInTheDocument();
     expect(screen.getByText(/Arquivo corrompido/i)).toBeInTheDocument();
@@ -157,13 +161,7 @@ describe('UniversalDocumentViewer (SOTA Core)', () => {
       chars: 1200,
     };
 
-    render(
-      <UniversalDocumentViewer
-        selectedFile={basePdfFile}
-        fileContent={pdfContent}
-        loadingContent={false}
-      />
-    );
+    render(<UniversalDocumentViewer selectedFile={basePdfFile} fileContent={pdfContent} loadingContent={false} />);
 
     // Botões de abas
     expect(screen.getByRole('button', { name: /Visualizador PDF/i })).toBeInTheDocument();
@@ -185,7 +183,7 @@ describe('UniversalDocumentViewer (SOTA Core)', () => {
         selectedFile={basePdfFile}
         fileContent={{ type: 'document', content: 'PDF' }}
         loadingContent={false}
-      />
+      />,
     );
 
     await waitFor(() => {
@@ -194,7 +192,7 @@ describe('UniversalDocumentViewer (SOTA Core)', () => {
     const download = screen.getByRole('link', { name: /Baixar/i });
     expect(download).toHaveAttribute(
       'href',
-      '/api/vitoi/files/view?path=docs%2Fdocumento_tecnico.pdf&raw=true&download=true'
+      '/api/vitoi/files/view?path=docs%2Fdocumento_tecnico.pdf&raw=true&download=true',
     );
     expect(download).toHaveAttribute('download', 'documento_tecnico.pdf');
   });
@@ -205,13 +203,7 @@ describe('UniversalDocumentViewer (SOTA Core)', () => {
       content: '# Título Markdown\n\nTexto descritivo com $EV = 1.5$.',
     };
 
-    render(
-      <UniversalDocumentViewer
-        selectedFile={baseMdFile}
-        fileContent={mdContent}
-        loadingContent={false}
-      />
-    );
+    render(<UniversalDocumentViewer selectedFile={baseMdFile} fileContent={mdContent} loadingContent={false} />);
 
     expect(screen.getByTestId('sota-markdown')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Código Fonte/i })).toBeInTheDocument();
@@ -229,13 +221,7 @@ describe('UniversalDocumentViewer (SOTA Core)', () => {
       chars: 900,
     };
 
-    render(
-      <UniversalDocumentViewer
-        selectedFile={baseDocxFile}
-        fileContent={docxContent}
-        loadingContent={false}
-      />
-    );
+    render(<UniversalDocumentViewer selectedFile={baseDocxFile} fileContent={docxContent} loadingContent={false} />);
 
     expect(screen.getByText(/Modo Leitor Editorial Nexus/i)).toBeInTheDocument();
     expect(screen.getByText(/Conteúdo editorial do documento Word/i)).toBeInTheDocument();
@@ -248,18 +234,15 @@ describe('UniversalDocumentViewer (SOTA Core)', () => {
       content: 'import sys\n\ndef main():\n    print("SOTA")',
     };
 
-    render(
-      <UniversalDocumentViewer
-        selectedFile={baseCodeFile}
-        fileContent={codeContent}
-        loadingContent={false}
-      />
-    );
+    render(<UniversalDocumentViewer selectedFile={baseCodeFile} fileContent={codeContent} loadingContent={false} />);
 
     expect(screen.getByText(/4 linhas/i)).toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.getByText('2')).toBeInTheDocument();
-    expect(screen.getByText('3')).toBeInTheDocument();
+    // CodeMirror 6 renderiza a régua de linhas nativamente no gutter;
+    // o stub de teste expõe o conteúdo integral do documento.
+    const pane = screen.getByTestId('codemirror-pane');
+    expect(pane).toHaveTextContent('import sys');
+    expect(pane).toHaveTextContent('def main():');
+    expect(pane).toHaveTextContent('print("SOTA")');
   });
 
   it('renderiza planilha tabular e permite filtro de busca', () => {
@@ -274,13 +257,7 @@ describe('UniversalDocumentViewer (SOTA Core)', () => {
       },
     };
 
-    render(
-      <UniversalDocumentViewer
-        selectedFile={baseSheetFile}
-        fileContent={sheetContent}
-        loadingContent={false}
-      />
-    );
+    render(<UniversalDocumentViewer selectedFile={baseSheetFile} fileContent={sheetContent} loadingContent={false} />);
 
     expect(screen.getByText(/Planilha tabular carregada/i)).toBeInTheDocument();
     expect(screen.getByText('Vitoi')).toBeInTheDocument();
@@ -307,13 +284,7 @@ describe('UniversalDocumentViewer (SOTA Core)', () => {
       content: 'conteudo para copiar',
     };
 
-    render(
-      <UniversalDocumentViewer
-        selectedFile={baseCodeFile}
-        fileContent={textContent}
-        loadingContent={false}
-      />
-    );
+    render(<UniversalDocumentViewer selectedFile={baseCodeFile} fileContent={textContent} loadingContent={false} />);
 
     const copyBtn = screen.getByRole('button', { name: /Copiar/i });
     fireEvent.click(copyBtn);
@@ -337,7 +308,7 @@ describe('UniversalDocumentViewer (SOTA Core)', () => {
         fileContent={mdContent}
         loadingContent={false}
         onNavigateRelativeLink={onNav}
-      />
+      />,
     );
 
     const tocBtn = screen.getByRole('button', { name: /Índice \(2\)/i });
@@ -372,7 +343,7 @@ describe('UniversalDocumentViewer (SOTA Core)', () => {
           },
         }}
         loadingContent={false}
-      />
+      />,
     );
 
     const img = screen.getByRole('img', { name: 'diagrama.png' });

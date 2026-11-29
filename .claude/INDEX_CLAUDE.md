@@ -3,7 +3,7 @@ title: "Indice de contexto e documentacao do Site"
 type: index
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+updated_at: 2026-11-29
 ---
 
 # Indice de contexto e documentacao do Site
@@ -19,6 +19,34 @@ updated_at: 2026-10-30
 - Contexto dinamico de produto e runtime:
   [`project-context.md`](project-context.md).
 
+## Mapa da arvore `.claude/`
+
+- `GOVERNANCA/` — documentos canonicos de escopo `.claude`: `COSMOVISAO.md`,
+  `GLOBAL_INSTRUCTIONS.md`, `CLAUDE.md` (ponteiro de identidade),
+  `COHERENCE_MANIFEST.md`, `LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md`,
+  `PRODUCT_OWNERSHIP.md`, `ETHICAL_PLAYBOOKS.md`,
+  `ESTADO_ARTE_APRENDIZADO_GENERATIVO.md`.
+- `ARQUITETURA/` — invariantes, persona, roteamento e arquitetura de referencia
+  (`ARCHITECTURAL_INVARIANTS.md`, `CHICO_PERSONA.md`, `SYSTEM_ROUTING_MAP.md`,
+  `SOTA_REFERENCE_ARCHITECTURE.md`, `HOLOGRAPHIC_ROUTING_PROTOCOL.md`,
+  `DISTRIBUTION_MATRIX.md`, `HYBRID_BRAIN_ARCHITECTURE.md` — este ultimo e
+  ponteiro legado).
+- `MATEMATICA/` — biblia tecnica e validacao (`BIBLIA_TECNICA.md`,
+  `VITOI_PARADIGM_MANIFESTO_v7.md`, `VALIDATION_FRAMEWORKS.md`,
+  `PLANO_VALIDACAO_COEFICIENTES.md`).
+- `DEPLOY/` — guia de deploy, Dockerfile do backend e runbooks (`DEPLOY.md`,
+  `MODUS_OPERANDI.md`, `MANUAL_WORKFLOW_AGENTES.md`,
+  `SCRIPTS_E_COMANDOS_DASHBOARD.md`, `INDEX_MESTRE.md`).
+- `agents/` — definicoes dos 19 agentes (`chico.md`, `planner.md`,
+  `implementor.md`, `verifier.md`, etc.).
+- `agent-memory/<agente>/` — memoria episodica por agente (`MEMORY.md`).
+- `.ARQUIVE/` — snapshots historicos superados (`SUPERSEDED.md` declara a arvore
+  arquivada; `contexto-2026-09-22/` preserva o contexto anterior a reorg;
+  `settings-backups-2026-09/` guarda backups de `settings.local.json`).
+  `.ARQUIVE/` nao e fonte ativa.
+- `data/`, `logs/`, `settings*.json`, `launch.json`, `browser-use-sandbox.json`
+  — runtime/config local; nao sao documentacao.
+
 ## Fontes de estado
 
 - Manifestos/roteamento: `../data/agents_manifest.json`,
@@ -30,9 +58,12 @@ updated_at: 2026-10-30
 
 ## PMev
 
-- Tratado: [`../docs/PERSPECTIVA_MATEMATICA_PMEV_MASTER.md`](../docs/PERSPECTIVA_MATEMATICA_PMEV_MASTER.md).
-- Contrato de pesquisa: [`../docs/research/pmev/PMEV_SPEC_V0_1.md`](../docs/research/pmev/PMEV_SPEC_V0_1.md).
-- Capacidade/proveniencia: [`../docs/architecture/ENGINE_CAPABILITY_INTEGRATION_PLAN.md`](../docs/architecture/ENGINE_CAPABILITY_INTEGRATION_PLAN.md).
+- Tratado:
+  [`../docs/PERSPECTIVA_MATEMATICA_PMEV_MASTER.md`](../docs/PERSPECTIVA_MATEMATICA_PMEV_MASTER.md).
+- Contrato de pesquisa:
+  [`../docs/research/pmev/PMEV_SPEC_V0_1.md`](../docs/research/pmev/PMEV_SPEC_V0_1.md).
+- Capacidade/proveniencia:
+  [`../docs/architecture/ENGINE_CAPABILITY_INTEGRATION_PLAN.md`](../docs/architecture/ENGINE_CAPABILITY_INTEGRATION_PLAN.md).
 
 Relatorios sao fotografias datadas, nao instrucoes nem prova automatica do
 estado atual. Para runtime, localizar launcher, consumidor e evidencia atual.

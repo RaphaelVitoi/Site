@@ -3,7 +3,7 @@ title: "Mapa do contexto do Site"
 type: index
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+updated_at: 2026-11-29
 ---
 
 # Mapa do contexto do Site
@@ -20,4 +20,4 @@ governanca.
   afirmacoes antigas neste mapa nao certificam estado atual.
 
 O conteudo anterior foi preservado em
-`archive/legacy-context-2026-09-22/.claude__CEREBRO.md`.
+[`.ARQUIVE/contexto-2026-09-22/.claude__CEREBRO.md`](.ARQUIVE/contexto-2026-09-22/.claude__CEREBRO.md).

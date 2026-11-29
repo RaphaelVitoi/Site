@@ -71,6 +71,10 @@ from api.v1.handlers_files import _resolve_ecosystem_root as _resolve_ecosystem_
 from api.v1.handlers_files import _resolve_onedrive_root as _resolve_onedrive_root
 from api.v1.handlers_files import _scan_root as _scan_root
 from api.v1.handlers_files import _serve_parsed_file as _serve_parsed_file
+from api.v1.handlers_files import handle_files_create as handle_files_create
+from api.v1.handlers_files import handle_files_delete as handle_files_delete
+from api.v1.handlers_files import handle_files_mkdir as handle_files_mkdir
+from api.v1.handlers_files import handle_files_save as handle_files_save
 from api.v1.handlers_files import handle_list_files as handle_list_files
 from api.v1.handlers_files import handle_view_file as handle_view_file
 from api.v1.handlers_game_theory import (

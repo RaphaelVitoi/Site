@@ -15,6 +15,7 @@ import mimetypes
 import os
 from pathlib import Path
 import re
+import shutil
 from typing import Any
 from urllib.parse import quote
 import zipfile
@@ -826,6 +827,168 @@ def _read_text_safe(file_path: Path) -> tuple[str, bool]:
         return raw.decode("utf-8", errors="replace"), False
 
 
+_MAX_STRUCTURED_BLOCKS = 4000
+_MAX_PPTX_SLIDES = 500
+
+
+def _docx_style_level(style_name: str) -> int:
+    """'Heading 3' -> 3; 'Title' -> 0; demais -> -1."""
+    name = style_name.strip().lower()
+    if name == "title":
+        return 0
+    if name.startswith("heading"):
+        tail = name.rsplit(" ", 1)[-1]
+        if tail.isdigit():
+            return int(tail)
+        return 1
+    return -1
+
+
+def _extract_docx_structured(file_path: Path) -> dict[str, Any]:
+    """Extrai blocos semanticos de .docx (python-docx): headings, paragrafos,
+    itens de lista e tabelas — a base do viewer estruturado."""
+    import docx  # pylint: disable=import-outside-toplevel # noqa: PLC0415
+    from docx.table import Table  # pylint: disable=import-outside-toplevel # noqa: PLC0415
+    from docx.text.paragraph import Paragraph  # pylint: disable=import-outside-toplevel # noqa: PLC0415
+
+    document = docx.Document(str(file_path))
+    blocks: list[dict[str, Any]] = []
+    for child in document.element.body.iterchildren():
+        if len(blocks) >= _MAX_STRUCTURED_BLOCKS:
+            break
+        tag = child.tag.rsplit("}", 1)[-1]
+        if tag == "p":
+            paragraph = Paragraph(child, document)
+            text = paragraph.text.strip()
+            if not text:
+                continue
+            style_name = paragraph.style.name if paragraph.style is not None else ""
+            level = _docx_style_level(style_name)
+            style_lower = style_name.lower()
+            if level == 0:
+                blocks.append({"type": "title", "text": text})
+            elif level > 0:
+                blocks.append({"type": "heading", "level": min(level, 4), "text": text})
+            elif "list" in style_lower:
+                blocks.append({"type": "item", "text": text})
+            else:
+                blocks.append({"type": "paragraph", "text": text})
+        elif tag == "tbl":
+            table = Table(child, document)
+            rows: list[list[str]] = []
+            for row in table.rows[:200]:
+                rows.append([cell.text.strip().replace("\n", " ") for cell in row.cells[:50]])
+            if rows:
+                blocks.append({"type": "table", "rows": rows})
+    return {"kind": "docx", "blocks": blocks}
+
+
+def _pptx_shape_paragraphs(sp_el: Any, ns_a: str) -> list[str]:
+    """Paragrafos de texto de um único shape (`p:sp`) do slide."""
+    paragraphs: list[str] = []
+    for p_el in sp_el.iter(ns_a + "p"):
+        runs = [t.text or "" for t in p_el.iter(ns_a + "t")]
+        line = "".join(runs).strip()
+        if line:
+            paragraphs.append(line)
+    return paragraphs
+
+
+def _pptx_placeholder_type(sp_el: Any, ns_p: str) -> str:
+    """Tipo do placeholder do shape: title/ctrTitle/body/subTitle/etc."""
+    ph = sp_el.find(f".//{ns_p}ph")
+    if ph is None:
+        return ""
+    return str(ph.get("type") or "obj")
+
+
+def _extract_pptx_slide(root: Any, ns_a: str, ns_p: str) -> dict[str, Any]:
+    """Slide -> {title, bullets} agrupado por shape, nao por ordem crua de runs.
+
+    Sem agrupamento, textos de titulo, corpo, rodape e caixas auxiliares se
+    intercalavam e o resultado era incompreensivel.
+    """
+    shapes: list[tuple[str, list[str]]] = []
+    for sp_el in root.iter(ns_p + "sp"):
+        lines = _pptx_shape_paragraphs(sp_el, ns_a)
+        if lines:
+            shapes.append((_pptx_placeholder_type(sp_el, ns_p), lines))
+    if not shapes:
+        return {"title": "", "bullets": []}
+
+    title_parts: list[str] = []
+    body_parts: list[str] = []
+    aux_parts: list[str] = []
+    for ph_type, lines in shapes:
+        if ph_type in ("title", "ctrTitle"):
+            title_parts.extend(lines)
+        elif ph_type in ("body", "obj", "subTitle"):
+            body_parts.extend(lines)
+        else:
+            aux_parts.extend(lines)
+
+    if not title_parts:
+        # Sem placeholder de titulo: primeiro shape com texto assume o papel.
+        first_type, first_lines = shapes[0]
+        if first_type in ("body", "obj", "subTitle") and len(shapes) > 1:
+            title_parts = first_lines[:1]
+            body_parts = first_lines[1:] + body_parts
+        else:
+            title_parts = first_lines
+            body_parts = [line for _, lines in shapes[1:] for line in lines]
+    elif not body_parts:
+        body_parts = aux_parts
+
+    title = " — ".join(title_parts) if len(title_parts) > 1 else (title_parts[0] if title_parts else "")
+    return {"title": title, "bullets": body_parts}
+
+
+def _extract_pptx_structured(file_path: Path) -> dict[str, Any]:
+    """Extrai slides de .pptx via OOXML puro (zip + DrawingML): titulo e corpo
+    de texto por slide, sem depender de python-pptx."""
+    import defusedxml.ElementTree as ET  # noqa: PLC0415, N817
+
+    ns_a = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+    ns_p = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
+    slides: list[dict[str, Any]] = []
+    slide_re = re.compile(r"^ppt/slides/slide(\d+)\.xml$")
+    with zipfile.ZipFile(file_path, "r") as zf:
+        names = sorted(
+            (n for n in zf.namelist() if slide_re.match(n)),
+            key=lambda n: int(slide_re.match(n).group(1)) if slide_re.match(n) else 0,
+        )[:_MAX_PPTX_SLIDES]
+        for name in names:
+            try:
+                root = ET.fromstring(zf.read(name))
+            except ET.ParseError:
+                continue
+            slides.append(_extract_pptx_slide(root, ns_a, ns_p))
+    return {"kind": "pptx", "slides": slides}
+
+
+def _structured_plain_text(structured: dict[str, Any]) -> str:
+    """Fallback textual dos blocos estruturados (aba 'Texto' do viewer)."""
+    lines: list[str] = []
+    if structured.get("kind") == "docx":
+        for block in structured.get("blocks", []):
+            btype = block.get("type")
+            if btype == "table":
+                for row in block.get("rows", []):
+                    lines.append(" | ".join(str(c) for c in row))
+            elif btype in ("heading", "title", "paragraph", "item"):
+                prefix = "#" * int(block.get("level", 1)) + " " if btype == "heading" else ""
+                marker = "- " if btype == "item" else ""
+                lines.append(f"{prefix}{marker}{block.get('text', '')}")
+    elif structured.get("kind") == "pptx":
+        for i, slide in enumerate(structured.get("slides", []), start=1):
+            lines.append(f"--- Slide {i} ---")
+            if slide.get("title"):
+                lines.append(str(slide["title"]))
+            for bullet in slide.get("bullets", []):
+                lines.append(f"  - {bullet}")
+    return "\n".join(lines)
+
+
 async def _serve_parsed_file(file_path: Path, ext: str, *, sheet_name: str | None = None) -> web.Response:
     if ext in SPREADSHEET_EXTS:
         sheet_data = await asyncio.to_thread(_parse_spreadsheet, ext, file_path, sheet_name)
@@ -837,6 +1000,26 @@ async def _serve_parsed_file(file_path: Path, ext: str, *, sheet_name: str | Non
         return await _parse_image_response(ext, file_path)
     if ext in MEDIA_EXTS:
         return web.json_response({"type": "media", "message": "Streaming de media disponivel."})
+    if ext in (DOCX_EXT, ".pptx"):
+        try:
+            structured = await asyncio.to_thread(
+                _extract_docx_structured if ext == DOCX_EXT else _extract_pptx_structured, file_path
+            )
+            plain = _structured_plain_text(structured)
+            words_count = len(plain.split()) if plain else 0
+            return web.json_response(
+                {
+                    "type": "document",
+                    "content": plain,
+                    "format": ext.lstrip("."),
+                    "words": words_count,
+                    "chars": len(plain),
+                    "structured": structured,
+                }
+            )
+        except Exception as e:
+            _internal_error(e, f"structured_{ext.lstrip('.')}")
+
     if ext in (".pdf", DOCX_EXT, ".odt", ".doc", ".ppt", ".pptx", ".odp"):
         rag = await _te.get_rag_async()
         extracted_text = await rag._extract_text_from_file(file_path)  # pyright: ignore[reportPrivateUsage] # pylint: disable=protected-access
@@ -928,3 +1111,211 @@ async def handle_view_file(request: web.Request) -> web.StreamResponse:
         return await _serve_parsed_file(file_path, ext, sheet_name=sheet_param)
     except Exception as e:
         return _internal_error(e, "handle_view_file")
+
+
+# ---------------------------------------------------------------------------
+# Operacoes de escrita (criar/editar/excluir) — Central de Documentos
+# ---------------------------------------------------------------------------
+
+_MAX_WRITE_CONTENT_BYTES = 8 * 1024 * 1024
+
+#: Extensoes binarias/corporativas que o editor textual nao pode sobrescrever
+#: sem corromper o conteudo. A lista e por BLOQUEIO (nao por permissao) para
+#: cobrir qualquer linguagem textual presente e futura.
+_WRITE_BLOCKED_EXTS = frozenset(
+    set(IMAGE_EXTS)
+    | set(MEDIA_EXTS)
+    | set(ARCHIVE_EXTS)
+    | {
+        ".pdf",
+        ".docx",
+        ".odt",
+        ".doc",
+        ".xlsx",
+        ".xls",
+        ".ods",
+        ".pptx",
+        ".epub",
+        ".db",
+        ".sqlite",
+        ".sqlite3",
+        ".woff",
+        ".woff2",
+        ".ttf",
+        ".otf",
+        ".ico",
+        ".bin",
+        ".exe",
+        ".dll",
+        ".so",
+        ".dylib",
+        ".pyc",
+        ".class",
+        ".jar",
+        ".wasm",
+        ".node",
+    }
+)
+
+
+def _write_denied() -> web.Response:
+    return web.json_response({"error": "[SEC] Acesso negado: Caminho fora das fronteiras autorizadas."}, status=403)
+
+
+def _resolve_write_target(raw_path: str) -> Path | None:
+    """Resolve e autoriza um alvo de escrita; None = negado ou path vazio."""
+    path_param = raw_path.strip()
+    if not path_param:
+        return None
+    resolved = Path(path_param).resolve()
+    if not _is_file_access_allowed(resolved):
+        return None
+    return resolved
+
+
+def _is_allowed_root(resolved: Path) -> bool:
+    """Verdadeiro se `resolved` e a raiz de uma fonte varrida (exclusao vetada)."""
+    base_dir = handler_support.BASE_WORKSPACE_DIR
+    for _, root_path in _get_allowed_roots(base_dir):
+        try:
+            if resolved == root_path.resolve():
+                return True
+        except OSError:
+            continue
+    return False
+
+
+async def _read_json_object(request: web.Request) -> dict[str, Any] | None:
+    try:
+        payload = await request.json()
+    except Exception:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+async def handle_files_mkdir(request: web.Request) -> web.Response:
+    """POST /api/files/mkdir — cria pasta (com pais) dentro das raizes permitidas."""
+    payload = await _read_json_object(request)
+    if payload is None:
+        return web.json_response({"error": "Corpo JSON invalido."}, status=400)
+    target = _resolve_write_target(str(payload.get("path", "")))
+    if target is None:
+        return _write_denied()
+    if target.exists():
+        return web.json_response({"error": "Ja existe um item neste caminho."}, status=409)
+
+    def _op() -> str:
+        probe = target.parent
+        while not probe.exists() and probe != probe.parent:
+            probe = probe.parent
+        if probe.exists() and not probe.is_dir():
+            return "blocked"
+        target.mkdir(parents=True, exist_ok=False)
+        return "ok"
+
+    try:
+        result = await asyncio.to_thread(_op)
+    except FileExistsError:
+        return web.json_response({"error": "Ja existe um item neste caminho."}, status=409)
+    except OSError as e:
+        return _internal_error(e, "handle_files_mkdir")
+    if result == "blocked":
+        return web.json_response({"error": "Um componente do caminho e um arquivo."}, status=409)
+    return web.json_response({"status": "SUCCESS", "path": target.as_posix()})
+
+
+async def handle_files_create(request: web.Request) -> web.Response:
+    """POST /api/files/create — cria arquivo vazio (ou com `content` inicial)."""
+    payload = await _read_json_object(request)
+    if payload is None:
+        return web.json_response({"error": "Corpo JSON invalido."}, status=400)
+    target = _resolve_write_target(str(payload.get("path", "")))
+    if target is None:
+        return _write_denied()
+    if target.exists():
+        return web.json_response({"error": "Ja existe um arquivo neste caminho."}, status=409)
+
+    content = payload.get("content")
+    if content is not None and not isinstance(content, str):
+        return web.json_response({"error": "Campo 'content' deve ser texto."}, status=400)
+    if isinstance(content, str) and len(content.encode("utf-8")) > _MAX_WRITE_CONTENT_BYTES:
+        return web.json_response({"error": "Conteudo excede o limite de 8MB."}, status=413)
+
+    def _op() -> str:
+        probe = target.parent
+        while not probe.exists() and probe != probe.parent:
+            probe = probe.parent
+        if probe.exists() and not probe.is_dir():
+            return "blocked"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content or "", encoding="utf-8", newline="")
+        return "ok"
+
+    try:
+        result = await asyncio.to_thread(_op)
+    except FileExistsError:
+        return web.json_response({"error": "Ja existe um arquivo neste caminho."}, status=409)
+    except OSError as e:
+        return _internal_error(e, "handle_files_create")
+    if result == "blocked":
+        return web.json_response({"error": "Um componente do caminho e um arquivo."}, status=409)
+    return web.json_response({"status": "SUCCESS", "path": target.as_posix()})
+
+
+async def handle_files_save(request: web.Request) -> web.Response:
+    """POST /api/files/save — sobrescreve arquivo de texto existente."""
+    payload = await _read_json_object(request)
+    if payload is None:
+        return web.json_response({"error": "Corpo JSON invalido."}, status=400)
+    target = _resolve_write_target(str(payload.get("path", "")))
+    if target is None:
+        return _write_denied()
+    if target.suffix.lower() in _WRITE_BLOCKED_EXTS:
+        return web.json_response({"error": "Tipo binario/corporativo nao editavel como texto."}, status=415)
+    content = payload.get("content")
+    if not isinstance(content, str):
+        return web.json_response({"error": "Campo 'content' deve ser texto."}, status=400)
+    if len(content.encode("utf-8")) > _MAX_WRITE_CONTENT_BYTES:
+        return web.json_response({"error": "Conteudo excede o limite de 8MB."}, status=413)
+    if not target.is_file():
+        return web.json_response({"error": "Arquivo nao encontrado."}, status=404)
+
+    def _op() -> None:
+        target.write_text(content, encoding="utf-8", newline="")
+
+    try:
+        await asyncio.to_thread(_op)
+    except OSError as e:
+        return _internal_error(e, "handle_files_save")
+    return web.json_response({"status": "SUCCESS", "path": target.as_posix()})
+
+
+async def handle_files_delete(request: web.Request) -> web.Response:
+    """POST /api/files/delete — exclusao permanente com `confirm` = nome do item."""
+    payload = await _read_json_object(request)
+    if payload is None:
+        return web.json_response({"error": "Corpo JSON invalido."}, status=400)
+    target = _resolve_write_target(str(payload.get("path", "")))
+    if target is None:
+        return _write_denied()
+    if not target.exists():
+        return web.json_response({"error": "Item nao encontrado."}, status=404)
+    if _is_allowed_root(target):
+        return web.json_response({"error": "[SEC] Exclusao da raiz de uma fonte e vetada."}, status=403)
+    confirm = str(payload.get("confirm", "")).strip()
+    if confirm != target.name:
+        return web.json_response(
+            {"error": "Confirmacao invalida: 'confirm' deve ser o nome exato do item."}, status=400
+        )
+
+    def _op() -> None:
+        if target.is_dir() and not target.is_symlink():
+            shutil.rmtree(target)
+        else:
+            target.unlink()
+
+    try:
+        await asyncio.to_thread(_op)
+    except OSError as e:
+        return _internal_error(e, "handle_files_delete")
+    return web.json_response({"status": "SUCCESS", "path": target.as_posix()})
