@@ -136,6 +136,7 @@ const NAV_ITEMS: NavItem[] = [
       },
       { label: 'Oráculo (Gemma)', href: ROUTES.TEMPLO.GEMMA, icon: 'fa-brain' },
       { label: 'Laya S1 (Solvers)', href: ROUTES.TEMPLO.LAYA, icon: 'fa-microchip' },
+      { label: 'Cascata S1 (A/B)', href: ROUTES.TEMPLO.S1_CASCADE, icon: 'fa-tower-broadcast' },
     ],
   },
   {

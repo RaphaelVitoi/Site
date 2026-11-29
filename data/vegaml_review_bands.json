@@ -1,0 +1,6 @@
+{
+  "_doc": "Bandas de revisao vegaml/laya por pergunta. 'default': linha unica para todas as perguntas (null = desligado); 'questions': {qid: limiar}. Preenchido por rotulagem held-out via vegaml.calibrate / vegaml-calibrate fit. 'reference_mix': mistura de respostas de referencia para o Monitor de drift (PSI).",
+  "default": null,
+  "questions": {},
+  "reference_mix": {}
+}

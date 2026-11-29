@@ -162,6 +162,18 @@
         "sem leitor. Se o renderer passar a resolve-los por catalogId, a constante",
         "vira fonte do payload; ate la, fica declarada aqui em vez de fingir uso."
       ]
+    },
+    {
+      "nome": "EMOTIONS",
+      "onde": "scripts/_vega_finetune_upstream.py",
+      "veredito": "constante do upstream vegaml (vega_finetune.py) mantida por paridade no vendor; labels de emocao do dataset dair-ai/emotion, sem leitor no nosso pipeline (negatives usam outras qids); remoção diverge do original sem ganho",
+      "medido": [
+        "Adicionada em 2026-11-29 com o vendor do upstream para o fine-tune",
+        "local de adapters vegaml. O treino local nao consome EMOTIONS: os",
+        "negatives sao outras qids do mesmo JSONL e os labels vem de",
+        "expected/questions por linha. Fica declarada ate que um adapter de",
+        "emocao real a utilize ou ate sync upstream que a remova."
+      ]
     }
   ],
   "fora_de_escopo": {

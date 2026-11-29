@@ -56,6 +56,7 @@ __all__ = [
     "reset_laya_service_circuit",
     "predict_batch",
     "LAYA_DEFAULT_QUESTIONS",
+    "LAYA_MAX_CHOICE_OPTIONS",
     "LAYA_POKER_PRESETS",
     "LAYA_MULTILINGUAL_DEFAULT_REVISION",
     "LAYA_GATE_STATES",
@@ -65,6 +66,8 @@ __all__ = [
     "laya_shortlist_choice",
     "has_abstained_or_low_confidence",
     "laya_multilingual_failover",
+    "laya_choice_overflow_qids",
+    "noul_as_binary_choice",
     "normalize_state_with_translategemma",
 ]
 
@@ -75,6 +78,11 @@ CANONICAL_LAYA_MODEL: str = "multilingual"
 CANONICAL_LAYA_REPO: str = "convaiinnovations/laya-multilingual"
 LAYA_MULTILINGUAL_DEFAULT_REVISION: str = "e4e9ddf21a7b1903b7acffd8814ad4307bf63a67"
 LAYA_GATE_STATES: tuple[str, str, str] = ("passed", "abstained", "unevaluated")
+
+# Teto pratico do head de decisao da Laya (~256 tokens de saida): ``choice``
+# com mais opcoes degrada silenciosamente (limite upstream ~20 opcoes).
+# Acima disso o decisor deve preferir a Gemini Decisions API quando configurada.
+LAYA_MAX_CHOICE_OPTIONS: int = 20
 
 
 def get_laya_version() -> str:
@@ -717,11 +725,16 @@ def _invoke_router_predict(
     head_max_len: int | None = None,
     task: str | None = None,
     lang: str | None = None,
+    image: Any = None,
+    audio: Any = None,
+    video: Any = None,
 ) -> dict[str, Any]:
     """Chama ``router.predict`` encaminhando parametros avancados e evitando ida a rede quando em cache."""
     predict_fn = router.predict
     kwargs: dict[str, Any] = {"model": model_name}
-    supported = _supported_kwargs(predict_fn, ("max_len", "min_confidence", "head_max_len", "task", "lang"))
+    supported = _supported_kwargs(
+        predict_fn, ("max_len", "min_confidence", "head_max_len", "task", "lang", "image", "audio", "video")
+    )
     if "max_len" in supported:
         kwargs["max_len"] = eff_max_len
     if min_confidence is not None and "min_confidence" in supported:
@@ -732,6 +745,12 @@ def _invoke_router_predict(
         kwargs["task"] = task
     if lang is not None and "lang" in supported:
         kwargs["lang"] = lang
+    if image is not None and "image" in supported:
+        kwargs["image"] = image
+    if audio is not None and "audio" in supported:
+        kwargs["audio"] = audio
+    if video is not None and "video" in supported:
+        kwargs["video"] = video
 
     use_offline_guard = _has_cached_laya_snapshot() and os.environ.get("HF_HUB_OFFLINE") is None
     if use_offline_guard:
@@ -756,13 +775,18 @@ def laya_predict(
     head_max_len: int | None = None,
     task: str | None = None,
     lang: str | None = None,
+    image: Any = None,
+    audio: Any = None,
+    video: Any = None,
 ) -> LayaPrediction:
     """Executa laya.predict() (full System-1 forward pass com laya-multilingual).
 
     IMPORT LAZY: carrega torch apenas aqui. Respecta o device detectado --
     CPU host nunca tenta CUDA. Perguntas sobreescrevem os presets default.
     Target canonico SOTA: laya-multilingual (mmBERT-base, 322M). Suporta
-    contexto estendido ate 8192 tokens (Vega >8K na v0.4.32) para Hand Histories.
+    contexto estendido ate 8192 tokens (Vega >8K na v0.4.32) para Hand Histories
+    e, no motor vegaml (laya>=0.5.x), midia opcional via ``image``/``audio``/
+    ``video`` (texto+imagem+audio+video, ate ~73k tokens de contexto).
     """
     inicio = time.perf_counter()
     device_str = _detect_device()
@@ -802,6 +826,9 @@ def laya_predict(
             head_max_len=head_max_len,
             task=task,
             lang=lang,
+            image=image,
+            audio=audio,
+            video=video,
         )
 
         latency_ms = (time.perf_counter() - inicio) * 1000.0
@@ -832,6 +859,7 @@ def laya_predict(
                     f"canonical-model={CANONICAL_LAYA_MODEL}",
                     f"max_len={eff_max_len}",
                     "questions=" + ("default" if questions is None else "custom"),
+                    *(["multimodal-input"] if (image is not None or audio is not None or video is not None) else []),
                 ],
                 limitations=[
                     "predict-requires-checkpoint-download-gpu-preferred",
@@ -855,12 +883,25 @@ def laya_predict(
         )
 
 
-def _answer_fails_confidence_gate(ans: Any, min_confidence: float | None) -> bool:
-    """Retorna True se uma resposta individual abstiver ou ficar abaixo do limiar."""
+def _answer_is_abstained(ans: Any) -> bool:
+    """True quando a resposta abstem: gate clássico (``abstained``) ou flags
+    conformais do motor vegaml (``abstain``/``unbound`` -- OOD/off-distribution)."""
     if not isinstance(ans, dict):
         return False
-    if ans.get("gate") == "abstained" or ans.get("abstained") is True:
+    return (
+        ans.get("gate") == "abstained"
+        or ans.get("abstained") is True
+        or ans.get("abstain") is True
+        or ans.get("unbound") is True
+    )
+
+
+def _answer_fails_confidence_gate(ans: Any, min_confidence: float | None) -> bool:
+    """Retorna True se uma resposta individual abstiver ou ficar abaixo do limiar."""
+    if _answer_is_abstained(ans):
         return True
+    if not isinstance(ans, dict):
+        return False
     if min_confidence is None:
         return False
     raw_conf = ans.get("confidence")
@@ -887,6 +928,56 @@ def has_abstained_or_low_confidence(
         return True
     pred_conf = getattr(pred, "confidence", None)
     return min_confidence is not None and pred_conf is not None and float(pred_conf) < min_confidence
+
+
+def laya_choice_overflow_qids(questions: dict[str, dict[str, Any]] | None) -> list[str]:
+    """Qids ``choice`` cujo numero de opcoes excede ``LAYA_MAX_CHOICE_OPTIONS``.
+
+    O head de decisao da Laya trunca criterios alem de ~256 tokens (~20 opcoes
+    tipicas); acima do teto a resposta local e silenciosamente degradada e o
+    chamador deve preferir a Gemini Decisions API (ate 255 opcoes).
+    """
+    if not isinstance(questions, dict):
+        return []
+    overflow: list[str] = []
+    for qid, spec in questions.items():
+        if not isinstance(spec, dict) or str(spec.get("type") or "").lower() != "choice":
+            continue
+        criteria = spec.get("criteria")
+        n_options = len(criteria) if isinstance(criteria, dict) else 0
+        if n_options > LAYA_MAX_CHOICE_OPTIONS:
+            overflow.append(str(qid))
+    return overflow
+
+
+def noul_as_binary_choice(
+    questions: dict[str, dict[str, Any]],
+    qid: str,
+    *,
+    true_desc: str | None = None,
+    false_desc: str | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Reformula uma pergunta ``noul`` como ``choice`` binario com chaves neutras.
+
+    Contorno oficial upstream para a subnotificacao de ``noul`` (P(true) ~0.5
+    em entradas claramente positivas): o decisor responde A/B em vez de emitir
+    probabilidade direta. Retorna copia de ``questions``; spec inexistente ou
+    de outro tipo retorna copia inalterada.
+    """
+    spec = questions.get(qid)
+    if not isinstance(spec, dict) or str(spec.get("type") or "").lower() != "noul":
+        return dict(questions)
+    raw_criteria = spec.get("criteria")
+    criteria_map = raw_criteria if isinstance(raw_criteria, dict) else {}
+    t_desc = true_desc or str(criteria_map.get("true") or criteria_map.get("true_description") or "Sim / verdadeiro")
+    f_desc = false_desc or str(criteria_map.get("false") or criteria_map.get("false_description") or "Nao / falso")
+    converted = dict(questions)
+    converted[qid] = {
+        "type": "choice",
+        "instructions": spec.get("instructions"),
+        "criteria": {"A": t_desc, "B": f_desc},
+    }
+    return converted
 
 
 def laya_multilingual_failover(

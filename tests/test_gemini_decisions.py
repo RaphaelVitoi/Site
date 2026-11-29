@@ -599,3 +599,145 @@ def test_decide_control_plane_single_pass_e_circuit_breaker() -> None:
     with patch.object(cli, "create", return_value=resp_low):
         out_low = decide_control_plane("Tarefa ambigua", prefer_cloud=True, client=cli)
     assert out_low["circuit_action"] == "escalate_planner"
+
+
+def _pergunta_choice_estourada() -> dict[str, dict[str, Any]]:
+    """Choice com 25 opcoes: acima do teto pratico do head Laya (~20)."""
+    return {
+        "departamento": {
+            "type": "choice",
+            "instructions": "Qual equipe trata esta solicitacao?",
+            "criteria": {f"eq{i}": f"Equipe de dominio {i}" for i in range(25)},
+        }
+    }
+
+
+def test_decide_s1_choice_acima_do_teto_laya_vai_direto_a_nuvem() -> None:
+    """Overflow de opcoes nao chama laya_predict: vai direto a Decisions API."""
+    cli = GeminiDecisionsClient(api_key="fake")
+    perguntas = _pergunta_choice_estourada()
+    fake_resp = _resposta_fake_gemini(perguntas)
+    with (
+        patch("llm.gemini_decisions.laya_predict") as mock_laya,
+        patch.object(cli, "create", return_value=fake_resp) as mock_create,
+    ):
+        result = decide_s1("texto", perguntas, client=cli)
+    mock_create.assert_called_once()
+    mock_laya.assert_not_called()
+    assert result.engine == "gemini-decision-1"
+
+
+def test_decide_s1_choice_overflow_sem_nuvem_segue_local() -> None:
+    """Sem nuvem configurada, o caminho local Laya continua respondendo."""
+    cli = GeminiDecisionsClient(api_key="")
+    perguntas = _pergunta_choice_estourada()
+    with patch("llm.gemini_decisions.laya_predict", return_value=_predicao_laya_treinada()) as mock_laya:
+        result = decide_s1("texto", perguntas, client=cli)
+    mock_laya.assert_called()
+    assert result.engine == "laya-s1-trained"
+
+
+# ---------------------------------------------------------------------------
+# Tier vegaml local (CHICO_VEGAML_LOCAL) na cascata decide_s1
+# ---------------------------------------------------------------------------
+
+
+def _vegaml_raw_respostas() -> dict[str, Any]:
+    """Resultado cru de ``vegaml.Vega.decide`` cobrindo _pergunta_basica()."""
+    return {
+        "answers": {
+            "eh_design_system": {
+                "type": "boolean",
+                "probs": {"False": 0.2, "True": 0.8},
+                "confidence": 0.8,
+                "boolean": 0.8,
+            },
+            "acao": {
+                "type": "choice",
+                "probs": {"gerar": 0.7, "editar": 0.2, "handoff": 0.1},
+                "confidence": 0.7,
+                "choice": "gerar",
+            },
+        },
+        "latency_ms": 55.0,
+        "n_tokens": 12,
+    }
+
+
+def test_decide_s1_laya_fallback_usa_tier_vegaml_antes_da_nuvem() -> None:
+    """Laya em fallback + vegaml disponivel: tier conformal local responde sem pagar nuvem."""
+    cli = GeminiDecisionsClient(api_key="fake")
+    fake_resp = _resposta_fake_gemini(_pergunta_basica())
+    with (
+        patch("llm.gemini_decisions.laya_predict", return_value=_predicao_laya_fallback()),
+        patch("llm.gemini_decisions.laya_predict_remote", return_value=None),
+        patch("llm.gemini_decisions.vegaml_decide", return_value=_vegaml_raw_respostas()),
+        patch.object(cli, "create", return_value=fake_resp) as mock_create,
+    ):
+        result = decide_s1("crie uma tela", _pergunta_basica(), client=cli)
+    mock_create.assert_not_called()
+    assert result.engine == "vegaml-0.8b"
+    acao = result.answer("acao")
+    assert acao is not None
+    assert acao["choice"] == "gerar"
+
+
+def test_decide_s1_vegaml_indisponivel_cai_para_nuvem() -> None:
+    """vegaml desligado/indisponivel (None): a cascata segue para a Decisions API."""
+    cli = GeminiDecisionsClient(api_key="fake")
+    fake_resp = _resposta_fake_gemini(_pergunta_basica())
+    with (
+        patch("llm.gemini_decisions.laya_predict", return_value=_predicao_laya_fallback()),
+        patch("llm.gemini_decisions.laya_predict_remote", return_value=None),
+        patch("llm.gemini_decisions.vegaml_decide", return_value=None),
+        patch.object(cli, "create", return_value=fake_resp),
+    ):
+        result = decide_s1("crie uma tela", _pergunta_basica(), client=cli)
+    assert result.engine == "gemini-decision-1"
+
+
+def test_decide_s1_vegaml_band_review_escalona_para_nuvem() -> None:
+    """route='review' da banda vegaml + nuvem configurada: revisao humana = nuvem."""
+    cli = GeminiDecisionsClient(api_key="fake")
+    fake_resp = _resposta_fake_gemini(_pergunta_basica())
+    raw = _vegaml_raw_respostas()
+    raw["answers"]["acao"]["route"] = "review"
+    with (
+        patch("llm.gemini_decisions.laya_predict", return_value=_predicao_laya_fallback()),
+        patch("llm.gemini_decisions.laya_predict_remote", return_value=None),
+        patch("llm.gemini_decisions.vegaml_decide", return_value=raw),
+        patch.object(cli, "create", return_value=fake_resp),
+    ):
+        result = decide_s1("crie uma tela", _pergunta_basica(), client=cli)
+    assert result.engine == "gemini-decision-1"
+
+
+def test_decide_s1_vegaml_band_review_sem_nuvem_mantem_resposta() -> None:
+    """route='review' sem nuvem configurada: resposta vegaml permanece com flag honesta."""
+    cli = GeminiDecisionsClient(api_key="")
+    raw = _vegaml_raw_respostas()
+    raw["answers"]["acao"]["route"] = "review"
+    with (
+        patch("llm.gemini_decisions.laya_predict", return_value=_predicao_laya_fallback()),
+        patch("llm.gemini_decisions.laya_predict_remote", return_value=None),
+        patch("llm.gemini_decisions.vegaml_decide", return_value=raw),
+    ):
+        result = decide_s1("crie uma tela", _pergunta_basica(), client=cli)
+    assert result.engine == "vegaml-0.8b"
+    assert "band-review-no-cloud" in result.provenia.assumptions
+
+
+def test_decide_s1_multimodal_tenta_vegaml_antes_da_nuvem() -> None:
+    """Input multimodal: vegaml (leitor nativo) tem prioridade sobre a Decisions API."""
+    cli = GeminiDecisionsClient(api_key="fake")
+    state = [{"type": "text", "text": "avaliar"}, {"type": "image", "uri": "gs://x.png"}]
+    fake_resp = _resposta_fake_gemini(_pergunta_basica())
+    with (
+        patch("llm.gemini_decisions.laya_predict") as mock_laya,
+        patch("llm.gemini_decisions.vegaml_decide", return_value=_vegaml_raw_respostas()),
+        patch.object(cli, "create", return_value=fake_resp) as mock_create,
+    ):
+        result = decide_s1(state, _pergunta_basica(), client=cli)
+    mock_laya.assert_not_called()
+    mock_create.assert_not_called()
+    assert result.engine == "vegaml-0.8b"

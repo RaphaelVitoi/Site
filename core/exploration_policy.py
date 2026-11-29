@@ -8,7 +8,7 @@ A politica e codigo formal executavel, sem poluir prompts com dicas textuais.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING
 
 from core.discovery_tree_schemas import DiscoveryNode, DiscoveryTree
@@ -183,6 +183,7 @@ class TimesFMPredictivePolicy(ExplorationPolicy):
         max_depth: int = 8,
         min_metric_threshold: float = 0.35,
         forecaster: DreamTimesFMForecaster | None = None,
+        s1_signal: Callable[[DiscoveryNode, DiscoveryTree], tuple[float, str, float | None] | None] | None = None,
     ) -> None:
         super().__init__(name="TimesFMPredictivePolicy", version=3)
         self.base_beam_width = base_beam_width
@@ -190,6 +191,7 @@ class TimesFMPredictivePolicy(ExplorationPolicy):
         self.max_depth = max_depth
         self.min_metric_threshold = min_metric_threshold
         self._forecaster = forecaster
+        self._s1_signal = s1_signal
 
     def reset(self) -> None:
         """Reinicia estado interno da politica preditiva para nova simulacao."""
@@ -233,7 +235,22 @@ class TimesFMPredictivePolicy(ExplorationPolicy):
             scores = self._forecaster.extract_trajectory_scores(tree, node.node_id)
             best_node = tree.best_node()
             global_best = best_node.metric_score if best_node else 0.0
-            prune, _ = self._forecaster.should_prune_predictively(scores, global_best)
+            signal_fn = self._s1_signal or getattr(self._forecaster, "s1_signal_for_node", None)
+            if signal_fn is not None:
+                signal = signal_fn(node, tree)
+                if signal is not None:
+                    noul, choice, confidence = signal
+                    prune, _ = self._forecaster.should_prune_with_laya_s1(
+                        scores,
+                        global_best,
+                        laya_noul=noul,
+                        laya_choice=choice,
+                        laya_confidence=confidence,
+                    )
+                else:
+                    prune, _ = self._forecaster.should_prune_predictively(scores, global_best)
+            else:
+                prune, _ = self._forecaster.should_prune_predictively(scores, global_best)
             if prune:
                 return True
 

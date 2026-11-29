@@ -1,0 +1,426 @@
+"""Fine-tune adaptado de adapter gated vegaml para os dados rotulados do ecossistema.
+
+Deriva de ``notebooks/vega_finetune.py`` upstream (Apache-2.0), que foi escrito
+para dair-ai/emotion + ag_news em 2xT4. Aqui:
+
+  - dataset = JSONL no formato do canario (``{state, questions, expected}``);
+  - ``--qid`` escolhe a pergunta ``choice`` a adaptar (adapter e por questao);
+  - splits train/valid/test deterministicos por hash do state (70/15/15);
+  - negativos do gate = linhas rotuladas de OUTRAS qids choice do mesmo arquivo
+    (dominio proprio, em vez de ag_news) -- o gate aprende a nao disparar o
+    adapter da pergunta X em prompts da pergunta Y;
+  - CPU-friendly: ``quantize="int8"`` + ``threads`` casam com o serving da bridge;
+  - ``--install`` grava ``<qid>.safetensors/.json`` em ``adapters/`` do snapshot
+    local do checkpoint, para ``vegaml.load()`` padrão picks them up.
+
+Custo medido neste host (CPU, int8, 8 threads): ~0.9 itens/s no extract
+(features congeladas do reader). 500 linhas ~= 9 min; train/eval rodam so no
+engine de 14.3M sobre features em cache -- segundos/minutos.
+
+Uso:
+    uv run python scripts/vegaml_finetune_local.py extract --data data/meu_rotulado.jsonl --qid intent
+    uv run python scripts/vegaml_finetune_local.py train   --data data/meu_rotulado.jsonl --qid intent
+    uv run python scripts/vegaml_finetune_local.py eval    --data data/meu_rotulado.jsonl --qid intent --install
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # _vega_finetune_upstream
+sys.path.insert(0, str(REPO_ROOT))
+
+import _vega_finetune_upstream as up  # noqa: E402
+import numpy as np  # noqa: E402
+import torch  # noqa: E402
+import torch.nn.functional as F  # noqa: E402,N812  # convencao upstream (F.cross_entropy)
+
+from llm.vegaml_bridge import to_vegaml_questions  # noqa: E402
+
+WORK = Path(os.environ.get("VEGA_WORK") or (REPO_ROOT / "data" / "vega_finetune"))
+MODEL_REPO = os.environ.get("VEGA_MODEL_REPO") or "0.8b"
+BACKBONE = os.environ.get("VEGA_BACKBONE") or up.SIZES.get("0.8b", "Qwen/Qwen3.5-0.8B")
+HF_TOKEN = os.environ.get("HF_TOKEN") or None
+QUANTIZE = (os.environ.get("VEGA_QUANTIZE") or "int8").strip() or None
+THREADS = int(os.environ.get("VEGA_THREADS") or "0") or None
+
+
+def _split_of(state: Any) -> str:
+    digest = hashlib.sha1(str(state).encode("utf-8")).hexdigest()  # noqa: S324 - split deterministico, nao seguranca  # Record-Id: registro-2026-11-29-s1-vegaml-timesfm-cascata
+    bucket = int(digest[:8], 16) % 100
+    return "train" if bucket < 70 else ("valid" if bucket < 85 else "test")
+
+
+def _qid_question(rows: list[dict], qid: str) -> dict | None:
+    for row in rows:
+        spec = (row.get("questions") or {}).get(qid)
+        if isinstance(spec, dict):
+            converted = to_vegaml_questions({qid: spec})
+            return converted.get(qid)
+    return None
+
+
+def _label_index(question: dict, label: str) -> int | None:
+    criteria = question.get("criteria")
+    keys = list(criteria.keys()) if isinstance(criteria, dict) else [str(c) for c in (criteria or [])]
+    try:
+        return keys.index(label)
+    except ValueError:
+        return None
+
+
+def _prepare(args: argparse.Namespace):
+    """Devolve (question, splits{train/valid/test:[(state,label_idx)]}, neg_items)."""
+    rows = [json.loads(line) for line in Path(args.data).read_text(encoding="utf-8").splitlines() if line.strip()]
+    question = _qid_question(rows, args.qid)
+    if question is None or question.get("type") != "choice":
+        raise SystemExit(f"qid {args.qid!r} nao e uma question choice encontrada no JSONL")
+
+    splits: dict[str, list[tuple[Any, int]]] = {"train": [], "valid": [], "test": []}
+    neg_rows: list[tuple[Any, dict]] = []
+    for row in rows:
+        state, expected = row.get("state"), row.get("expected") or {}
+        if state is None:
+            continue
+        if args.qid in expected:
+            label = str(expected[args.qid])
+            idx = _label_index(question, label)
+            if idx is not None:
+                splits[_split_of(state)].append((state, idx))
+        else:
+            others = {q: v for q, v in expected.items() if q != args.qid}
+            if others:
+                neg_rows.append((state, row))
+    for name in splits:
+        if not splits[name]:
+            raise SystemExit(f"split {name} vazio para {args.qid} -- mais dados rotulados necessarios")
+    return question, splits, neg_rows
+
+
+def _engine():
+    import vegaml
+    from vegaml._api import Vega as Engine
+
+    path = vegaml.fetch(MODEL_REPO, token=HF_TOKEN)
+    return Engine(path, backbone=BACKBONE, device="cpu", adapters="off", quantize=QUANTIZE, threads=THREADS), path
+
+
+def stage_extract(args) -> None:
+    question, splits, neg_rows = _prepare(args)
+    cache = WORK / f"features-{args.qid}-0.8b"
+    cache.mkdir(parents=True, exist_ok=True)
+    up.CACHE = str(cache)  # load_split() le o global do modulo upstream
+
+    eng, _ = _engine()
+
+    class Holder:
+        pass
+
+    v = Holder()
+    v.perc, v.cfg, v.engine_api = eng.perc, eng.cfg, eng
+
+    for name, items_in in splits.items():
+        texts = [s for s, _ in items_in]
+        ys = [y for _, y in items_in]
+        F_, O_, M_ = [], [], []
+        t0 = __import__("time").time()
+        for s in range(0, len(texts), args.batch):
+            chunk = texts[s : s + args.batch]
+            items, k = up.build_items(v, chunk, question)
+            f, o, m = up.pool_batch(v, items, k)
+            F_.append(f)
+            O_.append(o)
+            M_.append(m)
+            if s % (args.batch * 10) == 0:
+                up.log(f"  {name} {s + len(chunk)}/{len(texts)}")
+        np.savez(
+            cache / f"{name}_rank0.npz",
+            feats=torch.cat(F_).numpy(),
+            opts=torch.cat(O_).numpy(),
+            mask=torch.cat(M_).numpy(),
+            y=np.array(ys, dtype=np.int64),
+        )
+        up.log(f"{name}: {len(ys)} rows em {__import__('time').time() - t0:.0f}s")
+
+    # negativos: outras qids choice do mesmo JSONL, prompt = a pergunta dela
+    F_, O_, M_ = [], [], []
+    n_neg = 0
+    for state, row in neg_rows[: args.n_neg]:
+        expected = row.get("expected") or {}
+        qid = next((q for q in expected if q != args.qid), None)
+        spec_src = (row.get("questions") or {}).get(qid)
+        if qid is None or not isinstance(spec_src, dict):
+            continue
+        spec = to_vegaml_questions({qid: spec_src}).get(qid)
+        if not spec or spec.get("type") != "choice":
+            continue
+        items, k = up.build_items(v, [state], spec)
+        f, o, m = up.pool_batch(v, items, k)
+        F_.append(f)
+        O_.append(o)
+        M_.append(m)
+        n_neg += 1
+    if n_neg:
+        np.savez(
+            cache / "neg_rank0.npz",
+            feats=torch.cat(F_).numpy(),
+            opts=torch.cat(O_).numpy(),
+            mask=torch.cat(M_).numpy(),
+            y=np.zeros(n_neg, dtype=np.int64),
+        )
+    up.log(f"negativos: {n_neg} rows")
+
+
+def _meta_path(args) -> Path:
+    return WORK / f"adapter-{args.qid}-0.8b" / f"{args.qid}.json"
+
+
+def stage_train(args) -> None:
+    question, _splits, _neg = _prepare(args)
+    cache = WORK / f"features-{args.qid}-0.8b"
+    up.CACHE = str(cache)
+    device = "cpu"
+
+    from safetensors.torch import save_file
+    import vegaml
+    from vegaml._api import Vega as Engine
+    from vegaml._common import (
+        QTYPES,
+        adapter_state,
+        attach_adapter,
+        conformal_thresholds,
+        fit_thermal,
+        softmax_np,
+        thermal_features,
+        thermal_tau,
+    )
+
+    path = vegaml.fetch(MODEL_REPO, token=HF_TOKEN)
+    eng = Engine(path, backbone=BACKBONE, device=device, adapters="off", quantize=QUANTIZE, threads=THREADS)
+    engine = eng._core()  # VegaEngine cru: no checkpoint vega-U, eng.engine e o wrapper de port
+    base_sha = eng.base_sha256()
+
+    j = attach_adapter(engine, rank=args.rank, alpha=float(args.rank))
+    engine.adapter_mode = "auto"
+    for p in engine.parameters():
+        p.requires_grad_(False)
+    for path_ in (
+        "world.net.1",
+        "probe.net.1",
+        "impulse.net.1",
+        "to_z0.net.1",
+        "to_p0.net.1",
+        "well.net.1",
+        "well.net.4",
+    ):
+        mod = engine
+        for part in path_.split(".")[:-1]:
+            mod = getattr(mod, part) if not part.isdigit() else mod[int(part)]
+        lin = mod[int(path_.split(".")[-1])]
+        lin.lora_A[j].requires_grad_(True)
+        lin.lora_B[j].requires_grad_(True)
+    for p in engine.gate_nets[j].parameters():
+        p.requires_grad_(True)
+    trainable = [p for p in engine.parameters() if p.requires_grad]
+    up.log(f"training {sum(p.numel() for p in trainable)} parameters")
+
+    tr, va, neg = up.load_split("train"), up.load_split("valid"), up.load_split("neg")
+    up.log(f"train {len(tr[3])}, valid {len(va[3])}, neg {len(neg[3])}")
+
+    qt_pos = torch.full((args.batch,), QTYPES["choice"], device=device)
+    opt = torch.optim.AdamW(trainable, lr=args.lr, weight_decay=0.01)
+    n = len(tr[3])
+    steps = max(1, n // args.batch) * args.epochs
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps)
+    engine.train()
+    step = 0
+    for ep in range(args.epochs):
+        perm = torch.randperm(n)
+        negperm = torch.randperm(max(len(neg[3]), 1))
+        run, hits, seen = 0.0, 0, 0
+        for s in range(0, n - args.batch + 1, args.batch):
+            b = perm[s : s + args.batch]
+            feats, opts, mask, y = (tr[0][b].to(device), tr[1][b].to(device), tr[2][b].to(device), tr[3][b].to(device))
+            _, logits = up.engine_logits(engine, feats, opts, mask, qt_pos[: len(b)])
+            loss = F.cross_entropy(logits, y)
+            if len(neg[3]) > 1:
+                off = (s // args.batch * args.gate_batch) % max(len(neg[3]) - args.gate_batch, 1)
+                nb = negperm[off : off + args.gate_batch]
+                nf, no, nm = neg[0][nb].to(device), neg[1][nb].to(device), neg[2][nb].to(device)
+                qt_neg = torch.full((len(nb),), QTYPES["choice"], device=device)
+                out_pos, _ = up.engine_logits(engine, feats, opts, mask, qt_pos[: len(b)])
+                out_neg, _ = up.engine_logits(engine, nf, no, nm, qt_neg)
+                g_pos = out_pos["gates"][:, j]
+                g_neg = out_neg["gates"][:, j]
+                loss = loss + args.gate_weight * (
+                    F.binary_cross_entropy(g_pos.clamp(1e-6, 1 - 1e-6), torch.ones_like(g_pos))
+                    + F.binary_cross_entropy(g_neg.clamp(1e-6, 1 - 1e-6), torch.zeros_like(g_neg))
+                )
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(trainable, 1.0)
+            opt.step()
+            if step < steps:
+                sched.step()
+            step += 1
+            run += float(loss.detach()) * len(b)
+            hits += int((logits.argmax(-1) == y).sum())
+            seen += len(b)
+        up.log(f"epoch {ep + 1}: loss {run / seen:.4f} train acc {hits / seen:.4f}")
+
+    engine.eval()
+
+    def collect(split):
+        feats, opts, mask, y = split
+        L, P, G = [], [], []
+        with torch.no_grad():
+            for s in range(0, len(y), args.batch):
+                f = feats[s : s + args.batch].to(device)
+                o = opts[s : s + args.batch].to(device)
+                m = mask[s : s + args.batch].to(device)
+                qt = torch.full((len(f),), QTYPES["choice"], device=device)
+                out, logits = up.engine_logits(engine, f, o, m, qt)
+                L.append(logits.cpu().numpy())
+                P.append(thermal_features(out, m, engine.max_steps).cpu().numpy())
+                G.append(out["gates"][:, j].cpu().numpy())
+        return np.concatenate(L), np.concatenate(P), np.concatenate(G), y.numpy()
+
+    Lv, Pv, Gv, yv = collect(va)
+    qt_v = np.zeros(len(yv), dtype=np.int64)
+    onehot = np.zeros_like(Lv, dtype=np.float64)
+    onehot[np.arange(len(yv)), yv] = 1.0
+    theta = fit_thermal(Lv, onehot, qt_v, Pv)
+    probs = softmax_np(Lv, thermal_tau(theta, qt_v, Pv))
+    conf = conformal_thresholds(probs, yv, qt_v)
+    acc = float((probs.argmax(1) == yv).mean())
+    up.log(f"valid: acc {acc:.4f} mean gate {float(Gv.mean()):.3f}")
+
+    out_dir = WORK / f"adapter-{args.qid}-0.8b"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    save_file(adapter_state(engine, j), out_dir / f"{args.qid}.safetensors")
+    meta = {
+        "name": args.qid,
+        "rank": args.rank,
+        "alpha": float(args.rank),
+        "targets": [
+            "world.net.1",
+            "probe.net.1",
+            "impulse.net.1",
+            "to_z0.net.1",
+            "to_p0.net.1",
+            "well.net.1",
+            "well.net.4",
+        ],
+        "mode": "auto",
+        "gate_trained": len(neg[3]) > 1,
+        "gate_threshold": 0.5,
+        "calibration": {"mode": "thermal", "theta": theta.tolist(), "conformal": conf},
+        "trained_on": f"{args.data} qid={args.qid}; negatives: outras qids do mesmo arquivo",
+        "base_engine_sha256": base_sha,
+        "adapter_params": int(sum(p.numel() for p in trainable)),
+        "valid_accuracy": acc,
+        "gate_stats": {"mean_gate": float(Gv.mean()), "open_frac": float((Gv >= 0.5).mean())},
+    }
+    _meta_path(args).write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    up.log(f"wrote {_meta_path(args)}")
+
+
+def stage_eval(args) -> None:
+
+    from safetensors.torch import load_file
+    import vegaml
+    from vegaml._api import Vega as Engine
+    from vegaml._common import QTYPES, ece_score, load_adapter, softmax_np, thermal_features, thermal_tau
+
+    _question, _splits, _neg = _prepare(args)
+    up.CACHE = str(WORK / f"features-{args.qid}-0.8b")
+    te = up.load_split("test")
+    y = te[3].numpy()
+    device = "cpu"
+
+    def run(engine, theta, j=None):
+        L, P, G = [], [], []
+        with torch.no_grad():
+            for s in range(0, len(y), args.batch):
+                f = te[0][s : s + args.batch].to(device)
+                o = te[1][s : s + args.batch].to(device)
+                m = te[2][s : s + args.batch].to(device)
+                qt = torch.full((len(f),), QTYPES["choice"], device=device)
+                out = engine(f, o, m, qt, halt=False, return_traj=False)
+                L.append(out["logits"].masked_fill(~m, -1e4).cpu().numpy())
+                P.append(thermal_features(out, m, engine.max_steps).cpu().numpy())
+                if j is not None and out.get("gates") is not None:
+                    G.append(out["gates"][:, j].cpu().numpy())
+        L, P = np.concatenate(L), np.concatenate(P)
+        qt = np.zeros(len(y), dtype=np.int64)
+        probs = softmax_np(L, thermal_tau(np.asarray(theta), qt, P))
+        pred = probs.argmax(1)
+        return (
+            float((pred == y).mean()),
+            100 * ece_score(probs.max(1), (pred == y).astype(float)),
+            float(np.concatenate(G).mean()) if G else None,
+        )
+
+    path = vegaml.fetch(MODEL_REPO, token=HF_TOKEN)
+    base = Engine(path, backbone=BACKBONE, device=device, adapters="off", quantize=QUANTIZE, threads=THREADS)
+    acc_b, ece_b, _ = run(base._core(), base.theta)
+    up.log(f"base engine      acc {acc_b:.4f}  ECE {ece_b:.2f}")
+
+    meta = json.loads(_meta_path(args).read_text(encoding="utf-8"))
+    tuned = Engine(path, backbone=BACKBONE, device=device, adapters="off", quantize=QUANTIZE, threads=THREADS)
+    j = load_adapter(
+        tuned._core(),
+        load_file(WORK / f"adapter-{args.qid}-0.8b" / f"{args.qid}.safetensors"),
+        meta["rank"],
+        meta["alpha"],
+    )
+    tuned._core().adapter_mode = "auto"
+    tuned._core().eval()
+    acc_a, ece_a, gate = run(tuned._core(), meta["calibration"]["theta"], j=j)
+    up.log(f"+ adapter acc {acc_a:.4f}  ECE {ece_a:.2f}  mean gate {gate or -1:.3f}")
+    up.log(f"delta: acc {acc_a - acc_b:+.4f}  ECE {ece_a - ece_b:+.2f}")
+
+    results = {
+        "qid": args.qid,
+        "n_test": int(len(y)),
+        "base": {"accuracy": acc_b, "ece": ece_b},
+        "adapter": {"accuracy": acc_a, "ece": ece_a, "mean_gate": gate},
+    }
+    (WORK / "finetune_results.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
+
+    if args.install:
+        snap = Path(path)
+        adir = snap / "adapters"
+        adir.mkdir(parents=True, exist_ok=True)
+        for ext in ("safetensors", "json"):
+            src = WORK / f"adapter-{args.qid}-0.8b" / f"{args.qid}.{ext}"
+            (adir / src.name).write_bytes(src.read_bytes())
+        up.log(f"installed em {snap}/adapters/ -- vegaml.load() passa a ver o adapter")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("stage", choices=["extract", "train", "eval"])
+    ap.add_argument("--data", required=True, help="JSONL rotulado (formato do canario)")
+    ap.add_argument("--qid", required=True, help="question choice a adaptar")
+    ap.add_argument("--batch", type=int, default=8)
+    ap.add_argument("--gate-batch", type=int, default=8)
+    ap.add_argument("--gate-weight", type=float, default=0.5)
+    ap.add_argument("--rank", type=int, default=32)
+    ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--epochs", type=int, default=3)
+    ap.add_argument("--n-neg", type=int, default=2000)
+    ap.add_argument("--install", action="store_true", help="eval: grava adapter no snapshot local do checkpoint")
+    args = ap.parse_args()
+    {"extract": stage_extract, "train": stage_train, "eval": stage_eval}[args.stage](args)
+
+
+if __name__ == "__main__":
+    main()

@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 import json
 import logging
 import math
+import os
 import re
 import time
 from typing import Any, Literal, cast, get_args
@@ -21,6 +22,7 @@ try:
 except ImportError:
     psutil = None  # type: ignore[assignment]
 
+import aiohttp
 from aiohttp import web
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, ValidationInfo, field_validator
 
@@ -514,6 +516,264 @@ async def handle_s1_decide(request: web.Request) -> web.Response:
     payload = result.to_dict()
     payload["status"] = "SUCCESS"
     return web.json_response(payload)
+
+
+# ---------------------------------------------------------------------------
+# S1 Probe -- bancada de testes A/B dos motores da cascata System-1:
+#   cascade    -> decide_s1 (laya 322M -> vegaml-0.8b -> gemini-decision-1)
+#   teacher    -> endpoint OpenAI-compatible local (llama-server/Ollama/vLLM),
+#                 mesmo prompt do scripts/laya_teacher_canary.py
+#   flash-lite -> gemini-3.5-flash-lite via llm.gemini.call_gemini_flash_lite
+# Cada engine falha isolada: o resultado carrega ok=false + error, nunca 500.
+# ---------------------------------------------------------------------------
+
+_S1_PROBE_ENGINES = frozenset({"cascade", "teacher", "flash-lite"})
+_S1_TEACHER_URL_DEFAULT = "http://127.0.0.1:8000/v1/chat/completions"
+_S1_TEACHER_MODEL_DEFAULT = "qwen3:8b"
+_S1_FLASH_MODEL = "gemini-3.5-flash-lite"
+_S1_PROBE_RAW_LIMIT = 4000
+
+
+def _s1_probe_schema_desc(questions: dict[str, Any]) -> dict[str, Any]:
+    return {
+        qid: {
+            "instructions": spec.get("instructions"),
+            "options": (
+                list(spec["criteria"].keys()) if isinstance(spec.get("criteria"), dict) else spec.get("criteria")
+            ),
+        }
+        for qid, spec in questions.items()
+        if isinstance(spec, dict)
+    }
+
+
+def _s1_probe_prompts(state: Any, questions: dict[str, Any]) -> tuple[str, str]:
+    """System+user no formato do canario: JSON {qid: opcao} por pergunta tipada."""
+    system = (
+        "Voce e um classificador de decisoes tipadas. Responda APENAS um objeto JSON "
+        "mapeando cada chave de pergunta para a opcao correta. Para 'noul' use true/false; "
+        "para 'choice' use exatamente uma das chaves de options; para 'score' use o "
+        "indice numerico do nivel na lista."
+    )
+    user = json.dumps(
+        {"state": state, "questions": _s1_probe_schema_desc(questions)},
+        ensure_ascii=False,
+    )
+    return system, user
+
+
+def _s1_probe_parse_answers(text: str) -> dict[str, Any] | None:
+    """Extrai o objeto JSON de respostas do texto do modelo; ``None`` se invalido."""
+    text = (text or "").strip()
+    try:
+        parsed = json.loads(text)
+    except (ValueError, TypeError):
+        match = re.search(r"\{.*\}", text, re.DOTALL)
+        if not match:
+            return None
+        try:
+            parsed = json.loads(match.group(0))
+        except (ValueError, TypeError):
+            return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+async def _s1_probe_teacher(
+    session: aiohttp.ClientSession,
+    state: Any,
+    questions: dict[str, Any],
+    teacher_model: str | None,
+) -> dict[str, Any]:
+    url = os.environ.get("CHICO_S1_TEACHER_URL") or _S1_TEACHER_URL_DEFAULT
+    model = (teacher_model or os.environ.get("CHICO_S1_TEACHER_MODEL") or _S1_TEACHER_MODEL_DEFAULT).strip()
+    system, user = _s1_probe_prompts(state, questions)
+    payload = {
+        "model": model,
+        "temperature": 0.0,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+    }
+    t0 = time.perf_counter()
+    async with session.post(
+        url,
+        json=payload,
+        headers={"Content-Type": "application/json"},
+        timeout=aiohttp.ClientTimeout(total=90, sock_connect=5.0),
+    ) as resp:
+        if not resp.ok:
+            body = (await resp.text())[:300]
+            raise RuntimeError(f"teacher HTTP {resp.status}: {body}")
+        body_json = await resp.json()
+    latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    content = ""
+    try:
+        content = body_json["choices"][0]["message"]["content"] or ""
+    except (KeyError, IndexError, TypeError):
+        content = ""
+    answers = _s1_probe_parse_answers(content)
+    out: dict[str, Any] = {
+        "ok": answers is not None,
+        "engine": "teacher",
+        "model": model,
+        "endpoint": url,
+        "latency_ms": latency_ms,
+        "answers": answers or {},
+        "raw": content[:_S1_PROBE_RAW_LIMIT],
+    }
+    if answers is None:
+        out["error"] = "resposta do teacher nao e JSON valido"
+    return out
+
+
+async def _s1_probe_flash_lite(
+    session: aiohttp.ClientSession,
+    state: Any,
+    questions: dict[str, Any],
+) -> dict[str, Any]:
+    from llm.gemini import call_gemini_flash_lite  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+
+    system, user = _s1_probe_prompts(state, questions)
+    t0 = time.perf_counter()
+    text, usage = await call_gemini_flash_lite(
+        session,
+        user,
+        system_prompt=system,
+        require_json=True,
+        client_timeout=aiohttp.ClientTimeout(total=90),
+    )
+    latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    answers = _s1_probe_parse_answers(text)
+    out: dict[str, Any] = {
+        "ok": answers is not None,
+        "engine": "flash-lite",
+        "model": _S1_FLASH_MODEL,
+        "latency_ms": latency_ms,
+        "answers": answers or {},
+        "raw": (text or "")[:_S1_PROBE_RAW_LIMIT],
+        "usage": usage if isinstance(usage, dict) else {},
+    }
+    if answers is None:
+        out["error"] = "resposta do flash-lite nao e JSON valido"
+    return out
+
+
+def _s1_probe_cascade_sync(
+    state: Any,
+    questions: dict[str, Any],
+    prefer_cloud: bool,
+    min_confidence: float | None,
+    use_default_min_conf: bool,
+) -> dict[str, Any]:
+    from llm.gemini_decisions import decide_s1, default_min_confidence  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+
+    eff_min = default_min_confidence() if use_default_min_conf else min_confidence
+    result = decide_s1(state, questions, prefer_cloud=prefer_cloud, min_confidence=eff_min)
+    payload = result.to_dict()
+    payload["ok"] = True
+    payload["engine"] = payload.get("engine") or "unknown"
+    return payload
+
+
+async def handle_s1_probe(request: web.Request) -> web.Response:
+    """POST /api/v1/s1/probe -- compara motores da cascata S1 no mesmo input.
+
+    Body: ``{"state": str|dict, "questions": {...}, "engines": ["cascade",
+    "teacher", "flash-lite"]?, "prefer_cloud": bool?, "min_confidence": float?,
+    "teacher_model": str?}``. Resposta: ``{"results": {engine: probe}}`` com
+    falha isolada por engine (``ok=false`` + ``error``).
+    """
+    data, err_resp = await read_json_object(request, error_envelope=True)
+    if err_resp is not None or data is None:
+        return err_resp or web.json_response({"status": "ERROR", "error": INVALID_JSON_BODY}, status=400)
+
+    state = data.get("state")
+    questions = data.get("questions")
+    if state is None or state == "" or not isinstance(questions, dict) or not questions:
+        return web.json_response(
+            {"status": "ERROR", "error": "Parametros 'state' e 'questions' (mapa nao vazio) sao obrigatorios."},
+            status=400,
+        )
+
+    raw_engines = data.get("engines")
+    if raw_engines is None:
+        engines = ["cascade"]
+    elif isinstance(raw_engines, list) and raw_engines:
+        engines = [str(e) for e in raw_engines]
+    else:
+        return web.json_response(
+            {"status": "ERROR", "error": "Parametro 'engines' deve ser lista nao vazia de strings."},
+            status=400,
+        )
+    invalid = [e for e in engines if e not in _S1_PROBE_ENGINES]
+    if invalid:
+        return web.json_response(
+            {"status": "ERROR", "error": f"Engines invalidas: {invalid}. Validas: {sorted(_S1_PROBE_ENGINES)}."},
+            status=400,
+        )
+
+    prefer_cloud = bool(data.get("prefer_cloud", False))
+    parsed_min_conf, has_min_conf_key, min_conf_err = _parse_s1_min_confidence(data)
+    if min_conf_err is not None:
+        return min_conf_err
+    teacher_model = data.get("teacher_model")
+    if teacher_model is not None and (not isinstance(teacher_model, str) or len(teacher_model) > 100):
+        return web.json_response(
+            {"status": "ERROR", "error": "Parametro 'teacher_model' deve ser string ate 100 chars."},
+            status=400,
+        )
+
+    results: dict[str, Any] = {}
+
+    async def _guarded(engine: str, coro: Any) -> None:
+        try:
+            results[engine] = await coro
+        except Exception as exc:  # noqa: BLE001 - falha isolada por engine e o contrato do probe
+            results[engine] = {"ok": False, "engine": engine, "error": str(exc)[:400]}
+
+    tasks: list[asyncio.Task[None]] = []
+    need_session = any(e in ("teacher", "flash-lite") for e in engines)
+    session_cm = aiohttp.ClientSession() if need_session else None
+    try:
+        for engine in engines:
+            if engine == "cascade":
+                use_default_min = parsed_min_conf is None and not has_min_conf_key
+                tasks.append(
+                    asyncio.ensure_future(
+                        _guarded(
+                            engine,
+                            asyncio.to_thread(
+                                _s1_probe_cascade_sync,
+                                state,
+                                questions,
+                                prefer_cloud,
+                                parsed_min_conf,
+                                use_default_min,
+                            ),
+                        )
+                    )
+                )
+            elif engine == "teacher":
+                tasks.append(
+                    asyncio.ensure_future(
+                        _guarded(engine, _s1_probe_teacher(session_cm, state, questions, teacher_model))  # type: ignore[arg-type]
+                    )
+                )
+            elif engine == "flash-lite":
+                tasks.append(
+                    asyncio.ensure_future(
+                        _guarded(engine, _s1_probe_flash_lite(session_cm, state, questions))  # type: ignore[arg-type]
+                    )
+                )
+        if tasks:
+            await asyncio.gather(*tasks)
+    finally:
+        if session_cm is not None:
+            await session_cm.close()
+
+    return web.json_response({"status": "SUCCESS", "results": results})
 
 
 def _parse_glossary_terms(raw: Any) -> tuple[list[str] | None, web.Response | None]:

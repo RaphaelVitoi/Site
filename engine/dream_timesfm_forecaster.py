@@ -12,8 +12,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 import logging
+import os
+from typing import Any
 
-from core.discovery_tree_schemas import DiscoveryTree
+from core.discovery_tree_schemas import DiscoveryNode, DiscoveryTree
 from engine.timesfm_engine import (
     ExecutionMode,
     ForecastResult,
@@ -22,6 +24,19 @@ from engine.timesfm_engine import (
 )
 
 logger = logging.getLogger("nexus.dream_timesfm")
+
+_DREAM_S1_QUESTIONS: dict[str, dict[str, Any]] = {
+    "trajectory_promise": {
+        "type": "choice",
+        "instructions": ("Classifique a promessa da trajetoria de metrica desta tentativa de descoberta automatica."),
+        "criteria": {
+            "fast": "Converge rapido ou esta estagnada muito abaixo do melhor global; continuar e desperdicio.",
+            "surrender_fold": "Nosso irremediavelmente inferior ao melhor global; desistencia economiza budget.",
+            "moderate": "Trajetoria tipica em exploracao; margem normal de poda preditiva.",
+            "complex": "Alta incerteza ou entropia na trajetoria; a poda deve ser mais conservadora.",
+        },
+    },
+}
 
 
 class DreamTimesFMForecaster:
@@ -221,3 +236,35 @@ class DreamTimesFMForecaster:
             margin=calibrated_margin,
             horizon=horizon,
         )
+
+    def s1_signal_for_node(
+        self,
+        node: DiscoveryNode,
+        tree: DiscoveryTree,
+    ) -> tuple[float, str, float | None] | None:
+        """Sinal System-1 (Laya :8192) para calibrar a poda preditiva do no.
+
+        Retorna ``(noul, choice, confidence)`` compativel com
+        ``should_prune_with_laya_s1``; ``None`` quando a flag esta desligada,
+        o servico esta fora ou a resposta e invalida -- o chamador cai no
+        modo preditivo puro. Kill-switch: ``CHICO_DREAM_S1_PRUNE=0``.
+        """
+        if os.environ.get("CHICO_DREAM_S1_PRUNE", "1") == "0":
+            return None
+        try:
+            from llm.laya_bridge import laya_predict_remote  # noqa: PLC0415
+        except Exception:  # noqa: BLE001
+            return None
+        scores = self.extract_trajectory_scores(tree, node.node_id)
+        best = tree.best_node()
+        best_score = best.metric_score if best else 0.0
+        traj = ",".join(f"{s:.3f}" for s in scores[-8:])
+        state = (
+            f"action={node.action_type} depth={node.depth} status={node.status} "
+            f"metric={node.metric_score:.4f} best={best_score:.4f} "
+            f"traj=[{traj}]"
+        )
+        pred = laya_predict_remote(state, questions=dict(_DREAM_S1_QUESTIONS), timeout_s=2.0)
+        if pred is None or not pred.choice:
+            return None
+        return (pred.noul if pred.noul is not None else 0.0, pred.choice, pred.confidence)

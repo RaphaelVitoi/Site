@@ -1,0 +1,108 @@
+{
+  "control-plane": {
+    "label": "Control Plane S1",
+    "icon": "fa-server",
+    "questions": {
+      "route_tier": {
+        "type": "choice",
+        "instructions": "Select the optimal execution tier for this task balancing capability and cost.",
+        "criteria": {
+          "apex_carbon": "Critical multi-repo architecture, security defense, or extreme formal proof escalation.",
+          "edge_local": "Short triage, local parsing, translation, or privacy-sensitive local 6GB GPU task.",
+          "fast_worker": "Everyday multi-file coding, builds, tests, or structured extraction.",
+          "frontier_neon": "Complex engineering, PMev math proofs, or 256K-1M graph traversal."
+        }
+      },
+      "thinking_effort": {
+        "type": "choice",
+        "instructions": "Select the minimum thinking_level required to satisfy quality.",
+        "criteria": {
+          "high": "Default multi-step engineering, tool calling, and debugging.",
+          "low": "Fast chat, simple lookup, or latency-sensitive triage.",
+          "medium": "Interactive coding or UI prototyping.",
+          "xhigh": "Hard multi-step math/PMev proofs or race-condition audits where high saturates."
+        }
+      },
+      "needs_long_decode": {
+        "type": "noul",
+        "instructions": "Does a single response likely require more than 65,536 output+thinking tokens?",
+        "criteria": {
+          "true": "Monolithic formal proof, exhaustive multi-file generation, or deep synthesis exceeding 64K tokens.",
+          "false": "Normal interactive turn or agentic step finishing under 64K tokens."
+        }
+      },
+      "complexity_score": {
+        "type": "score",
+        "instructions": "Rate task structural complexity from 0 (trivial) to 3 (frontier).",
+        "criteria": [
+          "0: trivial lookup or formatting",
+          "1: standard bounded edit or query",
+          "2: multi-file engineering or coupled debugging",
+          "3: frontier mathematical proof or cross-layer architecture"
+        ]
+      }
+    }
+  },
+  "poker": {
+    "label": "Poker MTT / Board",
+    "icon": "fa-dice",
+    "questions": {
+      "elimination_risk": {
+        "type": "noul",
+        "instructions": "O Hero corre risco imediato de eliminacao nesta acao?",
+        "criteria": {
+          "true": "Risco real e iminente de bustout antes do payjump.",
+          "false": "Stack folgado ou EV de sobrevivencia positivo."
+        }
+      },
+      "board_texture": {
+        "type": "choice",
+        "instructions": "Classifique a textura do bordo.",
+        "criteria": {
+          "dry": "Desconectado, rainbow, pouca interacao de draws.",
+          "wet": "Coordenado, draws de sequencia ou cor provaveis.",
+          "monotone": "Tres ou mais cartas do mesmo naipe.",
+          "paired": "Bordo com par, potencial de full house."
+        }
+      },
+      "compliance_risk": {
+        "type": "choice",
+        "instructions": "Qual a acao GTO dominante do Hero?",
+        "criteria": {
+          "fold": "Abrir mao sem equity nem fold equity suficiente.",
+          "call": "Defender com pot odds ou equity realizada.",
+          "raise": "Aumentar para valor ou como semi-bluff com bloqueio."
+        }
+      }
+    }
+  },
+  "support": {
+    "label": "Suporte / Churn",
+    "icon": "fa-headset",
+    "questions": {
+      "intent": {
+        "type": "choice",
+        "instructions": "Classifique a intencao do cliente.",
+        "criteria": {
+          "billing": "Cobranca, pagamento, fatura ou reembolso.",
+          "tech": "Bug, erro, crash ou questao tecnica.",
+          "account": "Conta, login, cancelamento ou dados cadastrais.",
+          "other": "Assunto fora dos anteriores."
+        }
+      },
+      "urgent": {
+        "type": "noul",
+        "instructions": "O cliente demonstra urgencia ou ameaca de churn?",
+        "criteria": {
+          "true": "Prazo apertado, language de ameaca ou impacto operacional imediato.",
+          "false": "Demanda rotineira sem pressao temporal."
+        }
+      },
+      "sentiment": {
+        "type": "score",
+        "instructions": "Sentimento do cliente de 0 (hostil) a 2 (satisfeito).",
+        "criteria": ["0: hostil ou frustrado", "1: neutro ou misto", "2: satisfeito ou elogioso"]
+      }
+    }
+  }
+}

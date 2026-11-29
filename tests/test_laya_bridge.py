@@ -332,3 +332,78 @@ class TestLayaMultilingualSOTA:
         )
         assert res["selected"] == "icm_solver"
         assert res["provenia"] is not None
+
+
+class TestLaya057Upgrade:
+    """Upgrade laya 0.5.7: flags conformais vegaml, teto de choice e workaround noul."""
+
+    @staticmethod
+    def _pred_com_answers(answers: dict) -> object:
+        from llm.laya_bridge import LayaPrediction, Provenia
+
+        return LayaPrediction(
+            answers={"answers": answers},
+            model_used="multilingual",
+            device="cpu",
+            n_tokens=0,
+            latency_ms=1.0,
+            noul=None,
+            choice=None,
+            score=None,
+            confidence=None,
+            provenia=Provenia(
+                engine_id="test",
+                implementation_level="trained-model",
+                runtime_used="test",
+                model_used="multilingual",
+                intended_model="multilingual",
+                weights_loaded=True,
+                fallback_used=False,
+                assumptions=[],
+                limitations=[],
+                units=[],
+            ),
+        )
+
+    def test_gate_conformal_unbound_e_abstain_disparam(self):
+        from llm.laya_bridge import has_abstained_or_low_confidence
+
+        pred_unbound = self._pred_com_answers({"q": {"type": "choice", "choice": "a", "unbound": True}})
+        pred_abstain = self._pred_com_answers({"q": {"type": "noul", "noul": 0.5, "abstain": True}})
+        pred_ok = self._pred_com_answers({"q": {"type": "noul", "noul": 0.9, "confidence": 0.9}})
+        assert has_abstained_or_low_confidence(pred_unbound) is True
+        assert has_abstained_or_low_confidence(pred_abstain) is True
+        assert has_abstained_or_low_confidence(pred_ok, min_confidence=0.5) is False
+
+    def test_choice_overflow_qids_respeita_teto(self):
+        from llm.laya_bridge import LAYA_MAX_CHOICE_OPTIONS, laya_choice_overflow_qids
+
+        qs = {
+            "ok": {"type": "choice", "criteria": {"a": "x", "b": "y"}},
+            "big": {
+                "type": "choice",
+                "criteria": {f"op{i}": f"Opcao {i}" for i in range(LAYA_MAX_CHOICE_OPTIONS + 1)},
+            },
+            "noul_q": {"type": "noul", "instructions": "?"},
+        }
+        assert laya_choice_overflow_qids(qs) == ["big"]
+        assert laya_choice_overflow_qids(None) == []
+        assert laya_choice_overflow_qids({"noul_q": {"type": "noul"}}) == []
+
+    def test_noul_as_binary_choice_usa_chaves_neutras(self):
+        from llm.laya_bridge import noul_as_binary_choice
+
+        qs = {
+            "risco": {
+                "type": "noul",
+                "instructions": "Ha risco de eliminacao?",
+                "criteria": {"true": "Risco real e iminente.", "false": "Stack folgado."},
+            }
+        }
+        out = noul_as_binary_choice(qs, "risco")
+        assert out["risco"]["type"] == "choice"
+        assert out["risco"]["criteria"] == {"A": "Risco real e iminente.", "B": "Stack folgado."}
+        assert out["risco"]["instructions"] == "Ha risco de eliminacao?"
+        assert qs["risco"]["type"] == "noul"  # original nao mutado
+        # qid inexistente ou tipo errado: copia inalterada
+        assert noul_as_binary_choice(qs, "fantasma")["risco"]["type"] == "noul"
