@@ -208,6 +208,7 @@ Incidentes em ferramentas locais seguem inferência causal proporcional (prior e
 Handoffs formais carregam `.agents/skills/site-session-handoff/SKILL.md`.
 
 - **Nota literal e append-only:** escala `0..10` com decimais sem arredondamento (`7.5` é `7.5`). Erro histórico corrige-se via `Record-AgentCalibrationCorrection.ps1` e é aplicado antes da contagem por `New-AgentCalibrationDailyEvidence.ps1`. Ledger encadeado por SHA-256 (`Register-AgentCalibrationFeedback.ps1`). Ciclo combina **observação recursiva** e **auditoria precursiva** falsificável.
+- **Semântica de "latência" em feedback (arbitragem Tier 0, 2026-11-28):** "latência" refere-se a latência **procedimental** — execução que demora mais do que deveria e poderia ser — nunca a latência mecânica de harness ou API, salvo declaração explícita em contrário.
 
 #### O portão de suficiência — a unidade é a sessão
 

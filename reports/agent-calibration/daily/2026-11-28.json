@@ -14,22 +14,24 @@
   "timesfm_forecast": {
     "status": "INSUFFICIENT_HISTORY",
     "required_points": 4,
-    "available_points": 2,
+    "available_points": 3,
     "reason": "TimesFM exige ao menos 4 pontos historicos de feedback para projecao estocastica."
   },
   "sessoes_com_feedback": [
     "3b7ffedd-a59a-417c-b43b-cf363d4d9e24",
-    "6b2d7211-823c-496a-bc30-790998eeb6ab"
+    "6b2d7211-823c-496a-bc30-790998eeb6ab",
+    "lacy-seer"
   ],
-  "sessoes_com_feedback_count": 2,
-  "sessoes_faltantes": 1,
+  "sessoes_com_feedback_count": 3,
+  "sessoes_faltantes": 0,
   "sessoes_com_inicio_inconsistente": [],
   "sessoes_com_densidade_relevante": [],
   "sessoes_ativas_no_dia": [
-    "6b2d7211-823c-496a-bc30-790998eeb6ab"
+    "6b2d7211-823c-496a-bc30-790998eeb6ab",
+    "lacy-seer"
   ],
-  "feedback_count_acumulado": 2,
-  "eligible_feedback_count": 2,
+  "feedback_count_acumulado": 3,
+  "eligible_feedback_count": 3,
   "eligible_feedback": [
     {
       "event_id": "33dfafab-36f3-4818-8fe9-5d116660d538",
@@ -40,6 +42,12 @@
     {
       "event_id": "853e5e00-ff1b-45e5-a5e2-01cc4317752d",
       "session_id": "6b2d7211-823c-496a-bc30-790998eeb6ab",
+      "eligible": true,
+      "reasons": []
+    },
+    {
+      "event_id": "e8d2fabe-3291-4fc6-b568-4b6e6e297403",
+      "session_id": "lacy-seer",
       "eligible": true,
       "reasons": []
     }
@@ -421,13 +429,20 @@
       "session_id": "6b2d7211-823c-496a-bc30-790998eeb6ab",
       "provenance_complete": true,
       "reasons": []
+    },
+    {
+      "event_id": "e8d2fabe-3291-4fc6-b568-4b6e6e297403",
+      "sequence": 104,
+      "session_id": "lacy-seer",
+      "provenance_complete": true,
+      "reasons": []
     }
   ],
   "historical_excluded_count": 2,
   "provenance_policy": "Incomplete historical evidence is retained in records, excluded from structural gate and corroboration. Scope must explicitly declare handoff; model, connector and supervision are independent required fields. Score statistics describe retained history, not an eligible calibration sample.",
   "correcoes_no_ledger": 42,
   "correcoes_aplicadas": 42,
-  "feedback_count_no_dia": 1,
+  "feedback_count_no_dia": 2,
   "feedback_sem_sessao": 0,
   "por_sessao": [
     {
@@ -471,18 +486,39 @@
       "supervision_modes": [
         "assistida"
       ]
+    },
+    {
+      "session_id": "lacy-seer",
+      "feedback_count": 1,
+      "densidade_relevante": false,
+      "primeiro_feedback": "2026-11-28T22:13:28.0000000-03:00",
+      "ultimo_feedback": "2026-11-28T22:13:28.0000000-03:00",
+      "atravessa_meia_noite": false,
+      "session_started_at": [
+        "11/28/2026 20:56:57"
+      ],
+      "inicio_inconsistente": false,
+      "conductor_models": [
+        "swe-2-flash"
+      ],
+      "conductor_vehicles": [
+        "devin-desktop"
+      ],
+      "supervision_modes": [
+        "assistida"
+      ]
     }
   ],
-  "score_mean": 9.65,
+  "score_mean": 9.6,
   "score_min": 9.5,
   "score_max": 9.8,
-  "score_mean_no_dia": 9.8,
+  "score_mean_no_dia": 9.65,
   "evidence_gate": {
     "metric": "distinct_sessions_with_feedback",
     "minimum_distinct_sessions": 3,
     "minimum_feedback_records": 3,
-    "structural_gate_passed": false,
-    "reason": "2 de 3 sessoes com feedback; faltam 1. A contagem e acumulativa e NAO expira -- dia sem sessao e dia sem avaliacao, nao dia que apaga evidencia. Registro literal exigido enquanto isso: dados insuficientes -- nenhuma calibracao planejada.",
+    "structural_gate_passed": true,
+    "reason": "3 sessoes com feedback (3b7ffedd-a59a-417c-b43b-cf363d4d9e24, 6b2d7211-823c-496a-bc30-790998eeb6ab, lacy-seer) alcancam o minimo de 3. A recorrencia de padrao continua sendo obrigacao do auditor, e nao e medida aqui.",
     "intra_session_density_is_data_not_trigger": "Tres feedbacks numa mesma sessao e evidencia forte e fica registrada, mas nao autoriza calibracao por si: a metrica e a contagem de sessoes distintas.",
     "accumulation_never_expires": "Dia sem sessao e dia sem avaliacao, nao dia que apaga evidencia. O ledger e append-only e a contagem so reinicia apos uma calibracao formal registrada com Tier 0 presente.",
     "tier0_presence_required": "Auto-calibragem minima apos 3 sessoes gera auto_calibration e NAO reinicia a contagem. Calibracao formal exige presenca e confirmacao explicita do Tier 0 (-Tier0Present).",
@@ -490,7 +526,7 @@
     "split_session_not_counted": "session_id com mais de um session_started_at indica sessao partida. Sob contagem por sessao isso inflaria o portao, entao a sessao nao conta ate a origem ser reconciliada.",
     "pattern_confirmation_required": "At least two independently corroborating feedback records must identify the same operational pattern. The reviewer must cite both records or report insufficiency."
   },
-  "calibration_planning_permitted": false,
+  "calibration_planning_permitted": true,
   "records": [
     {
       "schema_version": "agent-calibration-ledger/v1",
@@ -525,6 +561,23 @@
       "conductor_vehicle": "antigravity",
       "supervision_mode": "assistida",
       "record_hash": "9f583749961113d4a512f03e7a92e6870834ee4808f27f9b652a36756ba4623d"
+    },
+    {
+      "schema_version": "agent-calibration-ledger/v1",
+      "sequence": 104,
+      "record_type": "feedback",
+      "recorded_at": "2026-11-28T22:13:28.5243043-03:00",
+      "previous_hash": "9f583749961113d4a512f03e7a92e6870834ee4808f27f9b652a36756ba4623d",
+      "event_id": "e8d2fabe-3291-4fc6-b568-4b6e6e297403",
+      "session_id": "lacy-seer",
+      "score": 9.5,
+      "scope": "handoff",
+      "feedback": "Latencia um pouco exagerada em alguns pontos, mas em geral uma otima sessao. Talvez um pouco mais de analise preditiva e antevisao, alem de economia de Shannon, ja referenciadas nos documentos canonicos, faca bem.",
+      "session_started_at": "2026-11-28T20:56:57-03:00",
+      "conductor_model": "swe-2-flash",
+      "conductor_vehicle": "devin-desktop",
+      "supervision_mode": "assistida",
+      "record_hash": "8f49c4c3edbdb150b68ca7ab0b2de14bdeec182ab10f0aa4c50cbda4ae650b00"
     }
   ],
   "outlier_evidence": {
