@@ -756,7 +756,7 @@ def _is_sensitive_path(file_path: Path) -> bool:
     if sensitive_parent or _has_sensitive_filename(name, file_path):
         return True
     is_sensitive_directory = name in _SENSITIVE_DIR_COMPONENTS or name.startswith(_SENSITIVE_DIR_PREFIXES)
-    if is_sensitive_directory and file_path.is_dir():
+    if is_sensitive_directory:
         return True
     return _nome_e_da_familia_ambiente(name) and not _e_modelo_publico(name)
 
@@ -774,9 +774,7 @@ def _is_file_in_root(file_path: Path, root: Path | None) -> bool:
     return root is not None and root.exists() and file_path.is_relative_to(root)
 
 
-def _is_file_access_allowed(file_path: Path) -> bool:
-    if _is_sensitive_path(file_path):
-        return False
+def _is_in_allowed_root(file_path: Path) -> bool:
     base_dir = handler_support.BASE_WORKSPACE_DIR.resolve()
     if file_path.is_relative_to(base_dir):
         return True
@@ -788,6 +786,10 @@ def _is_file_access_allowed(file_path: Path) -> bool:
         or (gdrive_root is not None and _is_path_in_gdrive_area(file_path, gdrive_root.resolve()))
         or _is_file_in_root(file_path, onedrive_root.resolve() if onedrive_root is not None else None)
     )
+
+
+def _is_file_access_allowed(file_path: Path) -> bool:
+    return _is_in_allowed_root(file_path) and not _is_sensitive_path(file_path)
 
 
 RAW_MIME_TYPES: dict[str, str] = {
@@ -1259,15 +1261,60 @@ def _write_denied() -> web.Response:
     return web.json_response({"error": "[SEC] Acesso negado: Caminho fora das fronteiras autorizadas."}, status=403)
 
 
+def _match_safe_root_path(norm_candidate: str, root_path: Path) -> Path | None:
+    """Valida e normaliza `norm_candidate` dentro de `root_path` com barreira de prefixo e symlink."""
+    root_norm = os.path.normpath(str(root_path.resolve()))
+    root_prefix = root_norm if root_norm.endswith(os.sep) else root_norm + os.sep
+    if os.name == "nt":
+        if norm_candidate.lower() == root_norm.lower():
+            return Path(root_norm)
+        if not norm_candidate.lower().startswith(root_prefix.lower()):
+            return None
+        candidate = os.path.normpath(root_norm + norm_candidate[len(root_norm) :])
+    else:
+        if norm_candidate == root_norm:
+            return Path(root_norm)
+        if not norm_candidate.startswith(root_prefix):
+            return None
+        candidate = norm_candidate
+    if not candidate.startswith(root_prefix):
+        return None
+    resolved = Path(os.path.realpath(candidate))
+    real_root = Path(os.path.realpath(root_norm))
+    if not resolved.is_relative_to(real_root):
+        return None
+    return resolved
+
+
 def _resolve_write_target(raw_path: str) -> Path | None:
     """Resolve e autoriza um alvo de escrita; None = negado ou path vazio."""
     path_param = raw_path.strip()
-    if not path_param:
+    if not path_param or "\x00" in path_param:
         return None
-    resolved = Path(path_param).resolve()
-    if not _is_file_access_allowed(resolved):
-        return None
-    return resolved
+    norm_candidate = os.path.normpath(os.path.abspath(path_param))
+    base_dir = handler_support.BASE_WORKSPACE_DIR.resolve()
+    eco_root = _resolve_ecosystem_root(base_dir)
+    gdrive_root = _resolve_gdrive_root(base_dir)
+    onedrive_root = _resolve_onedrive_root(base_dir)
+
+    candidates: list[tuple[str, Path]] = [("project", base_dir)]
+    if eco_root is not None and eco_root.exists():
+        candidates.append(("ecosystem", eco_root))
+    if gdrive_root is not None:
+        candidates.append(("gdrive", gdrive_root))
+    if onedrive_root is not None and onedrive_root.exists():
+        candidates.append(("onedrive", onedrive_root))
+
+    for kind, root_path in candidates:
+        resolved = _match_safe_root_path(norm_candidate, root_path)
+        if resolved is None:
+            continue
+        if kind == "gdrive" and not _is_path_in_gdrive_area(resolved, root_path.resolve()):
+            return None
+        if _is_sensitive_path(resolved):
+            return None
+        return resolved
+    return None
 
 
 def _is_allowed_root(resolved: Path) -> bool:

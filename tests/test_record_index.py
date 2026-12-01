@@ -334,6 +334,7 @@ def test_commit_ausente_ou_placeholder_resolve_do_nascimento_no_git(tmp_path):
     _git(repo, "commit", "-q", "-m", "reg")
 
     fm, _ = record_index.ler_frontmatter(repo / "reports" / "R.md")
+    assert fm is not None
     for valor in ("", "pending", "pendente"):
         fm["commit"] = valor
         motivos, ancestral, _ = record_index.avaliar_registro(fm, repo, date.today(), {}, caminho="reports/R.md")
@@ -429,7 +430,7 @@ def test_aviso_nao_vigente_sempre_nomeia_o_registro_para_leitura(tmp_path, monke
     monkeypatch.setattr(record_gate, "RAIZ", tmp_path)
     monkeypatch.setattr(record_gate, "arquivos_em_stage", lambda: ["engine/alvo.py"])
     monkeypatch.setattr(record_gate, "_git", lambda *a: "reports/ANCORADO.md\n" if a[:1] == ("ls-files",) else "")
-    erros, avisos = record_gate.verificar()
+    _, avisos = record_gate.verificar()
     alvos = [a for a in avisos if "Nao bloqueia: registro nao vigente" in a]
     assert alvos, avisos
     for a in alvos:

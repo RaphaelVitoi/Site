@@ -873,7 +873,7 @@ function SelectedFilePanel({
                   key={item.file.path}
                   type="button"
                   onClick={() => onSelectFile(item.file)}
-                  className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-left transition-all hover:border-indigo-400/40 hover:bg-indigo-500/10"
+                  className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/3 px-3.5 py-2.5 text-left transition-all hover:border-indigo-400/40 hover:bg-indigo-500/10"
                 >
                   <div className="min-w-0 pr-2">
                     <div className="truncate text-xs font-semibold text-white group-hover:text-indigo-200">

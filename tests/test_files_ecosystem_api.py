@@ -244,3 +244,55 @@ async def test_google_drive_and_onedrive_roots_list_read_and_enforce_secret_bloc
             await client.get("/api/files/view", params={"path": str(gdrive_dir / "Reports" / "oauth_creds.json")})
         ).status == 403
         assert (await client.get("/api/files/view", params={"path": str(onedrive_dir / ".env")})).status == 403
+
+
+@pytest.mark.asyncio
+@pytest.mark.unit
+async def test_files_write_endpoints_enforce_boundaries_and_sensitive_paths(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    eco_dir, site_dir = _create_mock_ecosystem(tmp_path)
+    outside_dir = tmp_path / "outside"
+    outside_dir.mkdir(parents=True)
+    outside_file = outside_dir / "pwn.txt"
+    outside_file.write_text("do not touch", encoding="utf-8")
+
+    async with _build_test_client(monkeypatch, tmp_path, site_dir) as client:
+        # Bloqueia traversal fora das fronteiras e caminhos sensiveis (mesmo inexistentes)
+        for bad_path in (
+            str(site_dir / ".." / ".." / "outside" / "pwn.txt"),
+            str(outside_file),
+            str(site_dir / ".env"),
+            str(site_dir / ".git" / "config"),
+            str(site_dir / "secrets"),
+            str(eco_dir / ".secrets" / "new.txt"),
+            "   ",
+            f"{site_dir / 'bad.txt'}\x00.md",
+        ):
+            assert (await client.post("/api/files/mkdir", json={"path": bad_path})).status == 403
+            assert (await client.post("/api/files/create", json={"path": bad_path, "content": "x"})).status == 403
+            assert (await client.post("/api/files/save", json={"path": bad_path, "content": "x"})).status == 403
+            assert (await client.post("/api/files/delete", json={"path": bad_path, "confirm": "x"})).status == 403
+
+        # Ciclo valido dentro do projeto: mkdir -> create -> save -> delete
+        new_dir = site_dir / "notes"
+        assert (await client.post("/api/files/mkdir", json={"path": str(new_dir)})).status == 200
+        assert new_dir.is_dir()
+
+        note_file = new_dir / "hello.md"
+        assert (await client.post("/api/files/create", json={"path": str(note_file), "content": "v1"})).status == 200
+        assert note_file.read_text(encoding="utf-8") == "v1"
+
+        assert (await client.post("/api/files/save", json={"path": str(note_file), "content": "v2"})).status == 200
+        assert note_file.read_text(encoding="utf-8") == "v2"
+
+        # Exclusao da raiz do projeto permanece vetada
+        assert (
+            await client.post("/api/files/delete", json={"path": str(site_dir), "confirm": site_dir.name})
+        ).status == 403
+
+        assert (
+            await client.post("/api/files/delete", json={"path": str(note_file), "confirm": "hello.md"})
+        ).status == 200
+        assert not note_file.exists()

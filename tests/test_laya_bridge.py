@@ -15,6 +15,7 @@ import pytest
 from llm.laya_bridge import (
     FAMILIA_MODELO_POR_LAYA,
     LayaIntent,
+    LayaPrediction,
     LayaRouter,
     classificar_intencao,
     compor_advisory_s1,
@@ -338,8 +339,8 @@ class TestLaya057Upgrade:
     """Upgrade laya 0.5.7: flags conformais vegaml, teto de choice e workaround noul."""
 
     @staticmethod
-    def _pred_com_answers(answers: dict) -> object:
-        from llm.laya_bridge import LayaPrediction, Provenia
+    def _pred_com_answers(answers: dict) -> LayaPrediction:
+        from llm.laya_bridge import Provenia
 
         return LayaPrediction(
             answers={"answers": answers},
