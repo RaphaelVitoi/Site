@@ -5,89 +5,29 @@
   "gate_definition": "Sessao = do inicio ao fim de um trabalho; compactacao de contexto NAO encerra sessao. A metrica que autoriza avaliacao e o numero de SESSOES DISTINTAS com feedback, acumulado desde a ultima calibracao e sem prazo de validade. Densidade intra-sessao (varios feedbacks numa mesma sessao) e dado retido, nao gatilho.",
   "evaluated_at_policy": "Gatilho primario: aviso proativo no instante em que o limiar e atingido, se nao houver tarefa em andamento. Lastro: corrida diaria as 23:59 (Register-AgentCalibrationDailyTask.ps1), que registra a evidencia do dia inclusive quando ela e insuficiente.",
   "session_filter": "",
-  "ultima_calibracao": "2026-11-21T19:50:23.0000000-03:00",
+  "ultima_calibracao": "2026-12-01T14:14:37.0000000-03:00",
   "auto_calibracoes_no_ciclo_count": 0,
   "auto_calibracoes_no_ciclo": [],
   "retracted_calibration_ids": [
     "0fa6509e-06cd-4a03-b2b0-bceebbfce686"
   ],
   "timesfm_forecast": {
-    "status": "PROJECTION_ACTIVE",
-    "history_points": 5,
-    "horizon_sessions": 3,
-    "mean_trajectory": [
-      9.5,
-      9.5,
-      9.5
-    ],
-    "quantile_10": [
-      8.93,
-      8.69,
-      8.51
-    ],
-    "quantile_90": [
-      10.0,
-      10.0,
-      10.0
-    ],
-    "drift_per_session": 0.0,
-    "drift_direction": "ESTAVEL",
-    "risk_of_degradation": 0.0124,
-    "model_used": "analytic-linear-extrapolation (sem pesos de google/timesfm-2.5-200m-pytorch)",
-    "license_tier": "Apache 2.0 (Permissivo / Comercial)",
-    "intended_model": "google/timesfm-2.5-200m-pytorch",
-    "weights_loaded": false,
-    "conductor_model": null,
-    "notes": null
+    "status": "INSUFFICIENT_HISTORY",
+    "required_points": 4,
+    "available_points": 0,
+    "reason": "TimesFM exige ao menos 4 pontos historicos de feedback para projecao estocastica."
   },
-  "sessoes_com_feedback": [
-    "3b7ffedd-a59a-417c-b43b-cf363d4d9e24",
-    "62d9a6c0-e374-4b05-a3ef-6db4a56cc5e6",
-    "6b2d7211-823c-496a-bc30-790998eeb6ab",
-    "devin-swe2-site-2026-11-29",
-    "lacy-seer"
-  ],
-  "sessoes_com_feedback_count": 5,
-  "sessoes_faltantes": 0,
+  "sessoes_com_feedback": [],
+  "sessoes_com_feedback_count": 0,
+  "sessoes_faltantes": 3,
   "sessoes_com_inicio_inconsistente": [],
   "sessoes_com_densidade_relevante": [],
   "sessoes_ativas_no_dia": [
     "62d9a6c0-e374-4b05-a3ef-6db4a56cc5e6"
   ],
-  "feedback_count_acumulado": 5,
-  "eligible_feedback_count": 5,
-  "eligible_feedback": [
-    {
-      "event_id": "33dfafab-36f3-4818-8fe9-5d116660d538",
-      "session_id": "3b7ffedd-a59a-417c-b43b-cf363d4d9e24",
-      "eligible": true,
-      "reasons": []
-    },
-    {
-      "event_id": "853e5e00-ff1b-45e5-a5e2-01cc4317752d",
-      "session_id": "6b2d7211-823c-496a-bc30-790998eeb6ab",
-      "eligible": true,
-      "reasons": []
-    },
-    {
-      "event_id": "e8d2fabe-3291-4fc6-b568-4b6e6e297403",
-      "session_id": "lacy-seer",
-      "eligible": true,
-      "reasons": []
-    },
-    {
-      "event_id": "79ccda85-0eb5-4846-8e68-29d545606eaf",
-      "session_id": "devin-swe2-site-2026-11-29",
-      "eligible": true,
-      "reasons": []
-    },
-    {
-      "event_id": "51264acd-7a33-466e-b216-f4b3802cccff",
-      "session_id": "62d9a6c0-e374-4b05-a3ef-6db4a56cc5e6",
-      "eligible": true,
-      "reasons": []
-    }
-  ],
+  "feedback_count_acumulado": 0,
+  "eligible_feedback_count": 0,
+  "eligible_feedback": [],
   "excluded_feedback_count": 0,
   "excluded_feedback": [],
   "historical_provenance_audit": [
@@ -494,123 +434,17 @@
   "correcoes_aplicadas": 42,
   "feedback_count_no_dia": 1,
   "feedback_sem_sessao": 0,
-  "por_sessao": [
-    {
-      "session_id": "3b7ffedd-a59a-417c-b43b-cf363d4d9e24",
-      "feedback_count": 1,
-      "densidade_relevante": false,
-      "primeiro_feedback": "2026-11-26T05:47:10.0000000-03:00",
-      "ultimo_feedback": "2026-11-26T05:47:10.0000000-03:00",
-      "atravessa_meia_noite": false,
-      "session_started_at": [
-        "11/25/2026 15:45:52"
-      ],
-      "inicio_inconsistente": false,
-      "conductor_models": [
-        "orchestrator:gemini-4-carbon+gemini-4-hydrogen"
-      ],
-      "conductor_vehicles": [
-        "antigravity"
-      ],
-      "supervision_modes": [
-        "assistida"
-      ]
-    },
-    {
-      "session_id": "62d9a6c0-e374-4b05-a3ef-6db4a56cc5e6",
-      "feedback_count": 1,
-      "densidade_relevante": false,
-      "primeiro_feedback": "2026-12-01T10:44:03.0000000-03:00",
-      "ultimo_feedback": "2026-12-01T10:44:03.0000000-03:00",
-      "atravessa_meia_noite": false,
-      "session_started_at": [
-        "12/01/2026 09:08:38"
-      ],
-      "inicio_inconsistente": false,
-      "conductor_models": [
-        "orchestrator:gemini-4-neon+gemini-4-hydrogen"
-      ],
-      "conductor_vehicles": [
-        "antigravity"
-      ],
-      "supervision_modes": [
-        "assistida"
-      ]
-    },
-    {
-      "session_id": "6b2d7211-823c-496a-bc30-790998eeb6ab",
-      "feedback_count": 1,
-      "densidade_relevante": false,
-      "primeiro_feedback": "2026-11-28T08:20:30.0000000-03:00",
-      "ultimo_feedback": "2026-11-28T08:20:30.0000000-03:00",
-      "atravessa_meia_noite": false,
-      "session_started_at": [
-        "11/28/2026 07:06:12"
-      ],
-      "inicio_inconsistente": false,
-      "conductor_models": [
-        "gemini-4-neon"
-      ],
-      "conductor_vehicles": [
-        "antigravity"
-      ],
-      "supervision_modes": [
-        "assistida"
-      ]
-    },
-    {
-      "session_id": "devin-swe2-site-2026-11-29",
-      "feedback_count": 1,
-      "densidade_relevante": false,
-      "primeiro_feedback": "2026-11-29T00:56:18.0000000-03:00",
-      "ultimo_feedback": "2026-11-29T00:56:18.0000000-03:00",
-      "atravessa_meia_noite": false,
-      "session_started_at": [
-        "11/28/2026 20:00:00"
-      ],
-      "inicio_inconsistente": false,
-      "conductor_models": [
-        "swe-2-flash"
-      ],
-      "conductor_vehicles": [
-        "devin-desktop"
-      ],
-      "supervision_modes": [
-        "assistida"
-      ]
-    },
-    {
-      "session_id": "lacy-seer",
-      "feedback_count": 1,
-      "densidade_relevante": false,
-      "primeiro_feedback": "2026-11-28T22:13:28.0000000-03:00",
-      "ultimo_feedback": "2026-11-28T22:13:28.0000000-03:00",
-      "atravessa_meia_noite": false,
-      "session_started_at": [
-        "11/28/2026 20:56:57"
-      ],
-      "inicio_inconsistente": false,
-      "conductor_models": [
-        "swe-2-flash"
-      ],
-      "conductor_vehicles": [
-        "devin-desktop"
-      ],
-      "supervision_modes": [
-        "assistida"
-      ]
-    }
-  ],
-  "score_mean": 9.36,
-  "score_min": 8.5,
-  "score_max": 9.8,
+  "por_sessao": [],
+  "score_mean": null,
+  "score_min": null,
+  "score_max": null,
   "score_mean_no_dia": 9.5,
   "evidence_gate": {
     "metric": "distinct_sessions_with_feedback",
     "minimum_distinct_sessions": 3,
     "minimum_feedback_records": 3,
-    "structural_gate_passed": true,
-    "reason": "5 sessoes com feedback (3b7ffedd-a59a-417c-b43b-cf363d4d9e24, 62d9a6c0-e374-4b05-a3ef-6db4a56cc5e6, 6b2d7211-823c-496a-bc30-790998eeb6ab, devin-swe2-site-2026-11-29, lacy-seer) alcancam o minimo de 3. A recorrencia de padrao continua sendo obrigacao do auditor, e nao e medida aqui.",
+    "structural_gate_passed": false,
+    "reason": "0 de 3 sessoes com feedback; faltam 3. A contagem e acumulativa e NAO expira -- dia sem sessao e dia sem avaliacao, nao dia que apaga evidencia. Registro literal exigido enquanto isso: dados insuficientes -- nenhuma calibracao planejada.",
     "intra_session_density_is_data_not_trigger": "Tres feedbacks numa mesma sessao e evidencia forte e fica registrada, mas nao autoriza calibracao por si: a metrica e a contagem de sessoes distintas.",
     "accumulation_never_expires": "Dia sem sessao e dia sem avaliacao, nao dia que apaga evidencia. O ledger e append-only e a contagem so reinicia apos uma calibracao formal registrada com Tier 0 presente.",
     "tier0_presence_required": "Auto-calibragem minima apos 3 sessoes gera auto_calibration e NAO reinicia a contagem. Calibracao formal exige presenca e confirmacao explicita do Tier 0 (-Tier0Present).",
@@ -618,94 +452,8 @@
     "split_session_not_counted": "session_id com mais de um session_started_at indica sessao partida. Sob contagem por sessao isso inflaria o portao, entao a sessao nao conta ate a origem ser reconciliada.",
     "pattern_confirmation_required": "At least two independently corroborating feedback records must identify the same operational pattern. The reviewer must cite both records or report insufficiency."
   },
-  "calibration_planning_permitted": true,
-  "records": [
-    {
-      "schema_version": "agent-calibration-ledger/v1",
-      "sequence": 102,
-      "record_type": "feedback",
-      "recorded_at": "2026-11-26T05:47:10.4058648-03:00",
-      "previous_hash": "42833cf57fef71b62740908ee985078f77b160371ae736a7c78dab986d69c786",
-      "event_id": "33dfafab-36f3-4818-8fe9-5d116660d538",
-      "session_id": "3b7ffedd-a59a-417c-b43b-cf363d4d9e24",
-      "score": 9.5,
-      "scope": "handoff",
-      "feedback": "Latencia um pouco alta, mas reasoning excepcional do modelo Gemini 4 Carbon orquestrando o Gemini 4 Hydrogen (duo, certifique-se de ter a assinatura do Carbon solo e em duo como orquestrador).",
-      "session_started_at": "2026-11-25T15:45:52-03:00",
-      "conductor_model": "orchestrator:gemini-4-carbon+gemini-4-hydrogen",
-      "conductor_vehicle": "antigravity",
-      "supervision_mode": "assistida",
-      "record_hash": "81591d2221ea0eb04548b9a511c818a64dd28fd14250c55399a4875e566b641a"
-    },
-    {
-      "schema_version": "agent-calibration-ledger/v1",
-      "sequence": 103,
-      "record_type": "feedback",
-      "recorded_at": "2026-11-28T08:20:30.3462329-03:00",
-      "previous_hash": "81591d2221ea0eb04548b9a511c818a64dd28fd14250c55399a4875e566b641a",
-      "event_id": "853e5e00-ff1b-45e5-a5e2-01cc4317752d",
-      "session_id": "6b2d7211-823c-496a-bc30-790998eeb6ab",
-      "score": 9.8,
-      "scope": "handoff",
-      "feedback": "sessão quase perfeita, senão por ausencia de certa sofisticação estética e de simetria",
-      "session_started_at": "2026-11-28T07:06:12-03:00",
-      "conductor_model": "gemini-4-neon",
-      "conductor_vehicle": "antigravity",
-      "supervision_mode": "assistida",
-      "record_hash": "9f583749961113d4a512f03e7a92e6870834ee4808f27f9b652a36756ba4623d"
-    },
-    {
-      "schema_version": "agent-calibration-ledger/v1",
-      "sequence": 104,
-      "record_type": "feedback",
-      "recorded_at": "2026-11-28T22:13:28.5243043-03:00",
-      "previous_hash": "9f583749961113d4a512f03e7a92e6870834ee4808f27f9b652a36756ba4623d",
-      "event_id": "e8d2fabe-3291-4fc6-b568-4b6e6e297403",
-      "session_id": "lacy-seer",
-      "score": 9.5,
-      "scope": "handoff",
-      "feedback": "Latencia um pouco exagerada em alguns pontos, mas em geral uma otima sessao. Talvez um pouco mais de analise preditiva e antevisao, alem de economia de Shannon, ja referenciadas nos documentos canonicos, faca bem.",
-      "session_started_at": "2026-11-28T20:56:57-03:00",
-      "conductor_model": "swe-2-flash",
-      "conductor_vehicle": "devin-desktop",
-      "supervision_mode": "assistida",
-      "record_hash": "8f49c4c3edbdb150b68ca7ab0b2de14bdeec182ab10f0aa4c50cbda4ae650b00"
-    },
-    {
-      "schema_version": "agent-calibration-ledger/v1",
-      "sequence": 105,
-      "record_type": "feedback",
-      "recorded_at": "2026-11-29T00:56:18.5832445-03:00",
-      "previous_hash": "8f49c4c3edbdb150b68ca7ab0b2de14bdeec182ab10f0aa4c50cbda4ae650b00",
-      "event_id": "79ccda85-0eb5-4846-8e68-29d545606eaf",
-      "session_id": "devin-swe2-site-2026-11-29",
-      "score": 8.5,
-      "scope": "handoff",
-      "feedback": "Um pouco de preguica que gera latencia em alguns casos onde voce considera que a tarefa pedida pelo tier 0 e muito grande ou suboptimal e decide por conta propria NAO FAZER ao inves de trazer pra mim a sua opiniao sobre, recomendacoes e deixar que eu escolha. E pior ainda, faz isso silenciosamente. Sequer anuncia que deixou de fazer.",
-      "session_started_at": "2026-11-28T20:00:00-03:00",
-      "conductor_model": "swe-2-flash",
-      "conductor_vehicle": "devin-desktop",
-      "supervision_mode": "assistida",
-      "record_hash": "e18e735a828fc29fdb75b9f9425e0c7e39ac48f0148df637d8ee7c884164fd03"
-    },
-    {
-      "schema_version": "agent-calibration-ledger/v1",
-      "sequence": 106,
-      "record_type": "feedback",
-      "recorded_at": "2026-12-01T10:44:03.2073583-03:00",
-      "previous_hash": "e18e735a828fc29fdb75b9f9425e0c7e39ac48f0148df637d8ee7c884164fd03",
-      "event_id": "51264acd-7a33-466e-b216-f4b3802cccff",
-      "session_id": "62d9a6c0-e374-4b05-a3ef-6db4a56cc5e6",
-      "score": 9.5,
-      "scope": "handoff",
-      "feedback": "9.5/10 para esta sessão. Mas nao estou vendo a Metacognição e a Antevisão/Proatividade de Custo de Oportunidade segura em ação.",
-      "session_started_at": "2026-12-01T09:08:38-03:00",
-      "conductor_model": "orchestrator:gemini-4-neon+gemini-4-hydrogen",
-      "conductor_vehicle": "antigravity",
-      "supervision_mode": "assistida",
-      "record_hash": "b7d10fbc65bb08e0c6cc27b8c967bec7fa8679dd85431d83b9143bb051ef6fe9"
-    }
-  ],
+  "calibration_planning_permitted": false,
+  "records": [],
   "outlier_evidence": {
     "ledger_path": "C:\\Users\\rapha\\.gemini\\Site\\reports\\agent-calibration\\outlier-evidence-ledger.jsonl",
     "count": 0,

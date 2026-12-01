@@ -80,8 +80,42 @@ async def test_handle_pluribus_solve_success():
 
 
 @pytest.mark.asyncio
-async def test_handle_pluribus_solve_with_laya_s1_prompt_adaptation():
+async def test_handle_pluribus_solve_with_laya_s1_prompt_adaptation(monkeypatch: pytest.MonkeyPatch):
     """Valida que o prompt opcional ativa a adaptacao S1 (Laya) no Pluribus."""
+    from llm.gemini_decisions import DecisionResult  # noqa: PLC0415
+    from llm.laya_bridge import Provenia  # noqa: PLC0415
+
+    def _fake_decide_s1(state, questions, **kwargs):
+        return DecisionResult(
+            answers={
+                "board_texture": {
+                    "type": "choice",
+                    "choice": "monotone",
+                    "confidence": 0.85,
+                    "probabilities": {"dry": 0.05, "wet": 0.10, "monotone": 0.85},
+                },
+                "bubble_danger": {"type": "noul", "noul": 0.72, "confidence": 0.72},
+            },
+            engine="gemini-decision-1",
+            model_used="gemini-decision-1",
+            latency_ms=12.0,
+            n_tokens=64,
+            provenia=Provenia(
+                engine_id="gemini-decision-1",
+                implementation_level="trained-model",
+                runtime_used="mocked-test-unit",
+                model_used="gemini-decision-1",
+                intended_model="gemini-decision-1",
+                weights_loaded=True,
+                fallback_used=False,
+                assumptions=[],
+                limitations=[],
+                units=["probability"],
+            ),
+        )
+
+    monkeypatch.setattr("llm.gemini_decisions.decide_s1", _fake_decide_s1)
+
     app = web.Application()
     payload = {
         "state": {

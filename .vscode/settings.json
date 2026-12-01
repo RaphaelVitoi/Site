@@ -488,6 +488,7 @@
   "claudeCode.disableLoginPrompt": true,
   "java.project.exclusionFilters": [
     "**/scripts/validation/**",
+    "**/.next/**",
     "**/.pytest_tmp/**",
     "**/.pytest_cache/**",
     "**/.venv/**",
@@ -502,6 +503,7 @@
   "java.project.resourceFilters": [
     "node_modules",
     ".git",
+    ".next",
     ".venv",
     ".trunk",
     ".pytest_tmp",
@@ -515,6 +517,7 @@
   ],
   "java.import.exclusions": [
     "**/scripts/validation/**",
+    "**/.next/**",
     "**/.pytest_tmp/**",
     "**/.pytest_cache/**",
     "**/.venv/**",
