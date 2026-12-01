@@ -12,7 +12,7 @@ metadata:
   hermes:
     tags: ["preview", "dev-server", "tunnel", "sharing", "localhost"]
     category: devops
-    related_skills: ["e2e-video-proof", "computer-use-local", "devin-managed-ops"]
+    related_skills: ["e2e-video-proof", "computer-use-local"]
 ---
 
 # Preview SOTA — decisor de "como o humano ve o app rodando"

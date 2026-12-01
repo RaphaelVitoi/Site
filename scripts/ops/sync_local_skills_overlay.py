@@ -39,7 +39,6 @@ _GENERAL_DOMAIN_ID = "user-scope-general"
 _STATIC_DOMAIN_ASSIGNMENTS: dict[str, tuple[str, dict[str, int]]] = {
     "frontend-design": ("browser-and-ui-design", {"frontend": 4, "design": 4, "ui": 3, "css": 3}),
     "playwright": ("browser-and-ui-design", {"playwright": 5, "browser": 4, "e2e": 3}),
-    "playwriter": ("browser-and-ui-design", {"playwriter": 5, "chrome extension": 4, "browser": 3}),
     "stitch-upload-to-stitch": ("browser-and-ui-design", {"stitch-upload-to-stitch": 5, "stitch": 4, "design": 3}),
     "debug-live": ("runtime-and-credentials", {"debug live": 5, "live debug": 5, "logs": 3, "server": 3}),
     "shared-mcp-gateway": ("runtime-and-credentials", {"mcp gateway": 5, "8933": 5, "gateway": 4}),

@@ -152,7 +152,6 @@
         "dana": 4,
         "exa": 5,
         "web search": 4,
-        "google workspace": 5,
         "gdocs": 4,
         "gdrive": 4,
         "sheets": 4,
@@ -161,31 +160,6 @@
         "adc": 3,
         "query": 2,
         "metrics": 2
-      },
-      "anti_keywords": {
-        "hkcu": 3,
-        "hklm": 3,
-        "pmev": 2
-      }
-    },
-    "cloud-and-devin-ops": {
-      "id": "cloud-and-devin-ops",
-      "title": "Cloud Coding Agents & Devin Ops",
-      "context_path": "skills_library/domains/06-cloud-and-devin-ops/CONTEXT.md",
-      "default_cookbook": "cloud-agent-delegation",
-      "keywords": {
-        "jules": 5,
-        "devin": 5,
-        "acp": 4,
-        "swe-grep": 5,
-        "local hands": 5,
-        "session insights": 5,
-        "supervision": 4,
-        "side chat": 4,
-        ".devin": 5,
-        "cloud vm": 4,
-        "fan-out": 3,
-        "managed devin": 5
       },
       "anti_keywords": {
         "hkcu": 3,
@@ -303,28 +277,6 @@
         "sota-release-quality-gate"
       ],
       "token_estimate": 1032
-    },
-    "code-scan-sota": {
-      "domain": "engineering-and-quality",
-      "scope": "local",
-      "source_path": ".agents/skills/code-scan-sota/SKILL.md",
-      "summary": "Map and execute local code scans across dead code, coverage, queries, performance, a11y, and security.",
-      "keywords": {
-        "code scan": 5,
-        "dead code": 5,
-        "coverage": 4,
-        "cobertura": 4,
-        "ruff": 3,
-        "pyright": 3,
-        "scan": 4
-      },
-      "explicit_aliases": [
-        "code-scan-sota"
-      ],
-      "cookbooks": [
-        "sota-release-quality-gate"
-      ],
-      "token_estimate": 1015
     },
     "e2e-video-proof": {
       "domain": "engineering-and-quality",
@@ -561,147 +513,6 @@
       ],
       "token_estimate": 1715
     },
-    "google-workspace-sota": {
-      "domain": "data-and-knowledge",
-      "scope": "local",
-      "source_path": ".agents/skills/google-workspace-sota/SKILL.md",
-      "summary": "Operate Drive, Docs, Sheets, Slides, Calendar, and Gmail via Workspace MCPs and ADC.",
-      "keywords": {
-        "google workspace": 5,
-        "gdocs": 5,
-        "gdrive": 5,
-        "sheets": 5,
-        "slides": 4,
-        "gmail": 5,
-        "calendar": 4,
-        "adc": 3
-      },
-      "explicit_aliases": [
-        "google-workspace-sota"
-      ],
-      "cookbooks": [
-        "data-timeseries-forecast"
-      ],
-      "token_estimate": 2337
-    },
-    "google-jules-cloud": {
-      "domain": "cloud-and-devin-ops",
-      "scope": "local",
-      "source_path": ".agents/skills/google-jules-cloud/SKILL.md",
-      "summary": "Manage asynchronous Google Jules Cloud VM sessions, plan approvals, diffs, and PR workflows.",
-      "keywords": {
-        "jules": 5,
-        "cloud vm": 4,
-        "approve plan": 4,
-        "jules_create": 5
-      },
-      "explicit_aliases": [
-        "google-jules-cloud"
-      ],
-      "cookbooks": [
-        "cloud-agent-delegation"
-      ],
-      "token_estimate": 1975
-    },
-    "devin-desktop-architecture": {
-      "domain": "cloud-and-devin-ops",
-      "scope": "local",
-      "source_path": ".agents/skills/devin-desktop-architecture/SKILL.md",
-      "summary": "Understand Devin Desktop ACP, Agent Command Center, Fast Context (SWE-grep), and local-to-cloud handoff.",
-      "keywords": {
-        "acp": 5,
-        "swe-grep": 5,
-        "command center": 4,
-        "devin desktop": 4,
-        "architecture": 3
-      },
-      "explicit_aliases": [
-        "devin-desktop-architecture"
-      ],
-      "cookbooks": [
-        "cloud-agent-delegation"
-      ],
-      "token_estimate": 1068
-    },
-    "devin-desktop-customizations": {
-      "domain": "cloud-and-devin-ops",
-      "scope": "local",
-      "source_path": ".agents/skills/devin-desktop-customizations/SKILL.md",
-      "summary": "Author and place .devin/rules, .devin/skills, plugins, scoped MCPs, hooks, and blueprints.",
-      "keywords": {
-        ".devin": 5,
-        "blueprint": 4,
-        "customizations": 4,
-        "rules": 3,
-        "hooks": 3
-      },
-      "explicit_aliases": [
-        "devin-desktop-customizations"
-      ],
-      "cookbooks": [
-        "cloud-agent-delegation"
-      ],
-      "token_estimate": 2032
-    },
-    "devin-managed-ops": {
-      "domain": "cloud-and-devin-ops",
-      "scope": "local",
-      "source_path": ".agents/skills/devin-managed-ops/SKILL.md",
-      "summary": "Fan-out parallel managed Devin Cloud sessions, knowledge management, and schedules via Devin MCP.",
-      "keywords": {
-        "managed devin": 5,
-        "fan-out": 4,
-        "schedule": 3,
-        "knowledge": 2,
-        "devin": 3
-      },
-      "explicit_aliases": [
-        "devin-managed-ops"
-      ],
-      "cookbooks": [
-        "cloud-agent-delegation"
-      ],
-      "token_estimate": 2301
-    },
-    "devin-session-insights": {
-      "domain": "cloud-and-devin-ops",
-      "scope": "local",
-      "source_path": ".agents/skills/devin-session-insights/SKILL.md",
-      "summary": "Fetch Devin Cloud Session Insights API v3 metrics and integrate into impact scorecards.",
-      "keywords": {
-        "session insights": 5,
-        "insights": 4,
-        "api v3": 4,
-        "devin": 3
-      },
-      "explicit_aliases": [
-        "devin-session-insights"
-      ],
-      "cookbooks": [
-        "cloud-agent-delegation"
-      ],
-      "token_estimate": 1073
-    },
-    "devin-session-supervision": {
-      "domain": "cloud-and-devin-ops",
-      "scope": "local",
-      "source_path": ".agents/skills/devin-session-supervision/SKILL.md",
-      "summary": "Supervise and steer live Devin sessions using side chats, IDE takeover, browser, and Local Hands.",
-      "keywords": {
-        "supervision": 5,
-        "local hands": 5,
-        "side chat": 5,
-        "takeover": 4,
-        "devin": 3
-      },
-      "explicit_aliases": [
-        "devin-session-supervision"
-      ],
-      "cookbooks": [
-        "cloud-agent-delegation"
-      ],
-      "token_estimate": 1146
-    },
     "session-impact-evaluator": {
       "domain": "governance-and-handoff",
       "scope": "local",
@@ -790,7 +601,6 @@
       "summary": "Five-phase static, scan, suite, and CWV verification before release.",
       "skills": [
         "sota-quality-gate",
-        "code-scan-sota",
         "e2e-video-proof"
       ],
       "keywords": [
@@ -803,7 +613,7 @@
         "ruff",
         "pyright"
       ],
-      "token_estimate": 614
+      "token_estimate": 609
     },
     "credential-pool-harmonization": {
       "domain": "runtime-and-credentials",
@@ -868,26 +678,6 @@
       ],
       "token_estimate": 578
     },
-    "cloud-agent-delegation": {
-      "domain": "cloud-and-devin-ops",
-      "path": "skills_library/cookbooks/cloud-agent-delegation.yaml",
-      "summary": "Safe dispatch, supervision, and insights ingestion for Jules and Devin Cloud.",
-      "skills": [
-        "google-jules-cloud",
-        "devin-managed-ops",
-        "devin-session-supervision",
-        "devin-session-insights"
-      ],
-      "keywords": [
-        "jules",
-        "devin",
-        "cloud vm",
-        "session insights",
-        "local hands",
-        "supervision"
-      ],
-      "token_estimate": 590
-    },
     "session-closure-handoff": {
       "domain": "governance-and-handoff",
       "path": "skills_library/cookbooks/session-closure-handoff.yaml",
@@ -908,10 +698,10 @@
     }
   },
   "stats": {
-    "local_skill_count": 25,
+    "local_skill_count": 17,
     "harness_skill_count": 3,
-    "domain_count": 7,
-    "cookbook_count": 7,
-    "full_library_tokens": 45364
+    "domain_count": 6,
+    "cookbook_count": 6,
+    "full_library_tokens": 31167
   }
 }

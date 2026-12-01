@@ -14,7 +14,7 @@ metadata:
   hermes:
     tags: ["data", "analyst", "dana", "sql", "bigquery", "visualization"]
     category: data-science
-    related_skills: ["mcp-toolbox-database", "timesfm-forecasting", "poker-pmev-knowledge-engine", "devin-managed-ops"]
+    related_skills: ["mcp-toolbox-database", "timesfm-forecasting", "poker-pmev-knowledge-engine"]
 ---
 
 # Data Analyst SOTA — o DANA local do ecossistema

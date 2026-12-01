@@ -5,7 +5,7 @@ metadata:
   hermes:
     tags: ['chrysalis', 'live-editing', 'agent', 'skills']
     category: software-development
-    related_skills: ['pmev-game-theory-engine', 'google-jules-cloud']
+    related_skills: ['pmev-game-theory-engine']
 ---
 
 # SKILL: Chrysalis Live Engine — agente que edita o app enquanto ele esta aberto

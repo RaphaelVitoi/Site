@@ -7,7 +7,7 @@ metadata:
   hermes:
     tags: ["session", "impact", "evaluator", "analysis", "handoff"]
     category: devops
-    related_skills: ["site-session-handoff", "devin-session-insights"]
+    related_skills: ["site-session-handoff"]
 allowed-tools:
   - read
   - grep

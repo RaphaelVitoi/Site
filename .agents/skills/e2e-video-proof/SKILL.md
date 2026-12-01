@@ -14,7 +14,7 @@ metadata:
   hermes:
     tags: ["e2e", "testing", "video", "playwright", "proof", "qa"]
     category: qa
-    related_skills: ["computer-use-local", "preview-sota", "devin-managed-ops"]
+    related_skills: ["computer-use-local", "preview-sota"]
 ---
 
 # E2E Video Proof — testing mode local
@@ -77,11 +77,11 @@ reports/e2e/YYYY-MM-DD-<slug>/
 
 ## 4. Lado Devin Cloud (quando a sessao for la)
 
-Em sessao gerenciada via `devin-managed-ops`/`devin_session_create`,
+Em sessao gerenciada via ferramenta MCP `devin_session_create`,
 incluir no prompt: *"apos o PR, entre em testing mode e grave video
 da prova e2e"* — ou `Pre-approve testing` em Settings > Preferences
-para nao depender de clique. Insights da sessao depois via
-`devin-session-insights`.
+para nao depender de clique. Insights da sessao depois via ferramenta MCP
+`devin_session_insights`.
 
 ## 5. Proibicoes
 

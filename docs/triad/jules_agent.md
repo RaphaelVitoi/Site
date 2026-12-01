@@ -36,7 +36,6 @@ Agente Customizado Automatizado de Execuções Assíncronas na Nuvem, Engenharia
 
 ## Skills Especializadas
 
-- `google-jules-cloud`
 - `site-session-handoff`
 - `sota-quality-gate`
 

@@ -11,5 +11,4 @@ Load this domain ONLY when closing or transferring a non-trivial session, comput
 - `cookbooks/session-closure-handoff.yaml`
 
 ## Out-of-Scope (Do NOT Load Here)
-- Devin Cloud Session Insights API v3 -> `06-cloud-and-devin-ops`.
 - 5-phase code quality gate -> `02-engineering-and-quality`.

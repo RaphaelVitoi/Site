@@ -97,7 +97,7 @@ def test_ponte_antigravity_descobre_a_fonte_versionada_sem_copia():
             {
                 "path": ".agents/skills",
                 "include_only": [
-                    "^(chrome-devtools-agent-sota|chrysalis-live-editing|exa-search-engine|google-jules-cloud|google-stitch-design|google-workspace-sota|key-pool-audit|mcp-toolbox-database|pmev-game-theory-engine|poker-pmev-knowledge-engine|session-impact-evaluator|site-session-handoff|sota-quality-gate|sota-server-lifecycle-warmup|timesfm-forecasting)$"
+                    "^(chrome-devtools-agent-sota|chrysalis-live-editing|computer-use-local|data-analyst-sota|e2e-video-proof|exa-search-engine|google-stitch-design|key-pool-audit|mcp-toolbox-database|pmev-game-theory-engine|poker-pmev-knowledge-engine|preview-sota|session-impact-evaluator|site-session-handoff|sota-quality-gate|sota-server-lifecycle-warmup|timesfm-forecasting)$"
                 ],
             }
         ]
@@ -105,6 +105,40 @@ def test_ponte_antigravity_descobre_a_fonte_versionada_sem_copia():
         ".agents/skills.json deve conter somente a ponte relativa e o allowlist da suite canonica; "
         "nao adicione copias, caminhos absolutos ou skills de plugins vendorizados"
     )
+
+
+def test_skills_retiradas_nao_retornam():
+    """Garante que as skills aposentadas em 2026-12-01 nao existam em disco, manifesto ou index."""
+    retiradas = {
+        "code-scan-sota",
+        "devin-desktop-architecture",
+        "devin-desktop-customizations",
+        "devin-managed-ops",
+        "devin-session-insights",
+        "devin-session-supervision",
+        "google-jules-cloud",
+        "google-workspace-sota",
+    }
+    em_disco = {d.name for d in (RAIZ / ".agents" / "skills").iterdir() if d.is_dir()}
+    assert not (retiradas & em_disco), (
+        f"Skills retiradas reapareceram em .agents/skills/: {sorted(retiradas & em_disco)}"
+    )
+
+    no_manifesto = set(_declaradas())
+    assert not (retiradas & no_manifesto), (
+        f"Skills retiradas ainda declaradas em agents_manifest.json: {sorted(retiradas & no_manifesto)}"
+    )
+
+    idx = json.loads((RAIZ / "skills_library" / "index.json").read_text(encoding="utf-8"))
+    no_index = set(idx.get("skills", {}).keys())
+    assert not (retiradas & no_index), (
+        f"Skills retiradas ainda indexadas em skills_library/index.json: {sorted(retiradas & no_index)}"
+    )
+    for cb_name, cb in idx.get("cookbooks", {}).items():
+        em_cb = retiradas & set(cb.get("skills", []))
+        assert not em_cb, (
+            f"Cookbook '{cb_name}' em skills_library/index.json ainda cita skills retiradas: {sorted(em_cb)}"
+        )
 
 
 def _externas() -> set[str]:

@@ -31,3 +31,13 @@ taste-design/
 
 # Inventario pessoal de discos da skill de conhecimento: nunca versionar.
 poker-pmev-knowledge-engine/local/
+
+# Retired skills (2026-12-01)
+code-scan-sota/
+devin-desktop-architecture/
+devin-desktop-customizations/
+devin-managed-ops/
+devin-session-insights/
+devin-session-supervision/
+google-jules-cloud/
+google-workspace-sota/

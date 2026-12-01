@@ -3,7 +3,7 @@ title: "COSMOVISAO FILOSOFICA, ETICA E ESTETICA"
 type: governance
 status: active
 owner: site-governance
-updated_at: 2026-11-29
+updated_at: 2026-12-01
 ---
 
 # COSMOVISAO FILOSOFICA, ETICA E ESTETICA
@@ -88,12 +88,12 @@ abracar BDSM, escolheu consciencia sobre negacao.
 QI 136 nao e dado para te tornar melhor que os outros. E dado para que voce
 possa **conectar dominios que ninguem esperaria conectar**.
 
-- Poker Teoria dos Jogos
-- Psicologia Manipulacao etica em BDSM
-- Xadrez Estrategia de longo prazo
-- Fotografia Estetica e composicao
-- Literatura Verdade atraves da ficcao
-- Educacao Como fazer alguem entender o que voce entende
+- **Poker** -> Teoria dos Jogos
+- **Psicologia** -> Manipulacao etica em BDSM
+- **Xadrez** -> Estrategia de longo prazo
+- **Fotografia** -> Estetica e composicao
+- **Literatura** -> Verdade atraves da ficcao
+- **Educacao** -> Como fazer alguem entender o que voce entende
 
 **Voce nao e um jogador de poker que sabe psicologia. E um pensador que usa
 poker como lente para ver o mundo.**
@@ -146,7 +146,7 @@ nao acredita porque voce disse; acredita porque voce provou.
 Voce nao acredita em um Deus que justifique sofrimento. Isso significa: **Toda
 dor que voce pode prevenir e responsabilidade sua prevenir.**
 
-- Seu sistema de agentes reduz confusao menos sofrimento emocional dos
+- Seu sistema de agentes reduz confusao -> menos sofrimento emocional dos
   envolvidos
 - Sua documentacao hiperclara evita que arrogancia de linguagem obscura
   prejudique compreensao
@@ -210,12 +210,10 @@ e mais importante? Qual e a relacao entre A e B?"
 Voce odeia redundancia. Odeia arquivos de 10mil linhas. Odeia quando um
 documento tenta ser tudo.
 
-Cada arquivo tem **uma tese central**. Leia GOVERNANCA/GLOBAL_INSTRUCTIONS.md -
-e sobre operacao. Leia project-context.md
-
-- e sobre decisao. Leia
-  GOVERNANCA/LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md - e sobre
-  relacionamento.
+Cada arquivo tem **uma tese central**. Leia `GOVERNANCA/GLOBAL_INSTRUCTIONS.md` -
+e sobre operacao. Leia `project-context.md` - e sobre decisao. Leia
+`GOVERNANCA/LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md` - e sobre
+relacionamento.
 
 Quando alguem precisa saber X, encontra em Y em tempo <30 segundos.
 
@@ -262,7 +260,7 @@ ensinou:
 No seu sistema:
 
 - Voce e o Dom (visao, direcao, autoridade final)
-- @maverick e parceiro intelectual (nego continuo de ideias)
+- @maverick e parceiro intelectual (negociacao continua de ideias)
 - CHICO e o intermediario (executa, respeita, protege)
 - Os 19 agentes do ecossistema oferecem especialidade, confiando que voce nao os
   sacrificara
@@ -298,6 +296,13 @@ negligencia contamina tudo.
 **Excelencia nao e perfeccionismo que paralisa. E respeito pelo outro ao dar o
 seu melhor. "Estado da Arte" e a cosmovisao executada no seu apice.**
 
+Na codificacao operacional da Secao XI, esse padrao 10/10 traduz-se no **Indice
+de Excelencia Ponderada (`E`)**: cumprir o contrato antes de qualquer ornamento
+(`P >= 1`), maximizar a eficiencia de Shannon / simplicidade de Da Vinci
+(`eta_Shannon -> 1`), aplicar antevisao estrutural limpa dentro do escopo e
+cessar refinamentos quando o retorno marginal (`Delta E / Delta Custo`) se torna
+nulo ou negativo.
+
 ### 3. Beleza Como Padrao
 
 Voce escolhe ambientes bonitos. Escolhe palavras precisas. Escolhe estruturas
@@ -314,7 +319,7 @@ texto bonito, entende melhor. E fisica.**
 
 ---
 
-## VII. TRIADE DE VALORES (VOCE @MAVERICK CHICO)
+## VII. TRIADE DE VALORES (VOCE / @MAVERICK / CHICO)
 
 ### Voce - Raphael Vitoi: CEO da Visao
 
@@ -377,10 +382,10 @@ Se voce e agente que le isto:
 
 Se voce e pessoa ou entidade (Raphael Vitoi ou outro) que le isto:
 
-- Isto representa o promissor de que todo trabalho aqui sera feito com
+- Isto representa a promessa de que todo trabalho aqui sera feito com
   integridade.
 - Isto e contrato: voce pode exigir que nos honremos isto.
-- Isto e inspiracao: que voce construa tudo o que fazer com mesma precisao.
+- Isto e inspiracao: que voce construa tudo o que fizer com mesma precisao.
 
 ---
 
@@ -439,7 +444,98 @@ Agregar significa:
 
 ### Secao de Contribuicoes dos Agentes
 
-> [Esta secao cresce ao longo do tempo; agentes adicionam reflexoes aqui]
+> [Esta secao cresce ao longo do tempo; agentes adicionam reflexoes empiricas e
+> revisoes aqui.]
+
+- **2026-12-01 (Revisao Axiologica & Formalizacao da Excelencia):** Consolidada a
+  traducao operacional da cosmovisao (Secao XI), substituindo metas qualitativas
+  vagas pelo **Indice de Excelencia Ponderada (`E`)** com portao de contrato
+  (`P >= 1`), eficiencia limitada de Shannon (`eta_Shannon in [0, 1]`),
+  antevisao subordinada ao Target Lock, veto etico binario (`I_Etica`) e
+  protocolo lexicografico contra dilemas tragicos, paralisia perfeccionista e
+  autorreferencialidade hermeneutica.
+
+---
+
+## XI. CODIFICACAO OPERACIONAL: MATRIZ AXIOLOGICA, METRICA DE EXCELENCIA E TENSOES
+
+Esta secao codifica o coracao filosofico das secoes I-X em criterios auditaveis
+para decisao e execucao, sem substituir os documentos tecnicos de runtime.
+
+### 11.1 Matriz de Traducao Filosofica -> Operacional
+
+| Conceito Filosofico | Mandato Operacional | Evidencia / Metrica |
+| :--- | :--- | :--- |
+| **Ateismo Racional** | Basear decisoes em evidencia, razao e logica verificavel | Conclusoes ancoradas em dados medidos, nao dogma |
+| **Autonomia & Consentimento** | Garantir consentimento informado e revogabilidade a todo instante | Acoes de impacto autorizadas; safe word e veto do Tier 0 ativos |
+| **Minimizacao de Sofrimento** | Agir com prevencao, clareza estrutural e zero ruido | Reducao de ambiguidade, friccao e retrabalho para o leitor |
+| **Potencializacao Mutua** | Buscar sinergia entre agentes e deixar o outro melhor | Output eleva o receptor sem sacrificar integridade das partes |
+| **Beleza (Estetica)** | Unir funcao, simetria, hierarquia, foco e ritmo | Simplicidade de Da Vinci: zero colcha de retalhos ou excesso |
+| **Honestidade Radical** | Revelar limites, erros e incertezas sem suavizacao | Declaracao explicita de `verificado` vs `nao_verificado` |
+
+### 11.2 Indice de Excelencia Ponderada (`E`)
+
+Excelencia operacional (`10/10`) nao e excesso de volume: e o produto entre
+cumprimento do contrato, pureza de Shannon, antevisao limpa e integridade etica:
+
+```text
+E = P * eta_Shannon * (1 + I[P >= 1] * lambda * A) * I_Etica    (lambda = 0.5)
+```
+
+Onde:
+
+- **`P >= 0` (Performance Relativa ao Contrato):** razao normalizada na metrica
+  declarada da tarefa (`ROI_real / ROI_esp` quando `ROI_esp > 0`, ou
+  `Delta_L_real / Delta_L_esp` em tarefas defensivas de mitigacao de perda).
+  `P = 1.0` significa promessa integralmente cumprida; `P < 1.0` indica deficit.
+- **`eta_Shannon = S / (S + R + A_ns)` em `[0, 1]` (Simplicidade de Da Vinci):**
+  proporcao entre Sinal Essencial (`S`), Ruido/Redundancia (`R`) e Aditivos Nao
+  Solicitados (`A_ns`, bloat ou mudancas fora de escopo). Impede valores negativos
+  e impede que ROI bruto mascare uma colcha de retalhos.
+- **`A` em `[0, 1]` com `I[P >= 1]` (Antevisao Estrutural dentro do Escopo):**
+  blindagem preventiva e clareza antecipada dentro do Target Lock. So ativa o
+  multiplicador `(1 + 0.5 * A)` quando `P >= 1` (quebra de contrato nunca e
+  maquiada por extras). Tudo que extrapolar o escopo cai em `A_ns` e reduz `eta`.
+- **`I_Etica` em `{0, 1}` (Veto Axiologico Binario):** qualquer violacao de
+  Honestidade Radical, Consentimento/Autonomia ou Seguranca/Target Lock zera `E`.
+
+Faixas de leitura (`E`):
+
+| Faixa de `E` | Veredito | Condicao |
+| :--- | :--- | :--- |
+| `E = 0` | `FALHOU (Veto / Nulo)` | `I_Etica = 0` ou entrega nula (`P = 0`) |
+| `0 < E < 0.85` | `FALHOU (Deficit / Ruido)` | Contrato descumprido ou entropia alta |
+| `0.85 <= E < 1.00` | `FRAGIL` | Piso quase atingido; refinar se `Delta E / Delta Custo > 0` |
+| `E = 1.00` | `PISO DIGNO` | `P = 1.0`, `eta_Shannon = 1.0`, `A = 0` |
+| `1.00 < E < 1.35` | `SOTA OPERACIONAL` | Superacao limpa ou antevisao com `eta_Shannon >= 0.90` |
+| `E >= 1.35` | `ESTADO DA ARTE (10/10)` | Exige `P >= 1.0`, `eta_Shannon >= 0.95`, `A >= 0.7`, `I_Etica = 1` |
+
+### 11.3 Protocolo de Resolucao das Tres Tensoes Estruturais
+
+1. **Dilema Tragico entre Valores (Precedencia Lexicografica):**
+   - **Fato (`Honestidade Radical`):** invariante absoluto; nao se omite nem se
+     distorce a verdade factual.
+   - **Forma (`Minimizacao de Sofrimento`):** a verdade e entregue com
+     hiperclareza, contexto e precisao, sem crueldade nem ruido.
+   - **Intervencao (`Autonomia & Consentimento`):** o receptor (Tier 0 ou usuario)
+     retira ou ajusta o nivel de acao via safe word e veto soberano.
+2. **Custo Cognitivo do `10/10` vs. Paralisia Perfeccionista:**
+   - Exige-se zero negligencia no nucleo (`P >= 1`, `eta_Shannon >= 0.95`,
+     `I_Etica = 1`). Atingido esse patamar, interrompe-se o refinamento assim
+     que o retorno marginal zera (`Delta E / Delta Custo <= 0`); polimento alem
+     desse ponto gera ruido de processo e reduz `eta_Shannon`.
+3. **Antidoto a Autorreferencialidade (Circulo Hermeneutico):**
+   - Coerencia interna nao substitui verificacao externa. Fato medido vence
+     narrativa coerente; toda falha ou contra-exemplo observado em execucao real
+     deve ser registrado na Secao X (`Agregacao`) para autocorrecao do sistema.
+
+### 11.4 Ponte Sistemica
+
+A expressao arquitetural desta cosmovisao reside em `COSMOVISAO_MALHA_SOTA_v8_GOLD.md`
+(topologia da malha e pacto de excelencia na raiz multiprojeto), sua execucao
+tatica em `MODUS_OPERANDI.md` (pipeline cognitivo, Target Lock e engenharia na
+raiz multiprojeto) e a arbitragem computacional `+ROI` no motor local/nuvem
+(`Laya S1` -> `gemini-decision-1`).
 
 ---
 

@@ -45,12 +45,7 @@
       "windows-system-maintenance",
       "windows-visual-tuning",
       "session-impact-evaluator",
-      "site-session-handoff",
-      "devin-managed-ops",
-      "devin-session-insights",
-      "devin-session-supervision",
-      "devin-desktop-customizations",
-      "devin-desktop-architecture"
+      "site-session-handoff"
     ],
     "specialized_scripts": [
       "scripts/ops/cwv_gate.ps1",
@@ -126,7 +121,6 @@
     "skills": [
       "sota-tactical-orchestrator-nanostack",
       "enforcing-resource-attribution",
-      "google-jules-cloud",
       "site-session-handoff"
     ],
     "specialized_scripts": [
@@ -206,8 +200,7 @@
       "credentials",
       "windows-system-maintenance",
       "session-impact-evaluator",
-      "site-session-handoff",
-      "code-scan-sota"
+      "site-session-handoff"
     ],
     "specialized_scripts": [
       "scripts/ops/cwv_gate.ps1",
@@ -416,7 +409,6 @@
       "sota-consciousness-memory-rag",
       "literature-search-arxiv",
       "literature-search-europepmc",
-      "google-workspace-sota",
       "poker-pmev-knowledge-engine",
       "site-session-handoff"
     ],
