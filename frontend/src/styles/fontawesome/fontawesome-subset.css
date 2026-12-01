@@ -1794,6 +1794,9 @@
 }
 
 
+.fa-list-check {
+  --fa: "\f0ae";
+}
 
 
 .fa-filter {
@@ -2346,6 +2349,9 @@
 
 
 
+.fa-hand {
+  --fa: "\f256";
+}
 
 
 
@@ -2715,6 +2721,9 @@
   --fa: "\f4fb";
 }
 
+.fa-user-check {
+  --fa: "\f4fc";
+}
 
 
 .fa-user-gear {
@@ -2774,6 +2783,9 @@
   --fa: "\f521";
 }
 
+.fa-dice {
+  --fa: "\f522";
+}
 
 
 
@@ -2946,6 +2958,9 @@
 
 
 
+.fa-headset {
+  --fa: "\f590";
+}
 
 
 

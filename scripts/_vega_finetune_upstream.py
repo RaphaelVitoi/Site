@@ -33,6 +33,7 @@ import json
 import os
 import sys
 import time
+from typing import Any
 
 import numpy as np
 import torch
@@ -58,6 +59,19 @@ WORK = os.environ.get("VEGA_WORK", "/kaggle/working")
 # Per size, because the two backbones pool to different widths and the caches must not be mixed.
 CACHE = os.path.join(WORK, "features-" + SIZE)
 OUT = os.path.join(WORK, "adapter-" + SIZE)
+RESULTS_NAME = "finetune_results.json"
+RESULTS_PATH = os.path.join(WORK, RESULTS_NAME)
+
+# Projecoes do engine que recebem o adapter LoRA rank-`args.rank` + gate.
+ADAPTER_TARGET_PATHS = (
+    "world.net.1",
+    "probe.net.1",
+    "impulse.net.1",
+    "to_z0.net.1",
+    "to_p0.net.1",
+    "well.net.1",
+    "well.net.4",
+)
 
 EMOTIONS = ["sadness", "joy", "love", "anger", "fear", "surprise"]
 QUESTION = {
@@ -143,7 +157,7 @@ def stage_extract(args):
     device = pick_device(rank)
     log("rank %d/%d on %s" % (rank, world, device))
 
-    from datasets import load_dataset
+    from datasets import load_dataset  # type: ignore[reportMissingImports]  # pyrefly: ignore[missing-import]
 
     import vegaml
     from vegaml._api import Vega as Engine
@@ -152,10 +166,12 @@ def stage_extract(args):
     eng = Engine(path, backbone=BACKBONE, device=device, adapters="off")
 
     class Holder:  # the two attributes build_items needs, without a wrapper class
-        pass
+        def __init__(self, perc: Any, cfg: Any, engine_api: Any) -> None:
+            self.perc = perc
+            self.cfg = cfg
+            self.engine_api = engine_api
 
-    v = Holder()
-    v.perc, v.cfg, v.engine_api = eng.perc, eng.cfg, eng
+    v = Holder(eng.perc, eng.cfg, eng)
 
     os.makedirs(CACHE, exist_ok=True)
     plan = [("train", "train", args.n_train), ("valid", "validation", args.n_valid), ("test", "test", args.n_test)]
@@ -231,46 +247,11 @@ def engine_logits(engine, feats, opts, mask, qtype, n_steps=None):
     return out, out["logits"].masked_fill(~mask, -1e4)
 
 
-def stage_train(args):
-    device = pick_device()
-    from safetensors.torch import save_file
-
-    import vegaml
-    from vegaml._api import Vega as Engine
-    from vegaml._common import (
-        QTYPES,
-        adapter_state,
-        attach_adapter,
-        conformal_thresholds,
-        fit_thermal,
-        softmax_np,
-        thermal_features,
-        thermal_tau,
-    )
-
-    path = vegaml.fetch(MODEL_REPO, token=HF_TOKEN)
-    eng = Engine(path, backbone=BACKBONE, device=device, adapters="off")
-    engine = eng.engine
-    base_sha = eng.base_sha256()
-
-    j = attach_adapter(engine, rank=args.rank, alpha=float(args.rank))
-    # "auto", NOT "on". In "on" the engine returns a constant gate of 1 without ever calling
-    # gate_nets, so the gate loss below has no autograd graph, the gate network stays at its random
-    # initialisation, and the gate_trained: True written at the end would be a lie. Inference
-    # defaults to "auto", which is sigmoid(gate_net(x)) -- so training has to run "auto" for the
-    # gate it trains to be the gate that runs.
-    engine.adapter_mode = "auto"
+def _mark_adapter_trainable(engine, j):
+    """Congela tudo e libera LoRA das projecoes alvo + gate do adapter ``j``; devolve os trainable."""
     for p in engine.parameters():
         p.requires_grad_(False)
-    for path_ in (
-        "world.net.1",
-        "probe.net.1",
-        "impulse.net.1",
-        "to_z0.net.1",
-        "to_p0.net.1",
-        "well.net.1",
-        "well.net.4",
-    ):
+    for path_ in ADAPTER_TARGET_PATHS:
         mod = engine
         for part in path_.split(".")[:-1]:
             mod = getattr(mod, part) if not part.isdigit() else mod[int(part)]
@@ -279,21 +260,34 @@ def stage_train(args):
         lin.lora_B[j].requires_grad_(True)
     for p in engine.gate_nets[j].parameters():
         p.requires_grad_(True)
-    trainable = [p for p in engine.parameters() if p.requires_grad]
-    n_par = sum(p.numel() for p in trainable)
-    log("training %d parameters across %d tensors" % (n_par, len(trainable)))
+    return [p for p in engine.parameters() if p.requires_grad]
 
-    tr = load_split("train")
-    va = load_split("valid")
-    neg = load_split("neg")
-    log("train %d, valid %d, negatives %d" % (len(tr[3]), len(va[3]), len(neg[3])))
+
+def _gate_loss(engine, feats, opts, mask, pos_qt, neg, nb, j, device, args):
+    """Gate loss: aberto no proprio task, fechado num batch de negativos de outro task."""
+    from vegaml._common import QTYPES
+
+    if len(nb) <= 1:
+        return None
+    nf, no, nm = neg[0][nb].to(device), neg[1][nb].to(device), neg[2][nb].to(device)
+    qt_neg = torch.full((len(nb),), QTYPES["choice"], device=device)
+    out_pos, _ = engine_logits(engine, feats, opts, mask, pos_qt)
+    out_neg, _ = engine_logits(engine, nf, no, nm, qt_neg)
+    g_pos = out_pos["gates"][:, j]
+    g_neg = out_neg["gates"][:, j]
+    return args.gate_weight * (
+        F.binary_cross_entropy(g_pos.clamp(1e-6, 1 - 1e-6), torch.ones_like(g_pos))
+        + F.binary_cross_entropy(g_neg.clamp(1e-6, 1 - 1e-6), torch.zeros_like(g_neg))
+    )
+
+
+def _train_epochs(engine, tr, neg, args, opt, sched, steps, device, j):
+    """Loop de treino sobre features cacheadas: CE no task + gate loss nos negativos."""
+    from vegaml._common import QTYPES
 
     qt_pos = torch.full((args.batch,), QTYPES["choice"], device=device)
-    opt = torch.optim.AdamW(trainable, lr=args.lr, weight_decay=0.01)
+    trainable = [p for p in engine.parameters() if p.requires_grad]
     n = len(tr[3])
-    steps = max(1, n // args.batch) * args.epochs
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps)
-    engine.train()
     step = 0
     for ep in range(args.epochs):
         perm = torch.randperm(n)
@@ -308,17 +302,9 @@ def stage_train(args):
             # the gate: open on this task, shut on a task it was not trained for
             off = (s // args.batch * args.gate_batch) % max(len(neg[3]) - args.gate_batch, 1)
             nb = negperm[off : off + args.gate_batch]
-            if len(nb) > 1:
-                nf, no, nm = neg[0][nb].to(device), neg[1][nb].to(device), neg[2][nb].to(device)
-                qt_neg = torch.full((len(nb),), QTYPES["choice"], device=device)
-                out_pos, _ = engine_logits(engine, feats, opts, mask, qt_pos[: len(b)])
-                out_neg, _ = engine_logits(engine, nf, no, nm, qt_neg)
-                g_pos = out_pos["gates"][:, j]
-                g_neg = out_neg["gates"][:, j]
-                gate_loss = F.binary_cross_entropy(
-                    g_pos.clamp(1e-6, 1 - 1e-6), torch.ones_like(g_pos)
-                ) + F.binary_cross_entropy(g_neg.clamp(1e-6, 1 - 1e-6), torch.zeros_like(g_neg))
-                loss = loss + args.gate_weight * gate_loss
+            gate = _gate_loss(engine, feats, opts, mask, qt_pos[: len(b)], neg, nb, j, device, args)
+            if gate is not None:
+                loss = loss + gate
 
             opt.zero_grad(set_to_none=True)
             loss.backward()
@@ -332,34 +318,81 @@ def stage_train(args):
             seen += len(b)
         log("epoch %d: loss %.4f  train acc %.4f" % (ep + 1, run / seen, hits / seen))
 
+
+def _collect_calibration(engine, split, batch, device, j):
+    """Forward no split de validacao coletando logits, features termicas e gates do adapter."""
+    from vegaml._common import QTYPES, thermal_features
+
+    feats, opts, mask, y = split
+    L, P, G = [], [], []
+    with torch.no_grad():
+        for s in range(0, len(y), batch):
+            f = feats[s : s + batch].to(device)
+            o = opts[s : s + batch].to(device)
+            m = mask[s : s + batch].to(device)
+            qt = torch.full((len(f),), QTYPES["choice"], device=device)
+            out, logits = engine_logits(engine, f, o, m, qt)
+            L.append(logits.cpu().numpy())
+            P.append(thermal_features(out, m, engine.max_steps).cpu().numpy())
+            G.append(out["gates"][:, j].cpu().numpy())
+    return np.concatenate(L), np.concatenate(P), np.concatenate(G), y.numpy()
+
+
+def stage_train(args):
+    device = pick_device()
+    from safetensors.torch import save_file
+
+    import vegaml
+    from vegaml._api import Vega as Engine
+    from vegaml._common import (
+        adapter_state,
+        attach_adapter,
+        conformal_thresholds,
+        fit_thermal,
+        softmax_np,
+        thermal_tau,
+    )
+
+    path = vegaml.fetch(MODEL_REPO, token=HF_TOKEN)
+    eng = Engine(path, backbone=BACKBONE, device=device, adapters="off")
+    engine: Any = eng.engine
+    base_sha = eng.base_sha256()
+
+    j = attach_adapter(engine, rank=args.rank, alpha=float(args.rank))
+    # "auto", NOT "on". In "on" the engine returns a constant gate of 1 without ever calling
+    # gate_nets, so the gate loss below has no autograd graph, the gate network stays at its random
+    # initialisation, and the gate_trained: True written at the end would be a lie. Inference
+    # defaults to "auto", which is sigmoid(gate_net(x)) -- so training has to run "auto" for the
+    # gate it trains to be the gate that runs.
+    engine.adapter_mode = "auto"
+    trainable = _mark_adapter_trainable(engine, j)
+    n_par = sum(p.numel() for p in trainable)
+    log("training %d parameters across %d tensors" % (n_par, len(trainable)))
+
+    tr = load_split("train")
+    va = load_split("valid")
+    neg = load_split("neg")
+    log("train %d, valid %d, negatives %d" % (len(tr[3]), len(va[3]), len(neg[3])))
+
+    opt = torch.optim.AdamW(trainable, lr=args.lr, weight_decay=0.01)
+    n = len(tr[3])
+    steps = max(1, n // args.batch) * args.epochs
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps)
+    engine.train()
+    _train_epochs(engine, tr, neg, args, opt, sched, steps, device, j)
+
     # ---- calibration on the validation split, which training never saw
     engine.eval()
-
-    def collect(split):
-        feats, opts, mask, y = split
-        L, P, G = [], [], []
-        with torch.no_grad():
-            for s in range(0, len(y), args.batch):
-                f = feats[s : s + args.batch].to(device)
-                o = opts[s : s + args.batch].to(device)
-                m = mask[s : s + args.batch].to(device)
-                qt = torch.full((len(f),), QTYPES["choice"], device=device)
-                out, logits = engine_logits(engine, f, o, m, qt)
-                L.append(logits.cpu().numpy())
-                P.append(thermal_features(out, m, engine.max_steps).cpu().numpy())
-                G.append(out["gates"][:, j].cpu().numpy())
-        return np.concatenate(L), np.concatenate(P), np.concatenate(G), y.numpy()
-
-    Lv, Pv, Gv, yv = collect(va)
+    lv, pv, gv, yv = _collect_calibration(engine, va, args.batch, device, j)
     qt_v = np.zeros(len(yv), dtype=np.int64)
     # fit_thermal minimises a cross-entropy against a target DISTRIBUTION, not label indices.
-    onehot = np.zeros_like(Lv, dtype=np.float64)
+    onehot = np.zeros_like(lv, dtype=np.float64)
     onehot[np.arange(len(yv)), yv] = 1.0
-    theta = fit_thermal(Lv, onehot, qt_v, Pv)
-    probs = softmax_np(Lv, thermal_tau(theta, qt_v, Pv))
+    theta = fit_thermal(lv, onehot, qt_v, pv)
+    probs = softmax_np(lv, thermal_tau(theta, qt_v, pv))
     conf = conformal_thresholds(probs, yv, qt_v)
     acc = float((probs.argmax(1) == yv).mean())
-    log("validation: acc %.4f  mean gate %.3f  open %.2f%%" % (acc, float(Gv.mean()), 100 * float((Gv >= 0.5).mean())))
+    log("validation: acc %.4f  mean gate %.3f  open %.2f%%" % (acc, float(gv.mean()), 100 * float((gv >= 0.5).mean())))
 
     os.makedirs(OUT, exist_ok=True)
     name = "emotion"
@@ -368,15 +401,7 @@ def stage_train(args):
         "name": name,
         "rank": args.rank,
         "alpha": float(args.rank),
-        "targets": [
-            "world.net.1",
-            "probe.net.1",
-            "impulse.net.1",
-            "to_z0.net.1",
-            "to_p0.net.1",
-            "well.net.1",
-            "well.net.4",
-        ],
+        "targets": list(ADAPTER_TARGET_PATHS),
         "mode": "auto",
         "gate_trained": True,
         "gate_threshold": 0.5,
@@ -385,7 +410,7 @@ def stage_train(args):
         "base_engine_sha256": base_sha,
         "adapter_params": int(n_par),
         "valid_accuracy": acc,
-        "gate_stats": {"mean_gate": float(Gv.mean()), "open_frac": float((Gv >= 0.5).mean())},
+        "gate_stats": {"mean_gate": float(gv.mean()), "open_frac": float((gv >= 0.5).mean())},
     }
     with open(os.path.join(OUT, name + ".json"), "w") as fh:
         json.dump(meta, fh, indent=1)
@@ -434,26 +459,27 @@ def stage_eval(args):
 
     tuned = Engine(path, backbone=BACKBONE, device=device, adapters="off")
     meta = json.load(open(os.path.join(OUT, "emotion.json")))
-    j = load_adapter(tuned.engine, load_file(os.path.join(OUT, "emotion.safetensors")), meta["rank"], meta["alpha"])
-    tuned.engine.adapter_mode = "auto"  # not "on": "on" forces every gate to 1 without calling the
+    tuned_engine: Any = tuned.engine
+    j = load_adapter(tuned_engine, load_file(os.path.join(OUT, "emotion.safetensors")), meta["rank"], meta["alpha"])
+    tuned_engine.adapter_mode = "auto"  # not "on": "on" forces every gate to 1 without calling the
     # gate network, so the reported mean gate would be a constant 1.000 and nothing about the
     # trained gate would be measured. This is also the mode the loader uses by default.
-    tuned.engine.eval()
-    acc_a, ece_a, gate = run(tuned.engine, meta["calibration"]["theta"], j=j)
+    tuned_engine.eval()
+    acc_a, ece_a, gate = run(tuned_engine, meta["calibration"]["theta"], j=j)
     log("+ emotion adapter acc %.4f   ECE %.2f   mean gate %.3f" % (acc_a, ece_a, gate))
     log("delta: accuracy %+.4f, ECE %+.2f" % (acc_a - acc_b, ece_a - ece_b))
 
-    with open(os.path.join(WORK, "finetune_results.json"), "w") as fh:
+    with open(RESULTS_PATH, "w") as fh:
         json.dump(
             {
-                "n_test": int(len(y)),
+                "n_test": len(y),
                 "base": {"accuracy": acc_b, "ece": ece_b},
                 "adapter": {"accuracy": acc_a, "ece": ece_a, "mean_gate": gate},
             },
             fh,
             indent=1,
         )
-    log("wrote %s/finetune_results.json" % WORK)
+    log("wrote %s/%s" % (WORK, RESULTS_NAME))
 
 
 def push_adapter(repo, private=True):
@@ -476,9 +502,8 @@ def push_adapter(repo, private=True):
         path_in_repo="adapters",
         allow_patterns=["*.safetensors", "*.json"],
     )
-    results = os.path.join(WORK, "finetune_results.json")
-    if os.path.exists(results):
-        api.upload_file(path_or_fileobj=results, path_in_repo="finetune_results.json", repo_id=repo, repo_type="model")
+    if os.path.exists(RESULTS_PATH):
+        api.upload_file(path_or_fileobj=RESULTS_PATH, path_in_repo=RESULTS_NAME, repo_id=repo, repo_type="model")
     log("pushed the adapter to https://huggingface.co/%s (private=%s)" % (repo, private))
 
 

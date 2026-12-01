@@ -714,6 +714,54 @@ def _extract_n_tokens(result: dict[str, Any]) -> int:
     return 0
 
 
+def _router_predict_kwargs(
+    predict_fn: Any,
+    eff_max_len: int,
+    min_confidence: float | None,
+    head_max_len: int | None,
+    task: str | None,
+    lang: str | None,
+    image: Any,
+    audio: Any,
+    video: Any,
+) -> dict[str, Any]:
+    """Monta kwargs de ``router.predict`` filtrados pela assinatura real do callable."""
+    supported = _supported_kwargs(
+        predict_fn, ("max_len", "min_confidence", "head_max_len", "task", "lang", "image", "audio", "video")
+    )
+    candidates = {
+        "max_len": eff_max_len,
+        "min_confidence": min_confidence,
+        "head_max_len": head_max_len,
+        "task": task,
+        "lang": lang,
+        "image": image,
+        "audio": audio,
+        "video": video,
+    }
+    return {name: value for name, value in candidates.items() if value is not None and name in supported}
+
+
+def _call_router_predict(
+    predict_fn: Any,
+    state: Any,
+    qs: dict[str, dict[str, Any]],
+    kwargs: dict[str, Any],
+) -> dict[str, Any]:
+    """Chama ``predict_fn`` com guarda offline quando ha snapshot cacheado; retenta sem ela em falha."""
+    use_offline_guard = _has_cached_laya_snapshot() and os.environ.get("HF_HUB_OFFLINE") is None
+    if not use_offline_guard:
+        return predict_fn(state, qs, **kwargs)
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    try:
+        return predict_fn(state, qs, **kwargs)
+    except Exception:  # noqa: BLE001
+        os.environ.pop("HF_HUB_OFFLINE", None)
+    finally:
+        os.environ.pop("HF_HUB_OFFLINE", None)
+    return predict_fn(state, qs, **kwargs)
+
+
 def _invoke_router_predict(
     router: Any,
     state: Any,
@@ -730,38 +778,11 @@ def _invoke_router_predict(
     video: Any = None,
 ) -> dict[str, Any]:
     """Chama ``router.predict`` encaminhando parametros avancados e evitando ida a rede quando em cache."""
-    predict_fn = router.predict
-    kwargs: dict[str, Any] = {"model": model_name}
-    supported = _supported_kwargs(
-        predict_fn, ("max_len", "min_confidence", "head_max_len", "task", "lang", "image", "audio", "video")
+    kwargs = _router_predict_kwargs(
+        router.predict, eff_max_len, min_confidence, head_max_len, task, lang, image, audio, video
     )
-    if "max_len" in supported:
-        kwargs["max_len"] = eff_max_len
-    if min_confidence is not None and "min_confidence" in supported:
-        kwargs["min_confidence"] = min_confidence
-    if head_max_len is not None and "head_max_len" in supported:
-        kwargs["head_max_len"] = head_max_len
-    if task is not None and "task" in supported:
-        kwargs["task"] = task
-    if lang is not None and "lang" in supported:
-        kwargs["lang"] = lang
-    if image is not None and "image" in supported:
-        kwargs["image"] = image
-    if audio is not None and "audio" in supported:
-        kwargs["audio"] = audio
-    if video is not None and "video" in supported:
-        kwargs["video"] = video
-
-    use_offline_guard = _has_cached_laya_snapshot() and os.environ.get("HF_HUB_OFFLINE") is None
-    if use_offline_guard:
-        os.environ["HF_HUB_OFFLINE"] = "1"
-        try:
-            return predict_fn(state, qs, **kwargs)
-        except Exception:  # noqa: BLE001
-            os.environ.pop("HF_HUB_OFFLINE", None)
-        finally:
-            os.environ.pop("HF_HUB_OFFLINE", None)
-    return predict_fn(state, qs, **kwargs)
+    kwargs["model"] = model_name
+    return _call_router_predict(router.predict, state, qs, kwargs)
 
 
 def laya_predict(
@@ -946,7 +967,7 @@ def laya_choice_overflow_qids(questions: dict[str, dict[str, Any]] | None) -> li
         criteria = spec.get("criteria")
         n_options = len(criteria) if isinstance(criteria, dict) else 0
         if n_options > LAYA_MAX_CHOICE_OPTIONS:
-            overflow.append(str(qid))
+            overflow.append(qid)
     return overflow
 
 
@@ -1259,7 +1280,7 @@ def laya_predict_remote(
     global _SERVICE_COOLDOWN_UNTIL  # noqa: PLW0603  # pylint: disable=global-statement
     if os.environ.get("CHICO_LAYA_SERVICE_DISABLE", "0") == "1":
         return None
-    use_circuit = (timeout_s is None) if respect_circuit is None else bool(respect_circuit)
+    use_circuit = (timeout_s is None) if respect_circuit is None else respect_circuit
     if use_circuit:
         with _SERVICE_CIRCUIT_LOCK:
             if time.monotonic() < _SERVICE_COOLDOWN_UNTIL:

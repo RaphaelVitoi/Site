@@ -214,28 +214,64 @@ def to_vegaml_questions(questions: dict[str, dict[str, Any]]) -> dict[str, dict[
     return converted
 
 
+def _label_boolean(expected: Any) -> str | None:
+    """Label boolean: ``True``/``False`` ou "true"/"false" -> "true"/"false"."""
+    if isinstance(expected, bool):
+        return "true" if expected else "false"
+    norm = str(expected).strip().lower()
+    return norm if norm in ("true", "false") else None
+
+
+def _label_score(spec: dict[str, Any], expected: Any) -> str | None:
+    """Label score: indice do nivel em ``criteria`` (aceita indice numerico ou o rotulo do nivel)."""
+    criteria = spec.get("criteria")
+    n = len(criteria) if isinstance(criteria, list) else len(criteria or {})
+    try:
+        idx = int(float(expected))
+    except (TypeError, ValueError):
+        if isinstance(criteria, list):
+            for i, level in enumerate(criteria):
+                if str(level) == str(expected):
+                    return str(i)
+        return None
+    return str(idx) if 0 <= idx < n else None
+
+
 def _label_for(qtype: str, spec: dict[str, Any], expected: Any) -> str | None:
     """Converte ``expected`` do ecossistema para o label_id vegaml (ver scripts/vegaml_calibrate.py)."""
     if expected is None:
         return None
     if qtype == "boolean":
-        if isinstance(expected, bool):
-            return "true" if expected else "false"
-        norm = str(expected).strip().lower()
-        return norm if norm in ("true", "false") else None
+        return _label_boolean(expected)
     if qtype == "score":
-        criteria = spec.get("criteria")
-        n = len(criteria) if isinstance(criteria, list) else len(criteria or {})
-        try:
-            idx = int(float(expected))
-        except (TypeError, ValueError):
-            if isinstance(criteria, list):
-                for i, level in enumerate(criteria):
-                    if str(level) == str(expected):
-                        return str(i)
-            return None
-        return str(idx) if 0 <= idx < n else None
+        return _label_score(spec, expected)
     return str(expected)
+
+
+def _vegaml_questions_from_rows(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Primeira ocorrencia de cada qid valida entre os rows, ja convertida para o vocabulario vegaml."""
+    vquestions: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        for qid, entry in to_vegaml_questions(row.get("questions") or {}).items():
+            vquestions.setdefault(qid, entry)
+    return vquestions
+
+
+def _labels_for_expected(
+    expected: dict[str, Any],
+    vquestions: dict[str, dict[str, Any]],
+    by_type: dict[str, str],
+) -> dict[str, str]:
+    """Converte ``expected`` de um row em ``{qid: label_id}`` valido para o vegaml."""
+    labels: dict[str, str] = {}
+    for qid, exp in expected.items():
+        spec = vquestions.get(qid)
+        if spec is None:
+            continue
+        label = _label_for(by_type[qid], spec, exp)
+        if label is not None:
+            labels[qid] = label
+    return labels
 
 
 def vegaml_examples_from_rows(
@@ -246,33 +282,14 @@ def vegaml_examples_from_rows(
     Mesma conversao de ``scripts/vegaml_calibrate.py``: ``noul``->``boolean``, labels
     boolean como "true"/"false", score como indice do nivel, choice como chave da opcao.
     """
-    vquestions: dict[str, dict[str, Any]] = {}
-    for row in rows:
-        for qid, spec in (row.get("questions") or {}).items():
-            if qid in vquestions or not isinstance(spec, dict):
-                continue
-            qtype = _VEGAML_QTYPE_MAP.get(str(spec.get("type") or "").lower())
-            if qtype is None:
-                continue
-            entry: dict[str, Any] = {"type": qtype, "instructions": spec.get("instructions")}
-            if spec.get("criteria") is not None:
-                entry["criteria"] = spec["criteria"]
-            vquestions[qid] = entry
+    vquestions = _vegaml_questions_from_rows(rows)
     by_type = {qid: spec["type"] for qid, spec in vquestions.items()}
     examples: list[tuple[Any, dict[str, str]]] = []
     for row in rows:
         state = row.get("state")
-        expected = row.get("expected") or {}
         if state is None:
             continue
-        marks: dict[str, str] = {}
-        for qid, exp in expected.items():
-            spec = vquestions.get(qid)
-            if spec is None:
-                continue
-            label = _label_for(by_type[qid], spec, exp)
-            if label is not None:
-                marks[qid] = label
+        marks = _labels_for_expected(row.get("expected") or {}, vquestions, by_type)
         if marks:
             examples.append((state, marks))
     return examples, vquestions
@@ -280,22 +297,15 @@ def vegaml_examples_from_rows(
 
 def vegaml_eval_rows_from(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """JSONL do ecossistema -> rows ``{"state", "labels"}`` para ``vegaml.evals.evaluate``."""
-    _, vquestions = vegaml_examples_from_rows(rows)
+    vquestions = _vegaml_questions_from_rows(rows)
     by_type = {qid: spec["type"] for qid, spec in vquestions.items()}
     out: list[dict[str, Any]] = []
     for row in rows:
         state = row.get("state")
-        expected = row.get("expected") or row.get("labels") or {}
         if state is None:
             continue
-        labels: dict[str, str] = {}
-        for qid, exp in expected.items():
-            spec = vquestions.get(qid)
-            if spec is None:
-                continue
-            label = _label_for(by_type[qid], spec, exp)
-            if label is not None:
-                labels[qid] = label
+        expected = row.get("expected") or row.get("labels") or {}
+        labels = _labels_for_expected(expected, vquestions, by_type)
         if labels:
             out.append({"state": state, "labels": labels})
     return out
@@ -319,9 +329,22 @@ def load_review_bands(path: str | None = None) -> dict[str, Any]:
     per_q: dict[str, Any] = raw_per_q if isinstance(raw_per_q, dict) else {}
     return {
         "default": float(default) if isinstance(default, (int, float)) else None,
-        "questions": {str(k): float(v) for k, v in per_q.items() if isinstance(v, (int, float))},
+        "questions": {k: float(v) for k, v in per_q.items() if isinstance(v, (int, float))},
         "reference_mix": data.get("reference_mix") if isinstance(data.get("reference_mix"), dict) else {},
     }
+
+
+def _answer_confidence(ans: dict[str, Any]) -> float | None:
+    """Confidence numerica de um answer normalizado (``confidence`` ou ``answer_confidence``)."""
+    conf = ans.get("confidence")
+    if conf is None:
+        conf = ans.get("answer_confidence")
+    if conf is None:
+        return None
+    try:
+        return float(conf)
+    except (TypeError, ValueError):
+        return None
 
 
 def band_review_qids(answers: dict[str, Any], bands: dict[str, Any] | None = None) -> list[str]:
@@ -340,18 +363,12 @@ def band_review_qids(answers: dict[str, Any], bands: dict[str, Any] | None = Non
     for qid, ans in (answers or {}).items():
         if not isinstance(ans, dict):
             continue
-        conf = ans.get("confidence")
-        if conf is None:
-            conf = ans.get("answer_confidence")
-        if conf is None:
+        conf_f = _answer_confidence(ans)
+        if conf_f is None:
             continue
-        try:
-            conf_f = float(conf)
-        except (TypeError, ValueError):
-            continue
-        line = per_q.get(str(qid), default)
+        line = per_q.get(qid, default)
         if line is not None and conf_f < float(line):
-            review.append(str(qid))
+            review.append(qid)
     return review
 
 
@@ -398,6 +415,30 @@ def _load_cascade_tier(name: str) -> Any:
     return vegaml.load(name, quantize=_vegaml_quantize(), threads=_vegaml_threads())
 
 
+def _build_cascade(spec: list[str]) -> Any:
+    """Instancia ``vegaml.router.Cascade`` com floor/max_set do ambiente e reuso do reader 0.8b."""
+    from vegaml.router import Cascade  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+
+    floor = float(os.environ.get("CHICO_VEGAML_CASCADE_FLOOR", "0.75") or 0.75)
+    max_set = int(os.environ.get("CHICO_VEGAML_CASCADE_MAX_SET", "1") or 1)
+    tiers: list[Any] = []
+    for name in spec:
+        # Reusa o reader ja carregado no tier default para nao pagar 2x RAM/load.
+        if name == "0.8b" and _vegaml_repo() is None:
+            tiers.append(get_vega() or name)
+        else:
+            tiers.append(name)
+    cascade = Cascade(
+        tiers=tiers,
+        floor=floor,
+        max_set=max_set,
+        mode="engine",
+        load_fn=_load_cascade_tier,
+    )
+    logger.debug("[vegaml] cascade tiers=%s floor=%.2f max_set=%d.", spec, floor, max_set)
+    return cascade
+
+
 def _get_cascade() -> Any:
     """``vegaml.router.Cascade`` lazy; ``None`` quando ``CHICO_VEGAML_CASCADE`` esta desligada."""
     global _CASCADE, _CASCADE_TENTADO  # noqa: PLW0603  # pylint: disable=global-statement
@@ -410,25 +451,7 @@ def _get_cascade() -> Any:
                 return _CASCADE
             _CASCADE_TENTADO = True
             try:
-                from vegaml.router import Cascade  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
-
-                floor = float(os.environ.get("CHICO_VEGAML_CASCADE_FLOOR", "0.75") or 0.75)
-                max_set = int(os.environ.get("CHICO_VEGAML_CASCADE_MAX_SET", "1") or 1)
-                tiers: list[Any] = []
-                for name in spec:
-                    # Reusa o reader ja carregado no tier default para nao pagar 2x RAM/load.
-                    if name == "0.8b" and _vegaml_repo() is None:
-                        tiers.append(get_vega() or name)
-                    else:
-                        tiers.append(name)
-                _CASCADE = Cascade(
-                    tiers=tiers,
-                    floor=floor,
-                    max_set=max_set,
-                    mode="engine",
-                    load_fn=_load_cascade_tier,
-                )
-                logger.debug("[vegaml] cascade tiers=%s floor=%.2f max_set=%d.", spec, floor, max_set)
+                _CASCADE = _build_cascade(spec)
             except Exception as exc:  # pylint: disable=broad-except
                 logger.debug("[vegaml] cascade indisponivel (%s).", exc)
                 _CASCADE = None

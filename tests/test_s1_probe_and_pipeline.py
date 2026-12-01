@@ -10,7 +10,13 @@ from aiohttp import web
 from aiohttp.test_utils import make_mocked_request
 import pytest
 
-from api.v1.handlers import _s1_probe_schema_desc, handle_s1_probe
+from api.v1.handlers import (
+    _S1_TEACHER_MODEL_DEFAULT,
+    _resolve_s1_teacher_target,
+    _s1_probe_parse_answers,
+    _s1_probe_schema_desc,
+    handle_s1_probe,
+)
 from core.discovery_tree_schemas import DiscoveryNode, DiscoveryTree
 from engine.dream_timesfm_forecaster import _DREAM_S1_QUESTIONS, DreamTimesFMForecaster
 from llm.gemini_decisions import DecisionResult
@@ -220,3 +226,65 @@ def test_s1_question_packs_json_higienizado() -> None:
     support_raw = json.dumps(data["support"], ensure_ascii=False)
     assert "language de ameaca" not in support_raw
     assert "linguagem de ameaca" in support_raw
+
+
+def test_s1_probe_parse_answers_remove_bloco_think() -> None:
+    raw = '<think>Raciocinio preliminar {"rascunho": 1}</think>\n```json\n{"elimination_risk": true, "hero_action": "call"}\n```'
+    parsed = _s1_probe_parse_answers(raw)
+    assert parsed == {"elimination_risk": True, "hero_action": "call"}
+
+
+@pytest.mark.asyncio
+async def test_resolve_s1_teacher_target_env_override_sem_probe(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CHICO_S1_TEACHER_URL", "http://127.0.0.1:9999/v1/chat/completions")
+    monkeypatch.setenv("CHICO_S1_TEACHER_MODEL", "custom-teacher")
+    session = MagicMock()
+    url, model = await _resolve_s1_teacher_target(session, None)
+    assert url == "http://127.0.0.1:9999/v1/chat/completions"
+    assert model == "custom-teacher"
+    session.get.assert_not_called()
+
+    url2, model2 = await _resolve_s1_teacher_target(session, "override-req")
+    assert url2 == "http://127.0.0.1:9999/v1/chat/completions"
+    assert model2 == "override-req"
+
+
+@pytest.mark.asyncio
+async def test_resolve_s1_teacher_target_autodescoberta_e_roteamento(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CHICO_S1_TEACHER_URL", raising=False)
+    monkeypatch.delenv("CHICO_S1_TEACHER_MODEL", raising=False)
+    monkeypatch.setenv("OLLAMA_API_BASE", "http://127.0.0.1:11434")
+    monkeypatch.setenv("CHICO_LLAMA_API_BASE", "http://127.0.0.1:9931")
+
+    catalog = {
+        "http://127.0.0.1:11434": ["nomic-embed-text:latest", "qwen2.5-coder:7b", "gemma4:e4b"],
+        "http://127.0.0.1:9931": ["qwen2.5-coder-1.5b-q8_0"],
+    }
+
+    async def _fake_fetch(_session, base: str):
+        return catalog.get(base)
+
+    with patch("api.v1.handlers._fetch_openai_model_ids", side_effect=_fake_fetch):
+        url_auto, model_auto = await _resolve_s1_teacher_target(MagicMock(), None)
+        assert url_auto == "http://127.0.0.1:11434/v1/chat/completions"
+        assert model_auto == "qwen2.5-coder:7b"
+
+        url_req, model_req = await _resolve_s1_teacher_target(MagicMock(), "qwen2.5-coder-1.5b-q8_0")
+        assert url_req == "http://127.0.0.1:9931/v1/chat/completions"
+        assert model_req == "qwen2.5-coder-1.5b-q8_0"
+
+    # Quando Ollama esta offline, cai automaticamente no router :9931
+    catalog_only_llama = {"http://127.0.0.1:9931": ["qwen2.5-coder-1.5b-q8_0"]}
+    with patch("api.v1.handlers._fetch_openai_model_ids", side_effect=lambda _s, b: catalog_only_llama.get(b)):
+        url_fb, model_fb = await _resolve_s1_teacher_target(MagicMock(), None)
+        assert url_fb == "http://127.0.0.1:9931/v1/chat/completions"
+        assert model_fb == "qwen2.5-coder-1.5b-q8_0"
+
+
+@pytest.mark.asyncio
+async def test_resolve_s1_teacher_target_todos_offline_erro_claro(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CHICO_S1_TEACHER_URL", raising=False)
+    with patch("api.v1.handlers._fetch_openai_model_ids", new=AsyncMock(return_value=None)):
+        with pytest.raises(RuntimeError, match="Nenhum servidor OpenAI-compatible"):
+            await _resolve_s1_teacher_target(MagicMock(), None)
+    assert _S1_TEACHER_MODEL_DEFAULT == "qwen2.5-coder:7b"

@@ -528,8 +528,17 @@ async def handle_s1_decide(request: web.Request) -> web.Response:
 # ---------------------------------------------------------------------------
 
 _S1_PROBE_ENGINES = frozenset({"cascade", "teacher", "flash-lite"})
-_S1_TEACHER_URL_DEFAULT = "http://127.0.0.1:8000/v1/chat/completions"
-_S1_TEACHER_MODEL_DEFAULT = "qwen3:8b"
+_S1_TEACHER_MODEL_DEFAULT = "qwen2.5-coder:7b"
+_S1_TEACHER_PREFERRED_MODELS: tuple[str, ...] = (
+    "qwen3:8b",
+    "qwen2.5-coder:7b",
+    "qwen2.5-coder:7b-instruct-q5_K_M",
+    "qwen2.5-coder-1.5b-q8_0",
+    "ggml-org/Qwen2.5-Coder-1.5B-Instruct-Q8_0-GGUF:Q8_0",
+    "qwen3.5:4b",
+    "ggml-org/gemma-4-E4B-it-GGUF:Q8_0",
+    "gemma4:e4b",
+)
 _S1_FLASH_MODEL = "gemini-3.5-flash-lite"
 _S1_PROBE_RAW_LIMIT = 4000
 
@@ -562,11 +571,11 @@ def _s1_probe_prompts(state: Any, questions: dict[str, Any]) -> tuple[str, str]:
 
 def _s1_probe_parse_answers(text: str) -> dict[str, Any] | None:
     """Extrai o objeto JSON de respostas do texto do modelo; ``None`` se invalido."""
-    text = (text or "").strip()
+    cleaned = re.sub(r"<think>.*?</think>", "", text or "", flags=re.DOTALL).strip()
     try:
-        parsed = json.loads(text)
+        parsed = json.loads(cleaned)
     except (ValueError, TypeError):
-        match = re.search(r"\{.*\}", text, re.DOTALL)
+        match = re.search(r"\{.*\}", cleaned, re.DOTALL)
         if not match:
             return None
         try:
@@ -576,14 +585,119 @@ def _s1_probe_parse_answers(text: str) -> dict[str, Any] | None:
     return parsed if isinstance(parsed, dict) else None
 
 
+def _normalize_openai_base(raw_base: str) -> str:
+    base = raw_base.strip().rstrip("/")
+    return base[:-3] if base.endswith("/v1") else base
+
+
+def _s1_teacher_candidate_bases() -> list[str]:
+    """Retorna bases OpenAI-compatible candidatas em ordem canonica sem duplicatas."""
+    candidates = [
+        os.environ.get("OLLAMA_API_BASE") or "http://127.0.0.1:11434",
+        os.environ.get("CHICO_LLAMA_API_BASE") or "http://127.0.0.1:9931",
+        os.environ.get("CHICO_LLAMA_SWAP_BASE") or "http://127.0.0.1:8080",
+        "http://127.0.0.1:8000",
+    ]
+    seen: list[str] = []
+    for raw in candidates:
+        base = _normalize_openai_base(raw)
+        if base and base not in seen:
+            seen.append(base)
+    return seen
+
+
+async def _fetch_openai_model_ids(session: aiohttp.ClientSession, base: str) -> list[str] | None:
+    try:
+        async with session.get(
+            f"{base}/v1/models",
+            timeout=aiohttp.ClientTimeout(total=2.0, sock_connect=1.0),
+        ) as resp:
+            if not resp.ok:
+                return None
+            payload = await resp.json()
+    except (aiohttp.ClientError, OSError, ValueError):
+        return None
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(data, list):
+        return []
+    return [str(m["id"]) for m in data if isinstance(m, dict) and m.get("id")]
+
+
+def _match_installed_model(installed: list[str], target: str) -> str | None:
+    if target in installed:
+        return target
+    latest = f"{target}:latest"
+    return latest if latest in installed else None
+
+
+def _pick_first_matching_model(
+    live: list[tuple[str, list[str]]],
+    candidates: tuple[str, ...],
+) -> tuple[str, str] | None:
+    for candidate in candidates:
+        for base, installed in live:
+            matched = _match_installed_model(installed, candidate)
+            if matched:
+                return f"{base}/v1/chat/completions", matched
+    return None
+
+
+def _pick_first_chat_model(live: list[tuple[str, list[str]]]) -> str | None:
+    for _base, installed in live:
+        for mid in installed:
+            low = mid.lower()
+            if "embed" not in low and "nomic" not in low:
+                return mid
+    return None
+
+
+async def _fetch_live_teacher_bases(
+    session: aiohttp.ClientSession,
+) -> list[tuple[str, list[str]]]:
+    """Sonda ``/v1/models`` em todas as bases candidatas e devolve as vivas."""
+    bases = _s1_teacher_candidate_bases()
+    model_lists = await asyncio.gather(*(_fetch_openai_model_ids(session, b) for b in bases))
+    live = [(base, mids) for base, mids in zip(bases, model_lists, strict=True) if mids is not None]
+    if not live:
+        raise RuntimeError(
+            "Nenhum servidor OpenAI-compatible local acessivel "
+            f"({', '.join(bases)}). Inicie Ollama :11434 ou llama.cpp :9931 ou configure CHICO_S1_TEACHER_URL."
+        )
+    return live
+
+
+async def _resolve_s1_teacher_target(
+    session: aiohttp.ClientSession,
+    teacher_model: str | None,
+) -> tuple[str, str]:
+    """Resolve endpoint e modelo para o Teacher local via env ou descoberta ``/v1/models``."""
+    requested = (teacher_model or os.environ.get("CHICO_S1_TEACHER_MODEL") or "").strip()
+    env_url = (os.environ.get("CHICO_S1_TEACHER_URL") or "").strip()
+    if env_url:
+        return env_url, requested or _S1_TEACHER_MODEL_DEFAULT
+
+    live = await _fetch_live_teacher_bases(session)
+    primary_url = f"{live[0][0]}/v1/chat/completions"
+
+    if requested:
+        matched_target = _pick_first_matching_model(live, (requested,))
+        return matched_target or (primary_url, requested)
+
+    preferred = _pick_first_matching_model(live, _S1_TEACHER_PREFERRED_MODELS)
+    if preferred is not None:
+        return preferred
+
+    fallback_model = _pick_first_chat_model(live) or _S1_TEACHER_MODEL_DEFAULT
+    return primary_url, fallback_model
+
+
 async def _s1_probe_teacher(
     session: aiohttp.ClientSession,
     state: Any,
     questions: dict[str, Any],
     teacher_model: str | None,
 ) -> dict[str, Any]:
-    url = os.environ.get("CHICO_S1_TEACHER_URL") or _S1_TEACHER_URL_DEFAULT
-    model = (teacher_model or os.environ.get("CHICO_S1_TEACHER_MODEL") or _S1_TEACHER_MODEL_DEFAULT).strip()
+    url, model = await _resolve_s1_teacher_target(session, teacher_model)
     system, user = _s1_probe_prompts(state, questions)
     payload = {
         "model": model,
@@ -675,6 +789,90 @@ def _s1_probe_cascade_sync(
     return payload
 
 
+def _parse_s1_probe_engines(raw_engines: Any) -> list[str] | web.Response:
+    """Valida ``engines`` do probe; devolve a lista ou a resposta 400 pronta."""
+    if raw_engines is None:
+        return ["cascade"]
+    if isinstance(raw_engines, list) and raw_engines:
+        engines = [str(e) for e in raw_engines]
+        invalid = [e for e in engines if e not in _S1_PROBE_ENGINES]
+        if not invalid:
+            return engines
+        return web.json_response(
+            {"status": "ERROR", "error": f"Engines invalidas: {invalid}. Validas: {sorted(_S1_PROBE_ENGINES)}."},
+            status=400,
+        )
+    return web.json_response(
+        {"status": "ERROR", "error": "Parametro 'engines' deve ser lista nao vazia de strings."},
+        status=400,
+    )
+
+
+def _probe_coro_for_engine(
+    engine: str,
+    state: Any,
+    questions: dict[str, Any],
+    prefer_cloud: bool,
+    parsed_min_conf: float | None,
+    has_min_conf_key: bool,
+    teacher_model: Any,
+    session: Any,
+) -> Any | None:
+    """Coroutine do probe por engine; ``None`` se a engine nao tiver handler."""
+    if engine == "cascade":
+        use_default_min = parsed_min_conf is None and not has_min_conf_key
+        return asyncio.to_thread(
+            _s1_probe_cascade_sync,
+            state,
+            questions,
+            prefer_cloud,
+            parsed_min_conf,
+            use_default_min,
+        )
+    if engine == "teacher":
+        return _s1_probe_teacher(session, state, questions, teacher_model)
+    if engine == "flash-lite":
+        return _s1_probe_flash_lite(session, state, questions)
+    return None
+
+
+async def _guarded_probe(results: dict[str, Any], engine: str, coro: Any) -> None:
+    """Isola falha por engine: excecao vira ``{ok: False, error}`` no resultado."""
+    try:
+        results[engine] = await coro
+    except Exception as exc:  # noqa: BLE001 - falha isolada por engine e o contrato do probe
+        results[engine] = {"ok": False, "engine": engine, "error": str(exc)[:400]}
+
+
+async def _run_s1_probe_engines(
+    engines: list[str],
+    state: Any,
+    questions: dict[str, Any],
+    prefer_cloud: bool,
+    parsed_min_conf: float | None,
+    has_min_conf_key: bool,
+    teacher_model: Any,
+) -> dict[str, Any]:
+    """Dispara os probes pedidos em paralelo; sessao HTTP so quando teacher/flash-lite entram."""
+    results: dict[str, Any] = {}
+    need_session = any(e in ("teacher", "flash-lite") for e in engines)
+    session_cm = aiohttp.ClientSession() if need_session else None
+    try:
+        tasks: list[asyncio.Task[None]] = []
+        for engine in engines:
+            coro = _probe_coro_for_engine(
+                engine, state, questions, prefer_cloud, parsed_min_conf, has_min_conf_key, teacher_model, session_cm
+            )
+            if coro is not None:
+                tasks.append(asyncio.ensure_future(_guarded_probe(results, engine, coro)))
+        if tasks:
+            await asyncio.gather(*tasks)
+    finally:
+        if session_cm is not None:
+            await session_cm.close()
+    return results
+
+
 async def handle_s1_probe(request: web.Request) -> web.Response:
     """POST /api/v1/s1/probe -- compara motores da cascata S1 no mesmo input.
 
@@ -695,22 +893,9 @@ async def handle_s1_probe(request: web.Request) -> web.Response:
             status=400,
         )
 
-    raw_engines = data.get("engines")
-    if raw_engines is None:
-        engines = ["cascade"]
-    elif isinstance(raw_engines, list) and raw_engines:
-        engines = [str(e) for e in raw_engines]
-    else:
-        return web.json_response(
-            {"status": "ERROR", "error": "Parametro 'engines' deve ser lista nao vazia de strings."},
-            status=400,
-        )
-    invalid = [e for e in engines if e not in _S1_PROBE_ENGINES]
-    if invalid:
-        return web.json_response(
-            {"status": "ERROR", "error": f"Engines invalidas: {invalid}. Validas: {sorted(_S1_PROBE_ENGINES)}."},
-            status=400,
-        )
+    engines_or_err = _parse_s1_probe_engines(data.get("engines"))
+    if isinstance(engines_or_err, web.Response):
+        return engines_or_err
 
     prefer_cloud = bool(data.get("prefer_cloud", False))
     parsed_min_conf, has_min_conf_key, min_conf_err = _parse_s1_min_confidence(data)
@@ -723,54 +908,9 @@ async def handle_s1_probe(request: web.Request) -> web.Response:
             status=400,
         )
 
-    results: dict[str, Any] = {}
-
-    async def _guarded(engine: str, coro: Any) -> None:
-        try:
-            results[engine] = await coro
-        except Exception as exc:  # noqa: BLE001 - falha isolada por engine e o contrato do probe
-            results[engine] = {"ok": False, "engine": engine, "error": str(exc)[:400]}
-
-    tasks: list[asyncio.Task[None]] = []
-    need_session = any(e in ("teacher", "flash-lite") for e in engines)
-    session_cm = aiohttp.ClientSession() if need_session else None
-    try:
-        for engine in engines:
-            if engine == "cascade":
-                use_default_min = parsed_min_conf is None and not has_min_conf_key
-                tasks.append(
-                    asyncio.ensure_future(
-                        _guarded(
-                            engine,
-                            asyncio.to_thread(
-                                _s1_probe_cascade_sync,
-                                state,
-                                questions,
-                                prefer_cloud,
-                                parsed_min_conf,
-                                use_default_min,
-                            ),
-                        )
-                    )
-                )
-            elif engine == "teacher":
-                tasks.append(
-                    asyncio.ensure_future(
-                        _guarded(engine, _s1_probe_teacher(session_cm, state, questions, teacher_model))  # type: ignore[arg-type]
-                    )
-                )
-            elif engine == "flash-lite":
-                tasks.append(
-                    asyncio.ensure_future(
-                        _guarded(engine, _s1_probe_flash_lite(session_cm, state, questions))  # type: ignore[arg-type]
-                    )
-                )
-        if tasks:
-            await asyncio.gather(*tasks)
-    finally:
-        if session_cm is not None:
-            await session_cm.close()
-
+    results = await _run_s1_probe_engines(
+        engines_or_err, state, questions, prefer_cloud, parsed_min_conf, has_min_conf_key, teacher_model
+    )
     return web.json_response({"status": "SUCCESS", "results": results})
 
 

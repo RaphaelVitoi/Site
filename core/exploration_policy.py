@@ -221,6 +221,28 @@ class TimesFMPredictivePolicy(ExplorationPolicy):
 
         return sorted_leaves[:effective_width]
 
+    def _predictive_prune(self, node: DiscoveryNode, tree: DiscoveryTree) -> bool:
+        """Poda preditiva via TimesFM (Q90), com sinal Laya-S1 quando disponivel."""
+        if self._forecaster is None:
+            return False
+        scores = self._forecaster.extract_trajectory_scores(tree, node.node_id)
+        best_node = tree.best_node()
+        global_best = best_node.metric_score if best_node else 0.0
+        signal_fn = self._s1_signal or getattr(self._forecaster, "s1_signal_for_node", None)
+        signal = signal_fn(node, tree) if signal_fn is not None else None
+        if signal is not None:
+            noul, choice, confidence = signal
+            prune, _ = self._forecaster.should_prune_with_laya_s1(
+                scores,
+                global_best,
+                laya_noul=noul,
+                laya_choice=choice,
+                laya_confidence=confidence,
+            )
+        else:
+            prune, _ = self._forecaster.should_prune_predictively(scores, global_best)
+        return prune
+
     def should_prune(self, node: DiscoveryNode, tree: DiscoveryTree) -> bool:
         """Poda deterministica combinada com previsao quantilica TimesFM (Q90)."""
         if node.depth > self.max_depth:
@@ -229,32 +251,7 @@ class TimesFMPredictivePolicy(ExplorationPolicy):
             return True
         if node.metric_score < self.min_metric_threshold and node.depth >= 2:
             return True
-
-        # Poda preditiva via TimesFM
-        if self._forecaster:
-            scores = self._forecaster.extract_trajectory_scores(tree, node.node_id)
-            best_node = tree.best_node()
-            global_best = best_node.metric_score if best_node else 0.0
-            signal_fn = self._s1_signal or getattr(self._forecaster, "s1_signal_for_node", None)
-            if signal_fn is not None:
-                signal = signal_fn(node, tree)
-                if signal is not None:
-                    noul, choice, confidence = signal
-                    prune, _ = self._forecaster.should_prune_with_laya_s1(
-                        scores,
-                        global_best,
-                        laya_noul=noul,
-                        laya_choice=choice,
-                        laya_confidence=confidence,
-                    )
-                else:
-                    prune, _ = self._forecaster.should_prune_predictively(scores, global_best)
-            else:
-                prune, _ = self._forecaster.should_prune_predictively(scores, global_best)
-            if prune:
-                return True
-
-        return False
+        return self._predictive_prune(node, tree)
 
     def should_stop(self, tree: DiscoveryTree, round_count: int, best_metric: float) -> bool:  # noqa: ARG002
         """Criterio de parada baseado em convergencia de score ou teto de rodadas."""

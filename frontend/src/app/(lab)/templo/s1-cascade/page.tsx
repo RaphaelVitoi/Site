@@ -81,7 +81,7 @@ const ENGINE_META: Record<EngineId, { label: string; icon: string; color: string
     label: 'Qwen Teacher local',
     icon: 'fa-graduation-cap',
     color: 'from-violet-500/20 to-purple-500/20 border-violet-400/40 text-violet-300',
-    desc: 'Endpoint OpenAI-compatible (llama-server :8000 / Ollama :11434), temperature 0',
+    desc: 'Endpoint OpenAI-compatible (Ollama :11434 / llama.cpp :9931), temperature 0',
   },
   'flash-lite': {
     label: 'Gemini 3.5 Flash-Lite',
@@ -105,13 +105,19 @@ const CASCADE_TIERS: ReadonlyArray<{ engine: string; label: string; color: strin
 type S1PackMeta = { label: string; icon: string; questions: QuestionsMap };
 const S1_PACKS = s1QuestionPacks as unknown as Record<string, S1PackMeta>;
 
-const POKER_QUESTIONS: QuestionsMap = S1_PACKS['poker'].questions;
+const POKER_QUESTIONS: QuestionsMap = S1_PACKS['poker']?.questions ?? {};
+
+const PACK_ICONS: Record<string, string> = {
+  'control-plane': 'fa-server',
+  poker: 'fa-dice',
+  support: 'fa-headset',
+};
 
 const QUESTION_PACKS: ReadonlyArray<{ id: string; label: string; icon: string; questions: QuestionsMap }> =
   Object.entries(S1_PACKS).map(([id, pack]) => ({
     id,
     label: pack.label,
-    icon: pack.icon,
+    icon: PACK_ICONS[id] ?? pack.icon,
     questions: pack.questions,
   }));
 
@@ -322,14 +328,15 @@ function CascadeStepper({ cascade }: Readonly<CascadeStepperProps>) {
   const engineId = cascade?.engine ?? '';
   const activeIdx = CASCADE_TIERS.findIndex((t) => t.engine === engineId);
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+    <div className="flex flex-wrap items-center gap-2">
       {CASCADE_TIERS.map((tier, idx) => {
         const isActive = idx === activeIdx;
         const isPassed = activeIdx >= 0 && idx < activeIdx;
         return (
-          <div key={tier.engine} className="flex flex-1 items-center gap-2">
+          <div key={tier.engine} className="flex max-w-full min-w-0 items-center gap-1.5">
             <div
-              className={`flex flex-1 items-center gap-2 rounded-lg border px-3 py-2 transition-all ${cascadeStepClass(isActive, isPassed)}`}
+              title={tier.label}
+              className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition-all ${cascadeStepClass(isActive, isPassed)}`}
             >
               <span className={`h-2 w-2 shrink-0 rounded-full ${tier.color} ${isActive ? 'animate-pulse' : ''}`} />
               <span
@@ -337,10 +344,10 @@ function CascadeStepper({ cascade }: Readonly<CascadeStepperProps>) {
               >
                 {tier.label}
               </span>
-              {isActive && <i className="fa-solid fa-caret-right ml-auto text-[10px] text-cyan-300" />}
+              {isActive && <i className="fa-solid fa-caret-right shrink-0 text-[10px] text-cyan-300" />}
             </div>
             {idx < CASCADE_TIERS.length - 1 && (
-              <i className="fa-solid fa-chevron-right hidden text-[10px] text-white/30 sm:block" />
+              <i className="fa-solid fa-chevron-right hidden shrink-0 text-[10px] text-white/30 sm:block" />
             )}
           </div>
         );
@@ -551,7 +558,7 @@ function renderEngineBadge(result: EngineProbeResult | undefined, probing: boole
   if (result) {
     return (
       <span
-        className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+        className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
           result.ok ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
         }`}
       >
@@ -559,26 +566,35 @@ function renderEngineBadge(result: EngineProbeResult | undefined, probing: boole
       </span>
     );
   }
-  if (probing) return <i className="fa-solid fa-circle-notch fa-spin text-xs text-white/50" />;
-  return <span className="font-mono text-[10px] text-white/40">idle</span>;
+  if (probing) return <i className="fa-solid fa-circle-notch fa-spin shrink-0 text-xs text-white/50" />;
+  return <span className="shrink-0 font-mono text-[10px] text-white/40">idle</span>;
 }
 
 function EngineCard({ engineId, result, probing }: Readonly<EngineCardProps>) {
   const meta = ENGINE_META[engineId];
   return (
-    <GlassPanel className={`border p-4 ${meta.color}`}>
-      <div className="mb-2 flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-sm font-bold text-white">
-          <i className={`fa-solid ${meta.icon}`} /> {meta.label}
+    <GlassPanel className={`min-w-0 overflow-hidden border p-4 ${meta.color}`}>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span title={meta.label} className="flex min-w-0 items-center gap-1.5 text-sm font-bold text-white">
+          <i className={`fa-solid ${meta.icon} shrink-0`} />
+          <span className="truncate">{meta.label}</span>
         </span>
         {renderEngineBadge(result, probing)}
       </div>
       <p className="text-text-muted mb-2 text-[11px] leading-tight">{meta.desc}</p>
-      {result?.error && <div className="font-mono text-[10px] text-rose-300">{result.error.slice(0, 120)}</div>}
+      {result?.error && (
+        <div title={result.error} className="font-mono text-[10px] leading-snug wrap-break-word text-rose-300">
+          {result.error.slice(0, 180)}
+        </div>
+      )}
       {result?.ok && (
-        <div className="flex items-center justify-between font-mono text-[10px]">
-          <span className="text-white/50">{result.model ?? result.engine}</span>
-          <span className="text-white/70">{result.latency_ms ? `${Math.round(result.latency_ms)}ms` : ''}</span>
+        <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+          <span title={result.model ?? result.engine} className="min-w-0 truncate text-white/50">
+            {result.model ?? result.engine}
+          </span>
+          <span className="shrink-0 text-white/70">
+            {result.latency_ms ? `${Math.round(result.latency_ms)}ms` : ''}
+          </span>
         </div>
       )}
     </GlassPanel>
@@ -702,8 +718,8 @@ export default function S1CascadePage() {
   return (
     <div className="bg-bg-base text-text-bright font-body min-h-screen overflow-x-hidden pb-24">
       <ContentPageHeader
-        title="Cascata S1 — Laya · vegaml · Decisions · Teacher · Flash-Lite"
-        subtitle="Bancada de homologação A/B dos motores System-1 (decide_s1 vs teacher local vs gemini-3.5-flash-lite)"
+        title="Cascata System-1"
+        subtitle="Bancada de homologação A/B — Laya, VegaML, Decision 1, Qwen Teacher e Flash-Lite."
         category="Área Restrita Dev / Admin"
         icon="fa-microchip"
       />
@@ -747,7 +763,7 @@ export default function S1CascadePage() {
 
             <GlassPanel className="border-white/10 p-6">
               <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-white">
-                <i className="fa-solid fa-list-check text-violet-400" /> 2. Questions Tipadas
+                <i className="fa-solid fa-list-check text-violet-400" /> 2. Questões Tipadas
               </h2>
               <div className="mb-3 flex flex-wrap gap-2">
                 {QUESTION_PACKS.map((pack) => (
@@ -774,7 +790,7 @@ export default function S1CascadePage() {
                 }}
                 rows={10}
                 spellCheck={false}
-                className="text-text-bright w-full rounded-lg border border-white/10 bg-black/40 p-3 font-mono text-[11px] leading-relaxed focus:border-accent-indigo focus:outline-none"
+                className="text-text-bright focus:border-accent-indigo w-full rounded-lg border border-white/10 bg-black/40 p-3 font-mono text-[11px] leading-relaxed focus:outline-none"
               />
               {questionsError && (
                 <div className="mt-2 rounded border border-rose-500/40 bg-rose-950/40 p-2 font-mono text-[10px] text-rose-300">
@@ -840,8 +856,8 @@ export default function S1CascadePage() {
                     type="text"
                     value={teacherModel}
                     onChange={(e) => setTeacherModel(e.target.value)}
-                    placeholder="qwen3:8b"
-                    className="text-text-bright w-full rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 font-mono text-xs focus:border-accent-indigo focus:outline-none"
+                    placeholder="auto (qwen2.5-coder:7b)"
+                    className="text-text-bright focus:border-accent-indigo w-full rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 font-mono text-xs focus:outline-none"
                   />
                 </div>
               </div>
@@ -893,7 +909,7 @@ export default function S1CascadePage() {
 
             {hasResults && cascade && (
               <>
-                <GlassPanel className="border-white/10 p-4">
+                <GlassPanel className="overflow-hidden border-white/10 p-4">
                   <CascadeStepper cascade={cascade} />
                 </GlassPanel>
                 <CascadeDetailCard cascade={cascade} questions={parsedQuestions ?? {}} />

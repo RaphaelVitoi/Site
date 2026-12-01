@@ -37,7 +37,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # _vega_finetune_upstream
 sys.path.insert(0, str(REPO_ROOT))
 
-import _vega_finetune_upstream as up  # noqa: E402
+import _vega_finetune_upstream as up  # noqa: E402  # type: ignore[reportMissingImports]  # pyrefly: ignore[missing-import]
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 import torch.nn.functional as F  # noqa: E402,N812  # convencao upstream (F.cross_entropy)
@@ -53,9 +53,13 @@ THREADS = int(os.environ.get("VEGA_THREADS") or "0") or None
 
 
 def _split_of(state: Any) -> str:
-    digest = hashlib.sha1(str(state).encode("utf-8")).hexdigest()  # noqa: S324 - split deterministico, nao seguranca  # Record-Id: registro-2026-11-29-s1-vegaml-timesfm-cascata
+    digest = hashlib.sha1(
+        str(state).encode("utf-8"), usedforsecurity=False
+    ).hexdigest()  # Record-Id: registro-2026-11-29-s1-vegaml-timesfm-cascata
     bucket = int(digest[:8], 16) % 100
-    return "train" if bucket < 70 else ("valid" if bucket < 85 else "test")
+    if bucket < 70:
+        return "train"
+    return "valid" if bucket < 85 else "test"
 
 
 def _qid_question(rows: list[dict], qid: str) -> dict | None:
@@ -76,6 +80,13 @@ def _label_index(question: dict, label: str) -> int | None:
         return None
 
 
+def _accumulate_labeled(splits: dict[str, list], question: dict, qid: str, state: Any, expected: dict) -> None:
+    """Rotula ``state`` no split deterministico quando ``expected[qid]`` mapeia para um nivel valido."""
+    idx = _label_index(question, str(expected[qid]))
+    if idx is not None:
+        splits[_split_of(state)].append((state, idx))
+
+
 def _prepare(args: argparse.Namespace):
     """Devolve (question, splits{train/valid/test:[(state,label_idx)]}, neg_items)."""
     rows = [json.loads(line) for line in Path(args.data).read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -90,10 +101,7 @@ def _prepare(args: argparse.Namespace):
         if state is None:
             continue
         if args.qid in expected:
-            label = str(expected[args.qid])
-            idx = _label_index(question, label)
-            if idx is not None:
-                splits[_split_of(state)].append((state, idx))
+            _accumulate_labeled(splits, question, args.qid, state, expected)
         else:
             others = {q: v for q, v in expected.items() if q != args.qid}
             if others:
@@ -112,55 +120,42 @@ def _engine():
     return Engine(path, backbone=BACKBONE, device="cpu", adapters="off", quantize=QUANTIZE, threads=THREADS), path
 
 
-def stage_extract(args) -> None:
-    question, splits, neg_rows = _prepare(args)
-    cache = WORK / f"features-{args.qid}-0.8b"
-    cache.mkdir(parents=True, exist_ok=True)
-    up.CACHE = str(cache)  # load_split() le o global do modulo upstream
+def _extract_split_features(v: Any, name: str, items_in: list, question: dict, args, cache: Path) -> None:
+    """Extrai features congeladas de um split e grava ``<name>_rank0.npz`` no cache."""
+    texts = [s for s, _ in items_in]
+    ys = [y for _, y in items_in]
+    F_, O_, M_ = [], [], []
+    t0 = __import__("time").time()
+    for s in range(0, len(texts), args.batch):
+        chunk = texts[s : s + args.batch]
+        items, k = up.build_items(v, chunk, question)
+        f, o, m = up.pool_batch(v, items, k)
+        F_.append(f)
+        O_.append(o)
+        M_.append(m)
+        if s % (args.batch * 10) == 0:
+            up.log(f"  {name} {s + len(chunk)}/{len(texts)}")
+    np.savez(
+        cache / f"{name}_rank0.npz",
+        feats=torch.cat(F_).numpy(),
+        opts=torch.cat(O_).numpy(),
+        mask=torch.cat(M_).numpy(),
+        y=np.array(ys, dtype=np.int64),
+    )
+    up.log(f"{name}: {len(ys)} rows em {__import__('time').time() - t0:.0f}s")
 
-    eng, _ = _engine()
 
-    class _VegaHolder:
-        def __init__(self, perc: Any, cfg: Any, engine_api: Any) -> None:
-            self.perc = perc
-            self.cfg = cfg
-            self.engine_api = engine_api
-
-    v = _VegaHolder(eng.perc, eng.cfg, eng)
-
-    for name, items_in in splits.items():
-        texts = [s for s, _ in items_in]
-        ys = [y for _, y in items_in]
-        F_, O_, M_ = [], [], []
-        t0 = __import__("time").time()
-        for s in range(0, len(texts), args.batch):
-            chunk = texts[s : s + args.batch]
-            items, k = up.build_items(v, chunk, question)
-            f, o, m = up.pool_batch(v, items, k)
-            F_.append(f)
-            O_.append(o)
-            M_.append(m)
-            if s % (args.batch * 10) == 0:
-                up.log(f"  {name} {s + len(chunk)}/{len(texts)}")
-        np.savez(
-            cache / f"{name}_rank0.npz",
-            feats=torch.cat(F_).numpy(),
-            opts=torch.cat(O_).numpy(),
-            mask=torch.cat(M_).numpy(),
-            y=np.array(ys, dtype=np.int64),
-        )
-        up.log(f"{name}: {len(ys)} rows em {__import__('time').time() - t0:.0f}s")
-
-    # negativos: outras qids choice do mesmo JSONL, prompt = a pergunta dela
+def _extract_gate_negatives(v: Any, neg_rows: list, qid: str, n_neg_cap: int, cache: Path) -> None:
+    """Extrai features dos negativos do gate: linhas rotuladas de OUTRAS qids choice do mesmo JSONL."""
     F_, O_, M_ = [], [], []
     n_neg = 0
-    for state, row in neg_rows[: args.n_neg]:
+    for state, row in neg_rows[:n_neg_cap]:
         expected = row.get("expected") or {}
-        qid = next((q for q in expected if q != args.qid), None)
-        spec_src = (row.get("questions") or {}).get(qid)
-        if qid is None or not isinstance(spec_src, dict):
+        other_qid = next((q for q in expected if q != qid), None)
+        spec_src = (row.get("questions") or {}).get(other_qid)
+        if other_qid is None or not isinstance(spec_src, dict):
             continue
-        spec = to_vegaml_questions({qid: spec_src}).get(qid)
+        spec = to_vegaml_questions({other_qid: spec_src}).get(other_qid)
         if not spec or spec.get("type") != "choice":
             continue
         items, k = up.build_items(v, [state], spec)
@@ -180,48 +175,47 @@ def stage_extract(args) -> None:
     up.log(f"negativos: {n_neg} rows")
 
 
+def stage_extract(args) -> None:
+    question, splits, neg_rows = _prepare(args)
+    cache = WORK / f"features-{args.qid}-0.8b"
+    cache.mkdir(parents=True, exist_ok=True)
+    up.CACHE = str(cache)  # load_split() le o global do modulo upstream
+
+    eng, _ = _engine()
+
+    class _VegaHolder:
+        def __init__(self, perc: Any, cfg: Any, engine_api: Any) -> None:
+            self.perc = perc
+            self.cfg = cfg
+            self.engine_api = engine_api
+
+    v = _VegaHolder(eng.perc, eng.cfg, eng)
+
+    for name, items_in in splits.items():
+        _extract_split_features(v, name, items_in, question, args, cache)
+    _extract_gate_negatives(v, neg_rows, args.qid, args.n_neg, cache)
+
+
 def _meta_path(args) -> Path:
     return WORK / f"adapter-{args.qid}-0.8b" / f"{args.qid}.json"
 
 
-def stage_train(args) -> None:
-    question, _splits, _neg = _prepare(args)
-    cache = WORK / f"features-{args.qid}-0.8b"
-    up.CACHE = str(cache)
-    device = "cpu"
+_LORA_TARGET_PATHS = (
+    "world.net.1",
+    "probe.net.1",
+    "impulse.net.1",
+    "to_z0.net.1",
+    "to_p0.net.1",
+    "well.net.1",
+    "well.net.4",
+)
 
-    from safetensors.torch import save_file
-    import vegaml
-    from vegaml._api import Vega as Engine
-    from vegaml._common import (
-        QTYPES,
-        adapter_state,
-        attach_adapter,
-        conformal_thresholds,
-        fit_thermal,
-        softmax_np,
-        thermal_features,
-        thermal_tau,
-    )
 
-    path = vegaml.fetch(MODEL_REPO, token=HF_TOKEN)
-    eng = Engine(path, backbone=BACKBONE, device=device, adapters="off", quantize=QUANTIZE, threads=THREADS)
-    engine: Any = eng._core()  # VegaEngine cru: no checkpoint vega-U, eng.engine e o wrapper de port
-    base_sha = eng.base_sha256()
-
-    j = attach_adapter(engine, rank=args.rank, alpha=float(args.rank))
-    engine.adapter_mode = "auto"
+def _mark_adapter_trainable(engine: Any, j: int) -> list:
+    """Congela tudo e libera LoRA das projecoes alvo + gate do adapter ``j``; devolve os trainable."""
     for p in engine.parameters():
         p.requires_grad_(False)
-    for path_ in (
-        "world.net.1",
-        "probe.net.1",
-        "impulse.net.1",
-        "to_z0.net.1",
-        "to_p0.net.1",
-        "well.net.1",
-        "well.net.4",
-    ):
+    for path_ in _LORA_TARGET_PATHS:
         mod: Any = engine
         for part in path_.split(".")[:-1]:
             mod = getattr(mod, part) if not part.isdigit() else mod[int(part)]
@@ -230,18 +224,32 @@ def stage_train(args) -> None:
         lin.lora_B[j].requires_grad_(True)
     for p in engine.gate_nets[j].parameters():
         p.requires_grad_(True)
-    trainable = [p for p in engine.parameters() if p.requires_grad]
-    up.log(f"training {sum(p.numel() for p in trainable)} parameters")
+    return [p for p in engine.parameters() if p.requires_grad]
 
-    tr, va, neg = up.load_split("train"), up.load_split("valid"), up.load_split("neg")
-    up.log(f"train {len(tr[3])}, valid {len(va[3])}, neg {len(neg[3])}")
+
+def _gate_loss(engine: Any, feats, opts, mask, pos_qt, neg, nb, j: int, device: str, args) -> Any:
+    """Gate loss: aberto no proprio task, fechado num batch de negativos de outras qids."""
+    from vegaml._common import QTYPES  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+
+    nf, no, nm = neg[0][nb].to(device), neg[1][nb].to(device), neg[2][nb].to(device)
+    qt_neg = torch.full((len(nb),), QTYPES["choice"], device=device)
+    out_pos, _ = up.engine_logits(engine, feats, opts, mask, pos_qt)
+    out_neg, _ = up.engine_logits(engine, nf, no, nm, qt_neg)
+    g_pos = out_pos["gates"][:, j]
+    g_neg = out_neg["gates"][:, j]
+    return args.gate_weight * (
+        F.binary_cross_entropy(g_pos.clamp(1e-6, 1 - 1e-6), torch.ones_like(g_pos))
+        + F.binary_cross_entropy(g_neg.clamp(1e-6, 1 - 1e-6), torch.zeros_like(g_neg))
+    )
+
+
+def _train_epochs(engine: Any, tr, neg, args, opt, sched, steps: int, device: str, j: int) -> None:
+    """Loop de treino sobre features cacheadas: CE no task + gate loss nos negativos."""
+    from vegaml._common import QTYPES  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
 
     qt_pos = torch.full((args.batch,), QTYPES["choice"], device=device)
-    opt = torch.optim.AdamW(trainable, lr=args.lr, weight_decay=0.01)
+    trainable = [p for p in engine.parameters() if p.requires_grad]
     n = len(tr[3])
-    steps = max(1, n // args.batch) * args.epochs
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps)
-    engine.train()
     step = 0
     for ep in range(args.epochs):
         perm = torch.randperm(n)
@@ -255,16 +263,7 @@ def stage_train(args) -> None:
             if len(neg[3]) > 1:
                 off = (s // args.batch * args.gate_batch) % max(len(neg[3]) - args.gate_batch, 1)
                 nb = negperm[off : off + args.gate_batch]
-                nf, no, nm = neg[0][nb].to(device), neg[1][nb].to(device), neg[2][nb].to(device)
-                qt_neg = torch.full((len(nb),), QTYPES["choice"], device=device)
-                out_pos, _ = up.engine_logits(engine, feats, opts, mask, qt_pos[: len(b)])
-                out_neg, _ = up.engine_logits(engine, nf, no, nm, qt_neg)
-                g_pos = out_pos["gates"][:, j]
-                g_neg = out_neg["gates"][:, j]
-                loss = loss + args.gate_weight * (
-                    F.binary_cross_entropy(g_pos.clamp(1e-6, 1 - 1e-6), torch.ones_like(g_pos))
-                    + F.binary_cross_entropy(g_neg.clamp(1e-6, 1 - 1e-6), torch.zeros_like(g_neg))
-                )
+                loss = loss + _gate_loss(engine, feats, opts, mask, qt_pos[: len(b)], neg, nb, j, device, args)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(trainable, 1.0)
@@ -277,32 +276,74 @@ def stage_train(args) -> None:
             seen += len(b)
         up.log(f"epoch {ep + 1}: loss {run / seen:.4f} train acc {hits / seen:.4f}")
 
+
+def _collect_adapter_metrics(engine: Any, split, batch: int, device: str, j: int):
+    """Forward no split coletando logits, features termicas e gates do adapter."""
+    from vegaml._common import QTYPES, thermal_features  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+
+    feats, opts, mask, y = split
+    L, P, G = [], [], []
+    with torch.no_grad():
+        for s in range(0, len(y), batch):
+            f = feats[s : s + batch].to(device)
+            o = opts[s : s + batch].to(device)
+            m = mask[s : s + batch].to(device)
+            qt = torch.full((len(f),), QTYPES["choice"], device=device)
+            out, logits = up.engine_logits(engine, f, o, m, qt)
+            L.append(logits.cpu().numpy())
+            P.append(thermal_features(out, m, engine.max_steps).cpu().numpy())
+            G.append(out["gates"][:, j].cpu().numpy())
+    return np.concatenate(L), np.concatenate(P), np.concatenate(G), y.numpy()
+
+
+def stage_train(args) -> None:
+    _question, _splits, _neg = _prepare(args)
+    cache = WORK / f"features-{args.qid}-0.8b"
+    up.CACHE = str(cache)
+    device = "cpu"
+
+    from safetensors.torch import save_file
+    import vegaml
+    from vegaml._api import Vega as Engine
+    from vegaml._common import (
+        adapter_state,
+        attach_adapter,
+        conformal_thresholds,
+        fit_thermal,
+        softmax_np,
+        thermal_tau,
+    )
+
+    path = vegaml.fetch(MODEL_REPO, token=HF_TOKEN)
+    eng = Engine(path, backbone=BACKBONE, device=device, adapters="off", quantize=QUANTIZE, threads=THREADS)
+    engine: Any = eng._core()  # VegaEngine cru: no checkpoint vega-U, eng.engine e o wrapper de port
+    base_sha = eng.base_sha256()
+
+    j = attach_adapter(engine, rank=args.rank, alpha=float(args.rank))
+    engine.adapter_mode = "auto"
+    trainable = _mark_adapter_trainable(engine, j)
+    up.log(f"training {sum(p.numel() for p in trainable)} parameters")
+
+    tr, va, neg = up.load_split("train"), up.load_split("valid"), up.load_split("neg")
+    up.log(f"train {len(tr[3])}, valid {len(va[3])}, neg {len(neg[3])}")
+
+    opt = torch.optim.AdamW(trainable, lr=args.lr, weight_decay=0.01)
+    n = len(tr[3])
+    steps = max(1, n // args.batch) * args.epochs
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps)
+    engine.train()
+    _train_epochs(engine, tr, neg, args, opt, sched, steps, device, j)
+
     engine.eval()
-
-    def collect(split):
-        feats, opts, mask, y = split
-        L, P, G = [], [], []
-        with torch.no_grad():
-            for s in range(0, len(y), args.batch):
-                f = feats[s : s + args.batch].to(device)
-                o = opts[s : s + args.batch].to(device)
-                m = mask[s : s + args.batch].to(device)
-                qt = torch.full((len(f),), QTYPES["choice"], device=device)
-                out, logits = up.engine_logits(engine, f, o, m, qt)
-                L.append(logits.cpu().numpy())
-                P.append(thermal_features(out, m, engine.max_steps).cpu().numpy())
-                G.append(out["gates"][:, j].cpu().numpy())
-        return np.concatenate(L), np.concatenate(P), np.concatenate(G), y.numpy()
-
-    Lv, Pv, Gv, yv = collect(va)
+    lv, pv, gv, yv = _collect_adapter_metrics(engine, va, args.batch, device, j)
     qt_v = np.zeros(len(yv), dtype=np.int64)
-    onehot = np.zeros_like(Lv, dtype=np.float64)
+    onehot = np.zeros_like(lv, dtype=np.float64)
     onehot[np.arange(len(yv)), yv] = 1.0
-    theta = fit_thermal(Lv, onehot, qt_v, Pv)
-    probs = softmax_np(Lv, thermal_tau(theta, qt_v, Pv))
+    theta = fit_thermal(lv, onehot, qt_v, pv)
+    probs = softmax_np(lv, thermal_tau(theta, qt_v, pv))
     conf = conformal_thresholds(probs, yv, qt_v)
     acc = float((probs.argmax(1) == yv).mean())
-    up.log(f"valid: acc {acc:.4f} mean gate {float(Gv.mean()):.3f}")
+    up.log(f"valid: acc {acc:.4f} mean gate {float(gv.mean()):.3f}")
 
     out_dir = WORK / f"adapter-{args.qid}-0.8b"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -311,15 +352,7 @@ def stage_train(args) -> None:
         "name": args.qid,
         "rank": args.rank,
         "alpha": float(args.rank),
-        "targets": [
-            "world.net.1",
-            "probe.net.1",
-            "impulse.net.1",
-            "to_z0.net.1",
-            "to_p0.net.1",
-            "well.net.1",
-            "well.net.4",
-        ],
+        "targets": list(_LORA_TARGET_PATHS),
         "mode": "auto",
         "gate_trained": len(neg[3]) > 1,
         "gate_threshold": 0.5,
@@ -328,7 +361,7 @@ def stage_train(args) -> None:
         "base_engine_sha256": base_sha,
         "adapter_params": int(sum(p.numel() for p in trainable)),
         "valid_accuracy": acc,
-        "gate_stats": {"mean_gate": float(Gv.mean()), "open_frac": float((Gv >= 0.5).mean())},
+        "gate_stats": {"mean_gate": float(gv.mean()), "open_frac": float((gv >= 0.5).mean())},
     }
     _meta_path(args).write_text(json.dumps(meta, indent=1), encoding="utf-8")
     up.log(f"wrote {_meta_path(args)}")
@@ -392,7 +425,7 @@ def stage_eval(args) -> None:
 
     results = {
         "qid": args.qid,
-        "n_test": int(len(y)),
+        "n_test": len(y),
         "base": {"accuracy": acc_b, "ece": ece_b},
         "adapter": {"accuracy": acc_a, "ece": ece_a, "mean_gate": gate},
     }

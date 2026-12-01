@@ -63,6 +63,7 @@
     "crown",
     "cube",
     "diagram-project",
+    "dice",
     "display",
     "dna",
     "download",
@@ -95,7 +96,9 @@
     "gem",
     "globe",
     "graduation-cap",
+    "hand",
     "handshake",
+    "headset",
     "heart-crack",
     "house",
     "italic",
@@ -104,6 +107,7 @@
     "lightbulb",
     "link",
     "link-slash",
+    "list-check",
     "list-ol",
     "list-ul",
     "magnifying-glass",
@@ -152,6 +156,7 @@
     "trash-can",
     "triangle-exclamation",
     "user-astronaut",
+    "user-check",
     "user-gear",
     "user-group",
     "users",
@@ -177,14 +182,14 @@
   ],
   "fontes": {
     "fa-solid-900": {
-      "glifos": 162,
+      "glifos": 167,
       "bytes_origem": 119488,
-      "bytes_recorte": 15440
+      "bytes_recorte": 15800
     },
     "fa-regular-400": {
-      "glifos": 30,
+      "glifos": 31,
       "bytes_origem": 19512,
-      "bytes_recorte": 4052
+      "bytes_recorte": 4248
     },
     "fa-brands-400": {
       "glifos": 9,

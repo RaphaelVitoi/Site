@@ -135,30 +135,45 @@ def _parse_json_object(text: str) -> dict[str, Any] | None:
     return parsed if isinstance(parsed, dict) else None
 
 
+def _norm_noul(got: Any) -> bool | None:
+    """noul: bool direto ou string "true"/"false"."""
+    if isinstance(got, bool):
+        return got
+    if isinstance(got, str) and got.strip().lower() in ("true", "false"):
+        return got.strip().lower() == "true"
+    return None
+
+
+def _norm_choice(criteria: Any, got: Any) -> str | None:
+    """choice: string que precisa ser chave de ``criteria`` quando ele e dict."""
+    if not isinstance(got, str):
+        return None
+    got = got.strip()
+    if isinstance(criteria, dict):
+        return got if got in criteria else None
+    return got
+
+
+def _norm_score(criteria: Any, got: Any) -> int | None:
+    """score: indice numerico do nivel, dentro do range quando ``criteria`` e lista."""
+    try:
+        idx = int(float(got))
+    except (TypeError, ValueError):
+        return None
+    if isinstance(criteria, list) and not (0 <= idx < len(criteria)):
+        return None
+    return idx
+
+
 def _norm_answer(qtype: str, spec: dict[str, Any], got: Any) -> Any:
     """Normaliza a resposta crua do teacher; ``None`` se invalida o schema."""
     criteria = spec.get("criteria")
     if qtype == "noul":
-        if isinstance(got, bool):
-            return got
-        if isinstance(got, str) and got.strip().lower() in ("true", "false"):
-            return got.strip().lower() == "true"
-        return None
+        return _norm_noul(got)
     if qtype == "choice":
-        if not isinstance(got, str):
-            return None
-        got = got.strip()
-        if isinstance(criteria, dict):
-            return got if got in criteria else None
-        return got
+        return _norm_choice(criteria, got)
     if qtype == "score":
-        try:
-            idx = int(float(got))
-        except (TypeError, ValueError):
-            return None
-        if isinstance(criteria, list) and not (0 <= idx < len(criteria)):
-            return None
-        return idx
+        return _norm_score(criteria, got)
     return got
 
 
@@ -337,6 +352,26 @@ async def _label_one(
     return None
 
 
+def _map_batch_answers(parsed: Any, chunk_len: int) -> dict[int, dict[str, Any]]:
+    """Array JSON do modo lote -> ``{pos: answers}``; aceita chave ``i``/``idx`` ou ordem implicita."""
+    mapped: dict[int, dict[str, Any]] = {}
+    if not isinstance(parsed, list):
+        return mapped
+    pos = 0
+    for item in parsed:
+        if not isinstance(item, dict):
+            continue
+        raw_inner = item.get("answers")
+        inner: dict[str, Any] = raw_inner if isinstance(raw_inner, dict) else item
+        key = item.get("i", item.get("idx"))
+        if isinstance(key, int) and not isinstance(key, bool) and 0 <= key < chunk_len:
+            mapped[key] = inner
+        elif pos < chunk_len and pos not in mapped:
+            mapped[pos] = inner
+        pos += 1
+    return mapped
+
+
 async def _label_chunk(
     session: Any,
     chunk: list[tuple[int, Any, dict[str, Any]]],
@@ -370,20 +405,7 @@ async def _label_chunk(
         print(f"[label-batch] erro HTTP: {exc}")
         text = ""
     parsed = _parse_json_any(text) if text else None
-    mapped: dict[int, dict[str, Any]] = {}
-    if isinstance(parsed, list):
-        pos = 0
-        for item in parsed:
-            if not isinstance(item, dict):
-                continue
-            raw_inner = item.get("answers")
-            inner: dict[str, Any] = raw_inner if isinstance(raw_inner, dict) else item
-            key = item.get("i", item.get("idx"))
-            if isinstance(key, int) and not isinstance(key, bool) and 0 <= key < len(chunk):
-                mapped[key] = inner
-            elif pos < len(chunk) and pos not in mapped:
-                mapped[pos] = inner
-            pos += 1
+    mapped = _map_batch_answers(parsed, len(chunk))
     for pos, (_idx, state, qs) in enumerate(chunk):
         answers = mapped.get(pos)
         expected = _validate_answers(qs, answers) if answers else None
@@ -421,7 +443,104 @@ def _append_pending(path: Path, pairs: list[tuple[Any, dict[str, Any]]]) -> None
             fh.write(json.dumps({"state": state, "questions": questions}, ensure_ascii=False) + "\n")
 
 
+def _pending_todo(
+    pending_path: Path,
+    pack_questions: dict[str, Any],
+    seen: set[str],
+) -> tuple[list[tuple[Any, dict[str, Any]]], set[str]]:
+    """States do ``.pending.jsonl`` ainda nao rotulados, deduplicados por hash."""
+    pairs = _load_states_file(pending_path, pack_questions) if pending_path.exists() else []
+    pending_seen: set[str] = set()
+    todo: list[tuple[Any, dict[str, Any]]] = []
+    for state, questions in pairs:
+        h = _state_hash(state)
+        if h in seen or h in pending_seen:
+            continue
+        pending_seen.add(h)
+        todo.append((state, questions))
+    return todo, pending_seen
+
+
+async def _new_state_pairs(
+    args: argparse.Namespace,
+    pack: dict[str, Any],
+    pack_questions: dict[str, Any],
+    seen: set[str],
+    pending_seen: set[str],
+    pending_count: int,
+) -> list[tuple[Any, dict[str, Any]]]:
+    """States novos (``--states-file`` e/ou geracao flash-lite) deduplicados contra out+pending."""
+    new_pairs: list[tuple[Any, dict[str, Any]]] = []
+    if args.states_file:
+        for state, questions in _load_states_file(Path(args.states_file), pack_questions):
+            h = _state_hash(state)
+            if h not in seen and h not in pending_seen:
+                pending_seen.add(h)
+                new_pairs.append((state, questions))
+    need = max(0, args.n - pending_count)
+    if need > 0 and not args.states_file:
+        import aiohttp  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+
+        async with aiohttp.ClientSession() as session:
+            generated = await _generate_states(session, pack, need, args.timeout, args.gen_batch)
+        for state in generated:
+            h = _state_hash(state)
+            if h not in seen and h not in pending_seen:
+                pending_seen.add(h)
+                new_pairs.append((state, pack_questions))
+    return new_pairs
+
+
+async def _label_pending(
+    args: argparse.Namespace,
+    todo: list[tuple[Any, dict[str, Any]]],
+    out_path: Path,
+) -> tuple[int, int]:
+    """Rotulagem concorrente com escrita incremental; devolve ``(labeled, skipped)``."""
+    import aiofiles  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+    import aiohttp  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+
+    sem = asyncio.Semaphore(args.concurrency)
+    lock = asyncio.Lock()
+    labeled = skipped = processed = 0
+    chunk_size = max(1, args.label_batch)
+    chunks = [
+        [(i, s, q) for i, (s, q) in enumerate(todo)][start : start + chunk_size]
+        for start in range(0, len(todo), chunk_size)
+    ]
+
+    async with aiohttp.ClientSession() as session, aiofiles.open(out_path, "a", encoding="utf-8") as fh:
+
+        async def _work_chunk(chunk: list[tuple[int, Any, dict[str, Any]]]) -> None:
+            nonlocal labeled, skipped, processed
+            async with sem:
+                results = await _label_chunk(session, chunk, args.timeout)
+            async with lock:
+                for (_idx, state, questions), expected in zip(chunk, results, strict=True):
+                    if expected is None:
+                        skipped += 1
+                    else:
+                        row = {
+                            "id": f"{args.pack}-{_state_hash(state)}",
+                            "state": state,
+                            "questions": questions,
+                            "expected": expected,
+                            "pseudo": True,
+                            "teacher": TEACHER_MODEL,
+                        }
+                        await fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+                        await fh.flush()
+                        labeled += 1
+                    processed += 1
+                if processed % 10 < chunk_size:
+                    print(f"[pseudo] {processed}/{len(todo)} processados, {labeled} rotulados, {skipped} skip")
+
+        await asyncio.gather(*(_work_chunk(c) for c in chunks))
+    return labeled, skipped
+
+
 async def _run(args: argparse.Namespace) -> int:
+    """Orquestra pending -> novos states -> rotulagem; devolve o total rotulado."""
     from utils.env_loader import load_env  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
 
     load_env()
@@ -434,38 +553,10 @@ async def _run(args: argparse.Namespace) -> int:
 
     seen = _seen_states(out_path)
 
-    # --- fila pendente: states gerados/fornecidos ainda nao rotulados ---
-    # O arquivo e append-only; "pendente" = esta no pending e NAO esta no out.
+    # O pending e append-only; "pendente" = esta no pending e NAO esta no out.
     # Rerodar nao regenera states nem perde os que falharam por 429.
-    pending_pairs = _load_states_file(pending_path, pack_questions) if pending_path.exists() else []
-    pending_seen: set[str] = set()
-    pending_todo: list[tuple[Any, dict[str, Any]]] = []
-    for state, questions in pending_pairs:
-        h = _state_hash(state)
-        if h in seen or h in pending_seen:
-            continue
-        pending_seen.add(h)
-        pending_todo.append((state, questions))
-
-    # --- estados novos: states-file e/ou geracao ate completar o alvo ---
-    new_pairs: list[tuple[Any, dict[str, Any]]] = []
-    if args.states_file:
-        for state, questions in _load_states_file(Path(args.states_file), pack_questions):
-            h = _state_hash(state)
-            if h not in seen and h not in pending_seen:
-                pending_seen.add(h)
-                new_pairs.append((state, questions))
-    need = max(0, args.n - len(pending_todo))
-    if need > 0 and not args.states_file:
-        import aiohttp  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
-
-        async with aiohttp.ClientSession() as session:
-            generated = await _generate_states(session, pack, need, args.timeout, args.gen_batch)
-        for state in generated:
-            h = _state_hash(state)
-            if h not in seen and h not in pending_seen:
-                pending_seen.add(h)
-                new_pairs.append((state, pack_questions))
+    pending_todo, pending_seen = _pending_todo(pending_path, pack_questions, seen)
+    new_pairs = await _new_state_pairs(args, pack, pack_questions, seen, pending_seen, len(pending_todo))
     if new_pairs:
         _append_pending(pending_path, new_pairs)
         pending_todo.extend(new_pairs)
@@ -483,50 +574,9 @@ async def _run(args: argparse.Namespace) -> int:
         print("[pseudo] nada a rotular.")
         return 0
 
-    # --- rotulagem concorrente, escrita incremental ---
-    import aiohttp  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
-
-    sem = asyncio.Semaphore(args.concurrency)
-    lock = asyncio.Lock()
-    labeled = skipped = 0
-    t0_count = 0
-    chunk_size = max(1, args.label_batch)
-    chunks = [
-        [(i, s, q) for i, (s, q) in enumerate(todo)][start : start + chunk_size]
-        for start in range(0, len(todo), chunk_size)
-    ]
-
-    async with aiohttp.ClientSession() as session:
-        with out_path.open("a", encoding="utf-8") as fh:
-
-            async def _work_chunk(chunk: list[tuple[int, Any, dict[str, Any]]]) -> None:
-                nonlocal labeled, skipped, t0_count
-                async with sem:
-                    results = await _label_chunk(session, chunk, args.timeout)
-                async with lock:
-                    for (_idx, state, questions), expected in zip(chunk, results, strict=True):
-                        if expected is None:
-                            skipped += 1
-                        else:
-                            row = {
-                                "id": f"{args.pack}-{_state_hash(state)}",
-                                "state": state,
-                                "questions": questions,
-                                "expected": expected,
-                                "pseudo": True,
-                                "teacher": TEACHER_MODEL,
-                            }
-                            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-                            fh.flush()
-                            labeled += 1
-                        t0_count += 1
-                    if t0_count % 10 < chunk_size:
-                        print(f"[pseudo] {t0_count}/{len(todo)} processados, {labeled} rotulados, {skipped} skip")
-
-            await asyncio.gather(*(_work_chunk(c) for c in chunks))
-
+    labeled, skipped = await _label_pending(args, todo, out_path)
     print(f"[pseudo] FIM: {labeled} linhas rotuladas, {skipped} descartadas -> {out_path}")
-    return 0
+    return labeled
 
 
 def main() -> int:
@@ -548,7 +598,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.n <= 0:
         parser.error("--n deve ser positivo")
-    return asyncio.run(_run(args))
+    asyncio.run(_run(args))
+    return 0
 
 
 if __name__ == "__main__":
