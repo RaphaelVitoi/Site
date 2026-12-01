@@ -108,9 +108,7 @@ def _schema_desc(questions: dict[str, Any]) -> dict[str, Any]:
     return {
         qid: {
             "instructions": spec.get("instructions"),
-            "options": (
-                list(spec["criteria"].keys()) if isinstance(spec.get("criteria"), dict) else spec.get("criteria")
-            ),
+            "options": spec["criteria"] if isinstance(spec.get("criteria"), dict) else spec.get("criteria"),
         }
         for qid, spec in questions.items()
         if isinstance(spec, dict)
@@ -241,18 +239,38 @@ def _parse_states_json(text: str) -> list[str]:
     return out
 
 
+_RETRY_AFTER_RE = re.compile(r"retry_after\s*=\s*(\d+(?:\.\d+)?)")
+
+
 async def _flash_call(session: Any, system: str, user: str, timeout_s: float, max_tokens: int) -> str:
     from llm.gemini import call_gemini_flash_lite  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
 
-    text, _usage = await call_gemini_flash_lite(
-        session,
-        user,
-        system_prompt=system,
-        require_json=True,
-        max_tokens=max_tokens,
-        client_timeout=_timeout(timeout_s),
-    )
-    return text or ""
+    try:
+        text, _usage = await call_gemini_flash_lite(
+            session,
+            user,
+            system_prompt=system,
+            require_json=True,
+            max_tokens=max_tokens,
+            client_timeout=_timeout(timeout_s),
+        )
+        return text or ""
+    except RuntimeError as exc:
+        err_msg = str(exc)
+        if "HTTP 429" not in err_msg:
+            raise
+        match = _RETRY_AFTER_RE.search(err_msg)
+        retry_s = float(match.group(1)) if match else 5.0
+        await asyncio.sleep(min(60.0, max(2.0, retry_s)))
+        text, _usage = await call_gemini_flash_lite(
+            session,
+            user,
+            system_prompt=system,
+            require_json=True,
+            max_tokens=max_tokens,
+            client_timeout=_timeout(timeout_s),
+        )
+        return text or ""
 
 
 def _timeout(total: float) -> Any:
@@ -358,7 +376,8 @@ async def _label_chunk(
         for item in parsed:
             if not isinstance(item, dict):
                 continue
-            inner = item.get("answers") if isinstance(item.get("answers"), dict) else item
+            raw_inner = item.get("answers")
+            inner: dict[str, Any] = raw_inner if isinstance(raw_inner, dict) else item
             key = item.get("i", item.get("idx"))
             if isinstance(key, int) and not isinstance(key, bool) and 0 <= key < len(chunk):
                 mapped[key] = inner
@@ -485,12 +504,12 @@ async def _run(args: argparse.Namespace) -> int:
                 async with sem:
                     results = await _label_chunk(session, chunk, args.timeout)
                 async with lock:
-                    for (idx, state, questions), expected in zip(chunk, results, strict=True):
+                    for (_idx, state, questions), expected in zip(chunk, results, strict=True):
                         if expected is None:
                             skipped += 1
                         else:
                             row = {
-                                "id": f"{args.pack}-{idx:05d}",
+                                "id": f"{args.pack}-{_state_hash(state)}",
                                 "state": state,
                                 "questions": questions,
                                 "expected": expected,

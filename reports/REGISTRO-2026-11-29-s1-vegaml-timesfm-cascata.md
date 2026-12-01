@@ -1078,6 +1078,8 @@ revisoes_de_ancora:
   parecer: 'Revisado em 2026-11-29 (Devin SWE-2 Flash): commit adiciona cascata S1 vegaml, pseudo-labeling
     flash-lite e wire TimesFM+S1; em bump de dependencia laya>=0.5.7; lock sincronizado com laya>=0.5.7.
     Contratos e portoes preservados (76+99 testes pytest focados verdes, ruff/tsc limpos).'
+referencias_nao_resolviveis:
+- data/vegaml_calibration.json
 ---
 
 # Registro — cascata S1 vegaml, pseudo-labeling e wire TimesFM+S1

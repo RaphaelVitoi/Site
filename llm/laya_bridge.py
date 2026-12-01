@@ -1247,6 +1247,7 @@ def laya_predict_remote(
     max_len: int | None = None,
     *,
     min_confidence: float | None = None,
+    respect_circuit: bool | None = None,
 ) -> LayaPrediction | None:
     """Executa ``laya_predict`` no microservico HTTP Laya (``:8192``).
 
@@ -1258,7 +1259,8 @@ def laya_predict_remote(
     global _SERVICE_COOLDOWN_UNTIL  # noqa: PLW0603  # pylint: disable=global-statement
     if os.environ.get("CHICO_LAYA_SERVICE_DISABLE", "0") == "1":
         return None
-    if timeout_s is None:
+    use_circuit = (timeout_s is None) if respect_circuit is None else bool(respect_circuit)
+    if use_circuit:
         with _SERVICE_CIRCUIT_LOCK:
             if time.monotonic() < _SERVICE_COOLDOWN_UNTIL:
                 return None
@@ -1279,7 +1281,7 @@ def laya_predict_remote(
             data = json.loads(resp.read().decode("utf-8"))
     except Exception as e:  # pylint: disable=broad-except
         logger.debug("[laya-s1] microservico %s/predict indisponivel: %s", base, e)
-        _record_service_failure_cooldown(timeout_s is None)
+        _record_service_failure_cooldown(use_circuit)
         return None
     with _SERVICE_CIRCUIT_LOCK:
         _SERVICE_COOLDOWN_UNTIL = 0.0

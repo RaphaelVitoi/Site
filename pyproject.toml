@@ -24,7 +24,7 @@ dependencies = [
     "pydantic-settings>=2.16.3",  # >=2.14.2 corrige GHSA-4xgf-cpjx-pc3j
     # ── MOTOR MATEMATICO, GRAFOS & ANALYTICS ──────────────────────────
     "numpy>=2.5.5",
-    "pandas>=3.1.1",
+    "pandas>=3.1.2",
     "networkx>=3.7",
     "scikit-learn>=1.9.1",
     # ── RAG & MEMORIA VETORIAL ─────────────────────────────────────────
@@ -72,7 +72,7 @@ dependencies = [
     # NOTA historica: moviepy foi REMOVIDO em 2026-08-21 -- exigia pillow<12.0,
     # prendo o projeto em Pillow 11.x (10 CVEs corrigidas em 12.3.0). 2.2.1 e a
     # ultima versao e nao levanta o teto. Zero imports no codigo.
-    "regex>=2026.11.25",
+    "regex>=2026.11.30",
     "requests>=2.34.2,<3.0.0",
     "PyYAML>=6.0.4,<7.0.0",
     "tqdm>=4.70.1,<5.0.0",
@@ -89,7 +89,7 @@ dependencies = [
     "psutil>=7.2.2,<8.0.0",
     "loguru>=0.8.0",
     "typer>=0.29.3",
-    "edge-tts>=7.3.1",
+    "edge-tts>=7.4.2",
     "mcp>=2.3.0",
     "nanobind>=3.1.0",
     "pyperclip>=1.11.0",
@@ -99,7 +99,8 @@ dependencies = [
     # (choice/score/noul). transformers 5.x compat verified via zero-download
     # route() smoke test (en->english, hi/de->multilingual), 2026-09-20.
     # accelerate enables the cuda/multi-gpu device path via transformers.
-    "laya>=0.5.7",
+    "laya>=0.5.10",
+    "vegaml>=0.20.5",
     "accelerate>=1.16.0",
     "timesfm[torch]==3.0.2",
     # Computer-use, OLAP e embeddings alternativos foram movidos para
@@ -123,7 +124,7 @@ packages = ["core", "control_plane", "database", "engine", "utils", "api", "agen
 # Instalado com: uv sync --extra dev (ou pip install -e .[dev])
 dev = [
     "ruff>=0.17.6",
-    "pylint>=4.1.4",
+    "pylint>=4.1.5",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
@@ -132,14 +133,14 @@ dev = [
     "pytest-xdist>=3.8.0",
     "pip-audit>=2.10.1",
     "pytest-watcher>=0.6.3",
-    "cmake>=4.4.5",
+    "cmake>=4.5.1",
     "ninja>=1.13.2",
     "locust>=2.47.0",
     "types-aiofiles>=25.1.0.20261107",
     "types-psutil>=7.2.2.20261122",
     "types-defusedxml>=0.7.0.20260504",
     "types-PyYAML>=6.0.12.20261122",
-    "hypothesis>=6.170.24",
+    "hypothesis>=6.170.27",
     "pytest-benchmark>=5.3.1",
     "schemathesis>=4.34.4",
 ]
@@ -201,8 +202,8 @@ embeddings = [
 
 # SDKs oficiais opcionais (runtime usa aiohttp REST direto em engine/llm_api.py e llm/anthropic.py).
 llm-sdks = [
-    "openai>=3.60.0",
-    "anthropic>=2.14.0",
+    "openai>=3.61.0",
+    "anthropic>=2.15.0",
 ]
 
 # Suite completa de extensoes opcionais
@@ -224,8 +225,8 @@ all = [
     "matplotlib>=3.11.2",
     "seaborn>=0.13.2",
     "sentence-transformers>=6.3.0",
-    "openai>=3.60.0",
-    "anthropic>=2.14.0",
+    "openai>=3.61.0",
+    "anthropic>=2.15.0",
 ]
 
 [dependency-groups]
@@ -234,7 +235,7 @@ all = [
 # As duas listas DEVEM permanecer identicas; "deduplicar" quebra um dos lados.
 dev = [
     "ruff>=0.17.6",
-    "pylint>=4.1.4",
+    "pylint>=4.1.5",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
@@ -243,14 +244,14 @@ dev = [
     "pytest-xdist>=3.8.0",
     "pip-audit>=2.10.1",
     "pytest-watcher>=0.6.3",
-    "cmake>=4.4.5",
+    "cmake>=4.5.1",
     "ninja>=1.13.2",
     "locust>=2.47.0",
     "types-aiofiles>=25.1.0.20261107",
     "types-psutil>=7.2.2.20261122",
     "types-defusedxml>=0.7.0.20260504",
     "types-PyYAML>=6.0.12.20261122",
-    "hypothesis>=6.170.24",
+    "hypothesis>=6.170.27",
     "pytest-benchmark>=5.3.1",
     "schemathesis>=4.34.4",
 ]

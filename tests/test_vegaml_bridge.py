@@ -168,3 +168,73 @@ def test_vegaml_engine_name_cascade_quando_ativada(monkeypatch: pytest.MonkeyPat
     assert vegaml_engine_name() == "vegaml-cascade"
     monkeypatch.setenv("CHICO_VEGAML_CASCADE", "0")
     assert vegaml_engine_name() == "vegaml-0.8b"
+
+
+def test_get_cascade_passa_load_fn_com_quantize_e_threads(monkeypatch: pytest.MonkeyPatch) -> None:
+    from unittest.mock import MagicMock, patch
+
+    import llm.vegaml_bridge as vb
+
+    monkeypatch.setenv("CHICO_VEGAML_CASCADE", "0.8b,4b")
+    monkeypatch.setenv("CHICO_VEGAML_QUANTIZE", "int8")
+    monkeypatch.setenv("CHICO_VEGAML_THREADS", "4")
+    monkeypatch.delenv("CHICO_VEGAML_REPO", raising=False)
+    vb._CASCADE_TENTADO = False  # pylint: disable=protected-access
+    vb._CASCADE = None  # pylint: disable=protected-access
+
+    captured: dict[str, object] = {}
+
+    class _FakeCascade:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    fake_router_mod = MagicMock(Cascade=_FakeCascade)
+    fake_vegaml_mod = MagicMock()
+    with (
+        patch.object(vb, "get_vega", return_value="reader-0.8b"),
+        patch.dict("sys.modules", {"vegaml.router": fake_router_mod, "vegaml": fake_vegaml_mod}),
+    ):
+        cascade = vb._get_cascade()  # pylint: disable=protected-access
+        assert cascade is not None
+        load_fn = captured.get("load_fn")
+        assert callable(load_fn)
+        load_fn("4b")
+        fake_vegaml_mod.load.assert_called_once_with("4b", quantize="int8", threads=4)
+    vb._CASCADE_TENTADO = False  # pylint: disable=protected-access
+    vb._CASCADE = None  # pylint: disable=protected-access
+
+
+def test_vegaml_decide_cascade_observa_monitor_uma_unica_vez(monkeypatch: pytest.MonkeyPatch) -> None:
+    from unittest.mock import MagicMock, patch
+
+    import llm.vegaml_bridge as vb
+
+    monkeypatch.setenv("CHICO_VEGAML_LOCAL", "1")
+    monkeypatch.setenv("CHICO_VEGAML_CASCADE", "1")
+    fake_cascade = MagicMock()
+    fake_cascade.decide.return_value = {
+        "answers": {"acao": {"type": "choice", "choice": "gerar", "confidence": 0.9}},
+        "unsettled": [],
+        "latency_ms": 15.0,
+        "n_tokens": 10,
+    }
+    with (
+        patch.object(vb, "ensure_vegaml_fit"),
+        patch.object(vb, "get_vega", return_value=MagicMock()),
+        patch.object(vb, "get_calibration", return_value=None),
+        patch.object(vb, "_get_cascade", return_value=fake_cascade),
+        patch.object(vb, "observe_vegaml_result") as mock_obs,
+    ):
+        out = vb.vegaml_decide("estado", _questions())
+
+    assert out is not None
+    assert mock_obs.call_count == 1
+
+
+def test_vegaml_provenia_reflete_model_used_no_engine_id() -> None:
+    from llm.vegaml_bridge import vegaml_provenia
+
+    prov = vegaml_provenia("vegaml-cascade", 12.5, 40)
+    assert prov.engine_id == "vegaml-cascade"
+    assert prov.model_used == "vegaml-cascade"
+    assert "local-reader=vegaml-cascade" in prov.limitations

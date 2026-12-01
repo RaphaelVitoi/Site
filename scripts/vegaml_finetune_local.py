@@ -120,11 +120,13 @@ def stage_extract(args) -> None:
 
     eng, _ = _engine()
 
-    class Holder:
-        pass
+    class _VegaHolder:
+        def __init__(self, perc: Any, cfg: Any, engine_api: Any) -> None:
+            self.perc = perc
+            self.cfg = cfg
+            self.engine_api = engine_api
 
-    v = Holder()
-    v.perc, v.cfg, v.engine_api = eng.perc, eng.cfg, eng
+    v = _VegaHolder(eng.perc, eng.cfg, eng)
 
     for name, items_in in splits.items():
         texts = [s for s, _ in items_in]
@@ -204,7 +206,7 @@ def stage_train(args) -> None:
 
     path = vegaml.fetch(MODEL_REPO, token=HF_TOKEN)
     eng = Engine(path, backbone=BACKBONE, device=device, adapters="off", quantize=QUANTIZE, threads=THREADS)
-    engine = eng._core()  # VegaEngine cru: no checkpoint vega-U, eng.engine e o wrapper de port
+    engine: Any = eng._core()  # VegaEngine cru: no checkpoint vega-U, eng.engine e o wrapper de port
     base_sha = eng.base_sha256()
 
     j = attach_adapter(engine, rank=args.rank, alpha=float(args.rank))
@@ -220,7 +222,7 @@ def stage_train(args) -> None:
         "well.net.1",
         "well.net.4",
     ):
-        mod = engine
+        mod: Any = engine
         for part in path_.split(".")[:-1]:
             mod = getattr(mod, part) if not part.isdigit() else mod[int(part)]
         lin = mod[int(path_.split(".")[-1])]
@@ -375,15 +377,16 @@ def stage_eval(args) -> None:
 
     meta = json.loads(_meta_path(args).read_text(encoding="utf-8"))
     tuned = Engine(path, backbone=BACKBONE, device=device, adapters="off", quantize=QUANTIZE, threads=THREADS)
+    tuned_core: Any = tuned._core()
     j = load_adapter(
-        tuned._core(),
+        tuned_core,
         load_file(WORK / f"adapter-{args.qid}-0.8b" / f"{args.qid}.safetensors"),
         meta["rank"],
         meta["alpha"],
     )
-    tuned._core().adapter_mode = "auto"
-    tuned._core().eval()
-    acc_a, ece_a, gate = run(tuned._core(), meta["calibration"]["theta"], j=j)
+    tuned_core.adapter_mode = "auto"
+    tuned_core.eval()
+    acc_a, ece_a, gate = run(tuned_core, meta["calibration"]["theta"], j=j)
     up.log(f"+ adapter acc {acc_a:.4f}  ECE {ece_a:.2f}  mean gate {gate or -1:.3f}")
     up.log(f"delta: acc {acc_a - acc_b:+.4f}  ECE {ece_a - ece_b:+.2f}")
 

@@ -36,6 +36,16 @@ _DREAM_S1_QUESTIONS: dict[str, dict[str, Any]] = {
             "complex": "Alta incerteza ou entropia na trajetoria; a poda deve ser mais conservadora.",
         },
     },
+    "trajectory_uncertainty": {
+        "type": "noul",
+        "instructions": (
+            "A trajetoria apresenta alta volatilidade ou incerteza estrutural que exija margem conservadora de poda?"
+        ),
+        "criteria": {
+            "true": "Alta oscilacao ou regime instavel; evitar poda prematura.",
+            "false": "Tendencia estavel e previsivel.",
+        },
+    },
 }
 
 
@@ -264,7 +274,12 @@ class DreamTimesFMForecaster:
             f"metric={node.metric_score:.4f} best={best_score:.4f} "
             f"traj=[{traj}]"
         )
-        pred = laya_predict_remote(state, questions=dict(_DREAM_S1_QUESTIONS), timeout_s=2.0)
+        pred = laya_predict_remote(
+            state,
+            questions=dict(_DREAM_S1_QUESTIONS),
+            timeout_s=2.0,
+            respect_circuit=True,
+        )
         if pred is None or not pred.choice:
             return None
         return (pred.noul if pred.noul is not None else 0.0, pred.choice, pred.confidence)

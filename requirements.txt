@@ -19,7 +19,7 @@ pydantic-settings>=2.16.3
 
 # ── MOTOR MATEMATICO, GRAFOS & ANALYTICS ─────────────────────────────────────
 numpy>=2.5.5
-pandas>=3.1.1
+pandas>=3.1.2
 networkx>=3.7
 scikit-learn>=1.9.1
 
@@ -38,7 +38,8 @@ google-genai>=3.6.1
 google-antigravity>=0.1.24
 httpx>=0.29.0
 mcp>=2.3.0
-laya>=0.5.7
+laya>=0.5.10
+vegaml>=0.20.5
 
 # ── SERIES TEMPORAIS & INFERENCIA ────────────────────────────────────────────
 accelerate>=1.16.0
@@ -52,14 +53,14 @@ Pillow>=13.0.0
 defusedxml>=0.7.1
 
 # ── MULTIMIDIA, VISAO & VOZ ──────────────────────────────────────────────────
-edge-tts>=7.3.1
+edge-tts>=7.4.2
 
 # ── NATIVE BINDINGS, AUTOMACAO & CLIPBOARD ───────────────────────────────────
 nanobind>=3.1.0
 pyperclip>=1.11.0
 
 # ── UTILITARIOS ──────────────────────────────────────────────────────────────
-regex>=2026.11.25
+regex>=2026.11.30
 requests>=2.34.2,<3.0.0
 PyYAML>=6.0.4,<7.0.0
 tqdm>=4.70.1,<5.0.0

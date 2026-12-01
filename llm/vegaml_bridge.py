@@ -17,6 +17,9 @@ inexistente no PyPI. Esta ponte cobre somente o motor Apache-2.0.
 
 Invariantes:
   - IMPORT LAZY: ``import vegaml`` carrega torch; tudo dentro de funcoes;
+  - ``vegaml_decide`` opera sobre ``state`` textual/estruturado (nao midia
+    bruta — imagem/audio/video exigiriam ``decide_image``/``decide_audio``/
+    ``decide_video``);
   - kill-switch ``CHICO_VEGAML_LOCAL=0`` desliga o tier sem remover codigo;
   - nenhuma decisao de custo ($) e tomada aqui -- quem consome decide_s1
     decide quando escalar para a nuvem (Tier 0).
@@ -312,7 +315,8 @@ def load_review_bands(path: str | None = None) -> dict[str, Any]:
     if not isinstance(data, dict):
         return {"default": None, "questions": {}}
     default = data.get("default")
-    per_q = data.get("questions") if isinstance(data.get("questions"), dict) else {}
+    raw_per_q = data.get("questions")
+    per_q: dict[str, Any] = raw_per_q if isinstance(raw_per_q, dict) else {}
     return {
         "default": float(default) if isinstance(default, (int, float)) else None,
         "questions": {str(k): float(v) for k, v in per_q.items() if isinstance(v, (int, float))},
@@ -387,6 +391,13 @@ def vegaml_answers_normalized(result: dict[str, Any], questions: dict[str, dict[
     return normalized
 
 
+def _load_cascade_tier(name: str) -> Any:
+    """Carrega um tier da Cascade aplicando ``quantize`` e ``threads`` do host."""
+    import vegaml  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+
+    return vegaml.load(name, quantize=_vegaml_quantize(), threads=_vegaml_threads())
+
+
 def _get_cascade() -> Any:
     """``vegaml.router.Cascade`` lazy; ``None`` quando ``CHICO_VEGAML_CASCADE`` esta desligada."""
     global _CASCADE, _CASCADE_TENTADO  # noqa: PLW0603  # pylint: disable=global-statement
@@ -410,7 +421,13 @@ def _get_cascade() -> Any:
                         tiers.append(get_vega() or name)
                     else:
                         tiers.append(name)
-                _CASCADE = Cascade(tiers=tiers, floor=floor, max_set=max_set, mode="engine")
+                _CASCADE = Cascade(
+                    tiers=tiers,
+                    floor=floor,
+                    max_set=max_set,
+                    mode="engine",
+                    load_fn=_load_cascade_tier,
+                )
                 logger.debug("[vegaml] cascade tiers=%s floor=%.2f max_set=%d.", spec, floor, max_set)
             except Exception as exc:  # pylint: disable=broad-except
                 logger.debug("[vegaml] cascade indisponivel (%s).", exc)
@@ -418,7 +435,12 @@ def _get_cascade() -> Any:
     return _CASCADE
 
 
-def vegaml_cascade_decide(state: Any, questions: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+def vegaml_cascade_decide(
+    state: Any,
+    questions: dict[str, dict[str, Any]],
+    *,
+    _observe: bool = True,
+) -> dict[str, Any] | None:
     """``vegaml.router.Cascade.decide``: 0.8B primeiro, tiers seguintes so no que nao settle.
 
     Devolve o dict cru (``answers[*].tier``, ``escalated``, ``unsettled``,
@@ -434,7 +456,8 @@ def vegaml_cascade_decide(state: Any, questions: dict[str, dict[str, Any]]) -> d
         raw = cascade.decide(state, vq)
         if isinstance(raw, dict):
             raw["cascade_tiers"] = list(_vegaml_cascade_spec() or [])
-            observe_vegaml_result(raw)
+            if _observe:
+                observe_vegaml_result(raw)
         return raw if isinstance(raw, dict) else None
     except Exception as exc:  # pylint: disable=broad-except
         logger.debug("[vegaml] cascade decide falhou (%s).", exc)
@@ -559,7 +582,7 @@ def vegaml_decide(
         return None
     bands = load_review_bands()
     try:
-        cascade_raw = vegaml_cascade_decide(state, questions)
+        cascade_raw = vegaml_cascade_decide(state, questions, _observe=False)
         if cascade_raw is not None:
             cal = get_calibration(vega)
             if cal is not None:
@@ -641,7 +664,7 @@ def flush_vegaml_monitor() -> dict[str, Any] | None:
 
 def vegaml_provenia(model_used: str, latency_ms: float, n_tokens: int) -> Provenia:
     return Provenia(
-        engine_id="vegaml-0.8b",
+        engine_id=model_used,
         implementation_level="trained-model",
         runtime_used="vegaml local (frozen reader)",
         model_used=model_used,
@@ -655,7 +678,7 @@ def vegaml_provenia(model_used: str, latency_ms: float, n_tokens: int) -> Proven
             f"n_tokens={n_tokens}",
         ],
         limitations=[
-            "local-reader-0.8b",
+            f"local-reader={model_used}",
             "tier-disabled-unless-CHICO_VEGAML_LOCAL=1",
         ],
         units=["ms", "n_tokens", "probability", "score"],

@@ -973,15 +973,19 @@ function DialogBackdrop({ children, onClose }: { readonly children: React.ReactN
     <dialog
       ref={dialogRef}
       className="fixed inset-0 z-50 m-0 flex h-full w-full max-w-none items-center justify-center border-0 bg-transparent p-4 text-inherit"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0d1117]/95 p-5 shadow-2xl">
+      <button
+        type="button"
+        aria-label="Fechar diálogo"
+        tabIndex={-1}
+        onClick={onClose}
+        className="fixed inset-0 cursor-default border-0 bg-transparent p-0"
+      />
+      <div className="relative z-10 w-full max-w-md rounded-2xl border border-white/10 bg-[#0d1117]/95 p-5 shadow-2xl">
         {children}
       </div>
     </dialog>

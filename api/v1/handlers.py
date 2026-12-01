@@ -538,9 +538,7 @@ def _s1_probe_schema_desc(questions: dict[str, Any]) -> dict[str, Any]:
     return {
         qid: {
             "instructions": spec.get("instructions"),
-            "options": (
-                list(spec["criteria"].keys()) if isinstance(spec.get("criteria"), dict) else spec.get("criteria")
-            ),
+            "options": spec["criteria"] if isinstance(spec.get("criteria"), dict) else spec.get("criteria"),
         }
         for qid, spec in questions.items()
         if isinstance(spec, dict)

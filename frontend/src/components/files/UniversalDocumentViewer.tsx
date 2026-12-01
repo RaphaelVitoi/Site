@@ -578,7 +578,7 @@ function PdfVisualViewer({ rawUrl, fileName, setPdfTab }: Readonly<PdfVisualView
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-white/10 bg-black/40 shadow-2xl">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.03] px-3 py-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/3 px-3 py-2 text-xs">
         <div className="flex items-center space-x-1.5">
           <button
             type="button"
@@ -1750,7 +1750,7 @@ function DocxBlocksView({ blocks }: { readonly blocks: readonly DocxBlock[] }) {
                     {body.map((row, ri) => {
                       const cellKeys = createStableKeys(row, (cell) => cell);
                       return (
-                        <tr key={bodyKeys[ri]} className="odd:bg-white/[0.02] hover:bg-white/5">
+                        <tr key={bodyKeys[ri]} className="odd:bg-white/2 hover:bg-white/5">
                           {row.map((cell, ci) => (
                             <td key={cellKeys[ci]} className="border-b border-white/5 px-3 py-1.5 text-neutral-300">
                               {cell}
@@ -1803,8 +1803,8 @@ function PptxDeckView({ slides }: { readonly slides: readonly PptxSlide[] }) {
   return (
     <div className="flex min-h-0 grow flex-col items-center justify-center gap-3">
       <div className="w-full max-w-3xl">
-        <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#101a33] via-[#0d1424] to-[#0a0f1e] shadow-2xl">
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500/70 via-sky-400/50 to-transparent"></div>
+        <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-linear-to-br from-[#101a33] via-[#0d1424] to-[#0a0f1e] shadow-2xl">
+          <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-indigo-500/70 via-sky-400/50 to-transparent"></div>
           <div className="flex h-full flex-col justify-center gap-4 p-8 md:p-12">
             {slide.title && (
               <h2 className="text-xl leading-snug font-black tracking-tight text-white md:text-3xl">{slide.title}</h2>
@@ -1984,7 +1984,7 @@ function SpreadsheetViewer({
         </div>
       </div>
 
-      <div className="max-h-[30rem] grow overflow-auto rounded-xl border border-white/5 bg-black/20">
+      <div className="max-h-120 grow overflow-auto rounded-xl border border-white/5 bg-black/20">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
             <tr className="sticky top-0 border-b border-white/10 bg-neutral-900/90 font-bold text-white backdrop-blur-md">
@@ -2498,32 +2498,141 @@ function ViewerContentPanel(props: ViewerContentPanelProps) {
   return <ReadOnlyViewerPanels {...props} />;
 }
 
-export function UniversalDocumentViewer({
-  selectedFile,
-  fileContent,
-  loadingContent,
-  rawUrl: customRawUrl,
+interface ViewerFindBarProps {
+  readonly findInputRef: React.RefObject<HTMLInputElement | null>;
+  readonly findQuery: string;
+  readonly setFindQuery: (q: string) => void;
+  readonly findIdx: number;
+  readonly findTotal: number;
+  readonly onStep: (dir: 1 | -1) => void;
+  readonly onClose: () => void;
+}
+
+function ViewerFindBar({
+  findInputRef,
+  findQuery,
+  setFindQuery,
+  findIdx,
+  findTotal,
+  onStep,
   onClose,
-  onNavigateRelativeLink,
-  onSelectSheet,
-  onSaveContent,
-}: Readonly<UniversalDocumentViewerProps>) {
-  const [pdfTab, setPdfTab] = useState<PdfTabMode>('visual');
-  const [mdTab, setMdTab] = useState<MarkdownTabMode>('formatted');
-  const [gridSearch, setGridSearch] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [wrapLines, setWrapLines] = useState(true);
-  const [fontSize, setFontSize] = useState<ReaderFontSize>('sm');
-  const [docSearch, setDocSearch] = useState('');
-  const [docViewTab, setDocViewTab] = useState<'structured' | 'text'>('structured');
-  const [isEditing, setIsEditing] = useState(false);
-  const [editEngine, setEditEngine] = useState<'simple' | 'advanced'>('advanced');
-  const [editValue, setEditValue] = useState('');
-  const [editOriginal, setEditOriginal] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [saveFeedback, setSaveFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const viewerRootRef = useRef<HTMLDivElement | null>(null);
+}: Readonly<ViewerFindBarProps>) {
+  return (
+    <div className="flex items-center gap-1.5 self-end rounded-lg border border-white/10 bg-black/60 px-2 py-1 backdrop-blur">
+      <i className="fa-solid fa-magnifying-glass text-text-muted text-[10px]"></i>
+      <input
+        ref={findInputRef}
+        type="text"
+        value={findQuery}
+        onChange={(e) => setFindQuery(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            onStep(e.shiftKey ? -1 : 1);
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            onClose();
+          }
+        }}
+        placeholder="Buscar no documento…"
+        aria-label="Buscar no documento"
+        className="placeholder:text-text-muted/60 w-48 bg-transparent text-xs text-white focus:outline-none"
+      />
+      <span className="text-text-muted min-w-10 text-right font-mono text-[10px] tabular-nums">
+        {findTotal > 0 ? `${findIdx + 1}/${findTotal}` : '0/0'}
+      </span>
+      <button
+        type="button"
+        onClick={() => onStep(-1)}
+        aria-label="Resultado anterior"
+        className="text-text-muted rounded px-1.5 py-0.5 transition-colors hover:bg-white/10 hover:text-white"
+      >
+        <i className="fa-solid fa-chevron-up text-[9px]"></i>
+      </button>
+      <button
+        type="button"
+        onClick={() => onStep(1)}
+        aria-label="Próximo resultado"
+        className="text-text-muted rounded px-1.5 py-0.5 transition-colors hover:bg-white/10 hover:text-white"
+      >
+        <i className="fa-solid fa-chevron-down text-[9px]"></i>
+      </button>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Fechar busca"
+        className="text-text-muted rounded px-1.5 py-0.5 transition-colors hover:bg-white/10 hover:text-white"
+      >
+        <i className="fa-solid fa-xmark text-[10px]"></i>
+      </button>
+    </div>
+  );
+}
+
+const DOC_EXTS = new Set(['.docx', '.odt', '.doc', '.rtf']);
+const JSON_EXTS = new Set(['.json', '.json5']);
+const HTML_EXTS = new Set(['.html', '.htm']);
+const DELIMITED_EXTS = new Set(['.csv', '.tsv']);
+
+type SaveContentHandler = ((content: string) => Promise<{ ok: boolean; error?: string }>) | undefined;
+
+function isTextOrDelimitedEditable(
+  fileExt: string,
+  fileContent: FileContent | null,
+  onSaveContent: SaveContentHandler
+): { isDelimitedEditable: boolean; isEditable: boolean } {
+  const isDelimitedEditable = DELIMITED_EXTS.has(fileExt) && fileContent?.type === 'spreadsheet';
+  const isText = fileContent?.type === 'text' && typeof fileContent.content === 'string';
+  const isEditable = (isText || isDelimitedEditable) && !NON_EDITABLE_EXTS.has(fileExt) && typeof onSaveContent === 'function';
+  return { isDelimitedEditable, isEditable };
+}
+
+function computeViewerFileFlags(
+  selectedFile: FileItem,
+  fileContent: FileContent | null,
+  pdfTab: PdfTabMode,
+  customRawUrl: string | undefined,
+  onSaveContent: SaveContentHandler
+) {
+  const rawUrl = customRawUrl || `/api/vitoi/files/view?path=${encodeURIComponent(selectedFile.path)}&raw=true`;
+  const downloadUrl = `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}download=true`;
+  const lowerName = selectedFile.name.toLowerCase();
+  const isMarkdown = lowerName.endsWith('.md') || lowerName.endsWith('.mdx');
+  const fileExtLower = getFileExtension(selectedFile.name);
+  const { isDelimitedEditable, isEditable } = isTextOrDelimitedEditable(fileExtLower, fileContent, onSaveContent);
+  const isDoc = DOC_EXTS.has(fileExtLower);
+  const isPdfVisual = selectedFile.category === 'pdf' && pdfTab === 'visual';
+  const isPdfText = selectedFile.category === 'pdf' && pdfTab === 'text';
+  const isNonPdfDocument = fileContent?.type === 'document' && selectedFile.category !== 'pdf';
+  const isReader = isPdfText || isNonPdfDocument;
+  const isTextContent = fileContent?.type === 'text';
+  const isCodeOrText = !isMarkdown && !isDoc && selectedFile.category !== 'pdf' && isTextContent;
+  const isJsonFile = isTextContent && JSON_EXTS.has(fileExtLower);
+  const isHtmlFile = isTextContent && HTML_EXTS.has(fileExtLower);
+  return {
+    rawUrl,
+    downloadUrl,
+    isMarkdown,
+    isDelimitedEditable,
+    isEditable,
+    isDoc,
+    isPdfVisual,
+    isReader,
+    isCodeOrText,
+    isJsonFile,
+    isHtmlFile,
+  };
+}
+
+function isShortcutKey(e: KeyboardEvent, key: string): boolean {
+  return (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === key;
+}
+
+function useViewerFind(
+  viewerRootRef: React.RefObject<HTMLDivElement | null>,
+  isEditing: boolean,
+  resetPath: string
+) {
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState('');
   const [findTotal, setFindTotal] = useState(0);
@@ -2532,45 +2641,15 @@ export function UniversalDocumentViewer({
   const findMarksRef = useRef<HTMLElement[]>([]);
 
   useEffect(() => {
-    return () => {
-      if (copyTimerRef.current) {
-        clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
-
-  const rawUrl = customRawUrl || `/api/vitoi/files/view?path=${encodeURIComponent(selectedFile.path)}&raw=true`;
-  const downloadUrl = `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}download=true`;
-
-  const lowerName = selectedFile.name.toLowerCase();
-  const isMarkdown = lowerName.endsWith('.md') || lowerName.endsWith('.mdx');
-  const fileExtForEdit = getFileExtension(selectedFile.name);
-  const isDelimitedEditable =
-    (fileExtForEdit === '.csv' || fileExtForEdit === '.tsv') && fileContent?.type === 'spreadsheet';
-  const isEditable =
-    ((fileContent?.type === 'text' && typeof fileContent.content === 'string') || isDelimitedEditable) &&
-    !NON_EDITABLE_EXTS.has(fileExtForEdit) &&
-    typeof onSaveContent === 'function';
-  const isDirty = isEditing && editValue !== editOriginal;
-
-  // Reinicia o estado de edicao ao trocar de arquivo
-  useEffect(() => {
-    setIsEditing(false);
-    setEditValue('');
-    setEditOriginal('');
-    setSaveFeedback(null);
-    setSaving(false);
-    setDocViewTab('structured');
     setFindOpen(false);
     setFindQuery('');
     setFindTotal(0);
     setFindIdx(0);
-  }, [selectedFile.path]);
+  }, [resetPath]);
 
-  // Ctrl+F / Cmd+F abre a busca universal do viewer (fora do modo de edicao)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && !isEditing) {
+      if (isShortcutKey(e, 'f') && !isEditing) {
         e.preventDefault();
         setFindOpen(true);
         findInputRef.current?.focus();
@@ -2581,7 +2660,6 @@ export function UniversalDocumentViewer({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isEditing]);
 
-  // Aplica/remove os highlights conforme a query muda
   useEffect(() => {
     const root = viewerRootRef.current;
     if (!root) return;
@@ -2598,7 +2676,7 @@ export function UniversalDocumentViewer({
     setFindIdx(0);
     marks[0]?.classList.add('vf-current');
     marks[0]?.scrollIntoView({ block: 'center' });
-  }, [findQuery, findOpen]);
+  }, [findQuery, findOpen, viewerRootRef]);
 
   useEffect(() => {
     if (findOpen) {
@@ -2627,11 +2705,55 @@ export function UniversalDocumentViewer({
     setFindIdx(0);
   };
 
-  // Ctrl+S salva dentro do modo de edicao
+  return { findOpen, findQuery, setFindQuery, findTotal, findIdx, findInputRef, gotoFindMatch, closeFind };
+}
+
+function useViewerEditing(
+  selectedFilePath: string,
+  isDelimitedEditable: boolean,
+  rawUrl: string,
+  fileContent: FileContent | null,
+  onSaveContent: SaveContentHandler
+) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editEngine, setEditEngine] = useState<'simple' | 'advanced'>('advanced');
+  const [editValue, setEditValue] = useState('');
+  const [editOriginal, setEditOriginal] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+  const isDirty = isEditing && editValue !== editOriginal;
+
+  useEffect(() => {
+    setIsEditing(false);
+    setEditValue('');
+    setEditOriginal('');
+    setSaveFeedback(null);
+    setSaving(false);
+  }, [selectedFilePath]);
+
+  const handleSaveEdit = async () => {
+    if (!onSaveContent || saving || !isDirty) return;
+    setSaving(true);
+    setSaveFeedback(null);
+    try {
+      const result = await onSaveContent(editValue);
+      if (result.ok) {
+        setIsEditing(false);
+        setEditValue('');
+      } else {
+        setSaveFeedback({ ok: false, msg: result.error ?? 'Falha ao salvar.' });
+      }
+    } catch {
+      setSaveFeedback({ ok: false, msg: 'Falha de conexão ao salvar.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   useEffect(() => {
     if (!isEditing) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      if (isShortcutKey(e, 's')) {
         e.preventDefault();
         void handleSaveEdit();
       }
@@ -2673,29 +2795,61 @@ export function UniversalDocumentViewer({
     setSaveFeedback(null);
   };
 
-  const handleSaveEdit = async () => {
-    if (!onSaveContent || saving || !isDirty) return;
-    setSaving(true);
-    setSaveFeedback(null);
-    try {
-      const result = await onSaveContent(editValue);
-      if (result.ok) {
-        setIsEditing(false);
-        setEditValue('');
-      } else {
-        setSaveFeedback({ ok: false, msg: result.error ?? 'Falha ao salvar.' });
-      }
-    } catch {
-      setSaveFeedback({ ok: false, msg: 'Falha de conexão ao salvar.' });
-    } finally {
-      setSaving(false);
-    }
+  return {
+    isEditing,
+    editEngine,
+    setEditEngine,
+    editValue,
+    setEditValue,
+    isDirty,
+    saving,
+    saveFeedback,
+    startEditing,
+    cancelEditing,
+    handleSaveEdit,
   };
-  const isDoc =
-    lowerName.endsWith('.docx') ||
-    lowerName.endsWith('.odt') ||
-    lowerName.endsWith('.doc') ||
-    lowerName.endsWith('.rtf');
+}
+
+export function UniversalDocumentViewer({
+  selectedFile,
+  fileContent,
+  loadingContent,
+  rawUrl: customRawUrl,
+  onClose,
+  onNavigateRelativeLink,
+  onSelectSheet,
+  onSaveContent,
+}: Readonly<UniversalDocumentViewerProps>) {
+  const [pdfTab, setPdfTab] = useState<PdfTabMode>('visual');
+  const [mdTab, setMdTab] = useState<MarkdownTabMode>('formatted');
+  const [gridSearch, setGridSearch] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [wrapLines, setWrapLines] = useState(true);
+  const [fontSize, setFontSize] = useState<ReaderFontSize>('sm');
+  const [docSearch, setDocSearch] = useState('');
+  const [docViewTab, setDocViewTab] = useState<'structured' | 'text'>('structured');
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const viewerRootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    setDocViewTab('structured');
+  }, [selectedFile.path]);
+
+  const flags = computeViewerFileFlags(selectedFile, fileContent, pdfTab, customRawUrl, onSaveContent);
+  const editor = useViewerEditing(
+    selectedFile.path,
+    flags.isDelimitedEditable,
+    flags.rawUrl,
+    fileContent,
+    onSaveContent
+  );
+  const find = useViewerFind(viewerRootRef, editor.isEditing, selectedFile.path);
 
   const fileExt = useMemo(() => {
     const parts = selectedFile.name.split('.');
@@ -2706,9 +2860,7 @@ export function UniversalDocumentViewer({
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      if (copyTimerRef.current) {
-        clearTimeout(copyTimerRef.current);
-      }
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
     } catch {
       // Ignora falha de clipboard silenciosamente
@@ -2717,9 +2869,7 @@ export function UniversalDocumentViewer({
 
   const chartData = useMemo<ChartDataPoint[] | null>(() => computeCsvChartData(fileContent), [fileContent]);
 
-  const isPdfVisual = selectedFile.category === 'pdf' && pdfTab === 'visual';
-
-  if (loadingContent && !isPdfVisual) {
+  if (loadingContent && !flags.isPdfVisual) {
     return <ViewerLoadingState fileName={selectedFile.name} />;
   }
 
@@ -2727,20 +2877,12 @@ export function UniversalDocumentViewer({
     return (
       <ViewerErrorState
         error={fileContent.error}
-        rawUrl={rawUrl}
-        downloadUrl={downloadUrl}
+        rawUrl={flags.rawUrl}
+        downloadUrl={flags.downloadUrl}
         fileName={selectedFile.name}
       />
     );
   }
-
-  const isReader =
-    (selectedFile.category === 'pdf' && pdfTab === 'text') ||
-    (fileContent?.type === 'document' && selectedFile.category !== 'pdf');
-  const isCodeOrText = !isMarkdown && !isDoc && selectedFile.category !== 'pdf' && fileContent?.type === 'text';
-  const fileExtLower = getFileExtension(selectedFile.name);
-  const isJsonFile = fileContent?.type === 'text' && (fileExtLower === '.json' || fileExtLower === '.json5');
-  const isHtmlFile = fileContent?.type === 'text' && (fileExtLower === '.html' || fileExtLower === '.htm');
 
   return (
     <div ref={viewerRootRef} className="relative flex min-h-0 grow flex-col space-y-3">
@@ -2749,80 +2891,41 @@ export function UniversalDocumentViewer({
         selectedFile={selectedFile}
         pdfTab={pdfTab}
         setPdfTab={setPdfTab}
-        isMarkdown={isMarkdown}
+        isMarkdown={flags.isMarkdown}
         mdTab={mdTab}
         setMdTab={setMdTab}
         fileContent={fileContent}
         copied={copied}
         copyToClipboard={copyToClipboard}
-        rawUrl={rawUrl}
-        downloadUrl={downloadUrl}
+        rawUrl={flags.rawUrl}
+        downloadUrl={flags.downloadUrl}
         onClose={onClose}
-        {...(isEditable && !isEditing ? { onStartEdit: startEditing } : {})}
+        {...(flags.isEditable && !editor.isEditing ? { onStartEdit: editor.startEditing } : {})}
       />
 
-      {findOpen && !isEditing && (
-        <div className="flex items-center gap-1.5 self-end rounded-lg border border-white/10 bg-black/60 px-2 py-1 backdrop-blur">
-          <i className="fa-solid fa-magnifying-glass text-text-muted text-[10px]"></i>
-          <input
-            ref={findInputRef}
-            type="text"
-            value={findQuery}
-            onChange={(e) => setFindQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                gotoFindMatch(e.shiftKey ? -1 : 1);
-              } else if (e.key === 'Escape') {
-                e.preventDefault();
-                closeFind();
-              }
-            }}
-            placeholder="Buscar no documento…"
-            aria-label="Buscar no documento"
-            className="placeholder:text-text-muted/60 w-48 bg-transparent text-xs text-white focus:outline-none"
-          />
-          <span className="text-text-muted min-w-10 text-right font-mono text-[10px] tabular-nums">
-            {findTotal > 0 ? `${findIdx + 1}/${findTotal}` : '0/0'}
-          </span>
-          <button
-            type="button"
-            onClick={() => gotoFindMatch(-1)}
-            aria-label="Resultado anterior"
-            className="text-text-muted rounded px-1.5 py-0.5 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            <i className="fa-solid fa-chevron-up text-[9px]"></i>
-          </button>
-          <button
-            type="button"
-            onClick={() => gotoFindMatch(1)}
-            aria-label="Próximo resultado"
-            className="text-text-muted rounded px-1.5 py-0.5 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            <i className="fa-solid fa-chevron-down text-[9px]"></i>
-          </button>
-          <button
-            type="button"
-            onClick={closeFind}
-            aria-label="Fechar busca"
-            className="text-text-muted rounded px-1.5 py-0.5 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            <i className="fa-solid fa-xmark text-[10px]"></i>
-          </button>
-        </div>
+      {find.findOpen && !editor.isEditing && (
+        <ViewerFindBar
+          findInputRef={find.findInputRef}
+          findQuery={find.findQuery}
+          setFindQuery={find.setFindQuery}
+          findIdx={find.findIdx}
+          findTotal={find.findTotal}
+          onStep={find.gotoFindMatch}
+          onClose={find.closeFind}
+        />
       )}
 
       <ViewerContentPanel
-        isEditing={isEditing}
+        isEditing={editor.isEditing}
         selectedFile={selectedFile}
         fileContent={fileContent}
-        rawUrl={rawUrl}
-        isPdfVisual={isPdfVisual}
-        isReader={isReader}
-        isMarkdown={isMarkdown}
-        isJsonFile={isJsonFile}
-        isHtmlFile={isHtmlFile}
-        isCodeOrText={isCodeOrText}
+        rawUrl={flags.rawUrl}
+        isPdfVisual={flags.isPdfVisual}
+        isReader={flags.isReader}
+        isMarkdown={flags.isMarkdown}
+        isJsonFile={flags.isJsonFile}
+        isHtmlFile={flags.isHtmlFile}
+        isCodeOrText={flags.isCodeOrText}
         setPdfTab={setPdfTab}
         docViewTab={docViewTab}
         setDocViewTab={setDocViewTab}
@@ -2838,15 +2941,15 @@ export function UniversalDocumentViewer({
         gridSearch={gridSearch}
         setGridSearch={setGridSearch}
         chartData={chartData}
-        editValue={editValue}
-        isDirty={isDirty}
-        editEngine={editEngine}
-        saving={saving}
-        saveFeedback={saveFeedback}
-        onEngineChange={setEditEngine}
-        onEditChange={setEditValue}
-        onSave={() => void handleSaveEdit()}
-        onCancel={cancelEditing}
+        editValue={editor.editValue}
+        isDirty={editor.isDirty}
+        editEngine={editor.editEngine}
+        saving={editor.saving}
+        saveFeedback={editor.saveFeedback}
+        onEngineChange={editor.setEditEngine}
+        onEditChange={editor.setEditValue}
+        onSave={() => void editor.handleSaveEdit()}
+        onCancel={editor.cancelEditing}
       />
     </div>
   );

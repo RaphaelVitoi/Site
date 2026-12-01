@@ -65,7 +65,7 @@
           "paired": "Bordo com par, potencial de full house."
         }
       },
-      "compliance_risk": {
+      "hero_action": {
         "type": "choice",
         "instructions": "Qual a acao GTO dominante do Hero?",
         "criteria": {
@@ -94,7 +94,7 @@
         "type": "noul",
         "instructions": "O cliente demonstra urgencia ou ameaca de churn?",
         "criteria": {
-          "true": "Prazo apertado, language de ameaca ou impacto operacional imediato.",
+          "true": "Prazo apertado, linguagem de ameaca ou impacto operacional imediato.",
           "false": "Demanda rotineira sem pressao temporal."
         }
       },

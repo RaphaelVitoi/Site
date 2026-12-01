@@ -722,32 +722,33 @@ def _gemini_available(client: GeminiDecisionsClient | None) -> bool:
     return cli.is_configured
 
 
-def _tentar_vegaml_decisao(
+def _avaliar_vegaml_com_candidato(
     state: Any,
     questions: dict[str, dict[str, Any]],
     normalized: dict[str, dict[str, Any]],
     cli: GeminiDecisionsClient,
     *,
     ignore_review_band: bool = False,
-) -> DecisionResult | None:
-    """Tier local vegaml (reader 0.8B conformal): gratuito e multimodal nativo.
+) -> tuple[DecisionResult | None, DecisionResult | None]:
+    """Tier local vegaml (reader 0.8B/cascade conformal, texto/estruturado).
 
-    Devolve ``None`` quando o tier esta desligado (``CHICO_VEGAML_LOCAL``),
-    o reader nao carregou, as respostas vieram incompletas ou alguma answer
-    saiu ``route="review"`` com nuvem configurada (a banda manda para la).
+    Retorna ``(accepted, candidate)``:
+      - ``accepted`` e ``None`` quando o tier esta desligado (``CHICO_VEGAML_LOCAL``),
+        o reader nao carregou, as respostas vieram incompletas ou alguma answer
+        saiu ``route="review"``/``unsettled`` com nuvem configurada;
+      - ``candidate`` preserva o ``DecisionResult`` ja computado para reutilizacao
+        em failover se a nuvem falhar, evitando dupla inferencia.
     """
     raw = vegaml_decide(state, dict(questions))
     if not isinstance(raw, dict):
-        return None
+        return None, None
     answers = vegaml_answers_normalized(raw, normalized)
     missing = _laya_missing(answers, normalized)
     if missing:
         logger.debug("[gemini-decisions] vegaml sem answers para %s.", missing)
-        return None
+        return None, None
     has_review = any(str(a.get("route") or "") == "review" for a in answers.values())
     unsettled = [str(q) for q in (raw.get("unsettled") or [])]
-    if (has_review or unsettled) and cli.is_configured and not ignore_review_band:
-        return None
     engine_name = vegaml_engine_name()
     latency_ms = float(raw.get("latency_ms") or 0.0)
     n_tokens = int(raw.get("n_tokens") or 0)
@@ -766,7 +767,28 @@ def _tentar_vegaml_decisao(
     cal_version = raw.get("calibration_version")
     if cal_version:
         res.provenia.assumptions.append(f"calibration={cal_version}")
-    return res
+    if (has_review or unsettled) and cli.is_configured and not ignore_review_band:
+        return None, res
+    return res, res
+
+
+def _tentar_vegaml_decisao(
+    state: Any,
+    questions: dict[str, dict[str, Any]],
+    normalized: dict[str, dict[str, Any]],
+    cli: GeminiDecisionsClient,
+    *,
+    ignore_review_band: bool = False,
+) -> DecisionResult | None:
+    """Tier local vegaml (reader 0.8B conformal): gratuito para texto/estruturado."""
+    accepted, _ = _avaliar_vegaml_com_candidato(
+        state,
+        questions,
+        normalized,
+        cli,
+        ignore_review_band=ignore_review_band,
+    )
+    return accepted
 
 
 def _laya_decision_result(pred: Any, questions: dict[str, dict[str, Any]], engine: str) -> DecisionResult:
@@ -837,15 +859,28 @@ def _failover_para_laya_apos_erro_nuvem(
     normalized: dict[str, dict[str, Any]],
     pred_existente: Any,
     cloud_error: Exception,
+    *,
+    cli: GeminiDecisionsClient | None = None,
+    vegaml_existente: DecisionResult | None = None,
 ) -> DecisionResult | None:
-    """Degrada graciosamente para vegaml local e depois laya-multilingual (ou heuristico)."""
-    vegaml_res = _tentar_vegaml_decisao(state, questions, normalized, GeminiDecisionsClient(), ignore_review_band=True)
+    """Degrada graciosamente para vegaml local (reutilizando candidato) e depois laya-multilingual."""
+    vegaml_res = vegaml_existente
+    if vegaml_res is None:
+        vegaml_res = _tentar_vegaml_decisao(
+            state,
+            questions,
+            normalized,
+            cli or GeminiDecisionsClient(),
+            ignore_review_band=True,
+        )
     if vegaml_res is not None:
         vegaml_res.provenia.fallback_used = True
         if "failover-from-gemini-decision-1" not in vegaml_res.provenia.assumptions:
             vegaml_res.provenia.assumptions.append("failover-from-gemini-decision-1")
         logger.warning(
-            "[gemini-decisions] gemini-decision-1 indisponivel (%s); failover para vegaml-0.8b.", cloud_error
+            "[gemini-decisions] gemini-decision-1 indisponivel (%s); failover para %s.",
+            cloud_error,
+            vegaml_res.engine,
         )
         return vegaml_res
     pred = pred_existente if pred_existente is not None else _laya_predict_com_servico(state, questions)
@@ -878,16 +913,51 @@ def _tentar_decide_com_failover(
     pred_existente: Any,
     *,
     allow_laya_failover: bool,
+    vegaml_existente: DecisionResult | None = None,
 ) -> DecisionResult:
-    """Executa ``decide()`` com failover automatico para Laya Multilingual se permitido."""
+    """Executa ``decide()`` com failover automatico para vegaml/Laya Multilingual se permitido."""
     try:
         return decide(state, normalized, client=cli)
     except Exception as cloud_err:  # pylint: disable=broad-except
         if allow_laya_failover:
-            failover_res = _failover_para_laya_apos_erro_nuvem(state, questions, normalized, pred_existente, cloud_err)
+            failover_res = _failover_para_laya_apos_erro_nuvem(
+                state,
+                questions,
+                normalized,
+                pred_existente,
+                cloud_err,
+                cli=cli,
+                vegaml_existente=vegaml_existente,
+            )
             if failover_res is not None:
                 return failover_res
         raise
+
+
+def _escalar_vegaml_ou_nuvem(
+    state: Any,
+    questions: dict[str, dict[str, Any]],
+    normalized: dict[str, dict[str, Any]],
+    cli: GeminiDecisionsClient,
+    pred: Any,
+    *,
+    allow_laya_failover: bool,
+) -> DecisionResult | None:
+    """Tenta vegaml local antes de escalar para a nuvem; devolve None se sem nuvem e sem vegaml."""
+    accepted, vegaml_cand = _avaliar_vegaml_com_candidato(state, questions, normalized, cli)
+    if accepted is not None:
+        return accepted
+    if cli.is_configured:
+        return _tentar_decide_com_failover(
+            state,
+            questions,
+            normalized,
+            cli,
+            pred,
+            allow_laya_failover=allow_laya_failover,
+            vegaml_existente=vegaml_cand,
+        )
+    return vegaml_cand
 
 
 def _avaliar_predicao_laya_ou_escalonar(
@@ -906,33 +976,48 @@ def _avaliar_predicao_laya_ou_escalonar(
     answers = _laya_answers(pred, normalized)
     missing = _laya_missing(answers, normalized)
     if missing:
-        logger.debug("[gemini-decisions] laya sem answers para %s; escalando/falhando.", missing)
-        if cli.is_configured:
-            return _tentar_decide_com_failover(
-                state, questions, normalized, cli, pred, allow_laya_failover=allow_laya_failover
-            )
+        logger.debug("[gemini-decisions] laya sem answers para %s; escalando para vegaml/nuvem.", missing)
+        escalated = _escalar_vegaml_ou_nuvem(
+            state,
+            questions,
+            normalized,
+            cli,
+            pred,
+            allow_laya_failover=allow_laya_failover,
+        )
+        if escalated is not None:
+            return escalated
         raise RuntimeError(f"[gemini-decisions] Laya sem respostas para {missing} e GeminiDecisionsClient sem chave.")
 
     # Banda de revisao por pergunta (vegaml_band / data/vegaml_review_bands.json):
     # confidence abaixo da linha da pergunta escala para vegaml local e depois nuvem.
     band_qids = band_review_qids(answers)
     if band_qids:
-        if cli.is_configured:
-            vegaml_res = _tentar_vegaml_decisao(state, questions, normalized, cli)
-            if vegaml_res is not None:
-                return vegaml_res
-            return _tentar_decide_com_failover(
-                state, questions, normalized, cli, pred, allow_laya_failover=allow_laya_failover
-            )
+        escalated = _escalar_vegaml_ou_nuvem(
+            state,
+            questions,
+            normalized,
+            cli,
+            pred,
+            allow_laya_failover=allow_laya_failover,
+        )
+        if escalated is not None:
+            return escalated
         res = _laya_decision_result(pred, normalized, engine="laya-s1-trained")
         res.provenia.assumptions.append("band-review-no-cloud")
         return res
 
     if min_confidence is not None and has_abstained_or_low_confidence(pred, min_confidence):
-        if cli.is_configured:
-            return _tentar_decide_com_failover(
-                state, questions, normalized, cli, pred, allow_laya_failover=allow_laya_failover
-            )
+        escalated = _escalar_vegaml_ou_nuvem(
+            state,
+            questions,
+            normalized,
+            cli,
+            pred,
+            allow_laya_failover=allow_laya_failover,
+        )
+        if escalated is not None:
+            return escalated
         res = _laya_decision_result(pred, normalized, engine="laya-s1-trained")
         res.provenia.assumptions.append("min-confidence-gate-unmet-no-cloud")
         return res
@@ -948,25 +1033,21 @@ def decide_s1(
     min_confidence: float | None = None,
     allow_laya_failover: bool = True,
 ) -> DecisionResult:
-    """Cascata System-1 bidirecional: Laya local <-> Gemini Decision 1.
+    """Cascata System-1 bidirecional: Laya local -> vegaml local -> Gemini Decision 1.
 
     Regras medidas:
-      - input multimodal -> Gemini direto (a Laya so processa texto);
+      - input multimodal -> Gemini direto (``gemini-direct-for-multimodal``);
       - ``prefer_cloud=True`` -> Gemini primeiro, com failover automatico para
-        ``laya-multilingual`` se ``allow_laya_failover=True``;
+        vegaml/``laya-multilingual`` se ``allow_laya_failover=True``;
       - ``questions`` validada uma unica vez no topo (``normalize_questions``);
       - texto-only -> ``laya_predict`` in-process / microservico HTTP :8192;
-        se o gate ``min_confidence`` nao for atingido ou Laya estiver em fallback,
-        escalona para a Decisions API com failover de volta a Laya em caso de falha.
+        se o gate ``min_confidence``/banda nao for atingido ou Laya estiver em fallback,
+        tenta ``vegaml`` local e so entao escalona para a Decisions API com failover.
     """
     cli = client or GeminiDecisionsClient()
     normalized = normalize_questions(questions)
 
     if is_multimodal_input(state):
-        # vegaml le imagem/audio/video nativamente (motor local); nuvem e o fallback.
-        vegaml_res = _tentar_vegaml_decisao(state, questions, normalized, cli)
-        if vegaml_res is not None:
-            return vegaml_res
         return decide(state, normalized, client=cli)
     if prefer_cloud:
         return _tentar_decide_com_failover(
@@ -998,14 +1079,20 @@ def decide_s1(
 
     # Tier vegaml local (gratuito, conformal): antes da nuvem paga e do fallback
     # heuristico da Laya. Desligado por default via CHICO_VEGAML_LOCAL.
-    vegaml_res = _tentar_vegaml_decisao(state, questions, normalized, cli)
-    if vegaml_res is not None:
-        return vegaml_res
+    accepted, vegaml_cand = _avaliar_vegaml_com_candidato(state, questions, normalized, cli)
+    if accepted is not None:
+        return accepted
 
     if cli.is_configured:
         logger.debug("[gemini-decisions] laya em fallback; escalando para %s.", cli.model)
         return _tentar_decide_com_failover(
-            state, questions, normalized, cli, pred, allow_laya_failover=allow_laya_failover
+            state,
+            questions,
+            normalized,
+            cli,
+            pred,
+            allow_laya_failover=allow_laya_failover,
+            vegaml_existente=vegaml_cand,
         )
 
     if pred is not None:

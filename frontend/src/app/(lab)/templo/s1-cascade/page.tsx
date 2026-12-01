@@ -10,7 +10,7 @@
 
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ClientFetchError, fetchJson } from '@/lib/client-fetch';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
@@ -31,21 +31,6 @@ interface QuestionSpec {
 
 type QuestionsMap = Record<string, QuestionSpec>;
 
-interface CascadeAnswer {
-  readonly type?: string;
-  readonly choice?: string | null;
-  readonly noul?: number | null;
-  readonly score?: number | null;
-  readonly confidence?: number | null;
-  readonly probabilities?: Record<string, number>;
-  readonly abstain?: boolean;
-  readonly unbound?: boolean;
-  readonly route?: string;
-  readonly review?: boolean;
-  readonly prediction_set?: unknown;
-  readonly [key: string]: unknown;
-}
-
 interface ProvenancePayload {
   readonly engine_id?: string;
   readonly implementation_level?: string;
@@ -63,7 +48,7 @@ interface EngineProbeResult {
   readonly latency_ms?: number;
   readonly model?: string;
   readonly endpoint?: string;
-  readonly answers?: Record<string, CascadeAnswer | unknown>;
+  readonly answers?: Record<string, unknown>;
   readonly provenia?: ProvenancePayload & Record<string, unknown>;
   readonly raw?: string;
   readonly usage?: Record<string, unknown>;
@@ -108,9 +93,10 @@ const ENGINE_META: Record<EngineId, { label: string; icon: string; color: string
 
 const CASCADE_TIERS: ReadonlyArray<{ engine: string; label: string; color: string }> = [
   { engine: 'laya-s1-trained', label: 'Laya mmBERT 322M', color: 'bg-cyan-400' },
-  { engine: 'laya-s1-fallback', label: 'Laya Heurístico', color: 'bg-amber-400' },
   { engine: 'vegaml-0.8b', label: 'vegaml 0.8B', color: 'bg-violet-400' },
+  { engine: 'vegaml-cascade', label: 'vegaml Cascade', color: 'bg-indigo-400' },
   { engine: 'gemini-decision-1', label: 'Gemini Decision 1', color: 'bg-blue-400' },
+  { engine: 'laya-s1-fallback', label: 'Laya Heurístico', color: 'bg-amber-400' },
 ];
 
 // Packs de perguntas: fonte unica em frontend/src/constants/s1-question-packs.json,
@@ -174,51 +160,81 @@ function asRecord(v: unknown): Record<string, unknown> | null {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
-function normalizeProbeAnswer(qspec: QuestionSpec, raw: unknown): NormalizedCell {
-  const rec = asRecord(raw);
-  if (rec === null) {
-    return { display: String(raw ?? '—'), confidence: null, tone: 'muted', detail: 'resposta bruta' };
+function formatScalar(value: unknown): string {
+  if (value === null || value === undefined) return '—';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+    return String(value);
   }
-  // Answers da cascata já vêm no shape tipado; teacher/flash-lite vêm {qid: valor} cru.
-  if (rec.type === 'choice' || typeof rec.choice === 'string') {
-    const conf = typeof rec.confidence === 'number' ? rec.confidence : null;
-    const choice = String(rec.choice ?? '—');
-    return {
-      display: choice,
-      confidence: conf,
-      tone: conf !== null && conf < 0.55 ? 'warn' : 'ok',
-      detail: conf !== null ? `conf ${conf.toFixed(3)}` : 'choice',
-    };
-  }
-  if (rec.type === 'noul' || typeof rec.noul === 'number' || typeof rec.noul === 'boolean') {
-    const conf = typeof rec.confidence === 'number' ? rec.confidence : null;
-    const noul = typeof rec.noul === 'boolean' ? (rec.noul ? 1 : 0) : Number(rec.noul ?? 0.5);
-    return {
-      display: noul >= 0.5 ? 'true' : 'false',
-      confidence: conf ?? Math.max(noul, 1 - noul),
-      tone: noul >= 0.5 ? 'ok' : 'warn',
-      detail: `P(true)=${noul.toFixed(3)}`,
-    };
-  }
-  if (rec.type === 'score' || typeof rec.score === 'number') {
-    const conf = typeof rec.confidence === 'number' ? rec.confidence : null;
-    return {
-      display: `score ${String(rec.score ?? '—')}`,
-      confidence: conf,
-      tone: 'ok',
-      detail: 'score',
-    };
-  }
-  // Valor cru de teacher/flash-lite: string/number/bool -> interpreta pelo tipo da pergunta.
-  const value = rec.answer ?? rec.value ?? rec.result ?? raw;
+  return JSON.stringify(value);
+}
+
+function toNumberOrNull(v: unknown): number | null {
+  return typeof v === 'number' ? v : null;
+}
+
+function parseNoulValue(raw: unknown): number {
+  if (typeof raw === 'boolean') return raw ? 1 : 0;
+  if (raw !== undefined && raw !== null) return Number(raw);
+  return 0.5;
+}
+
+function normalizeChoiceRecord(rec: Record<string, unknown>): NormalizedCell | null {
+  if (rec.type !== 'choice' && typeof rec.choice !== 'string') return null;
+  const conf = toNumberOrNull(rec.confidence);
+  return {
+    display: formatScalar(rec.choice),
+    confidence: conf,
+    tone: conf !== null && conf < 0.55 ? 'warn' : 'ok',
+    detail: conf !== null ? `conf ${conf.toFixed(3)}` : 'choice',
+  };
+}
+
+function normalizeNoulRecord(rec: Record<string, unknown>): NormalizedCell | null {
+  if (rec.type !== 'noul' && typeof rec.noul !== 'number' && typeof rec.noul !== 'boolean') return null;
+  const conf = toNumberOrNull(rec.confidence);
+  const noul = parseNoulValue(rec.noul);
+  return {
+    display: noul >= 0.5 ? 'true' : 'false',
+    confidence: conf ?? Math.max(noul, 1 - noul),
+    tone: noul >= 0.5 ? 'ok' : 'warn',
+    detail: `P(true)=${noul.toFixed(3)}`,
+  };
+}
+
+function normalizeScoreRecord(rec: Record<string, unknown>): NormalizedCell | null {
+  if (rec.type !== 'score' && typeof rec.score !== 'number') return null;
+  return {
+    display: `score ${formatScalar(rec.score)}`,
+    confidence: toNumberOrNull(rec.confidence),
+    tone: 'ok',
+    detail: 'score',
+  };
+}
+
+function normalizeTypedRecord(rec: Record<string, unknown>): NormalizedCell | null {
+  return normalizeChoiceRecord(rec) ?? normalizeNoulRecord(rec) ?? normalizeScoreRecord(rec);
+}
+
+function normalizeRawScalar(qspec: QuestionSpec, value: unknown): NormalizedCell {
   if (qspec.type === 'noul') {
     const b = value === true || value === 'true' || value === 'True' || value === 1;
     return { display: b ? 'true' : 'false', confidence: null, tone: 'muted', detail: 'teacher/LLM' };
   }
   if (qspec.type === 'score') {
-    return { display: `score ${String(value ?? '—')}`, confidence: null, tone: 'muted', detail: 'teacher/LLM' };
+    return { display: `score ${formatScalar(value)}`, confidence: null, tone: 'muted', detail: 'teacher/LLM' };
   }
-  return { display: String(value ?? '—'), confidence: null, tone: 'muted', detail: 'teacher/LLM' };
+  return { display: formatScalar(value), confidence: null, tone: 'muted', detail: 'teacher/LLM' };
+}
+
+function normalizeProbeAnswer(qspec: QuestionSpec, raw: unknown): NormalizedCell {
+  const rec = asRecord(raw);
+  if (rec !== null) {
+    const typed = normalizeTypedRecord(rec);
+    if (typed !== null) return typed;
+    return normalizeRawScalar(qspec, rec.answer ?? rec.value ?? rec.result ?? raw);
+  }
+  return normalizeRawScalar(qspec, raw);
 }
 
 function engineAnswersOf(result: EngineProbeResult | undefined): Record<string, unknown> {
@@ -296,6 +312,12 @@ interface CascadeStepperProps {
   readonly cascade: EngineProbeResult | undefined;
 }
 
+function cascadeStepClass(isActive: boolean, isPassed: boolean): string {
+  if (isActive) return 'border-cyan-400/50 bg-cyan-500/15 shadow-lg shadow-cyan-500/10';
+  if (isPassed) return 'border-emerald-500/30 bg-emerald-500/5';
+  return 'border-white/10 bg-white/5 opacity-60';
+}
+
 function CascadeStepper({ cascade }: Readonly<CascadeStepperProps>) {
   const engineId = cascade?.engine ?? '';
   const activeIdx = CASCADE_TIERS.findIndex((t) => t.engine === engineId);
@@ -307,13 +329,7 @@ function CascadeStepper({ cascade }: Readonly<CascadeStepperProps>) {
         return (
           <div key={tier.engine} className="flex flex-1 items-center gap-2">
             <div
-              className={`flex flex-1 items-center gap-2 rounded-lg border px-3 py-2 transition-all ${
-                isActive
-                  ? 'border-cyan-400/50 bg-cyan-500/15 shadow-lg shadow-cyan-500/10'
-                  : isPassed
-                    ? 'border-emerald-500/30 bg-emerald-500/5'
-                    : 'border-white/10 bg-white/5 opacity-60'
-              }`}
+              className={`flex flex-1 items-center gap-2 rounded-lg border px-3 py-2 transition-all ${cascadeStepClass(isActive, isPassed)}`}
             >
               <span className={`h-2 w-2 shrink-0 rounded-full ${tier.color} ${isActive ? 'animate-pulse' : ''}`} />
               <span
@@ -339,6 +355,13 @@ interface ComparisonMatrixProps {
   readonly activeEngines: EngineId[];
 }
 
+const CELL_TONE_CLASS: Record<NormalizedCell['tone'], string> = {
+  ok: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+  warn: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+  bad: 'border-rose-500/30 bg-rose-500/10 text-rose-300',
+  muted: 'text-text-muted border-white/10 bg-white/5',
+};
+
 function ComparisonMatrix({ questions, results, activeEngines }: Readonly<ComparisonMatrixProps>) {
   const qids = Object.keys(questions);
   return (
@@ -362,7 +385,7 @@ function ComparisonMatrix({ questions, results, activeEngines }: Readonly<Compar
             const qspec = questions[qid] as QuestionSpec;
             const cells = activeEngines.map((eid) => {
               const res = results[eid];
-              if (!res || !res.ok) {
+              if (!res?.ok) {
                 return {
                   display: 'erro',
                   confidence: null,
@@ -387,15 +410,7 @@ function ComparisonMatrix({ questions, results, activeEngines }: Readonly<Compar
                 {cells.map((cell, idx) => (
                   <td key={activeEngines[idx]} className="px-3 py-2.5">
                     <div
-                      className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 ${
-                        cell.tone === 'ok'
-                          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                          : cell.tone === 'warn'
-                            ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-                            : cell.tone === 'bad'
-                              ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-                              : 'text-text-muted border-white/10 bg-white/5'
-                      }`}
+                      className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 ${CELL_TONE_CLASS[cell.tone]}`}
                     >
                       {consensus && <i className="fa-solid fa-circle-check text-[9px] text-emerald-400" />}
                       <span className="font-bold">{cell.display}</span>
@@ -532,6 +547,22 @@ interface EngineCardProps {
   readonly probing: boolean;
 }
 
+function renderEngineBadge(result: EngineProbeResult | undefined, probing: boolean): ReactNode {
+  if (result) {
+    return (
+      <span
+        className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+          result.ok ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
+        }`}
+      >
+        {result.ok ? 'OK' : 'ERRO'}
+      </span>
+    );
+  }
+  if (probing) return <i className="fa-solid fa-circle-notch fa-spin text-xs text-white/50" />;
+  return <span className="font-mono text-[10px] text-white/40">idle</span>;
+}
+
 function EngineCard({ engineId, result, probing }: Readonly<EngineCardProps>) {
   const meta = ENGINE_META[engineId];
   return (
@@ -540,19 +571,7 @@ function EngineCard({ engineId, result, probing }: Readonly<EngineCardProps>) {
         <span className="flex items-center gap-1.5 text-sm font-bold text-white">
           <i className={`fa-solid ${meta.icon}`} /> {meta.label}
         </span>
-        {result ? (
-          <span
-            className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
-              result.ok ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
-            }`}
-          >
-            {result.ok ? 'OK' : 'ERRO'}
-          </span>
-        ) : probing ? (
-          <i className="fa-solid fa-circle-notch fa-spin text-xs text-white/50" />
-        ) : (
-          <span className="font-mono text-[10px] text-white/40">idle</span>
-        )}
+        {renderEngineBadge(result, probing)}
       </div>
       <p className="text-text-muted mb-2 text-[11px] leading-tight">{meta.desc}</p>
       {result?.error && <div className="font-mono text-[10px] text-rose-300">{result.error.slice(0, 120)}</div>}
@@ -564,6 +583,12 @@ function EngineCard({ engineId, result, probing }: Readonly<EngineCardProps>) {
       )}
     </GlassPanel>
   );
+}
+
+function formatProbeError(err: unknown): string {
+  if (err instanceof ClientFetchError) return `HTTP ${err.status}: ${err.message}`;
+  if (err instanceof Error) return err.message;
+  return 'Falha na requisição do probe S1.';
 }
 
 // ---------------------------------------------------------------------------
@@ -664,13 +689,7 @@ export default function S1CascadePage() {
       setResults(json.results ?? {});
       setLastRunAt(new Date().toLocaleTimeString('pt-BR'));
     } catch (err: unknown) {
-      const msg =
-        err instanceof ClientFetchError
-          ? `HTTP ${err.status}: ${err.message}`
-          : err instanceof Error
-            ? err.message
-            : 'Falha na requisição do probe S1.';
-      setError(msg);
+      setError(formatProbeError(err));
     } finally {
       setProbing(false);
     }
@@ -834,7 +853,7 @@ export default function S1CascadePage() {
                   onChange={(e) => setPreferCloud(e.target.checked)}
                   className="h-4 w-4 accent-blue-400"
                 />
-                prefer_cloud (nuvem primeiro na cascata)
+                <span>prefer_cloud (nuvem primeiro na cascata)</span>
               </label>
 
               <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4">

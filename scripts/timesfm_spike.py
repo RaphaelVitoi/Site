@@ -164,10 +164,12 @@ def main() -> int:
         q_shape = getattr(quantiles, "shape", None)
         print(f"[2.5] forecast horizon={args.horizon}: {infer_s:.2f}s  mae={mae:.3f}  quantiles_shape={q_shape}")
     else:
-        from timesfm import TimesFM3Forecaster  # noqa: PLC0415
+        import importlib  # noqa: PLC0415
+
+        timesfm3_cls = importlib.import_module("timesfm").TimesFM3Forecaster
 
         t0 = time.perf_counter()
-        model = TimesFM3Forecaster.from_pretrained("google/timesfm-3.0-pytorch")
+        model = timesfm3_cls.from_pretrained("google/timesfm-3.0-pytorch")
         load_s = time.perf_counter() - t0
         print(f"[3.0] load: {load_s:.1f}s")
         t1 = time.perf_counter()

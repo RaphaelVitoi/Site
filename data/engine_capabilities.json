@@ -654,7 +654,7 @@
         "cpu-fallback-when-no-cuda-and-no-override",
         "override-via-CHICO_LAYA_PREDICT_ALLOW_CPU-env",
         "canonical-model=multilingual",
-        "laya-package=0.4.32",
+        "laya-package=0.5.10",
         "pinned-revision=e4e9ddf21a7b1903b7acffd8814ad4307bf63a67",
         "host-hybrid-acceleration: GGUF/llama.cpp on AMD Radeon RX 570 via Vulkan; native PyTorch runs via CPU override on Windows"
       ],
@@ -897,7 +897,7 @@
         "requires-GEMINI_API_KEY-or-GOOGLE_API_KEY",
         "pricing-0.10-per-1m-input-tokens-output-free",
         "bidirectional-failover-with-laya-multilingual",
-        "laya-package=0.4.32"
+        "laya-package=0.5.10"
       ],
       "limitations": [
         "beta-endpoint-v1beta",
@@ -912,8 +912,148 @@
       "fallback_engine_id": "laya-s1-predict-fallback"
     },
     {
+      "engine_id": "vegaml-08b",
+      "display_name": "VegaML Local Reader (0.8B Conformal, Apache-2.0)",
+      "family": "adapter",
+      "implementation_level": "trained-model",
+      "runtime_availability": "runtime-dependent",
+      "runtimes": [
+        "python",
+        "torch",
+        "vegaml"
+      ],
+      "source_lineage": [
+        "vegaml>=0.20.5",
+        "nandakishorm/vega-U",
+        "Chico SOTA"
+      ],
+      "safe_label": "Reader congelado 0.8B int8 CPU com conjuntos conformais, flags abstain/unbound, Band de revisao e Monitor PSI para decisoes fechadas textuais/estruturadas.",
+      "claims_allowed": [
+        "noul",
+        "choice",
+        "score",
+        "calibrated-probability",
+        "conformal-prediction-set",
+        "token-usage"
+      ],
+      "causal_parameters": [
+        "state",
+        "questions",
+        "review_below",
+        "n_tokens",
+        "latency_ms"
+      ],
+      "reserved_parameters": [
+        "CHICO_VEGAML_LOCAL",
+        "CHICO_VEGAML_QUANTIZE"
+      ],
+      "units": [
+        "model",
+        "choice",
+        "score",
+        "probability",
+        "ms",
+        "n_tokens"
+      ],
+      "provenance_requirements": [
+        "engine_id",
+        "implementation_level",
+        "runtime_used",
+        "weights_loaded",
+        "fallback_used",
+        "assumptions",
+        "limitations"
+      ],
+      "assumptions": [
+        "vegaml-decide-single-read",
+        "conformal-sets-and-band-routes",
+        "text-or-structured-state-only"
+      ],
+      "limitations": [
+        "local-reader=vegaml-0.8b",
+        "tier-disabled-unless-CHICO_VEGAML_LOCAL=1",
+        "no-raw-media-in-vegaml-decide"
+      ],
+      "consumer_paths": [
+        "llm/vegaml_bridge.py",
+        "llm/gemini_decisions.py"
+      ],
+      "api_routes": [],
+      "fallback_engine_id": "gemini-decision-1"
+    },
+    {
+      "engine_id": "vegaml-cascade",
+      "display_name": "VegaML Local Cascade (0.8B -> 4B Conformal)",
+      "family": "adapter",
+      "implementation_level": "trained-model",
+      "runtime_availability": "runtime-dependent",
+      "runtimes": [
+        "python",
+        "torch",
+        "vegaml"
+      ],
+      "source_lineage": [
+        "vegaml>=0.20.5",
+        "vegaml.router.Cascade",
+        "Chico SOTA"
+      ],
+      "safe_label": "Cascata local vegaml (0.8B -> 4B int8) escalando apenas questoes unsettled por conformal floor/max_set em texto/estruturado.",
+      "claims_allowed": [
+        "noul",
+        "choice",
+        "score",
+        "calibrated-probability",
+        "conformal-prediction-set",
+        "cascade-escalation",
+        "token-usage"
+      ],
+      "causal_parameters": [
+        "state",
+        "questions",
+        "n_tokens",
+        "latency_ms"
+      ],
+      "reserved_parameters": [
+        "CHICO_VEGAML_CASCADE",
+        "CHICO_VEGAML_CASCADE_FLOOR"
+      ],
+      "units": [
+        "model",
+        "choice",
+        "score",
+        "probability",
+        "ms",
+        "n_tokens"
+      ],
+      "provenance_requirements": [
+        "engine_id",
+        "implementation_level",
+        "runtime_used",
+        "weights_loaded",
+        "fallback_used",
+        "assumptions",
+        "limitations"
+      ],
+      "assumptions": [
+        "vegaml-decide-single-read",
+        "conformal-sets-and-band-routes",
+        "text-or-structured-state-only"
+      ],
+      "limitations": [
+        "local-reader=vegaml-cascade",
+        "tier-disabled-unless-CHICO_VEGAML_LOCAL=1",
+        "no-raw-media-in-vegaml-decide"
+      ],
+      "consumer_paths": [
+        "llm/vegaml_bridge.py",
+        "llm/gemini_decisions.py"
+      ],
+      "api_routes": [],
+      "fallback_engine_id": "gemini-decision-1"
+    },
+    {
       "engine_id": "gemini-decisions-s1-cascade",
-      "display_name": "System-1 Decision Cascade (Laya local -> Gemini Decision 1)",
+      "display_name": "System-1 Decision Cascade (Laya local -> vegaml local -> Gemini Decision 1)",
       "family": "adapter",
       "implementation_level": "adapter",
       "runtime_availability": "code-available",
@@ -922,10 +1062,11 @@
       ],
       "source_lineage": [
         "Laya",
+        "vegaml>=0.20.5",
         "Google Gemini Decisions API",
         "Chico SOTA"
       ],
-      "safe_label": "Cascata System-1: tenta laya_predict local primeiro para texto; escala para gemini-decision-1 quando Laya esta em fallback, quando o input e multimodal ou quando prefer_cloud=True. Proveniencia distingue engine efetiva (laya-s1-trained | gemini-decision-1 | laya-s1-fallback).",
+      "safe_label": "Cascata System-1: tenta laya_predict local primeiro para texto, depois vegaml local conformal (quando ativo), e escala para gemini-decision-1 quando necessario ou em input multimodal. Proveniencia distingue engine efetiva (laya-s1-trained | vegaml-0.8b | vegaml-cascade | gemini-decision-1 | laya-s1-fallback).",
       "claims_allowed": [
         "noul",
         "choice",
@@ -964,6 +1105,7 @@
       ],
       "assumptions": [
         "laya-first-text-only",
+        "vegaml-second-tier-when-enabled",
         "gemini-direct-for-multimodal",
         "laya-fallback-escalates-to-cloud-when-configured",
         "routing-policy-remains-source-of-truth-for-cost"
@@ -975,8 +1117,10 @@
       ],
       "consumer_paths": [
         "llm/gemini_decisions.py",
+        "llm/vegaml_bridge.py",
         "llm/decision_pool.py",
-        "engine/stitch_bridge.py"
+        "engine/stitch_bridge.py",
+        "api/v1/handlers.py"
       ],
       "api_routes": [],
       "fallback_engine_id": "laya-s1-predict-fallback"
