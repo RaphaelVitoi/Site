@@ -13,6 +13,12 @@ import pytest
 
 from memory_rag import LanceDBBackend, MemoryRAG
 
+# ChromaDB mantem um System cacheado por caminho de persistencia. Dois workers do
+# xdist abrindo o mesmo .chroma_db disputam a migracao do SQLite, o start() falha
+# e o stop() de limpeza levanta AttributeError em vez do erro original. O grupo
+# concentra num unico worker os tres arquivos que instanciam MemoryRAG().
+pytestmark = pytest.mark.xdist_group("rag-chroma")
+
 
 @pytest.fixture
 def temp_lance_dir(tmp_path: Path) -> Path:
