@@ -3,11 +3,13 @@
 
 PARA QUEM CHEGA AGORA, EM UMA LINHA:
 
-    python scripts/ops/suite_verde.py [ensure|check|run|targeted|invalidate]
+    python scripts/ops/suite_verde.py [ensure|check|check-head|run|targeted|lock-core|outliers|buckets|invalidate]
 
 Roda a suite se precisar, e nao roda se nao precisar. E so isso. Nao existe
 segunda forma de fazer certo, e nao existe forma de fazer errado que passe.
-Use `targeted` para rodar apenas os testes afetados pelas mudancas locais.
+Use `targeted` para rodar apenas os testes afetados pelas mudancas locais,
+ou `lock-core` + `outliers` (`buckets`) para travar ~95% da suite no hash da
+arvore e isolar apenas os outliers da cauda.
 
 POR QUE ISTO EXISTE, medido em 2026-09-12. O `pre-push` passou a executar a
 suite integral, cerca de oito minutos. O condutor tipicamente rodava a suite a
@@ -92,8 +94,18 @@ import psutil
 
 RAIZ = Path(__file__).resolve().parents[2]
 MARCADOR = RAIZ / ".git" / "sota-suite-verde"
+MARCADOR_BUCKETS = RAIZ / ".git" / "sota-suite-buckets.json"
 VERSAO_DO_CONTRATO = 1
 ARQUIVO_TRAVA = RAIZ / ".git" / "sota-suite-verde.lock"
+OUTLIER_TEST_FILES: tuple[str, ...] = (
+    "tests/test_record_index.py",
+    "tests/test_timesfm_agent_calibration.py",
+    "tests/test_calibracao_fechamento_do_ciclo.py",
+    "tests/test_cwv_gate_truthfulness.py",
+    "tests/test_sentinela_delecoes.py",
+    "tests/test_agent_calibration_provenance.py",
+    "tests/test_hook_commit_msg.py",
+)
 _STDLIB_SUBPROCESS_RUN = subprocess.run
 _WORKER_CRASH_MARKERS = (
     "node down",
@@ -249,28 +261,100 @@ def _apenas_documentacao_mudou(arvore_a: str, arvore_b: str) -> bool:
         return False
 
 
-def cache_valido() -> tuple[bool, str]:
-    """(vale, motivo legivel). O motivo e sempre impresso -- silencio nao explica."""
+def _validar_arvore_contra_marcador(m: dict, arvore: str, *, origem: str = "medicao") -> tuple[bool, str]:
+    """Valida se `m` cobre exatamente `arvore` ou se a diferenca e puramente documental."""
+    if not m:
+        sufixo = "; rode suite_verde.py antes do push" if origem == "head" else ""
+        return False, f"nenhuma medicao registrada neste clone{sufixo}"
+    if m.get("contrato") != VERSAO_DO_CONTRATO:
+        return False, "marcador de contrato antigo"
+    arvore_marcada = str(m.get("arvore") or "")
+    if arvore_marcada != arvore:
+        if arvore_marcada and _apenas_documentacao_mudou(arvore_marcada, arvore):
+            prefixo = f"HEAD {arvore[:8]}" if origem == "head" else f"conteudo {arvore[:8]}"
+            return (
+                True,
+                f"{prefixo} preserva codigo verde de {arvore_marcada[:8]} (apenas documentacao/reports alterados)",
+            )
+        if origem == "head":
+            return False, f"HEAD {arvore[:8]} sem selo verde do pre-commit (ultimo verde: {arvore_marcada[:8]})"
+        return False, f"o conteudo mudou desde a ultima medicao ({arvore_marcada[:8]} -> {arvore[:8]})"
+    if origem == "head":
+        return True, f"HEAD {arvore[:8]} ja validado verde no pre-commit em {m.get('em')}"
+    return True, f"conteudo {arvore[:8]} ja medido verde em {m.get('em')}"
+
+
+def _arvore_verde_para_marcador(m: dict) -> tuple[bool, str]:
+    """Valida se um marcador `{contrato, arvore, em}` cobre a arvore atual."""
     pode, porque = cacheavel()
     if not pode:
         return False, porque
     arvore = arvore_de_conteudo()
     if not arvore:
         return False, "nao consegui identificar a arvore de conteudo"
-    m = ler_marcador()
-    if not m:
-        return False, "nenhuma medicao registrada neste clone"
-    if m.get("contrato") != VERSAO_DO_CONTRATO:
+    return _validar_arvore_contra_marcador(m, arvore)
+
+
+def ler_marcador_buckets() -> dict:
+    try:
+        return json.loads(MARCADOR_BUCKETS.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def bucket_cache_valido(bucket: str) -> tuple[bool, str]:
+    """(vale, motivo legivel) para um bucket especifico em MARCADOR_BUCKETS."""
+    dados = ler_marcador_buckets()
+    if not dados:
+        return False, f"nenhuma medicao registrada para o bucket '{bucket}'"
+    if dados.get("contrato") != VERSAO_DO_CONTRATO:
         return False, "marcador de contrato antigo"
-    arvore_marcada = str(m.get("arvore") or "")
-    if arvore_marcada != arvore:
-        if arvore_marcada and _apenas_documentacao_mudou(arvore_marcada, arvore):
-            return (
-                True,
-                f"conteudo {arvore[:8]} preserva codigo verde de {arvore_marcada[:8]} (apenas documentacao/reports alterados)",
-            )
-        return False, f"o conteudo mudou desde a ultima medicao ({arvore_marcada[:8]} -> {arvore[:8]})"
-    return True, f"conteudo {arvore[:8]} ja medido verde em {m.get('em')}"
+    entrada = (dados.get("buckets") or {}).get(bucket)
+    if not isinstance(entrada, dict):
+        return False, f"bucket '{bucket}' ainda nao medido"
+    return _arvore_verde_para_marcador({"contrato": dados.get("contrato"), **entrada})
+
+
+def _gravar_bucket_verde(bucket: str, arvore: str, duracao_s: float) -> None:
+    dados = ler_marcador_buckets()
+    buckets_bruto = dados.get("buckets")
+    buckets: dict[str, dict[str, object]] = (
+        dict(buckets_bruto) if dados.get("contrato") == VERSAO_DO_CONTRATO and isinstance(buckets_bruto, dict) else {}
+    )
+    buckets[bucket] = {
+        "arvore": arvore,
+        "head_na_medicao": _git("rev-parse", "HEAD").strip(),
+        "em": datetime.now(UTC).astimezone().isoformat(timespec="seconds"),
+        "duracao_s": round(duracao_s, 2),
+    }
+    MARCADOR_BUCKETS.write_text(
+        json.dumps({"contrato": VERSAO_DO_CONTRATO, "buckets": buckets}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+
+def _remover_bucket_do_marcador(bucket: str) -> None:
+    dados = ler_marcador_buckets()
+    buckets = dados.get("buckets")
+    if isinstance(buckets, dict) and bucket in buckets:
+        buckets.pop(bucket, None)
+        if buckets:
+            MARCADOR_BUCKETS.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
+        else:
+            MARCADOR_BUCKETS.unlink(missing_ok=True)
+
+
+def cache_valido() -> tuple[bool, str]:
+    """(vale, motivo legivel). O motivo e sempre impresso -- silencio nao explica."""
+    return _arvore_verde_para_marcador(ler_marcador())
+
+
+def cache_valido_para_head() -> tuple[bool, str]:
+    """Verifica se `HEAD^{tree}` ja carrega o selo verde gravado no pre-commit."""
+    head_arvore = _git("rev-parse", "HEAD^{tree}").strip()
+    if not head_arvore:
+        return False, "nao consegui identificar a arvore do HEAD"
+    return _validar_arvore_contra_marcador(ler_marcador(), head_arvore, origem="head")
 
 
 def _tem_xdist() -> bool:
@@ -493,8 +577,7 @@ def _executar_pytest_com_watchdog(
     return int(proc.returncode or 0)
 
 
-def rodar_suite(extra: list[str]) -> int:
-    """Executa a suite e, se verde E a arvore continuar limpa, grava o marcador."""
+def _verificar_ram_disponivel() -> int | None:
     memoria_livre = psutil.virtual_memory().available
     min_ram_gib = float(os.environ.get("SOTA_SUITE_MIN_RAM_GIB", "6"))
     if memoria_livre < min_ram_gib * 1024**3:
@@ -504,22 +587,41 @@ def rodar_suite(extra: list[str]) -> int:
             file=sys.stderr,
         )
         return 2
+    return None
+
+
+def _montar_args_execucao(extra: list[str], pre_args: list[str] | None = None) -> list[str]:
     tem_basetemp = any(arg.startswith("--basetemp") for arg in extra)
     base = os.environ.get("SOTA_SUITE_BASETEMP") or str(Path(tempfile.gettempdir()) / f"pytest-sota-{os.getpid()}")
     basetemp_args = [] if tem_basetemp else [f"--basetemp={base}"]
-    args = [*basetemp_args, *paralelismo(extra), *silencio(extra), *extra]
-    # `--dist load` (o padrao do xdist) distribui CASOS DE TESTE entre workers.
-    # tests/test_hook_commit_msg.py exercita .husky/commit-msg, que roda
-    # `git write-tree` no indice REAL de RAIZ -- e o proprio teste tambem o
-    # chama para montar a assinatura. Com casos do mesmo arquivo em workers
-    # diferentes, os `write-tree` correm entre si pelo .git/index.lock e um
-    # deles volta vazio: a assinatura sai com `sha=` em branco e o hook
-    # reprova um commit inocente. Medido em 2026-11-17: uma falha por rodada
-    # de suite, sempre em caso aleatorio do mesmo arquivo, sempre com
-    # "campos ausentes: sha=". `loadfile` mantem o arquivo inteiro num worker
-    # so -- serializa os write-tree sem mudar o paralelismo entre arquivos.
+    args = [*basetemp_args, *paralelismo(extra), *silencio(extra), *(pre_args or []), *extra]
+    # `--dist loadfile` mantem cada arquivo num worker: preserva fixtures
+    # `scope="module"` (evita re-executar `indice_construido` e corpus 2-3x) e
+    # impede que PyTorch/safetensors/LanceDB disparem mmap concorrente entre
+    # todos os workers (`access violation` medido em `test_laya_fase5_solver_adapter.py`).
     if _tem_xdist() and _xdist_com_workers(args) and not any(a == "--dist" or a.startswith("--dist=") for a in args):
         args += ["--dist", "loadfile"]
+    return args
+
+
+def _executar_comando_pytest(cmd: list[str]) -> int:
+    stall_seconds = float(os.environ.get("SOTA_SUITE_STALL_SECONDS", "90"))
+    hard_stall_seconds = float(os.environ.get("SOTA_SUITE_HARD_STALL_SECONDS", "480"))
+    if stall_seconds > 0 and subprocess.run is _STDLIB_SUBPROCESS_RUN:
+        return _executar_pytest_com_watchdog(
+            cmd,
+            str(RAIZ),
+            stall_seconds=stall_seconds,
+            hard_stall_seconds=max(hard_stall_seconds, stall_seconds),
+        )
+    return subprocess.run(cmd, cwd=str(RAIZ), check=False).returncode
+
+
+def rodar_suite(extra: list[str]) -> int:
+    """Executa a suite e, se verde E a arvore continuar limpa, grava o marcador."""
+    if (erro_ram := _verificar_ram_disponivel()) is not None:
+        return erro_ram
+    args = _montar_args_execucao(extra)
     # `--cov` mede a superficie declarada em pyproject [tool.coverage.run] e
     # o fail_under=60 de [tool.coverage.report] reprova regressao -- Fase 5 da
     # auditoria: antes o relatorio era gerado sem nunca reprovar nada, e o CI
@@ -531,21 +633,13 @@ def rodar_suite(extra: list[str]) -> int:
     )
     cmd = [sys.executable, "-m", "pytest", "-q", "--cov", *cov_report_args, *args]
     print(f"[SUITE] medindo -- {' '.join(cmd[2:])}", flush=True)
-    stall_seconds = float(os.environ.get("SOTA_SUITE_STALL_SECONDS", "90"))
-    hard_stall_seconds = float(os.environ.get("SOTA_SUITE_HARD_STALL_SECONDS", "480"))
-    if stall_seconds > 0 and subprocess.run is _STDLIB_SUBPROCESS_RUN:
-        returncode = _executar_pytest_com_watchdog(
-            cmd,
-            str(RAIZ),
-            stall_seconds=stall_seconds,
-            hard_stall_seconds=max(hard_stall_seconds, stall_seconds),
-        )
-    else:
-        returncode = subprocess.run(cmd, cwd=str(RAIZ), check=False).returncode
+    returncode = _executar_comando_pytest(cmd)
     if returncode != 0:
         # Falha nunca vira marcador. E o marcador anterior morre: ele descrevia
         # outro estado, e deixa-lo seria oferecer um verde vencido ao proximo.
         MARCADOR.unlink(missing_ok=True)
+        if MARCADOR.parent == MARCADOR_BUCKETS.parent:
+            MARCADOR_BUCKETS.unlink(missing_ok=True)
         print("[SUITE] REPROVADA -- nenhum marcador gravado", flush=True)
         return returncode
     pode, porque = cacheavel()
@@ -660,6 +754,76 @@ def rodar_testes_afetados(extra: list[str]) -> int:
     return subprocess.run(cmd, cwd=str(RAIZ), check=False).returncode
 
 
+def _executar_bucket(bucket: str, pre_args: list[str], extra: list[str]) -> int:
+    """Executa um bucket isolado e trava seu marcador de conteudo verde."""
+    try:
+        with trava_suite():
+            vale, motivo = bucket_cache_valido(bucket)
+            if vale:
+                print(f"[SUITE] bucket '{bucket}' travado verde (cache): {motivo}", flush=True)
+                return 0
+            if (erro_ram := _verificar_ram_disponivel()) is not None:
+                return erro_ram
+            args = _montar_args_execucao(extra, pre_args=pre_args)
+            cov_args = [] if any(a == "--cov" or a.startswith("--cov=") for a in extra) else ["--no-cov"]
+            cmd = [sys.executable, "-m", "pytest", "-q", *cov_args, *args]
+            print(f"[SUITE] bucket '{bucket}' medindo ({motivo}) -- {' '.join(cmd[2:])}", flush=True)
+            t0 = time.monotonic()
+            returncode = _executar_comando_pytest(cmd)
+            duracao_s = time.monotonic() - t0
+            if returncode != 0:
+                _remover_bucket_do_marcador(bucket)
+                print(f"[SUITE] bucket '{bucket}' REPROVADO ({duracao_s:.1f}s) -- marcador removido", flush=True)
+                return returncode
+            pode, porque = cacheavel()
+            if not pode:
+                print(
+                    f"[SUITE] bucket '{bucket}' verde ({duracao_s:.1f}s), "
+                    f"mas o estado nao e cacheavel ({porque}) -- marcador NAO gravado",
+                    flush=True,
+                )
+                return 0
+            arvore = arvore_de_conteudo()
+            _gravar_bucket_verde(bucket, arvore, duracao_s)
+            print(
+                f"[SUITE] bucket '{bucket}' travado verde para a arvore {arvore[:8]} ({duracao_s:.1f}s)",
+                flush=True,
+            )
+            return 0
+    except TimeoutError as erro:
+        print(f"[SUITE] {erro}", file=sys.stderr)
+        return 2
+
+
+def rodar_bucket_core(extra: list[str]) -> int:
+    """Trava ~95% da suite (excluindo outliers pesados) no hash da arvore atual."""
+    ignores = [f"--ignore={p}" for p in OUTLIER_TEST_FILES if (RAIZ / p).exists()]
+    return _executar_bucket("core", ignores, extra)
+
+
+def rodar_bucket_outliers(extra: list[str]) -> int:
+    """Executa e perfila exclusivamente a cauda de outliers pesados."""
+    vale_core, motivo_core = bucket_cache_valido("core")
+    if vale_core:
+        print(f"[SUITE] nucleo (~95%) ja travado verde: {motivo_core}", flush=True)
+    else:
+        print(f"[SUITE] aviso: nucleo (~95%) ainda nao travado ({motivo_core}); medindo apenas outliers", flush=True)
+    targets = [p for p in OUTLIER_TEST_FILES if (RAIZ / p).exists()]
+    if not targets:
+        print("[SUITE] nenhum arquivo outlier encontrado no repositorio", flush=True)
+        return 0
+    pre_args = [*targets]
+    if not any(a.startswith("--durations") for a in extra):
+        pre_args.append("--durations=20")
+    return _executar_bucket("outliers", pre_args, extra)
+
+
+def rodar_buckets(extra: list[str]) -> int:
+    """Executa `lock-core` e em seguida `outliers` reaproveitando o cache por bucket."""
+    rc = rodar_bucket_core(extra)
+    return rc if rc != 0 else rodar_bucket_outliers(extra)
+
+
 def main(argv: list[str]) -> int:
     os.environ.setdefault("SOTA_SUITE_WORKERS", "6")
     acao = argv[0] if argv and not argv[0].startswith("-") else "ensure"
@@ -667,7 +831,8 @@ def main(argv: list[str]) -> int:
 
     if acao == "invalidate":
         MARCADOR.unlink(missing_ok=True)
-        print("[SUITE] marcador removido; a proxima verificacao mede")
+        MARCADOR_BUCKETS.unlink(missing_ok=True)
+        print("[SUITE] marcadores removidos; a proxima verificacao mede")
         return 0
 
     if acao == "check":
@@ -675,13 +840,38 @@ def main(argv: list[str]) -> int:
         print(f"[SUITE] {'cache valido' if vale else 'cache invalido'}: {motivo}")
         return 0 if vale else 1
 
+    if acao == "check-head":
+        vale, motivo = cache_valido_para_head()
+        if vale:
+            print(f"[SUITE] pre-push OK: {motivo}")
+            return 0
+        print(
+            f"[SUITE] pre-push BLOQUEADO: {motivo}\n"
+            "[SUITE] Execute 'uv run --no-sync python scripts/ops/suite_verde.py ensure' antes de publicar.",
+            file=sys.stderr,
+        )
+        return 1
+
     if acao == "targeted":
         return rodar_testes_afetados(extra)
+
+    if acao == "lock-core":
+        return rodar_bucket_core(extra)
+
+    if acao == "outliers":
+        return rodar_bucket_outliers(extra)
+
+    if acao == "buckets":
+        return rodar_buckets(extra)
 
     if acao in ("ensure", "run"):
         return _executar_garantia_suite(acao, extra)
 
-    print(f"acao desconhecida: {acao}. Use ensure (padrao), check, run, targeted ou invalidate.", file=sys.stderr)
+    print(
+        "acao desconhecida: "
+        f"{acao}. Use ensure (padrao), check, check-head, run, targeted, lock-core, outliers, buckets ou invalidate.",
+        file=sys.stderr,
+    )
     return 2
 
 

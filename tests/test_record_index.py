@@ -49,6 +49,19 @@ def _registros_com_frontmatter() -> list[Path]:
     ]
 
 
+@pytest.fixture(scope="module")
+def frontmatters_do_corpus() -> list[tuple[Path, dict | None, str | None]]:
+    resultado: list[tuple[Path, dict | None, str | None]] = []
+    for p in _registros_com_frontmatter():
+        bruto = p.read_text(encoding="utf-8-sig").split("\n---", 2)[0][3:]
+        try:
+            dados = yaml.safe_load(bruto)
+            resultado.append((p, dados if isinstance(dados, dict) else None, None))
+        except yaml.YAMLError as e:
+            resultado.append((p, None, str(getattr(e, "problem", e))))
+    return resultado
+
+
 def test_ha_registros_para_conferir():
     """Sem esta guarda, uma varredura vazia faria os testes seguintes passarem
     sem ler nada -- a mesma falha do arnes que contou 'nenhum teste coletado'
@@ -56,23 +69,16 @@ def test_ha_registros_para_conferir():
     assert _registros_com_frontmatter(), "nenhum registro com frontmatter foi encontrado"
 
 
-def test_todo_frontmatter_e_yaml_valido():
-    quebrados = []
-    for p in _registros_com_frontmatter():
-        bruto = p.read_text(encoding="utf-8-sig").split("\n---", 2)[0][3:]
-        try:
-            yaml.safe_load(bruto)
-        except yaml.YAMLError as e:
-            quebrados.append(f"{p.name}: {getattr(e, 'problem', e)}")
+def test_todo_frontmatter_e_yaml_valido(frontmatters_do_corpus):
+    quebrados = [f"{p.name}: {erro}" for p, _, erro in frontmatters_do_corpus if erro is not None]
     assert not quebrados, "frontmatter que nenhum parser le:\n  " + "\n  ".join(quebrados)
 
 
-def test_verificado_e_nao_verificado_sao_listas_de_texto():
+def test_verificado_e_nao_verificado_sao_listas_de_texto(frontmatters_do_corpus):
     """`- texto: mais texto` vira MAPA, nao string. O campo continua 'presente'
     para um regex, e o conteudo vira outra coisa."""
     errados = []
-    for p in _registros_com_frontmatter():
-        fm, _ = record_index.ler_frontmatter(p)
+    for p, fm, _ in frontmatters_do_corpus:
         if not fm:
             continue
         for campo in ("verificado", "nao_verificado"):
@@ -87,9 +93,14 @@ def test_verificado_e_nao_verificado_sao_listas_de_texto():
 # ---------------------------------------------------------------------------
 
 
-def test_indice_fecha_a_cardinalidade():
+@pytest.fixture(scope="module")
+def indice_construido() -> dict:
+    return record_index.construir(RAIZ)
+
+
+def test_indice_fecha_a_cardinalidade(indice_construido):
     """Colisao de id nao aparece como ausencia -- aparece como sucesso."""
-    indice = record_index.construir(RAIZ)
+    indice = indice_construido
     t = indice["totais"]
     soma = t["vigente"] + t["suspeito"] + t["obsoleto"] + t["sem_frontmatter"]
     assert soma == indice["arquivos_varridos"], (
@@ -98,7 +109,7 @@ def test_indice_fecha_a_cardinalidade():
     )
 
 
-def test_nenhum_registro_declara_um_estado_derivado():
+def test_nenhum_registro_declara_um_estado_derivado(frontmatters_do_corpus):
     """A 13.C exige que VIGENTE/SUSPEITO/OBSOLETO venham da medicao.
 
     A primeira versao proibia a CHAVE `estado`, e isso era largo demais: um
@@ -108,8 +119,7 @@ def test_nenhum_registro_declara_um_estado_derivado():
     nada acuse, que e exatamente o que o indice existe para impedir.
     """
     derivados = {record_index.VIGENTE, record_index.SUSPEITO, record_index.OBSOLETO}
-    for p in _registros_com_frontmatter():
-        fm, _ = record_index.ler_frontmatter(p)
+    for p, fm, _ in frontmatters_do_corpus:
         declarado = str((fm or {}).get("estado", "")).strip().upper()
         assert declarado not in derivados, (
             f"{p.name} declara `estado: {declarado}`, que e estado DERIVADO pela 13.C. "
@@ -117,8 +127,8 @@ def test_nenhum_registro_declara_um_estado_derivado():
         )
 
 
-def test_supersede_marca_obsoleto():
-    indice = record_index.construir(RAIZ)
+def test_supersede_marca_obsoleto(indice_construido):
+    indice = indice_construido
     por_id = {r["id"]: r for r in indice["registros"]}
     for r in indice["registros"]:
         alvo = r.get("supersede")
@@ -559,21 +569,23 @@ def test_o_portao_detecta_ampliacao_de_origem():
         )
 
 
-def test_o_corpus_prescritivo_nao_tem_referencia_morta():
+@pytest.fixture(scope="module")
+def corpus_prescritivo_em_lote() -> tuple[list[str], dict[str, str]]:
+    saida = subprocess.run(["git", "ls-files", "*.md"], cwd=RAIZ, capture_output=True, text=True, check=False)
+    rels = [rel for rel in saida.stdout.splitlines() if rel.strip()]
+    textos = record_gate.prescritivos_no_corpus(rels)
+    return sorted(textos), textos
+
+
+def test_o_corpus_prescritivo_nao_tem_referencia_morta(corpus_prescritivo_em_lote):
     """Varredura completa, nao so o que esta em stage.
 
     O portao so ve o stage -- por desenho, para nao reprovar divida
     preexistente. Este teste ve a arvore inteira do recorte prescritivo, e por
     isso pode afirmar que a divida e ZERO, e nao apenas que ninguem a aumentou.
     """
-    saida = subprocess.run(["git", "ls-files", "*.md"], cwd=RAIZ, capture_output=True, text=True, check=False)
-    mortas = {
-        rel: m
-        for rel in saida.stdout.splitlines()
-        if rel.strip() and record_gate._e_prescritivo(rel)
-        for m in [record_gate.referencias_mortas(rel)]
-        if m
-    }
+    prescritivos, textos = corpus_prescritivo_em_lote
+    mortas = record_gate.referencias_mortas_em_lote(prescritivos, textos=textos)
     assert not mortas, "referencia morta em documento que instrui:\n  " + "\n  ".join(
         f"{k}: {v}" for k, v in mortas.items()
     )
@@ -811,7 +823,7 @@ class _RaizSemIrmao(os.PathLike):
         return self._raiz.name
 
 
-def test_o_corpus_resolve_tambem_sem_o_repositorio_irmao(monkeypatch):
+def test_o_corpus_resolve_tambem_sem_o_repositorio_irmao(monkeypatch, corpus_prescritivo_em_lote):
     """O teste acima aprova por VIZINHANCA, e este fecha essa porta.
 
     `referencias_mortas` resolve cada citacao contra tres raizes, e a terceira e
@@ -836,15 +848,9 @@ def test_o_corpus_resolve_tambem_sem_o_repositorio_irmao(monkeypatch):
     em `referencias_nao_resolviveis`, que e o campo que separa citar-para-apontar
     de citar-para-dizer-que-sumiu.
     """
+    prescritivos, textos = corpus_prescritivo_em_lote
     monkeypatch.setattr(record_gate, "RAIZ", _RaizSemIrmao(RAIZ))
-    saida = subprocess.run(["git", "ls-files", "*.md"], cwd=RAIZ, capture_output=True, text=True, check=False)
-    mortas = {
-        rel: m
-        for rel in saida.stdout.splitlines()
-        if rel.strip() and record_gate._e_prescritivo(rel)
-        for m in [record_gate.referencias_mortas(rel)]
-        if m
-    }
+    mortas = record_gate.referencias_mortas_em_lote(prescritivos, textos=textos)
     assert not mortas, (
         "referencia que so resolve porque a raiz multiprojeto esta no disco ao lado -- "
         "no clone isto reprova:\n  " + "\n  ".join(f"{k}: {v}" for k, v in mortas.items())
@@ -984,3 +990,74 @@ def test_declaracao_malformada_bloqueia(tmp_path, monkeypatch, bloco, fragmento)
 
     erros, _ = record_gate.verificar()
     assert any(fragmento in e for e in erros), f"esperava erro contendo '{fragmento}', veio: {erros}"
+
+
+def test_referencias_mortas_em_lote_e_isomorfo_ao_unitario(tmp_path, monkeypatch):
+    """A varredura em lote devolve exatamente o mesmo veredito da chamada por arquivo."""
+    (tmp_path / "engine").mkdir()
+    (tmp_path / "engine" / "vivo.py").write_text("x = 1\n", encoding="utf-8")
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "reports" / "A.md").write_text(
+        "---\nid: a\nreferencias_nao_resolviveis:\n  - antigo/sumiu.py\n---\n"
+        "Vivo `engine/vivo.py`, historico `antigo/sumiu.py`, morto `faltando/um.py` e `faltando/dois.py`.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "reports" / "B.md").write_text(
+        "---\nid: b\n---\nRepete `faltando/um.py` e `engine/vivo.py`.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "reports" / "C.md").write_text(
+        "---\nid: c\n---\nSo aponta `engine/vivo.py`.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(record_gate, "RAIZ", tmp_path)
+    monkeypatch.setattr(record_gate, "_e_derivado", lambda _rel: False)
+
+    docs = ["reports/A.md", "reports/B.md", "reports/C.md"]
+    esperado = {d: m for d in docs if (m := record_gate.referencias_mortas(d))}
+    obtido = record_gate.referencias_mortas_em_lote(docs)
+    assert obtido == esperado
+    assert obtido == {
+        "reports/A.md": ["faltando/um.py", "faltando/dois.py"],
+        "reports/B.md": ["faltando/um.py"],
+    }
+
+
+def test_ancestral_cache_equivale_ao_git_direto(tmp_path):
+    """Cache em lote de `git rev-list HEAD` concorda exatamente com cat-file + merge-base."""
+
+    def _g(*args: str) -> str:
+        r = subprocess.run(["git", *args], cwd=tmp_path, capture_output=True, text=True, check=True)
+        return r.stdout.strip()
+
+    _g("init", "-q", "-b", "main")
+    _g("config", "user.email", "t@t.invalid")
+    _g("config", "user.name", "T")
+    (tmp_path / "f.txt").write_text("1\n", encoding="utf-8")
+    _g("add", "f.txt")
+    _g("commit", "-qm", "c1")
+    c1 = _g("rev-parse", "HEAD")
+
+    _g("checkout", "-qb", "side")
+    (tmp_path / "s.txt").write_text("side\n", encoding="utf-8")
+    _g("add", "s.txt")
+    _g("commit", "-qm", "c_side")
+    c_side = _g("rev-parse", "HEAD")
+
+    _g("checkout", "-q", "main")
+    (tmp_path / "f.txt").write_text("2\n", encoding="utf-8")
+    _g("add", "f.txt")
+    _g("commit", "-qm", "c2")
+
+    ancestrais = record_index._carregar_ancestrais_head(tmp_path)
+    assert ancestrais is not None
+    for candidato, esperado in (
+        (c1, True),
+        (c1[:7], True),
+        (c_side, False),
+        ("deadbeef1234", None),
+    ):
+        com_cache = record_index._ancestral(candidato, tmp_path, ancestrais=ancestrais)
+        sem_cache = record_index._ancestral(candidato, tmp_path, ancestrais=None)
+        assert com_cache is esperado
+        assert com_cache is sem_cache

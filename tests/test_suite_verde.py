@@ -243,15 +243,37 @@ def test_targeted_roda_apenas_corpus_quando_so_doc_mudou(monkeypatch):
 
 
 def test_o_hook_de_pre_push_usa_o_mesmo_comando():
-    """Um caminho so. Se o hook divergir do comando documentado, ha dois.
-
-    Duas formas de medir a mesma coisa e o que a SS3 chama de fonte paralela, e
-    aqui ela custaria justamente o ganho: o condutor rodaria uma e o hook, outra.
-    """
+    """Pre-push essencial: valida apenas o selo gravado pelo pre-commit sem reexecutar pytest."""
     hook = (RAIZ / ".husky" / "pre-push").read_text(encoding="utf-8")
-    assert "scripts/ops/suite_verde.py" in hook
-    assert "-m pytest" not in hook, "o hook voltou a chamar pytest direto, contornando o cache"
-    assert 'SOTA_SUITE_WORKERS="${SOTA_SUITE_WORKERS:-6}"' in hook
+    assert "scripts/ops/suite_verde.py check-head" in hook
+    assert "-m pytest" not in hook, "o hook voltou a chamar pytest direto"
+
+
+def test_check_head_valida_selo_do_pre_commit_mesmo_com_wip_local(monkeypatch, tmp_path):
+    """Arquivos locais nao rastreados (WIP) nao podem invalidar o push de um HEAD ja selado verde."""
+    marcador = tmp_path / "marca"
+    marcador.write_text(
+        json.dumps({"contrato": sv.VERSAO_DO_CONTRATO, "arvore": "headtree1234", "em": "2026-12-02T05:00:00-03:00"}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sv, "MARCADOR", marcador)
+    monkeypatch.setattr(sv, "_git", lambda *a: "headtree1234\n" if a == ("rev-parse", "HEAD^{tree}") else "")
+    monkeypatch.setattr(sv, "cacheavel", lambda: (False, "wip local nao rastreado"))
+
+    assert sv.main(["check-head"]) == 0
+
+
+def test_check_head_bloqueia_quando_head_nao_foi_validado(monkeypatch, tmp_path):
+    marcador = tmp_path / "marca"
+    marcador.write_text(
+        json.dumps({"contrato": sv.VERSAO_DO_CONTRATO, "arvore": "antiga1111", "em": "2026-12-02T05:00:00-03:00"}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sv, "MARCADOR", marcador)
+    monkeypatch.setattr(sv, "_git", lambda *a: "nova2222\n" if a == ("rev-parse", "HEAD^{tree}") else "")
+    monkeypatch.setattr(sv, "arquivos_modificados_entre_arvores", lambda a, b: ["scripts/ops/suite_verde.py"])
+
+    assert sv.main(["check-head"]) == 1
 
 
 def test_o_hook_de_pre_commit_exporta_seis_workers():
@@ -370,3 +392,97 @@ def test_watchdog_reseta_silencio_com_pontos_sem_quebra_de_linha():
         poll_seconds=0.05,
     )
     assert rc == 0
+
+
+def test_rodar_suite_usa_loadfile_para_preservar_fixtures_e_evitar_crash_nativo(monkeypatch, tmp_path):
+    cmd = _comando_da_suite(monkeypatch, tmp_path, [], tem_xdist=True)
+    assert cmd[cmd.index("--dist") + 1] == "loadfile"
+
+
+def test_bucket_core_trava_e_reaproveita_cache_na_mesma_arvore(monkeypatch, tmp_path):
+    chamadas: list[list[str]] = []
+    monkeypatch.setattr(sv, "MARCADOR_BUCKETS", tmp_path / "buckets.json")
+    monkeypatch.setattr(sv, "ARQUIVO_TRAVA", tmp_path / "suite.lock")
+    monkeypatch.setattr(sv, "cacheavel", lambda: (True, ""))
+    monkeypatch.setattr(sv, "arvore_de_conteudo", lambda: "deadbeef1234")
+    monkeypatch.setattr(sv, "_git", lambda *a: "headsha\n")
+    monkeypatch.setattr(sv.psutil, "virtual_memory", lambda: type("Memoria", (), {"available": 14 * 1024**3})())
+    monkeypatch.setattr(
+        sv.subprocess,
+        "run",
+        lambda cmd, **k: chamadas.append(cmd) or subprocess.CompletedProcess(cmd, 0),
+    )
+
+    assert sv.main(["lock-core"]) == 0
+    assert len(chamadas) == 1
+    assert any(a.startswith("--ignore=") for a in chamadas[0])
+    assert "--no-cov" in chamadas[0]
+
+    assert sv.main(["lock-core"]) == 0
+    assert len(chamadas) == 1, "mesma arvore deveria reaproveitar o bucket travado"
+
+
+def test_bucket_invalida_quando_codigo_muda(monkeypatch, tmp_path):
+    marcador_b = tmp_path / "buckets.json"
+    marcador_b.write_text(
+        json.dumps(
+            {
+                "contrato": sv.VERSAO_DO_CONTRATO,
+                "buckets": {"core": {"arvore": "aaaa1111", "em": "2026-12-02T04:00:00-03:00"}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sv, "MARCADOR_BUCKETS", marcador_b)
+    monkeypatch.setattr(sv, "cacheavel", lambda: (True, ""))
+    monkeypatch.setattr(sv, "arvore_de_conteudo", lambda: "bbbb2222")
+    monkeypatch.setattr(sv, "arquivos_modificados_entre_arvores", lambda a, b: ["scripts/ops/record_gate.py"])
+
+    vale, motivo = sv.bucket_cache_valido("core")
+    assert vale is False
+    assert "conteudo mudou" in motivo
+
+
+def test_outliers_reporta_core_travado_e_isola_arquivos_pesados(monkeypatch, tmp_path, capsys):
+    chamadas: list[list[str]] = []
+    marcador_b = tmp_path / "buckets.json"
+    marcador_b.write_text(
+        json.dumps(
+            {
+                "contrato": sv.VERSAO_DO_CONTRATO,
+                "buckets": {"core": {"arvore": "cafebabe", "em": "2026-12-02T04:00:00-03:00"}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sv, "MARCADOR_BUCKETS", marcador_b)
+    monkeypatch.setattr(sv, "ARQUIVO_TRAVA", tmp_path / "suite.lock")
+    monkeypatch.setattr(sv, "cacheavel", lambda: (True, ""))
+    monkeypatch.setattr(sv, "arvore_de_conteudo", lambda: "cafebabe")
+    monkeypatch.setattr(sv, "_git", lambda *a: "headsha\n")
+    monkeypatch.setattr(sv.psutil, "virtual_memory", lambda: type("Memoria", (), {"available": 14 * 1024**3})())
+    monkeypatch.setattr(
+        sv.subprocess,
+        "run",
+        lambda cmd, **k: chamadas.append(cmd) or subprocess.CompletedProcess(cmd, 0),
+    )
+
+    assert sv.main(["outliers"]) == 0
+    saida = capsys.readouterr().out
+    assert "nucleo (~95%) ja travado verde" in saida
+    assert len(chamadas) == 1
+    assert "--durations=20" in chamadas[0]
+    assert "tests/test_record_index.py" in chamadas[0]
+
+
+def test_invalidate_remove_marcador_e_buckets(monkeypatch, tmp_path):
+    m = tmp_path / "marca"
+    mb = tmp_path / "buckets.json"
+    m.write_text("{}", encoding="utf-8")
+    mb.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(sv, "MARCADOR", m)
+    monkeypatch.setattr(sv, "MARCADOR_BUCKETS", mb)
+
+    assert sv.main(["invalidate"]) == 0
+    assert not m.exists()
+    assert not mb.exists()

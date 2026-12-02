@@ -13,10 +13,46 @@ os.environ.setdefault("TORCH_NUM_THREADS", "1")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "max_split_size_mb:128")
 
+import contextlib
 import logging
+import sys
 from typing import Any
 
 import pytest
+
+
+def _configurar_safetensors_pread_windows() -> None:
+    """Evita access violation de `mmap` em `torch/storage.py` sob xdist no Windows."""
+    if sys.platform != "win32" or not os.environ.get("PYTEST_XDIST_WORKER"):
+        return
+    with contextlib.suppress(ImportError):
+        import safetensors  # type: ignore[import-untyped]
+        import safetensors.torch as _st  # type: ignore[import-untyped]
+
+        orig_load = _st.load_file
+        if not getattr(orig_load, "_sota_pread_wrapped", False):
+
+            def _load_file_pread(filename: Any, device: str | int = "cpu", *, backend: str = "pread") -> Any:
+                return orig_load(filename, device=device, backend="pread" if backend == "mmap" else backend)
+
+            _load_file_pread._sota_pread_wrapped = True  # type: ignore[attr-defined]
+            _st.load_file = _load_file_pread
+
+        orig_open = safetensors.safe_open
+        if not getattr(orig_open, "_sota_pread_wrapped", False):
+
+            def _safe_open_pread(*args: Any, **kwargs: Any) -> Any:
+                if kwargs.get("backend", "mmap") == "mmap":
+                    kwargs["backend"] = "pread"
+                return orig_open(*args, **kwargs)
+
+            _safe_open_pread._sota_pread_wrapped = True  # type: ignore[attr-defined]
+            safetensors.safe_open = _safe_open_pread
+            if hasattr(_st, "safe_open"):
+                _st.safe_open = _safe_open_pread  # type: ignore[misc]
+
+
+_configurar_safetensors_pread_windows()
 
 
 class SotaTestLogFilter(logging.Filter):

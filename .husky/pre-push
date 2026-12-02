@@ -1,26 +1,21 @@
 #!/bin/sh
-# pre-push: LFS + suite Python. set -e: qualquer etapa que falhe bloqueia o push.
+# pre-push essencial: LFS + verificacao instantanea do selo verde selado no pre-commit.
 #
-# O portao de qualidade (npm run sota:audit) NAO roda aqui: ja rodou no pre-commit de cada
-# commit e roda de novo no CI. Repeti-lo no push custava 26-42 s sem medir nada novo.
-#
-# suite_verde.py so mede se o CONTEUDO mudou desde o ultimo verde (~2 min quando mede, em todos os nucleos, saida curta).
-# Rode antes de commitar para o push sair em segundos:  python scripts/ops/suite_verde.py
+# As suites completas (ancoras, record_gate, sota:audit e suite_verde.py --dist loadfile)
+# ficam concentradas no pre-commit; aqui validamos apenas `git-lfs` e `HEAD^{tree}` (<0,2s),
+# sem reexecutar pytest durante o push.
 set -e
 
 if command -v git-lfs >/dev/null 2>&1; then
     git lfs pre-push "$@"
 fi
 
-export SOTA_SUITE_WORKERS="${SOTA_SUITE_WORKERS:-6}"
-export SOTA_SUITE_MIN_RAM_GIB="${SOTA_SUITE_MIN_RAM_GIB:-3}"
-
 if command -v uv >/dev/null 2>&1; then
-    uv run --no-sync python scripts/ops/suite_verde.py
+    uv run --no-sync python scripts/ops/suite_verde.py check-head
 elif [ -x ".venv/Scripts/python.exe" ]; then
-    .venv/Scripts/python.exe scripts/ops/suite_verde.py
+    .venv/Scripts/python.exe scripts/ops/suite_verde.py check-head
 elif [ -x ".venv/bin/python" ]; then
-    .venv/bin/python scripts/ops/suite_verde.py
+    .venv/bin/python scripts/ops/suite_verde.py check-head
 else
-    python scripts/ops/suite_verde.py
+    python scripts/ops/suite_verde.py check-head
 fi

@@ -115,6 +115,9 @@ def texto_como_vai_ao_commit(rel: str) -> str | None:
     return caminho.read_text(encoding="utf-8-sig", errors="ignore")
 
 
+_ORIGINAL_TEXTO_COMO_VAI_AO_COMMIT = texto_como_vai_ao_commit
+
+
 def textos_do_indice(rels: list[str]) -> dict[str, str | None]:
     """Mesma leitura de `texto_como_vai_ao_commit`, para N caminhos num unico processo git.
 
@@ -352,8 +355,11 @@ def _linhas_comentario_python(texto: str) -> set[int]:
     return dentro
 
 
+_PREFIXO_REPORTS = "reports/"
+
+
 def _e_registro(rel: str) -> bool:
-    return rel.endswith(".md") and rel.startswith(("docs/", "reports/"))
+    return rel.endswith(".md") and rel.startswith(("docs/", _PREFIXO_REPORTS))
 
 
 def _e_prescritivo(rel: str) -> bool:
@@ -379,9 +385,24 @@ def _e_prescritivo(rel: str) -> bool:
         return False
     if "/" not in rel:
         return True  # governanca na raiz do projeto: sempre prescritiva
-    if not rel.startswith("reports/"):
+    if not rel.startswith(_PREFIXO_REPORTS):
         return False
     return (texto_como_vai_ao_commit(rel) or "").startswith("---")
+
+
+def prescritivos_no_corpus(rels: list[str], *, textos: dict[str, str | None] | None = None) -> dict[str, str]:
+    """Filtra documentos prescritivos e carrega seus textos do indice em lote."""
+    candidatos = [r for r in rels if r.endswith(".md") and ("/" not in r or r.startswith(_PREFIXO_REPORTS))]
+    if not candidatos:
+        return {}
+    if textos is None:
+        if texto_como_vai_ao_commit is _ORIGINAL_TEXTO_COMO_VAI_AO_COMMIT:
+            textos = textos_do_indice(candidatos)
+        else:
+            textos = {r: texto_como_vai_ao_commit(r) for r in candidatos}
+    return {
+        r: txt for r in candidatos if (txt := textos.get(r)) is not None and ("/" not in r or txt.startswith("---"))
+    }
 
 
 def raizes_de_escopo() -> set[str]:
@@ -409,6 +430,30 @@ def _e_derivado(rel: str) -> bool:
     """Caminho coberto pelo .gitignore: artefato gerado, ausencia e normal."""
     r = subprocess.run(["git", "check-ignore", "-q", rel], cwd=RAIZ, capture_output=True, text=True, check=False)
     return r.returncode == 0
+
+
+_ORIGINAL_E_DERIVADO = _e_derivado
+
+
+def _derivados_em_lote(grafias: set[str]) -> set[str]:
+    """Resolve `.gitignore` em lote via `git check-ignore -z --stdin`."""
+    if not grafias:
+        return set()
+    if _e_derivado is not _ORIGINAL_E_DERIVADO:
+        return {g for g in grafias if _e_derivado(g)}
+    entrada = ("\0".join(sorted(grafias)) + "\0").encode("utf-8", errors="replace")
+    r = subprocess.run(
+        ["git", "check-ignore", "-z", "--stdin"],
+        cwd=RAIZ,
+        input=entrada,
+        capture_output=True,
+        check=False,
+    )
+    if r.returncode not in (0, 1):
+        return {g for g in grafias if _e_derivado(g)}
+    if r.returncode == 1 or not r.stdout:
+        return set()
+    return {p.replace("\\", "/") for p in r.stdout.decode("utf-8", errors="replace").split("\0") if p}
 
 
 def _grafias_a_partir_da_raiz(limpo: str, documento: Path) -> list[str]:
@@ -464,32 +509,102 @@ def referencias_mortas(rel: str) -> list[str]:
       sequencia de caracteres. Quando a forma nao separa, quem separa e a
       DECLARACAO do autor, visivel na revisao, item a item.
     """
-    texto = texto_como_vai_ao_commit(rel)
-    if texto is None:
-        return []
-    # `caminho` fica so para ARITMETICA de caminho (resolver citacao relativa ao
-    # diretorio do documento). O CONTEUDO vem do indice, acima.
-    caminho = RAIZ / rel
+    return referencias_mortas_em_lote([rel]).get(rel, [])
 
+
+def _resolver_textos_lote(rels: list[str], textos: dict[str, str | None] | None) -> dict[str, str | None]:
+    resolvidos: dict[str, str | None] = {} if textos is None else dict(textos)
+    faltantes = [r for r in rels if r not in resolvidos]
+    if not faltantes:
+        return resolvidos
+    if texto_como_vai_ao_commit is _ORIGINAL_TEXTO_COMO_VAI_AO_COMMIT:
+        resolvidos.update(textos_do_indice(faltantes))
+    else:
+        resolvidos.update({r: texto_como_vai_ao_commit(r) for r in faltantes})
+    return resolvidos
+
+
+def _historicas_do_texto(texto: str) -> set[str]:
     fm, _ = ler_frontmatter_de_texto(texto)
     historicas = (fm or {}).get("referencias_nao_resolviveis") or []
-    if isinstance(historicas, str):
-        historicas = [historicas]
-    historicas = set(historicas)
+    return {historicas} if isinstance(historicas, str) else set(historicas)
 
-    prefixos_de_submodulo_vazio = _prefixos_submodulos_vazios()
-    escopos = raizes_de_escopo()
 
-    mortas = []
+def _citar_nao_resolvido(
+    citado: str,
+    historicas: set[str],
+    prefixos_vazio: tuple[str, ...],
+    escopos: set[str],
+    caminho: Path,
+    existe_cache: dict[tuple[str, Path], bool],
+) -> tuple[str, list[str]] | None:
+    if "/" not in citado and "\\" not in citado:
+        return None  # nome solto e nome, nao endereco
+    if citado in historicas:
+        return None
+    limpo = citado.replace("\\_", "_").replace("\\", "/")
+    if prefixos_vazio and limpo.startswith(prefixos_vazio):
+        return None
+    chave_existe = (limpo, caminho.parent)
+    existe = existe_cache.get(chave_existe)
+    if existe is None:
+        existe = _referencia_existe(limpo, caminho)
+        existe_cache[chave_existe] = existe
+    if existe or limpo.split("/", 1)[0] in escopos:
+        return None
+    return citado, _grafias_a_partir_da_raiz(limpo, caminho)
+
+
+def _coletar_pendentes_documento(
+    texto: str,
+    caminho: Path,
+    prefixos_vazio: tuple[str, ...],
+    escopos: set[str],
+    existe_cache: dict[tuple[str, Path], bool],
+) -> list[tuple[str, list[str]]]:
+    historicas = _historicas_do_texto(texto)
+    itens: list[tuple[str, list[str]]] = []
     for linha in texto.splitlines():
         if "$$" in linha:
             continue
         for m in RE_CAMINHO_CITADO.finditer(linha):
-            citado = m.group(1)
-            if not _referencia_morta(citado, historicas, prefixos_de_submodulo_vazio, escopos, caminho):
-                continue
-            mortas.append(citado)
-    return mortas
+            pendente = _citar_nao_resolvido(m.group(1), historicas, prefixos_vazio, escopos, caminho, existe_cache)
+            if pendente is not None:
+                itens.append(pendente)
+    return itens
+
+
+def referencias_mortas_em_lote(rels: list[str], *, textos: dict[str, str | None] | None = None) -> dict[str, list[str]]:
+    """Versao em lote de `referencias_mortas`: elimina N+1 spawns git e deduplica stat por caminho."""
+    if not rels:
+        return {}
+    textos_resolvidos = _resolver_textos_lote(rels, textos)
+    prefixos_vazio = _prefixos_submodulos_vazios()
+    escopos = raizes_de_escopo()
+    existe_cache: dict[tuple[str, Path], bool] = {}
+    pendentes: dict[str, list[tuple[str, list[str]]]] = {}
+    todas_grafias: set[str] = set()
+
+    for rel in rels:
+        texto = textos_resolvidos.get(rel)
+        if texto is None:
+            continue
+        itens = _coletar_pendentes_documento(texto, RAIZ / rel, prefixos_vazio, escopos, existe_cache)
+        if not itens:
+            continue
+        pendentes[rel] = itens
+        for _, grafias in itens:
+            todas_grafias.update(g.replace("\\", "/") for g in grafias)
+
+    if not pendentes:
+        return {}
+    derivados = _derivados_em_lote(todas_grafias)
+    resultado: dict[str, list[str]] = {}
+    for rel, itens in pendentes.items():
+        mortas = [citado for citado, grafias in itens if not any(g.replace("\\", "/") in derivados for g in grafias)]
+        if mortas:
+            resultado[rel] = mortas
+    return resultado
 
 
 RE_ID_PENDENCIA = re.compile(r"^[a-z0-9][a-z0-9-]{4,79}$")

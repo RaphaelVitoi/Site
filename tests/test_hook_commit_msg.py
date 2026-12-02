@@ -23,6 +23,7 @@ teste e a forma mais silenciosa disso -- o lado esquecido continua aprovando.
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 from pathlib import Path
@@ -61,9 +62,23 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def _tree_sha() -> str:
-    """tree SHA do indice de RAIZ -- o mesmo valor que `git write-tree` ve no hook."""
-    r = subprocess.run(["git", "write-tree"], cwd=RAIZ, capture_output=True, text=True, check=False)
+@functools.lru_cache(maxsize=1)
+def _git_index_origem() -> Path | None:
+    """Caminho do indice git real para copia isolada por teste (lock-free no xdist)."""
+    r = subprocess.run(
+        ["git", "rev-parse", "--git-path", "index"], cwd=RAIZ, capture_output=True, text=True, check=False
+    )
+    if r.returncode != 0 or not r.stdout.strip():
+        return None
+    p = Path(r.stdout.strip())
+    if not p.is_absolute():
+        p = (RAIZ / p).resolve()
+    return p if p.is_file() else None
+
+
+def _tree_sha(env: dict[str, str] | None = None) -> str:
+    """tree SHA do indice informado (ou do indice de RAIZ) -- igual ao `git write-tree` do hook."""
+    r = subprocess.run(["git", "write-tree"], cwd=RAIZ, capture_output=True, text=True, check=False, env=env)
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
@@ -188,14 +203,18 @@ def test_comentarios_do_editor_sao_ignorados(tmp_path):
 
 def _rodar_com_autor(mensagem: str, autor: str, tmp_path) -> subprocess.CompletedProcess:
     assert SH is not None
-    arquivo = tmp_path / "COMMIT_EDITMSG"
-    mensagem = mensagem.replace("{SHA}", _tree_sha())
-    arquivo.write_text(mensagem, encoding="utf-8")
     ambiente = {
         **os.environ,
         "GIT_AUTHOR_NAME": autor,
         "GIT_AUTHOR_EMAIL": "noreply@exemplo.invalid",
     }
+    if (origem := _git_index_origem()) is not None:
+        idx_copia = tmp_path / "git_index"
+        shutil.copy2(origem, idx_copia)
+        ambiente["GIT_INDEX_FILE"] = str(idx_copia)
+    arquivo = tmp_path / "COMMIT_EDITMSG"
+    mensagem = mensagem.replace("{SHA}", _tree_sha(env=ambiente))
+    arquivo.write_text(mensagem, encoding="utf-8")
     return subprocess.run(
         [SH, HOOK.as_posix(), arquivo.as_posix()],
         cwd=RAIZ,

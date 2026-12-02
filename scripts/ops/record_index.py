@@ -43,6 +43,7 @@ TRES DECISOES DE DESENHO, e o motivo de cada uma
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass, field
 from datetime import date, datetime
 import json
 import os
@@ -207,11 +208,81 @@ def ttl_vencido(fm: dict[str, Any], hoje: date) -> str | None:
     return None
 
 
-def _ancestral(sha: str, raiz: Path) -> bool | None:
-    """True/False, ou None quando o SHA nao existe neste repositorio."""
-    if _git("cat-file", "-e", f"{sha}^{{commit}}", cwd=raiz).returncode != 0:
+@dataclass
+class _MapaAncestrais:
+    ancestrais_completos: set[str]
+    ancestrais_prefixo: dict[str, list[str]]
+    outros_completos: set[str]
+    outros_prefixo: dict[str, list[str]]
+    memo: dict[str, bool | None] = field(default_factory=dict)
+
+
+_AncestraisHead = _MapaAncestrais
+
+
+def _indexar_shas_por_prefixo(
+    linhas: list[str], excluir: set[str] | None = None
+) -> tuple[set[str], dict[str, list[str]]]:
+    completos: set[str] = set()
+    por_prefixo: dict[str, list[str]] = {}
+    for linha in linhas:
+        sha = linha.strip().lower()
+        if not sha or (excluir is not None and sha in excluir):
+            continue
+        completos.add(sha)
+        por_prefixo.setdefault(sha[:4], []).append(sha)
+    return completos, por_prefixo
+
+
+def _carregar_ancestrais_head(raiz: Path) -> _MapaAncestrais | None:
+    """Carrega ancestrais do HEAD + demais commits alcançaveis em dois `git rev-list` (~90ms total)."""
+    r_head = _git("rev-list", "HEAD", cwd=raiz)
+    if r_head.returncode != 0:
         return None
-    return _git("merge-base", "--is-ancestor", sha, "HEAD", cwd=raiz).returncode == 0
+    anc_completos, anc_prefixo = _indexar_shas_por_prefixo(r_head.stdout.splitlines())
+    r_all = _git("rev-list", "--all", cwd=raiz)
+    if r_all.returncode == 0:
+        outros_completos, outros_prefixo = _indexar_shas_por_prefixo(r_all.stdout.splitlines(), excluir=anc_completos)
+    else:
+        outros_completos, outros_prefixo = set(), {}
+    return _MapaAncestrais(anc_completos, anc_prefixo, outros_completos, outros_prefixo)
+
+
+def _ancestral_em_cache(s: str, mapa: _MapaAncestrais) -> tuple[bool, bool | None]:
+    if len(s) == 40:
+        if s in mapa.ancestrais_completos:
+            return True, True
+        if s in mapa.outros_completos:
+            return True, False
+        return False, None
+    if 4 <= len(s) < 40:
+        anc_matches = [c for c in mapa.ancestrais_prefixo.get(s[:4], ()) if c.startswith(s)]
+        out_matches = [c for c in mapa.outros_prefixo.get(s[:4], ()) if c.startswith(s)]
+        if len(anc_matches) == 1 and not out_matches:
+            return True, True
+        if len(out_matches) == 1 and not anc_matches:
+            return True, False
+    return False, None
+
+
+def _ancestral(sha: str, raiz: Path, ancestrais: _MapaAncestrais | None = None) -> bool | None:
+    """True/False, ou None quando o SHA nao existe neste repositorio."""
+    if ancestrais is not None:
+        s = sha.strip().lower()
+        if s in ancestrais.memo:
+            return ancestrais.memo[s]
+        resolvido, valor = _ancestral_em_cache(s, ancestrais)
+        if resolvido:
+            ancestrais.memo[s] = valor
+            return valor
+    resultado: bool | None
+    if _git("cat-file", "-e", f"{sha}^{{commit}}", cwd=raiz).returncode != 0:
+        resultado = None
+    else:
+        resultado = _git("merge-base", "--is-ancestor", sha, "HEAD", cwd=raiz).returncode == 0
+    if ancestrais is not None:
+        ancestrais.memo[sha.strip().lower()] = resultado
+    return resultado
 
 
 # `commit:` vazio ou placeholder ("pending", "pendente") NAO e mais divida: o sha
@@ -267,12 +338,14 @@ def _nascimento_por_caminho(raiz: Path, com_merges: bool = False) -> dict[str, s
     return mapa
 
 
-def _avaliar_placeholder_commit(classes: list[str], raiz: Path, caminho: str | None) -> tuple[list[str], bool | None]:
+def _avaliar_placeholder_commit(
+    classes: list[str], raiz: Path, caminho: str | None, ancestrais: _AncestraisHead | None = None
+) -> tuple[list[str], bool | None]:
     nascimento = _nascimento_por_caminho(raiz).get(caminho or "", "")
     if not nascimento:
         nascimento = _nascimento_por_caminho(raiz, com_merges=True).get(caminho or "", "")
     if nascimento:
-        ancestral = _ancestral(nascimento, raiz)
+        ancestral = _ancestral(nascimento, raiz, ancestrais=ancestrais)
         if ancestral is False:
             return [f"nascimento resolvido ({nascimento}) nao e ancestral do HEAD"], ancestral
         return [], ancestral
@@ -282,7 +355,11 @@ def _avaliar_placeholder_commit(classes: list[str], raiz: Path, caminho: str | N
 
 
 def _avaliar_ancora_commit(
-    fm: dict[str, Any], classes: list[str], raiz: Path, caminho: str | None
+    fm: dict[str, Any],
+    classes: list[str],
+    raiz: Path,
+    caminho: str | None,
+    ancestrais: _AncestraisHead | None = None,
 ) -> tuple[list[str], bool | None]:
     motivos: list[str] = []
     commit_bruto = fm.get("commit")
@@ -298,11 +375,11 @@ def _avaliar_ancora_commit(
         commit_bruto = ""
     bruto = str(commit_bruto or "").strip()
     if bruto.lower() in _PLACEHOLDERS_COMMIT:
-        motivos_ph, ancestral = _avaliar_placeholder_commit(classes, raiz, caminho)
+        motivos_ph, ancestral = _avaliar_placeholder_commit(classes, raiz, caminho, ancestrais=ancestrais)
         motivos.extend(motivos_ph)
         return motivos, ancestral
 
-    ancestral = _ancestral(bruto, raiz)
+    ancestral = _ancestral(bruto, raiz, ancestrais=ancestrais)
     if ancestral is None:
         motivos.append(f"commit declarado ({bruto}) nao existe neste repositorio")
     elif ancestral is False:
@@ -311,7 +388,12 @@ def _avaliar_ancora_commit(
 
 
 def avaliar_registro(
-    fm: dict[str, Any], raiz: Path, hoje: date, ambiente: dict[str, Any], caminho: str | None = None
+    fm: dict[str, Any],
+    raiz: Path,
+    hoje: date,
+    ambiente: dict[str, Any],
+    caminho: str | None = None,
+    ancestrais: _AncestraisHead | None = None,
 ) -> tuple[list[str], bool | None, list[str]]:
     """(motivos, commit_e_ancestral_do_head, config_nao_conferivel) de UM registro.
 
@@ -325,7 +407,7 @@ def avaliar_registro(
     if isinstance(classes, str):
         classes = [classes]
 
-    motivos, ancestral = _avaliar_ancora_commit(fm, classes, raiz, caminho)
+    motivos, ancestral = _avaliar_ancora_commit(fm, classes, raiz, caminho, ancestrais=ancestrais)
 
     motivo_ttl = ttl_vencido(fm, hoje)
     if motivo_ttl:
@@ -343,10 +425,20 @@ def estado_de(motivos: list[str], ancestral: bool | None, aposentado: bool) -> s
     return SUSPEITO if motivos else VIGENTE
 
 
-def caminhos_citados(corpo: str, raiz: Path) -> list[str]:
+def caminhos_citados(corpo: str, raiz: Path, file_exists_cache: dict[str, bool] | None = None) -> list[str]:
     """Pistas para o autor, nunca ancora. So entra caminho que EXISTE."""
     achados = {m.group(1) for m in _RE_CAMINHO.finditer(corpo)}
-    return sorted(c for c in achados if (raiz / c).is_file())
+    if file_exists_cache is None:
+        return sorted(c for c in achados if (raiz / c).is_file())
+    presentes: list[str] = []
+    for c in achados:
+        existe = file_exists_cache.get(c)
+        if existe is None:
+            existe = (raiz / c).is_file()
+            file_exists_cache[c] = existe
+        if existe:
+            presentes.append(c)
+    return sorted(presentes)
 
 
 # ---------------------------------------------------------------------------
@@ -360,7 +452,12 @@ def _extrair_supersedes(sup: Any) -> list[str]:
 
 
 def _construir_registro_bruto(
-    caminho: Path, raiz: Path, hoje: date, ambiente: dict[str, Any]
+    caminho: Path,
+    raiz: Path,
+    hoje: date,
+    ambiente: dict[str, Any],
+    ancestrais: _AncestraisHead | None = None,
+    file_exists_cache: dict[str, bool] | None = None,
 ) -> tuple[dict[str, Any] | None, str | None]:
     rel = caminho.relative_to(raiz).as_posix()
     fm, corpo = ler_frontmatter(caminho)
@@ -371,7 +468,7 @@ def _construir_registro_bruto(
     if isinstance(classes, str):
         classes = [classes]
     sha = str(fm.get("commit") or "").strip()
-    motivos, ancestral, nao_conferiveis = avaliar_registro(fm, raiz, hoje, ambiente, caminho=rel)
+    motivos, ancestral, nao_conferiveis = avaliar_registro(fm, raiz, hoje, ambiente, caminho=rel, ancestrais=ancestrais)
 
     declarados = fm.get("caminhos") or []
     if isinstance(declarados, str):
@@ -388,7 +485,7 @@ def _construir_registro_bruto(
         "commit_e_ancestral_do_head": ancestral,
         "supersede": fm.get("supersede"),
         "caminhos_declarados": sorted(declarados),
-        "caminhos_citados_na_prosa": caminhos_citados(corpo, raiz),
+        "caminhos_citados_na_prosa": caminhos_citados(corpo, raiz, file_exists_cache=file_exists_cache),
         "config_nao_conferivel": sorted(nao_conferiveis),
         "motivos": motivos,
     }
@@ -399,12 +496,21 @@ def construir(raiz: Path = RAIZ, hoje: date | None = None) -> dict[str, Any]:
     hoje = hoje or date.today()
     ambiente = resolvedores_de_ambiente(raiz)
     head = _git("rev-parse", "--short", "HEAD", cwd=raiz).stdout.strip()
+    ancestrais = _carregar_ancestrais_head(raiz)
+    file_exists_cache: dict[str, bool] = {}
 
     brutos: list[dict[str, Any]] = []
     sem_frontmatter: list[str] = []
 
     for caminho in arquivos_de_registro(raiz):
-        reg, sem_fm = _construir_registro_bruto(caminho, raiz, hoje, ambiente)
+        reg, sem_fm = _construir_registro_bruto(
+            caminho,
+            raiz,
+            hoje,
+            ambiente,
+            ancestrais=ancestrais,
+            file_exists_cache=file_exists_cache,
+        )
         if sem_fm:
             sem_frontmatter.append(sem_fm)
         elif reg:
