@@ -11,6 +11,8 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess  # noqa: S404
+import sys
+import time
 
 import pytest
 
@@ -309,3 +311,62 @@ def test_modificacao_de_codigo_invalida_cache(monkeypatch, tmp_path):
     vale, porque = sv.cache_valido()
     assert vale is False
     assert "conteudo mudou" in porque
+
+
+def test_watchdog_retorna_zero_em_execucao_normal():
+    rc = sv._executar_pytest_com_watchdog(
+        [sys.executable, "-c", "print('ok')"],
+        str(RAIZ),
+        stall_seconds=5.0,
+        hard_stall_seconds=10.0,
+        poll_seconds=0.05,
+    )
+    assert rc == 0
+
+
+def test_watchdog_aborta_por_freeze_com_cpu_ociosa():
+    t0 = time.monotonic()
+    rc = sv._executar_pytest_com_watchdog(
+        [sys.executable, "-c", "import time; time.sleep(30)"],
+        str(RAIZ),
+        stall_seconds=0.4,
+        hard_stall_seconds=5.0,
+        poll_seconds=0.05,
+    )
+    assert rc == 124
+    assert time.monotonic() - t0 < 5.0
+
+
+def test_watchdog_aborta_imediatamente_em_node_down():
+    t0 = time.monotonic()
+    rc = sv._executar_pytest_com_watchdog(
+        [
+            sys.executable,
+            "-c",
+            "import time; print('[gw0] node down: Not properly terminated', flush=True); time.sleep(30)",
+        ],
+        str(RAIZ),
+        stall_seconds=10.0,
+        hard_stall_seconds=20.0,
+        poll_seconds=0.05,
+    )
+    assert rc == 125
+    assert time.monotonic() - t0 < 5.0
+
+
+def test_stall_seconds_zero_usa_subprocess_run(monkeypatch, tmp_path):
+    monkeypatch.setenv("SOTA_SUITE_STALL_SECONDS", "0")
+    cmd = _comando_da_suite(monkeypatch, tmp_path, [], tem_xdist=True)
+    assert "pytest" in cmd
+
+
+def test_watchdog_reseta_silencio_com_pontos_sem_quebra_de_linha():
+    script = "import time, sys\nfor _ in range(6):\n    sys.stdout.write('.')\n    sys.stdout.flush()\n    time.sleep(0.15)\n"
+    rc = sv._executar_pytest_com_watchdog(
+        [sys.executable, "-u", "-c", script],
+        str(RAIZ),
+        stall_seconds=0.35,
+        hard_stall_seconds=5.0,
+        poll_seconds=0.05,
+    )
+    assert rc == 0

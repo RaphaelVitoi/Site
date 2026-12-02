@@ -61,15 +61,20 @@ pre-push isso chegou a 235 KB -- cerca de 70 mil tokens no contexto de quem faz
 push, para dizer "passou". Aqui roda com `-o log_cli=false`: falha continua
 saindo inteira, sucesso sai em pontos e no sumario.
 
-ONDE O MARCADOR MORA: `.git/sota-suite-verde`, que e por clone, nunca versionado,
-e some num clone novo -- que e o comportamento certo, porque a medicao vale para
-ESTA maquina e nao para o repositorio. O CI nao usa este caminho: la a suite roda
-sempre, do zero.
+    pode, porque = cacheavel()
+    if not pode:
+        return False, porque
+    ...
+
+Watchdog de freeze/crash: `SOTA_SUITE_STALL_SECONDS` (padrao 90s para
+detectar silencio com arvore ociosa), `SOTA_SUITE_HARD_STALL_SECONDS` (padrao
+480s) e deteccao imediata de `node down` / `access violation` / `INTERNALERROR>`.
 """
 
 from __future__ import annotations
 
-from contextlib import contextmanager
+import codecs
+from contextlib import contextmanager, suppress
 from datetime import UTC, datetime
 import errno
 import importlib.util
@@ -79,6 +84,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from typing import BinaryIO
 
@@ -88,6 +94,12 @@ RAIZ = Path(__file__).resolve().parents[2]
 MARCADOR = RAIZ / ".git" / "sota-suite-verde"
 VERSAO_DO_CONTRATO = 1
 ARQUIVO_TRAVA = RAIZ / ".git" / "sota-suite-verde.lock"
+_STDLIB_SUBPROCESS_RUN = subprocess.run
+_WORKER_CRASH_MARKERS = (
+    "node down",
+    "windows fatal exception: access violation",
+    "internalerror>",
+)
 
 
 def _git(*args: str) -> str:
@@ -300,6 +312,187 @@ def _xdist_com_workers(args: list[str]) -> bool:
     return False
 
 
+def _encerrar_arvore_processo(proc: subprocess.Popen[bytes]) -> None:
+    """Encerra o processo filho e toda a arvore de workers pytest-xdist."""
+    alvos: list[psutil.Process] = []
+    with suppress(psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+        pai = psutil.Process(proc.pid)
+        alvos.extend(pai.children(recursive=True))
+        alvos.append(pai)
+    for alvo in alvos:
+        with suppress(psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+            alvo.terminate()
+    if alvos:
+        _, vivos = psutil.wait_procs(alvos, timeout=3)
+        for alvo in vivos:
+            with suppress(psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+                alvo.kill()
+    with suppress(OSError, subprocess.TimeoutExpired):
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=2)
+
+
+def _snapshot_atividade_arvore(pid: int) -> tuple[float, int, frozenset[int]]:
+    """Coleta CPU acumulada, bytes de I/O e PIDs filhos da arvore do processo."""
+    cpu_total = 0.0
+    io_total = 0
+    pids_filhos: set[int] = set()
+    with suppress(psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+        pai = psutil.Process(pid)
+        filhos = pai.children(recursive=True)
+        pids_filhos = {p.pid for p in filhos}
+        for p in (pai, *filhos):
+            with suppress(psutil.NoSuchProcess, psutil.AccessDenied, AttributeError, OSError):
+                t = p.cpu_times()
+                cpu_total += float(t.user) + float(t.system)
+                io = p.io_counters()
+                io_total += int(io.read_bytes) + int(io.write_bytes)
+    return cpu_total, io_total, frozenset(pids_filhos)
+
+
+def _ler_saida_processo(proc: subprocess.Popen[bytes], estado: dict[str, object], trava: threading.Lock) -> None:
+    """Espelha stdout/stderr byte-a-byte sem esperar \\n, atualizando timestamp a cada chunk."""
+    stream = proc.stdout
+    if stream is None:
+        return
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    buf_linha = ""
+    try:
+        fd = stream.fileno()
+        while True:
+            chunk = os.read(fd, 4096)
+            if not chunk:
+                break
+            texto = decoder.decode(chunk)
+            if texto:
+                sys.stdout.write(texto)
+                sys.stdout.flush()
+                buf_linha = (buf_linha + texto)[-1024:]
+                linha_low = buf_linha.lower()
+                marcador = next((m for m in _WORKER_CRASH_MARKERS if m in linha_low), None)
+                if "\n" in texto or "\r" in texto:
+                    buf_linha = buf_linha.rsplit("\n", 1)[-1].rsplit("\r", 1)[-1]
+            else:
+                marcador = None
+            with trava:
+                estado["ultima_saida"] = time.monotonic()
+                if marcador is not None and estado.get("crash") is None:
+                    estado["crash"] = marcador
+        resto = decoder.decode(b"", final=True)
+        if resto:
+            sys.stdout.write(resto)
+            sys.stdout.flush()
+    except OSError:
+        pass
+    finally:
+        with suppress(OSError):
+            stream.close()
+
+
+def _sondar_atividade_arvore(proc: subprocess.Popen[bytes], poll_seconds: float) -> tuple[bool, float]:
+    cpu0, io0, filhos0 = _snapshot_atividade_arvore(proc.pid)
+    time.sleep(min(1.0, poll_seconds))
+    cpu1, io1, filhos1 = _snapshot_atividade_arvore(proc.pid)
+    cpu_delta = max(0.0, cpu1 - cpu0)
+    ativo = (cpu_delta >= 0.02) or (io1 > io0) or (filhos1 != filhos0)
+    return ativo, cpu_delta
+
+
+def _executar_pytest_com_watchdog(
+    cmd: list[str],
+    cwd: str,
+    *,
+    stall_seconds: float,
+    hard_stall_seconds: float,
+    poll_seconds: float = 5.0,
+) -> int:
+    """Executa pytest monitorando estagnacao (CPU/IO/filhos ociosos), teto duro e queda de worker."""
+    env = {**os.environ, "PYTHONUNBUFFERED": "1"}
+    proc = subprocess.Popen(
+        cmd,
+        cwd=cwd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        bufsize=0,
+        env=env,
+    )
+    agora = time.monotonic()
+    estado: dict[str, object] = {"ultima_saida": agora, "crash": None}
+    trava = threading.Lock()
+    leitor = threading.Thread(target=_ler_saida_processo, args=(proc, estado, trava), daemon=True)
+    leitor.start()
+
+    ultimo_heartbeat = 0.0
+    intervalo_heartbeat = max(30.0, stall_seconds / 2.0)
+    passo = min(poll_seconds, 0.2 if stall_seconds < 2.0 else poll_seconds)
+    limite_sondas_ociosas = 1 if stall_seconds < 2.0 else 2
+    sondas_ociosas = 0
+
+    while proc.poll() is None:
+        with trava:
+            crash = str(estado["crash"]) if estado.get("crash") else None
+            ultima_saida = float(estado["ultima_saida"])  # type: ignore[arg-type]
+
+        if crash is not None:
+            time.sleep(min(3.0, poll_seconds))
+            if proc.poll() is None:
+                _encerrar_arvore_processo(proc)
+            leitor.join(timeout=2)
+            print(
+                f"[SUITE] WORKER CRASH DETECTADO ({crash}) -- abortando imediatamente para evitar freeze",
+                file=sys.stderr,
+                flush=True,
+            )
+            return 125
+
+        silencio_s = time.monotonic() - ultima_saida
+        if silencio_s >= hard_stall_seconds:
+            _encerrar_arvore_processo(proc)
+            leitor.join(timeout=2)
+            print(
+                f"[SUITE] FREEZE DURO DETECTADO: sem saida ha {silencio_s:.0f}s "
+                f"(teto {hard_stall_seconds:.0f}s) -- arvore encerrada",
+                file=sys.stderr,
+                flush=True,
+            )
+            return 124
+
+        if silencio_s >= stall_seconds:
+            ativo, cpu_delta = _sondar_atividade_arvore(proc, poll_seconds)
+            if proc.poll() is not None:
+                break
+            if not ativo:
+                sondas_ociosas += 1
+                if sondas_ociosas >= limite_sondas_ociosas:
+                    _encerrar_arvore_processo(proc)
+                    leitor.join(timeout=2)
+                    print(
+                        f"[SUITE] FREEZE DETECTADO: sem saida ha {silencio_s:.0f}s e CPU ociosa "
+                        f"({cpu_delta:.2f}s) -- arvore encerrada",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                    return 124
+            else:
+                sondas_ociosas = 0
+                agora_hb = time.monotonic()
+                if agora_hb - ultimo_heartbeat >= intervalo_heartbeat:
+                    print(
+                        f"[SUITE] progresso silencioso ha {silencio_s:.0f}s "
+                        f"(workers ativos, CPU +{cpu_delta:.2f}s; teto duro {hard_stall_seconds:.0f}s)",
+                        flush=True,
+                    )
+                    ultimo_heartbeat = agora_hb
+        else:
+            sondas_ociosas = 0
+
+        time.sleep(passo)
+
+    leitor.join(timeout=2)
+    return int(proc.returncode or 0)
+
+
 def rodar_suite(extra: list[str]) -> int:
     """Executa a suite e, se verde E a arvore continuar limpa, grava o marcador."""
     memoria_livre = psutil.virtual_memory().available
@@ -338,13 +531,23 @@ def rodar_suite(extra: list[str]) -> int:
     )
     cmd = [sys.executable, "-m", "pytest", "-q", "--cov", *cov_report_args, *args]
     print(f"[SUITE] medindo -- {' '.join(cmd[2:])}", flush=True)
-    r = subprocess.run(cmd, cwd=str(RAIZ), check=False)
-    if r.returncode != 0:
+    stall_seconds = float(os.environ.get("SOTA_SUITE_STALL_SECONDS", "90"))
+    hard_stall_seconds = float(os.environ.get("SOTA_SUITE_HARD_STALL_SECONDS", "480"))
+    if stall_seconds > 0 and subprocess.run is _STDLIB_SUBPROCESS_RUN:
+        returncode = _executar_pytest_com_watchdog(
+            cmd,
+            str(RAIZ),
+            stall_seconds=stall_seconds,
+            hard_stall_seconds=max(hard_stall_seconds, stall_seconds),
+        )
+    else:
+        returncode = subprocess.run(cmd, cwd=str(RAIZ), check=False).returncode
+    if returncode != 0:
         # Falha nunca vira marcador. E o marcador anterior morre: ele descrevia
         # outro estado, e deixa-lo seria oferecer um verde vencido ao proximo.
         MARCADOR.unlink(missing_ok=True)
         print("[SUITE] REPROVADA -- nenhum marcador gravado", flush=True)
-        return r.returncode
+        return returncode
     pode, porque = cacheavel()
     if not pode:
         print(f"[SUITE] verde, mas o estado nao e cacheavel ({porque}) -- marcador NAO gravado", flush=True)

@@ -178,7 +178,7 @@ computer-use = [
     "opencv-python-headless>=5.1.0.95,<6.0.0",
     "pyautogui>=0.9.54",
     "mss>=10.2.0",
-    "playwright>=1.65.2",
+    "playwright>=1.65.3",
 ]
 
 # Dependencias extras para OLAP/big-data e visualizacao analitica. Mesmo
@@ -202,7 +202,7 @@ embeddings = [
 
 # SDKs oficiais opcionais (runtime usa aiohttp REST direto em engine/llm_api.py e llm/anthropic.py).
 llm-sdks = [
-    "openai>=3.61.0",
+    "openai>=3.62.2",
     "anthropic>=2.16.0",
 ]
 
@@ -218,14 +218,14 @@ all = [
     "opencv-python-headless>=5.1.0.95,<6.0.0",
     "pyautogui>=0.9.54",
     "mss>=10.2.0",
-    "playwright>=1.65.2",
+    "playwright>=1.65.3",
     "duckdb>=2.0.1",
     "pyspark>=4.3.0",
     "scipy>=1.18.1",
     "matplotlib>=3.11.2",
     "seaborn>=0.13.2",
     "sentence-transformers>=6.3.0",
-    "openai>=3.61.0",
+    "openai>=3.62.2",
     "anthropic>=2.16.0",
 ]
 
