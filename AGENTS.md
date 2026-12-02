@@ -27,7 +27,7 @@ de modelo, declaração, manutenção; §0 para CHICO/Tier 1 e §7 sobre este po
 Governança multiprojeto: `../CLAUDE.md`. Memória Hermes: `../memoria/HERMES.md`.
 
 No **harness Hermes**, `.hermes.md` aqui carrega o §0 resumido e indexa
-`CLAUDE.md` por seção (26.982 chars medidos; teto de 48.000 nao mais excedido).
+`CLAUDE.md` por seção; `.hermes.md` tem teto de 8.000 B (`teto_hermes`) e `CLAUDE.md` `<46.000 B`.
 
 ## Pré-voo `seq 101` (Cold-Start & Pós-Upgrade)
 

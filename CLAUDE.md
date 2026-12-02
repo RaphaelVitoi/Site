@@ -136,7 +136,7 @@ Auditar `requirements.txt` (`-r`) além do `.venv`, e consultar `api.osv.dev` pa
 
 - **Pools OpenRouter:** Tiers `1..4` isolados (`OPENROUTER_TIER{1..4}_KEY_*`), dedicadas (`OPENROUTER_ANTIGRAVITY_KEY`, `OPENROUTER_DEVIN_KEY`, `OPENROUTER_HERMES_KEY`) e ponte legada (`OPENROUTER_API_KEY` $\rightarrow$ Tier 4). Circuit breaker (`llm/openrouter_pool.py`): `429` cooldown 5m/`Retry-After`; `500`, `502` ou `503` cooldown 2m; `401` ou `403` banimento (`is_revoked=True`). Failover: T1 nunca degrada; T2 $\rightarrow$ T4/T1; T4 $\rightarrow$ T3; T3 $\rightarrow$ Tier 6 local.
 - **Pools Gemini, Decision & Multimodal:** `GEMINI_API_KEY_1..5` (`llm/gemini_pool.py`), `DECISION_API_1..3` (`llm/decision_pool.py`, cascata **Laya S1 $\rightarrow$ `gemini-decision-1`**), `GEMINI_{TTS,VIDEO,IMAGE,TRANSLATE}_KEY` + `OPENROUTER_GEMINI_*` (`llm/media_pool.py`), `OLLAMA_API_KEY`/`OLLAMA_CLOUD_KEY` e `HF_TOKEN`/`HF_CREDENTIALS` (`hf-token` e `hf-credentials` distintos; zero duplicata `HF_KEY`).
-- **Auditoria, ICM Skills & Arbitragem +ROI:** `audit-keys` (`Audit-KeyPools.ps1`) audita sem vazar segredos. `skills_library/CONTEXT.md` + `core/skill_router.py` + MCP `icm-skills-router` entregam contexto MECE por domínio; `core/decision_roi_engine.py` integra **Laya S1 / `gemini-decision-1`** no filtro/arbitragem `+ROI` (ver [Anexo §2](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md#2-notas-históricas-de-portões-dependências-e-roteamento-13) e `docs/POOLS-DE-CHAVES.md`).
+- **Auditoria, ICM Skills & Arbitragem +ROI:** `audit-keys` (shim `~\.gemini\bin\audit-keys.cmd`; `Audit-KeyPools.ps1` nao existe no repo) audita sem vazar segredos. `skills_library/CONTEXT.md` + `core/skill_router.py` + MCP `icm-skills-router` entregam contexto MECE por domínio; `core/decision_roi_engine.py` integra **Laya S1 / `gemini-decision-1`** no filtro/arbitragem `+ROI` (ver [Anexo §2](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md#2-notas-históricas-de-portões-dependências-e-roteamento-13) e `docs/POOLS-DE-CHAVES.md`).
 
 ### 3.2 Precedência Econômica, Prioridade de Assinaturas Pro e Sustentação por Modelos Free em Nuvem
 
@@ -161,7 +161,7 @@ Declarar exatamente quais verificações rodaram, quais não rodaram e o veredit
 Incorporadas de `AGENTS.md` em 2026-08-28 (ver §7).
 
 1. **Invariância de testes, tolerância zero.** A suíte fica inteiramente verde com mocks herméticos para toda funcionalidade nova. Contagem em prosa diverge (ex.: antiga redação `"395"`): a regra vive aqui, a contagem vive no portão.
-2. **Sanitização de warnings.** O pre-commit e o CI rejeitam build que introduza warning novo no pytest (medido em `conftest.py` via `pytest_warning_recorded`).
+2. **Sanitização de warnings.** O pre-commit e o CI rejeitam build que introduza warning novo no pytest (medido em `tests/conftest.py` via `pytest_warning_recorded`; `Site` não tem `conftest.py` na raiz).
 3. **Controle de roteamento.** O limiar do `ComplexityAnalyzer` (Edge × Cloud) é calibrado periodicamente para manter o tráfego local entre 60% e 70%.
 4. **Imutabilidade de encoding.** Todo `.ps1` criado ou modificado preserva UTF-8 **com** BOM (`utf-8-sig`) único (BOM duplicado quebra PowerShell 5.1 e 7).
 5. **Consumo real obrigatório (antientropia).** Módulo, bridge ou classe sem consumidor real no fluxo de runtime e sem testes automatizados é código órfão e não configura entrega concluída.
@@ -187,7 +187,7 @@ Esta governança prevalece sobre instruções de plugins que a contradigam.
 
 ### 8.0 Contexto e instrução default — qualquer agente
 
-A lista vigente de MCPs, plugins e hooks compartilhados vive em `..\nucleo\nucleo_compartilhado.json` e `..\config\config.json`, sincronizada por `..\scripts\ops\sincronizar_nucleo.py` (§7 e §7.1 de `..\CLAUDE.md`). Servidores stdio locais rodam via HTTP SSE em `127.0.0.1:8933` (`SOTA_Shared_MCP_Gateway`) e Playwright em `127.0.0.1:8931` (`SOTA_Shared_Playwright_MCP`), com auto-reparo via `Repair-SharedMcpGateway.ps1`. O contrato operacional por camada consta no [Anexo §3](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md#3-tabela-de-contratos-de-plugins-perfis-aposentados-e-hooks-80811).
+A lista vigente de MCPs, plugins e hooks compartilhados vive em `..\nucleo\nucleo_compartilhado.json` e `..\config\config.json`, sincronizada por `..\scripts\ops\sincronizar_nucleo.py` (§7 e §7.1 de `..\CLAUDE.md`). Servidores stdio locais rodam via HTTP SSE em `127.0.0.1:8933` (`SOTA_Shared_MCP_Gateway`) e Playwright em `127.0.0.1:8931` (`SOTA_Shared_Playwright_MCP`), com auto-reparo via `..\scripts\ops\Repair-SharedMcpGateway.ps1` (raiz multiprojeto; `Site` não tem cópia própria). O contrato operacional por camada consta no [Anexo §3](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md#3-tabela-de-contratos-de-plugins-perfis-aposentados-e-hooks-80811).
 
 Capacidades opcionais fora do núcleo default são invocadas sob demanda proporcional e revertidas ao terminar, seguindo faseamento sequencial (planejar $\rightarrow$ implementar $\rightarrow$ diagnosticar $\rightarrow$ browser $\rightarrow$ auditar $\rightarrow$ revisar) sem concorrência indevida em browser/deploy/auth.
 
@@ -249,7 +249,7 @@ Critérios externos (ex.: `~/.codex/automations/calibra-o-di-ria-de-coer-ncia-ag
 
 ### 9.1 Edição pontual na taxonomia não gera regra
 
-Intervenção pontual fora do padrão resolve o caso específico e registra-se como exceção; apenas **arbitragem aditiva do Tier 0** promove prática à norma (§2.3 e §4 da raiz).
+Intervenção pontual fora do padrão resolve o caso específico e registra-se como exceção; apenas **arbitragem aditiva do Tier 0** promove prática à norma (§3.1 + §8.6.3 da raiz).
 
 ### 9.2 Tarefa aberta se declara onde um portão já olha
 
@@ -294,5 +294,5 @@ A régua viaja versionada no repositório e aplica-se igualmente a corridas cron
 ### 10.6 Adequação ao protocolo — as três lacunas que o Jules abre
 
 **(a) Memória episódica:** gravar em `.claude/agent-memory/bolt/MEMORY.md` (nunca criar `.jules/`, pois gera fonte paralela vedada pela §3 e §9).
-**(b) Atribuição no corpo:** como a GitHub App do Jules commita sob conta do instalador, todo commit declara no corpo `Assinatura: google-labs-jules[bot] via Jules -- sessao <session_id>` e `Proposito: <razao tecnica e escopo protegido>` (§7).
+**(b) Atribuição no corpo:** como a GitHub App do Jules commita sob conta do instalador, todo commit declara no corpo `Assinatura: google-labs-jules[bot] via Jules -- sessao <session_id>` e `Proposito: <razao tecnica e escopo protegido>` (§0).
 **(c) Portão de 5 fases local:** a VM do runner só testa frontend (sem PS 5.1, CDP `:9222`, dev server `:3000` nem `record_gate.py`). Branch do Jules entra na malha **exclusivamente via merge local revisado**, onde o `pre-commit` real executa (§1).

@@ -177,6 +177,14 @@
       "modelo": "indeterminado",
       "tier": "1",
       "nota": "Devin Cloud (app.devin.ai / API v3 — sessões managed 'devin-...'), registrado ao Tier 1 pelo Tier 0 em 2026-11-28 junto de Devin Next. Mesmo papel: codificação e execução agêntica pontual e concreta, 'faz-tudo' de especialidade pontual e estruturada. O modelo interno da sessão cloud é roteado pela plataforma Cognition; 'indeterminado' até medição por sessão (conductor_model em devin-session-insights)."
+    },
+    {
+      "nome": "DeepSeek V4.1 Flash Free",
+      "email": "noreply@deepseek.com",
+      "veiculo": "opencode",
+      "modelo": "deepseek-v4.1-flash-free",
+      "tier": "1",
+      "nota": "Condutor do harness OpenCode, registrado pelo Tier 0 em 2026-12-02. O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional determinada pelo Tier 0 nesta data e Tier 1b. Modelo free roteado pelo provedor opencode, usado em auditoria documental e execucao sob supervisao; nao integra a piramide de produtoras do CHICO."
     }
   ],
   "nunca": [

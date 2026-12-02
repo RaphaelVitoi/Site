@@ -222,6 +222,15 @@
           "status": "fallback",
           "nota": "Geracao 5 (anterior a linha 5.5+) — catalogado como fallback de resiliencia",
           "fonte": "llm/model_registry.py"
+        },
+        {
+          "nome": "DeepSeek V4.1 Flash Free",
+          "tipo": "condutor",
+          "modelo": "deepseek-v4.1-flash-free",
+          "identidade": "DeepSeek V4.1 Flash Free",
+          "status": "vigente",
+          "preferencia": "Harness OpenCode — auditoria documental e execucao supervisionada; Tier 1b (subdivisao do Tier 1) determinado pelo Tier 0 em 2026-12-02",
+          "fonte": "data/agent_identities.json"
         }
       ],
       "preferencias_mandatorias": {
