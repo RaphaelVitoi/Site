@@ -15,7 +15,7 @@ verificado:
   - "ruff check e ruff format --check limpos em scripts/ops/suite_verde.py e scripts/ops/record_gate.py."
   - "pyright --project pyproject.toml: 0 errors, 0 warnings, 0 informations nos dois arquivos."
   - "pytest dirigido: 111 passed em tests/test_suite_verde.py, tests/test_suite_isolada.py, tests/test_record_gate_merge.py, tests/test_record_gate_remocao_citada.py e tests/test_record_index.py."
-  - "pytest tests/test_record_index.py::test_o_corpus_resolve_tambem_sem_o_repositorio_irmao: 1 passed depois de trocar as citacoes multiprojeto por nomes de arquivo sem barra."
+  - "pytest tests/test_record_index.py::test_o_corpus_resolve_tambem_sem_o_repositorio_irmao e test_o_corpus_prescritivo_nao_tem_referencia_morta: 2 passed com a secao 4.3 reescrita; antes disso o proprio texto do relatorio mantinha dois caminhos multiprojeto."
   - "pytest tests/test_record_anchor_gate_scope.py: 1 passed."
   - "Complexidade cognitiva aproximada por AST, antes e depois: _ler_saida_processo 15 -> 9; _executar_pytest_com_watchdog 31 -> 6; main 16 -> 9; coletar_pendencias 15 -> 2. Os tres primeiros foram os achados S3776 da IDE em suite_verde.py; o quarto, o achado em record_gate.py."
   - "O literal 'reports/' ocorre uma unica vez em scripts/ops/record_gate.py, como a constante _PREFIXO_REPORTS. O achado S1192 ja estava resolvido antes deste commit."
@@ -286,7 +286,9 @@ O medidor e uma aproximacao: conta `if`, `for`, `while`, `except`, `if` ternario
 
 O primeiro `pre-commit` desta arvore reprovou em `test_o_corpus_resolve_tambem_sem_o_repositorio_irmao`. A causa nao era o codigo refatorado: o proprio relatorio citava dois caminhos do diretorio `nucleo` (o kernel e o arquivo compartilhado) como se fossem do Site, mas eles existem apenas na raiz multiprojeto ao lado. No clone, os dois nao resolvem.
 
-A correcao foi citar os nomes sem barra -- `kernel.md` e `nucleo_compartilhado.json` -- e dizer que moram na raiz multiprojeto. A primeira tentativa nao bastou: a secao que narra a falha repetia os dois caminhos com barra, e o guard le o texto inteiro, inclusive a narrativa. So a segunda troca, que reescreveu esta propria secao, passou nos dois testes. E o mesmo modo de falha que barrou o commit anterior: caminho que so resolve pela vizinhanca do disco nao e caminho deste repositorio.
+A correcao nao foi "citar com cuidado". O principio e outro: caminho que so resolve porque a raiz multiprojeto esta no disco ao lado nao pertence a um documento deste repositorio. O guard resolve cada caminho citado contra o clone, e a narrativa faz parte do documento -- por isso a regra vale igual para a prosa e para a tabela. O campo `referencias_nao_resolviveis` cobre o caso oposto: o autor precisa citar de proposito um caminho que sabe que aqui nao resolve. Nao era o caso.
+
+A troca dos dois caminhos por nomes de arquivo sem barra -- `kernel.md` e `nucleo_compartilhado.json`, morando na raiz multiprojeto -- foi consequencia do principio, nao o principio. A primeira tentativa falhou porque corrigiu uma ocorrencia e deixou a outra na secao que narrava a falha; a segunda, que reescreveu esta secao, passou nos dois testes. E o mesmo modo de falha que barrou o commit anterior: caminho que so resolve pela vizinhanca do disco nao e caminho deste repositorio.
 
 ## 5. Envelope padrao ouro
 
