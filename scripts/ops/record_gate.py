@@ -622,6 +622,37 @@ def _resolvidas_de(fm: dict) -> list[str]:
     return [str(i) for i in itens] if isinstance(itens, list) else []
 
 
+def _acumular_pendencias(fm: dict, rel: str, declaradas: dict[str, dict], resolvidas: set[str]) -> None:
+    """Guarda a primeira declaracao de cada id e toda resolucao vista no corpus."""
+    for item in _pendencias_de(fm):
+        pid = str(item.get("id") or "")
+        if pid and pid not in declaradas:
+            declaradas[pid] = {**item, "origem": rel}
+    resolvidas.update(_resolvidas_de(fm))
+
+
+def _varrer_pendencias_do_corpus() -> tuple[dict[str, dict], set[str]]:
+    declaradas: dict[str, dict] = {}
+    resolvidas: set[str] = set()
+    for rel, texto in _corpus_do_indice():
+        fm, _ = ler_frontmatter_de_texto(texto)
+        if not fm:
+            continue
+        _acumular_pendencias(fm, rel, declaradas, resolvidas)
+    return declaradas, resolvidas
+
+
+def _pendencias_abertas(declaradas: dict[str, dict], resolvidas: set[str], hoje: date) -> list[dict]:
+    """Descarta as resolvidas, marca vencimento e ordena por urgencia."""
+    abertas = []
+    for pid, item in declaradas.items():
+        if pid in resolvidas:
+            continue
+        abertas.append({**item, "vencida": _pendencia_vencida(item, hoje)})
+    abertas.sort(key=lambda i: (not i["vencida"], str(i.get("prazo") or "9999-12-31"), i["id"]))
+    return abertas
+
+
 def coletar_pendencias(hoje: date | None = None) -> tuple[list[dict], list[str]]:
     """Tarefas declaradas e ainda nao encerradas, varrendo o corpus inteiro.
 
@@ -645,27 +676,9 @@ def coletar_pendencias(hoje: date | None = None) -> tuple[list[dict], list[str]]
     declaracao malformada, porque ai o portao nao consegue nem exibi-la.
     """
     hoje = hoje or date.today()
-    declaradas: dict[str, dict] = {}
-    resolvidas: set[str] = set()
-    for rel, texto in _corpus_do_indice():
-        fm, _ = ler_frontmatter_de_texto(texto)
-        if not fm:
-            continue
-        for item in _pendencias_de(fm):
-            pid = str(item.get("id") or "")
-            if pid and pid not in declaradas:
-                declaradas[pid] = {**item, "origem": rel}
-        resolvidas.update(_resolvidas_de(fm))
-
-    abertas = []
-    for pid, item in declaradas.items():
-        if pid in resolvidas:
-            continue
-        vencida = _pendencia_vencida(item, hoje)
-        abertas.append({**item, "vencida": vencida})
-    abertas.sort(key=lambda i: (not i["vencida"], str(i.get("prazo") or "9999-12-31"), i["id"]))
-    orfas = sorted(resolvidas - set(declaradas))
-    return abertas, orfas
+    declaradas, resolvidas = _varrer_pendencias_do_corpus()
+    abertas = _pendencias_abertas(declaradas, resolvidas, hoje)
+    return abertas, sorted(resolvidas - set(declaradas))
 
 
 def _prefixos_submodulos_vazios() -> tuple[str, ...]:

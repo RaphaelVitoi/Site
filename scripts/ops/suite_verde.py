@@ -88,7 +88,7 @@ import sys
 import tempfile
 import threading
 import time
-from typing import BinaryIO
+from typing import BinaryIO, NamedTuple
 
 import psutil
 
@@ -431,8 +431,22 @@ def _snapshot_atividade_arvore(pid: int) -> tuple[float, int, frozenset[int]]:
                 t = p.cpu_times()
                 cpu_total += float(t.user) + float(t.system)
                 io = p.io_counters()
-                io_total += int(io.read_bytes) + int(io.write_bytes)
+                io_total += io.read_bytes + io.write_bytes
     return cpu_total, io_total, frozenset(pids_filhos)
+
+
+def _marcador_no_buffer(texto: str, buf_linha: str) -> tuple[str | None, str]:
+    """Acumula o chunk, procura queda de worker e devolve a cauda da ultima linha.
+
+    A cauda e cortada em `\\n` ou `\\r` porque o marcador pode chegar partido
+    entre dois chunks; os 1024 caracteres guardados cobrem o prefixo de qualquer
+    marcador de `_WORKER_CRASH_MARKERS`.
+    """
+    acumulado = (buf_linha + texto)[-1024:]
+    marcador = next((m for m in _WORKER_CRASH_MARKERS if m in acumulado.lower()), None)
+    if "\n" in texto or "\r" in texto:
+        acumulado = acumulado.rsplit("\n", 1)[-1].rsplit("\r", 1)[-1]
+    return marcador, acumulado
 
 
 def _ler_saida_processo(proc: subprocess.Popen[bytes], estado: dict[str, object], trava: threading.Lock) -> None:
@@ -449,16 +463,13 @@ def _ler_saida_processo(proc: subprocess.Popen[bytes], estado: dict[str, object]
             if not chunk:
                 break
             texto = decoder.decode(chunk)
+            # Chunk incompleto de sequencia multibyte decodifica para "": ele nao
+            # vira saida, mas ainda conta como sinal de vida do processo.
+            marcador: str | None = None
             if texto:
                 sys.stdout.write(texto)
                 sys.stdout.flush()
-                buf_linha = (buf_linha + texto)[-1024:]
-                linha_low = buf_linha.lower()
-                marcador = next((m for m in _WORKER_CRASH_MARKERS if m in linha_low), None)
-                if "\n" in texto or "\r" in texto:
-                    buf_linha = buf_linha.rsplit("\n", 1)[-1].rsplit("\r", 1)[-1]
-            else:
-                marcador = None
+                marcador, buf_linha = _marcador_no_buffer(texto, buf_linha)
             with trava:
                 estado["ultima_saida"] = time.monotonic()
                 if marcador is not None and estado.get("crash") is None:
@@ -481,6 +492,135 @@ def _sondar_atividade_arvore(proc: subprocess.Popen[bytes], poll_seconds: float)
     cpu_delta = max(0.0, cpu1 - cpu0)
     ativo = (cpu_delta >= 0.02) or (io1 > io0) or (filhos1 != filhos0)
     return ativo, cpu_delta
+
+
+def _ler_estado_monitor(estado: dict[str, object], trava: threading.Lock) -> tuple[str | None, float]:
+    """Le crash e ultimo sinal de vida sob a trava que o leitor tambem usa."""
+    with trava:
+        crash = str(estado["crash"]) if estado.get("crash") else None
+        ultima_saida = float(estado["ultima_saida"])  # type: ignore[arg-type]
+    return crash, ultima_saida
+
+
+def _abortar_por_crash(
+    proc: subprocess.Popen[bytes],
+    crash: str,
+    leitor: threading.Thread,
+    poll_seconds: float,
+) -> int:
+    """Mata a arvore assim que um worker cai: esperar o pytest reagir custa freeze."""
+    time.sleep(min(3.0, poll_seconds))
+    if proc.poll() is None:
+        _encerrar_arvore_processo(proc)
+    leitor.join(timeout=2)
+    print(
+        f"[SUITE] WORKER CRASH DETECTADO ({crash}) -- abortando imediatamente para evitar freeze",
+        file=sys.stderr,
+        flush=True,
+    )
+    return 125
+
+
+def _abortar_por_freeze(
+    proc: subprocess.Popen[bytes],
+    leitor: threading.Thread,
+    silencio_s: float,
+    rotulo: str,
+    detalhe: str,
+) -> int:
+    """Encerra a arvore quando o silencio vence o teto e devolve o codigo de freeze."""
+    _encerrar_arvore_processo(proc)
+    leitor.join(timeout=2)
+    print(
+        f"[SUITE] {rotulo}: sem saida ha {silencio_s:.0f}s {detalhe} -- arvore encerrada",
+        file=sys.stderr,
+        flush=True,
+    )
+    return 124
+
+
+def _anunciar_progresso(silencio_s: float, cpu_delta: float, hard_stall_seconds: float) -> None:
+    print(
+        f"[SUITE] progresso silencioso ha {silencio_s:.0f}s "
+        f"(workers ativos, CPU +{cpu_delta:.2f}s; teto duro {hard_stall_seconds:.0f}s)",
+        flush=True,
+    )
+
+
+class _PoliticaWatchdog(NamedTuple):
+    """Limites e cadencia do watchdog derivados de `stall_seconds`, num lugar so.
+
+    Antes ficavam soltos no corpo do laco; reconstruir a regra exigia ler o
+    watchdog inteiro para saber quando ele considera o processo ocioso.
+    NamedTuple, e nao dataclass, porque o teste carrega este arquivo por
+    `exec_module` sem registra-lo em `sys.modules` -- e `@dataclass` resolve o
+    modulo pelo nome, o que falha nesse caminho.
+    """
+
+    stall: float
+    hard: float
+    poll: float
+    passo: float
+    limite_ociosas: int
+    intervalo_heartbeat: float
+
+    @classmethod
+    def derivada(cls, stall_seconds: float, hard_stall_seconds: float, poll_seconds: float) -> _PoliticaWatchdog:
+        curto = stall_seconds < 2.0
+        return cls(
+            stall=stall_seconds,
+            hard=hard_stall_seconds,
+            poll=poll_seconds,
+            passo=min(poll_seconds, 0.2 if curto else poll_seconds),
+            limite_ociosas=1 if curto else 2,
+            intervalo_heartbeat=max(30.0, stall_seconds / 2.0),
+        )
+
+
+# Sentinela: o processo terminou durante a sonda de atividade; o laco deve sair.
+_ENCERRADO = -1
+
+
+def _decidir_por_silencio(
+    proc: subprocess.Popen[bytes],
+    leitor: threading.Thread,
+    silencio_s: float,
+    politica: _PoliticaWatchdog,
+    sondas_ociosas: int,
+    ultimo_heartbeat: float,
+) -> tuple[int | None, int, float]:
+    """Decide o que fazer com um processo silencioso.
+
+    Devolve `(codigo, sondas_ociosas, ultimo_heartbeat)`. `None` continua o laco,
+    `_ENCERRADO` manda sair e qualquer outro inteiro e o codigo de saida.
+    """
+    if silencio_s >= politica.hard:
+        return (
+            _abortar_por_freeze(proc, leitor, silencio_s, "FREEZE DURO DETECTADO", f"(teto {politica.hard:.0f}s)"),
+            sondas_ociosas,
+            ultimo_heartbeat,
+        )
+    if silencio_s < politica.stall:
+        return None, 0, ultimo_heartbeat
+
+    ativo, cpu_delta = _sondar_atividade_arvore(proc, politica.poll)
+    if proc.poll() is not None:
+        return _ENCERRADO, sondas_ociosas, ultimo_heartbeat
+    if not ativo:
+        sondas_ociosas += 1
+        if sondas_ociosas < politica.limite_ociosas:
+            return None, sondas_ociosas, ultimo_heartbeat
+        return (
+            _abortar_por_freeze(proc, leitor, silencio_s, "FREEZE DETECTADO", f"e CPU ociosa ({cpu_delta:.2f}s)"),
+            sondas_ociosas,
+            ultimo_heartbeat,
+        )
+
+    agora = time.monotonic()
+    if agora - ultimo_heartbeat >= politica.intervalo_heartbeat:
+        _anunciar_progresso(silencio_s, cpu_delta, politica.hard)
+        return None, 0, agora
+    return None, 0, ultimo_heartbeat
 
 
 def _executar_pytest_com_watchdog(
@@ -507,71 +647,29 @@ def _executar_pytest_com_watchdog(
     leitor = threading.Thread(target=_ler_saida_processo, args=(proc, estado, trava), daemon=True)
     leitor.start()
 
-    ultimo_heartbeat = 0.0
-    intervalo_heartbeat = max(30.0, stall_seconds / 2.0)
-    passo = min(poll_seconds, 0.2 if stall_seconds < 2.0 else poll_seconds)
-    limite_sondas_ociosas = 1 if stall_seconds < 2.0 else 2
+    politica = _PoliticaWatchdog.derivada(stall_seconds, hard_stall_seconds, poll_seconds)
     sondas_ociosas = 0
+    ultimo_heartbeat = 0.0
 
     while proc.poll() is None:
-        with trava:
-            crash = str(estado["crash"]) if estado.get("crash") else None
-            ultima_saida = float(estado["ultima_saida"])  # type: ignore[arg-type]
-
+        crash, ultima_saida = _ler_estado_monitor(estado, trava)
         if crash is not None:
-            time.sleep(min(3.0, poll_seconds))
-            if proc.poll() is None:
-                _encerrar_arvore_processo(proc)
-            leitor.join(timeout=2)
-            print(
-                f"[SUITE] WORKER CRASH DETECTADO ({crash}) -- abortando imediatamente para evitar freeze",
-                file=sys.stderr,
-                flush=True,
-            )
-            return 125
+            return _abortar_por_crash(proc, crash, leitor, politica.poll)
 
         silencio_s = time.monotonic() - ultima_saida
-        if silencio_s >= hard_stall_seconds:
-            _encerrar_arvore_processo(proc)
-            leitor.join(timeout=2)
-            print(
-                f"[SUITE] FREEZE DURO DETECTADO: sem saida ha {silencio_s:.0f}s "
-                f"(teto {hard_stall_seconds:.0f}s) -- arvore encerrada",
-                file=sys.stderr,
-                flush=True,
-            )
-            return 124
-
-        if silencio_s >= stall_seconds:
-            ativo, cpu_delta = _sondar_atividade_arvore(proc, poll_seconds)
-            if proc.poll() is not None:
-                break
-            if not ativo:
-                sondas_ociosas += 1
-                if sondas_ociosas >= limite_sondas_ociosas:
-                    _encerrar_arvore_processo(proc)
-                    leitor.join(timeout=2)
-                    print(
-                        f"[SUITE] FREEZE DETECTADO: sem saida ha {silencio_s:.0f}s e CPU ociosa "
-                        f"({cpu_delta:.2f}s) -- arvore encerrada",
-                        file=sys.stderr,
-                        flush=True,
-                    )
-                    return 124
-            else:
-                sondas_ociosas = 0
-                agora_hb = time.monotonic()
-                if agora_hb - ultimo_heartbeat >= intervalo_heartbeat:
-                    print(
-                        f"[SUITE] progresso silencioso ha {silencio_s:.0f}s "
-                        f"(workers ativos, CPU +{cpu_delta:.2f}s; teto duro {hard_stall_seconds:.0f}s)",
-                        flush=True,
-                    )
-                    ultimo_heartbeat = agora_hb
-        else:
-            sondas_ociosas = 0
-
-        time.sleep(passo)
+        codigo, sondas_ociosas, ultimo_heartbeat = _decidir_por_silencio(
+            proc,
+            leitor,
+            silencio_s,
+            politica,
+            sondas_ociosas,
+            ultimo_heartbeat,
+        )
+        if codigo == _ENCERRADO:
+            break
+        if codigo is not None:
+            return codigo
+        time.sleep(politica.passo)
 
     leitor.join(timeout=2)
     return int(proc.returncode or 0)
@@ -824,46 +922,57 @@ def rodar_buckets(extra: list[str]) -> int:
     return rc if rc != 0 else rodar_bucket_outliers(extra)
 
 
+def _interpretar_argv(argv: list[str]) -> tuple[str, list[str]]:
+    """Separa acao e argumentos; sem acao explicita, o padrao e `ensure`."""
+    if argv and not argv[0].startswith("-"):
+        return argv[0], argv[1:]
+    return "ensure", argv
+
+
+def _acao_invalidar() -> int:
+    MARCADOR.unlink(missing_ok=True)
+    MARCADOR_BUCKETS.unlink(missing_ok=True)
+    print("[SUITE] marcadores removidos; a proxima verificacao mede")
+    return 0
+
+
+def _acao_check() -> int:
+    vale, motivo = cache_valido()
+    print(f"[SUITE] {'cache valido' if vale else 'cache invalido'}: {motivo}")
+    return 0 if vale else 1
+
+
+def _acao_check_head() -> int:
+    vale, motivo = cache_valido_para_head()
+    if vale:
+        print(f"[SUITE] pre-push OK: {motivo}")
+        return 0
+    print(
+        f"[SUITE] pre-push BLOQUEADO: {motivo}\n"
+        "[SUITE] Execute 'uv run --no-sync python scripts/ops/suite_verde.py ensure' antes de publicar.",
+        file=sys.stderr,
+    )
+    return 1
+
+
 def main(argv: list[str]) -> int:
     os.environ.setdefault("SOTA_SUITE_WORKERS", "6")
-    acao = argv[0] if argv and not argv[0].startswith("-") else "ensure"
-    extra = argv[1:] if argv and not argv[0].startswith("-") else argv
+    acao, extra = _interpretar_argv(argv)
 
     if acao == "invalidate":
-        MARCADOR.unlink(missing_ok=True)
-        MARCADOR_BUCKETS.unlink(missing_ok=True)
-        print("[SUITE] marcadores removidos; a proxima verificacao mede")
-        return 0
-
+        return _acao_invalidar()
     if acao == "check":
-        vale, motivo = cache_valido()
-        print(f"[SUITE] {'cache valido' if vale else 'cache invalido'}: {motivo}")
-        return 0 if vale else 1
-
+        return _acao_check()
     if acao == "check-head":
-        vale, motivo = cache_valido_para_head()
-        if vale:
-            print(f"[SUITE] pre-push OK: {motivo}")
-            return 0
-        print(
-            f"[SUITE] pre-push BLOQUEADO: {motivo}\n"
-            "[SUITE] Execute 'uv run --no-sync python scripts/ops/suite_verde.py ensure' antes de publicar.",
-            file=sys.stderr,
-        )
-        return 1
-
+        return _acao_check_head()
     if acao == "targeted":
         return rodar_testes_afetados(extra)
-
     if acao == "lock-core":
         return rodar_bucket_core(extra)
-
     if acao == "outliers":
         return rodar_bucket_outliers(extra)
-
     if acao == "buckets":
         return rodar_buckets(extra)
-
     if acao in ("ensure", "run"):
         return _executar_garantia_suite(acao, extra)
 
