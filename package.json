@@ -48,14 +48,14 @@
     "dev:all": "concurrently -n \"NEXT,RUFF,TEST\" -c \"cyan,yellow,green\" \"npm run dev\" \"npm run python:watch\" \"npm run python:test:watch\""
   },
   "devDependencies": {
-    "@next/bundle-analyzer": "^16.4.6",
+    "@next/bundle-analyzer": "^16.5.0",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "concurrently": "10.1.0",
     "jest": "30.5.2",
     "jest-environment-jsdom": "30.5.2",
     "knip": "^6.50.0",
-    "lighthouse": "13.6.0",
+    "lighthouse": "13.7.0",
     "markdownlint-cli": "^0.50.1",
     "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "0.8.1",

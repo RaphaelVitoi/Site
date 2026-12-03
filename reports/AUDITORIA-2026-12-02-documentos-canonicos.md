@@ -37,6 +37,8 @@ referencias_nao_resolviveis:
   - ../../nucleo/rules_ssot/souls/devin_header.md
   - ../../nucleo/rules_ssot/souls/devin_tail.md
   - ../../scripts/ops/sync_rules_ssot.py
+  - memoria/HERMES.md
+  - tests/test_rules_ssot.py
   # Caminhos da raiz multiprojeto, fora do git do Site: resolvem no disco a
   # partir de `Site/reports/`, mas nao sao rastreaveis por este repositorio.
 supersede: null
@@ -673,3 +675,70 @@ registros. Medição:
 
 Risco remanescente: o host Antigravity pode regravar `config/config.json` com o
 literal; a correção só sobrevive se o gerador do host gravar a referência à env.
+
+## Estado publicado e mapa dos índices (2026-12-03)
+
+Os dois repositórios foram publicados:
+
+| Repositório      | Branch   | Commit     | Remoto          |
+| :--------------- | :------- | :--------- | :-------------- |
+| `Site`           | `master` | `9ac37b10` | `origin/master` |
+| raiz `~/.gemini` | `main`   | `5c342f6`  | `origin/main`   |
+
+### Papel de cada índice
+
+| Documento                   | Papel                                                                   | Limite                                           |
+| :-------------------------- | :---------------------------------------------------------------------- | :----------------------------------------------- |
+| `docs/INDEX.md`             | índice documental do Site; delega a autoridade a `governance/KERNEL.md` | não é árvore de `.claude/` nem lista de caminhos |
+| `governance/KERNEL.md`      | autoridade canônica; registra o que foi rejeitado                       | não é índice documental                          |
+| `.claude/INDEX_CLAUDE.md`   | árvore do diretório `.claude/`                                          | não é autoridade                                 |
+| `.claude/PONTEIROS.md`      | caminhos e ponteiros                                                    | não é índice documental                          |
+| `WORKSPACE_INDEX.md` (raiz) | mapa do workspace multiprojeto                                          | não é autoridade do Site                         |
+
+### Governança atualizada
+
+- `Site/CLAUDE.md`: §0 separa a linha `2.0` dos builds; §8.0 declara
+  `nucleo_compartilhado.json` como fonte e `config/config.json` como estado
+  aplicado; §9 separa os 7 campos obrigatórios dos campos de contexto.
+- `.hermes.md`: ordem HERMES → CLAUDE → adaptador; 46.000 B é alvo e 48.000 B é
+  limite; fechou em 7.995 B.
+- `MODUS_OPERANDI.md` §1.5: tier é do modelo, não do harness; os sete condutores
+  são citados da fonte.
+- `DEVIN.md`: gerado de `SOUL.md` pelo alvo `soul_adapter`; `--verificar` OK.
+- `README.md`: `routing_map.json` é fallback; `system_config.json` é a config
+  viva.
+- `REPOSITORY_TAXONOMY.md`: 7 campos obrigatórios verificados por
+  `record_gate.py`, não 13.
+- `COSMOVISAO_MALHA_SOTA_v8_GOLD.md`: revisão vigente de 2026-12-02.
+- `CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md`: rótulos do host alinhados aos hrefs;
+  `referencias_nao_resolviveis` explicadas como caminhos do host.
+
+### Verificação publicada
+
+- `test_governanca_agents` + `test_governanca_kernel_ponteiro` +
+  `test_model_catalog`: **30 passed**.
+- `tests/test_rules_ssot.py`: **5 passed**.
+- Portão de âncoras e portão de registro: **aprovados** no pre-commit do Site.
+- Links dos 19 documentos alterados: **0 quebrados**.
+- Varredura da chave: **77 arquivos, 536 ocorrências, 0 restantes**.
+- `.hermes.md`: **7.995 / 8.000 B**.
+
+### Notas pós-remediação
+
+| Dimensão   |   Antes |  Depois |        Δ | Base da nota                                                                                                                                             |
+| :--------- | ------: | ------: | -------: | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Coerência  |     6,5 |     9,0 |     +2,5 | 18 achados fechados; tier/modelo, fonte/estado, ordem de carga e 7 campos agora dizem a mesma coisa. Desconto: o host ainda pode regravar `config.json`. |
+| Indexação  |     7,0 |     9,0 |     +2,0 | Cinco índices com papel declarado; 85/85 caminhos; 0 links quebrados; 65 âncoras. Desconto: a navegação continua distribuída por cinco documentos.       |
+| Qualidade  |     8,5 |     9,0 |     +0,5 | 30 + 5 testes; portões aprovados; frontmatter de 14 campos; 0 links quebrados. Desconto: suíte completa e acurácia histórica não medidas.                |
+| Mérito     |     8,5 |     9,0 |     +0,5 | Remediação substancial: contradições que mudavam comportamento e credencial em claro, não só forma. Desconto: risco externo do host.                     |
+| Eficiência |     6,0 |     7,5 |     +1,5 | `DEVIN.md` virou fonte única gerada; papéis separados; 46k/48k. Desconto: `.hermes.md` em 7.995/8.000 B, sem folga.                                      |
+| **Média**  | **7,3** | **8,7** | **+1,4** | Juízo calibrado sobre a medição acima; não é média de testes.                                                                                            |
+
+### Pendências e riscos
+
+- `.hermes.md` no teto: a próxima edição precisa remover, não acrescentar.
+- `test_nucleo_compartilhado.py::test_hospedeiros_batem_com_a_fonte` falha por
+  divergência pré-existente de `vscode` + `antigravity-2.0`.
+- O host Antigravity pode regravar o literal em `config/config.json`.
+- Caches de navegador e arquivos binários de `%TEMP%` não foram varridos; a
+  varredura de `%TEMP%` cobriu 46.813 arquivos de texto/SQLite.
