@@ -1,0 +1,65 @@
+[
+  {
+    "arquivo": ".claude/goldfish/site-claude-style.md",
+    "agente": "@curator",
+    "lente": "style",
+    "doc": "site-claude",
+    "descricao": "@curator REVISÃO GOLDISH style — o brief completo (persona + documento verbatim + contrato de saída) está em .claude/goldfish/site-claude-style.md. Leia o artefato e siga-o à risca; entregue somente o relatório de findings em PT-BR."
+  },
+  {
+    "arquivo": ".claude/goldfish/site-claude-structural.md",
+    "agente": "@organizador",
+    "lente": "structural",
+    "doc": "site-claude",
+    "descricao": "@organizador REVISÃO GOLDISH structural — o brief completo (persona + documento verbatim + contrato de saída) está em .claude/goldfish/site-claude-structural.md. Leia o artefato e siga-o à risca; entregue somente o relatório de findings em PT-BR."
+  },
+  {
+    "arquivo": ".claude/goldfish/site-claude-codebase.md",
+    "agente": "@auditor",
+    "lente": "codebase",
+    "doc": "site-claude",
+    "descricao": "@auditor REVISÃO GOLDISH codebase — o brief completo (persona + documento verbatim + contrato de saída) está em .claude/goldfish/site-claude-codebase.md. Leia o artefato e siga-o à risca; entregue somente o relatório de findings em PT-BR."
+  },
+  {
+    "arquivo": ".claude/goldfish/raiz-claude-style.md",
+    "agente": "@curator",
+    "lente": "style",
+    "doc": "raiz-claude",
+    "descricao": "@curator REVISÃO GOLDISH style — o brief completo (persona + documento verbatim + contrato de saída) está em .claude/goldfish/raiz-claude-style.md. Leia o artefato e siga-o à risca; entregue somente o relatório de findings em PT-BR."
+  },
+  {
+    "arquivo": ".claude/goldfish/raiz-claude-structural.md",
+    "agente": "@organizador",
+    "lente": "structural",
+    "doc": "raiz-claude",
+    "descricao": "@organizador REVISÃO GOLDISH structural — o brief completo (persona + documento verbatim + contrato de saída) está em .claude/goldfish/raiz-claude-structural.md. Leia o artefato e siga-o à risca; entregue somente o relatório de findings em PT-BR."
+  },
+  {
+    "arquivo": ".claude/goldfish/raiz-claude-codebase.md",
+    "agente": "@auditor",
+    "lente": "codebase",
+    "doc": "raiz-claude",
+    "descricao": "@auditor REVISÃO GOLDISH codebase — o brief completo (persona + documento verbatim + contrato de saída) está em .claude/goldfish/raiz-claude-codebase.md. Leia o artefato e siga-o à risca; entregue somente o relatório de findings em PT-BR."
+  },
+  {
+    "arquivo": ".claude/goldfish/modus-operandi-style.md",
+    "agente": "@curator",
+    "lente": "style",
+    "doc": "modus-operandi",
+    "descricao": "@curator REVISÃO GOLDISH style — o brief completo (persona + documento verbatim + contrato de saída) está em .claude/goldfish/modus-operandi-style.md. Leia o artefato e siga-o à risca; entregue somente o relatório de findings em PT-BR."
+  },
+  {
+    "arquivo": ".claude/goldfish/modus-operandi-structural.md",
+    "agente": "@organizador",
+    "lente": "structural",
+    "doc": "modus-operandi",
+    "descricao": "@organizador REVISÃO GOLDISH structural — o brief completo (persona + documento verbatim + contrato de saída) está em .claude/goldfish/modus-operandi-structural.md. Leia o artefato e siga-o à risca; entregue somente o relatório de findings em PT-BR."
+  },
+  {
+    "arquivo": ".claude/goldfish/modus-operandi-codebase.md",
+    "agente": "@auditor",
+    "lente": "codebase",
+    "doc": "modus-operandi",
+    "descricao": "@auditor REVISÃO GOLDISH codebase — o brief completo (persona + documento verbatim + contrato de saída) está em .claude/goldfish/modus-operandi-codebase.md. Leia o artefato e siga-o à risca; entregue somente o relatório de findings em PT-BR."
+  }
+]

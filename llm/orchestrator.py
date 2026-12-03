@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+import hashlib
 import logging
 import os
 import time
@@ -315,6 +316,21 @@ async def _compress_context(
         return text
 
     _c = te._c
+    # Cache por conteudo: project_context e agent_memory sao estaveis entre tasks
+    # do mesmo agente; sem isto cada task pagava 2 chamadas de compressao identicas.
+    # O hash inclui o system_prompt, entao mudanca de instrucao invalida sozinho.
+    cache_prompt = (
+        "COMPRESSION::"
+        + hashlib.sha256(
+            (te.SYSTEM_CONFIG.get("compression_system_prompt", "") + "\x00" + text).encode("utf-8")
+        ).hexdigest()
+    )
+    try:
+        cached = await manager.get_first_cached_response(["__compression__"], cache_prompt)
+        if cached:
+            return cached
+    except Exception:  # noqa: BLE001,S110
+        pass
     try:
         system_prompt = te.SYSTEM_CONFIG.get(
             "compression_system_prompt",
@@ -326,6 +342,7 @@ async def _compress_context(
         if not prefer_local_fallback:
             response, gemini_failed = await _try_compress_gemini(session, system_prompt, text, task_agent, _c, manager)
             if response:
+                await manager.update_llm_cache("__compression__", cache_prompt, response)
                 return response
         else:
             gemini_failed = True
@@ -333,6 +350,7 @@ async def _compress_context(
         if prefer_local_fallback or gemini_failed:
             response = await _try_compress_openrouter(session, system_prompt, text, task_agent, _c, manager)
             if response:
+                await manager.update_llm_cache("__compression__", cache_prompt, response)
                 return response
 
         logger.warning(

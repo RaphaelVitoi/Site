@@ -40,7 +40,6 @@ WORKSPACE_ROOT = Path.cwd().resolve()
 ALLOWED_TASK_DOC_ROOTS = (
     WORKSPACE_ROOT / "docs",
     WORKSPACE_ROOT / ".claude",
-    WORKSPACE_ROOT / ".cerebro",
 )
 
 # Constantes de Agentes (Sincronizadas com execution.py)

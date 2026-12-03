@@ -696,13 +696,15 @@ async def execute_task_workflow(task: Task, manager: QueueManager) -> None:
 
         await asyncio.to_thread(_save_task_result_sync, task.id, task.agent, response_text)
 
-        modified_files = await apply_god_mode(response_text, manager, task.agent)
+        is_read_only = bool((task.metadata or {}).get("read_only"))
+        modified_files = [] if is_read_only else await apply_god_mode(response_text, manager, task.agent)
 
         if task.agent == AGENT_DISPATCHER:
             await _process_dispatcher_output(task, manager, response_text)
 
         await _finish_task_success(task, manager, start_time, modified_files, timing_metrics)
-        await _process_observers_and_handoff(task, manager)
+        if not is_read_only:
+            await _process_observers_and_handoff(task, manager)
         gc.collect()
 
     except Exception as e:  # noqa: BLE001

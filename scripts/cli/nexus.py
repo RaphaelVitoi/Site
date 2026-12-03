@@ -306,6 +306,11 @@ async def add_task(
         "--cortex-override",
         help="Bypass da Antevisao Semantica (Forcar execucao)",
     ),
+    read_only: bool = typer.Option(
+        False,
+        "--read-only",
+        help="Tarefa de observacao/revisao: sem apply_god_mode, sem handoff, sem observers",
+    ),
 ):
     """
     Enfileira uma nova diretriz no Orquestrador via DAL (Data Access Layer).
@@ -336,6 +341,8 @@ async def add_task(
     # servidor e iniciado aqui; o worker recebe apenas um plano auditavel e
     # lazy, que sera recalculado para cada subtask.
     metadata = apply_mcp_addon_routing(desc_text, metadata)
+    if read_only:
+        metadata["read_only"] = True
 
     # Friccao zero: Em vez de sub-processos ou requests falhos, inserimos direto na malha DAG.
     task_id = f"TASK-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S-%f')}"

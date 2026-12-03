@@ -155,6 +155,13 @@ def test_avx512_wide_lane_isometry(tensor_module: Any) -> None:
     np.testing.assert_allclose(res_numpy, res_cpp, rtol=1e-5, atol=1e-5)
 
 
-def test_tensor_bridge_standalone_runner() -> None:
-    """Garante que o script de benchmark standalone roda sem excecoes."""
+def test_tensor_bridge_standalone_runner(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Garante que o script de benchmark standalone roda sem excecoes.
+
+    Escala reduzida via TENSOR_BENCH_*: o kernel e exercido em todos os caminhos
+    SIMD, mas 10M/16M elementos estouram o commit do Windows sob pytest -n 6
+    (MemoryError medido em 2026-12-03). O standalone manual segue nos defaults.
+    """
+    monkeypatch.setenv("TENSOR_BENCH_ELEMENTS", "2000000")
+    monkeypatch.setenv("TENSOR_BENCH_AVX512_ELEMENTS", "4000000")
     run_benchmark()

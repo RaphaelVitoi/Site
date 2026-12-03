@@ -1,4 +1,5 @@
 # pylint: disable=c-extension-no-member, no-member, import-outside-toplevel
+import os
 from pathlib import Path
 import sys
 import time
@@ -73,7 +74,9 @@ def run_benchmark():
         return
 
     # --- BENCHMARK 1: PERSPECTIVA SIMPLES ---
-    n_elements = 10_000_000
+    # TENSOR_BENCH_* permitem escala menor sob pytest -n (RAM); o standalone
+    # manual segue nos defaults de escala real (10M / 16M).
+    n_elements = int(os.environ.get("TENSOR_BENCH_ELEMENTS", "10000000"))
     console.print(f"\n[bold cyan][TESTE 1] Vetorizacao de Perspectiva ({n_elements} elementos float32)...[/]")
 
     rng = np.random.default_rng(42)
@@ -139,7 +142,8 @@ def run_benchmark():
     console.print(f"[bold white]Aceleracao Termodinamica (T2):[/] {speedup2:.2f}x")
 
     # --- BENCHMARK 3: VETORES AVX-512 (512-BIT WIDE-LANE SIMD / 16 FLOATS PER CYCLE) ---
-    n_avx512 = 16_000_000  # Multiplo exato de 16 (16 floats * 32-bit = 512-bit ZMM registers)
+    # Multiplo exato de 16 (16 floats * 32-bit = 512-bit ZMM registers)
+    n_avx512 = int(os.environ.get("TENSOR_BENCH_AVX512_ELEMENTS", "16000000"))
     console.print(
         f"\n[bold cyan][TESTE 3] AVX-512 Wide-Lane SIMD Chunking ({n_avx512} elementos float32 / 16-wide ZMM)...[/]"
     )

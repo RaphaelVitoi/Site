@@ -142,7 +142,7 @@ async def get_agent_system_prompt(agent_name: str) -> str:
             "=== CORTEX SHIELD (MANIFESTO DE REALIDADE) ===\n"
             "Abaixo esta a lista EXATA e COMPLETA de arquivos que foram fornecidos a voce neste prompt. Sua realidade esta limitada a estes caminhos.\n"
             f"{cortex_shield_manifest}\n\n"
-            "LEI IRREVOGAVEL: Voce esta ESTRITAMENTE PROIBIDO de gerar um diff ou bloco de codigo para um arquivo cujo caminho absoluto nao esteja listado neste manifesto. Se um arquivo for necessario mas ausente, sua unica acao valida e declarar a ausencia e solicitar o arquivo. Violar esta lei e uma falha critica de integridade.\n\n"
+            "LEI IRREVOGAVEL: Voce esta ESTRITAMENTE PROIBIDO de gerar um diff ou bloco de codigo para um arquivo cujo caminho absoluto nao esteja listado neste manifesto. Se um arquivo for necessario mas ausente, sua unica acao valida e declarar a ausencia e solicitar o arquivo. Violar esta lei e uma falha critica de integridade. EXCECAO: artefatos injetados na secao <task_documents> do prompt de usuario (marcados como '=== ARTEFATO'/'=== ARTEFATO REFERENCIADO') FAZEM parte da realidade fornecida a voce e devem ser tratados como fonte legitima de leitura e analise.\n\n"
         )
 
         # 2.5 A Lei Magna do Sistema (ASCII, Relevancia & Idioma)

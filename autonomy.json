@@ -1,0 +1,27 @@
+{
+  "god_mode_agents": [
+    "@maverick",
+    "@chico",
+    "@architect",
+    "@planner",
+    "@dispatcher",
+    "@pesquisador",
+    "@prompter",
+    "@auditor",
+    "@implementor",
+    "@verifier",
+    "@curator",
+    "@validador",
+    "@organizador",
+    "@sequenciador",
+    "@securitychief",
+    "@bibliotecario",
+    "@skillmaster",
+    "@historian",
+    "@gemma4"
+  ],
+  "sandbox_default": false,
+  "god_mode_all": true,
+  "atualizado_em": "2026-12-03",
+  "motivo": "Decisao do Tier 0 (2026-12-03): God Mode do Chico ativo para todos os avatares. sandbox_default=false porque Docker esta ausente no host e o modo sandbox gerava SANDBOX FATAL em todo comando. Escrita em arquivos de kernel segue restrita a @chico/@gemma4 (fronteira BK-02)."
+}
