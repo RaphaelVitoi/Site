@@ -15,7 +15,7 @@ winloop>=0.8.4; sys_platform == 'win32'
 
 # ── PYDANTIC & SETTINGS ───────────────────────────────────────────────────────
 pydantic>=2.14.4
-pydantic-settings>=2.16.3
+pydantic-settings>=2.16.4
 
 # ── MOTOR MATEMATICO, GRAFOS & ANALYTICS ─────────────────────────────────────
 numpy>=2.5.5
