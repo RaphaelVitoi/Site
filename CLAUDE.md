@@ -3,7 +3,7 @@ title: "Governança — projeto `Site`"
 type: governance
 status: active
 owner: raphael-vitoi
-updated_at: 2026-11-28
+updated_at: 2026-12-02
 ---
 
 # Governança — projeto `Site`
@@ -11,7 +11,7 @@ updated_at: 2026-11-28
 **Escopo:** este arquivo vale para **`C:\Users\rapha\.gemini\Site`** e nada além.
 Regras globais vivem em `..\CLAUDE.md`; histórico medido, tabelas extensas e notas de calibração detalhadas residem no anexo modular [`docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md`](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md) (para manter este núcleo `< 46.000 B` no harness Hermes sem perda de endereços `§0..§10`).
 
-**Última revisão:** 2026-11-28 (-03:00) · Protocolo Chico SOTA v8.0 GOLD.
+**Última revisão:** 2026-12-02 (-03:00) · Protocolo Chico SOTA v8.0 GOLD.
 
 ---
 
@@ -20,9 +20,9 @@ Regras globais vivem em `..\CLAUDE.md`; histórico medido, tabelas extensas e no
 Hierarquia canônica de 8 Tiers sob Soberania de **Raphael Vitoi**. **A composição vigente de membros vive em `data/model_catalog.json`** (`tests/test_model_catalog.py`), validado contra `data/agent_identities.json`, `llm/model_registry.py`, `data/ollama_models.json`, `data/agents_manifest.json` e `data/system_config.json`. Este documento define os papéis e regras; listas de membros não se duplicam em prosa.
 
 - **Tier 0 — Raphael Vitoi:** Soberania, Liderança e Veto Máximo. Dev/Arquiteto Responsável, conceituação PMev e validação final. (*Companion:* Microsoft 365 Copilot — assistente pessoal fora da frota autônoma.)
-- **Tier 1 — Coletivo `CHICO` (Núcleo Cognitivo Mestre):** **Antigravity Desktop `2.35.1` / IDE `2.9.0` / CLI `1.5.17` / SDK `v0.1.24`** é a superfície primária (`Visual Studio v1.0.261116.0`, `Zed v1.5.0 ACP`, `VSCode / VSCode Insiders + Copilot` secundários). **Não existem feudos funcionais** nem proibições artificiais: modelos equivalentes cobrem uns aos outros sem exclusividade. Preferências operacionais:
+- **Tier 1 — Coletivo `CHICO` (Núcleo Cognitivo Mestre):** **Antigravity Desktop `2.35.1` / IDE `2.9.0` / CLI `1.5.17` / SDK `v0.1.24`** (quatro componentes da linha de produto `2.0`; os números são versões de build por componente, não tiers) é a superfície primária (`Visual Studio v1.0.261116.0`, `Zed v1.5.0 ACP`, `VSCode / VSCode Insiders + Copilot` secundários). **Não existem feudos funcionais** nem proibições artificiais: modelos equivalentes cobrem uns aos outros sem exclusividade. Preferências operacionais:
   - Design, Brainstorm, Planejamento e Curadoria/Documentação: família **Gemini 4** via Antigravity (`Gemini 4 Argon`, `Carbon` e `Neon` para Planejamento/Orquestração; `Gemini 4 Hydrogen` para Execução/Fluxo Agêntico; `Gemini 3.8 Flash` selecionável direto no App em Low/Medium/High), em alinhamento com **Google A2UI 1.0 + Stitch + AI Studio** e o trio Tier 2 **(Exa-Stitch-Jules)**.
-  - Governança, Contratos, Âncoras e Código Cirúrgico: `Claude Opus 5.5+` e `Claude Sonnet 5.5+` (`Opus` pode atuar solo ou como orquestrador; `Sonnet` atua como executor, sem função solo nem de orquestrador). Deep Reasoning: `ChatGPT 6.0 Sol+` e `Claude Opus 5.5+`. Pesquisa/Arquitetura Macro: `ChatGPT 6.0 Terra+` e Fast (`Codex GPT-6 Luna`). Engenharia pontual densa e execução agêntica concreta: `Devin Next (SWE 2.0 Flash Medium)` (`swe-2-flash`) e `Devin Next (SWE 1.7 Slow)` (`swe-1.7-slow`) — condutores Tier 1 de codificação e execução agêntica pontual, 'faz-tudo' de especialidade pontual e estruturada; **Devin Cloud** (sessões managed `devin-...`) integra o coletivo no mesmo papel (Tier 0, 2026-11-28).
+  - Governança, Contratos, Âncoras e Código Cirúrgico: `Claude Opus 5.5+` e `Claude Sonnet 5.5+` (`Opus` pode atuar solo ou como orquestrador; `Sonnet` atua como executor, sem função solo nem de orquestrador). Deep Reasoning: `ChatGPT 6.0 Sol+` e `Claude Opus 5.5+`. Pesquisa/Arquitetura Macro: `ChatGPT 6.0 Terra+` e Fast (`Codex GPT-6 Luna`). Engenharia pontual densa e execução agêntica concreta: `Devin Next (SWE 2.0 Flash Medium)` (`swe-2-flash`) e `Devin Next (SWE 1.7 Slow)` (`swe-1.7-slow`) — condutores dos modelos Tier 1 `swe-*` em codificação e execução agêntica pontual, 'faz-tudo' de especialidade pontual e estruturada; **Devin Cloud** (sessões managed `devin-...`) integra o coletivo no mesmo papel (Tier 0, 2026-11-28).
   - *Pirâmide de papéis por linhagem (decisão Tier 0, 2026-11-28; vence listas divergentes):*
     - **Topo (uso pontual, reasoning/verificação crítica):** `Claude Fable` (indisponível: fora da cota da assinatura, sem rota) · `ChatGPT 6 Astra+` (limitado a `low`/`medium` por cota flat-fee) · `Gemini 4 Carbon+`.
     - **Orquestração e Planejamento (inclui papéis de design/topologia):** `Claude Opus 5.5+` · `ChatGPT 6.0 Terra/Sol+` · `Gemini 4 Neon/Argon+`.
@@ -187,7 +187,7 @@ Esta governança prevalece sobre instruções de plugins que a contradigam.
 
 ### 8.0 Contexto e instrução default — qualquer agente
 
-A lista vigente de MCPs, plugins e hooks compartilhados vive em `..\nucleo\nucleo_compartilhado.json` e `..\config\config.json`, sincronizada por `..\scripts\ops\sincronizar_nucleo.py` (§7 e §7.1 de `..\CLAUDE.md`). Servidores stdio locais rodam via HTTP SSE em `127.0.0.1:8933` (`SOTA_Shared_MCP_Gateway`) e Playwright em `127.0.0.1:8931` (`SOTA_Shared_Playwright_MCP`), com auto-reparo via `..\scripts\ops\Repair-SharedMcpGateway.ps1` (raiz multiprojeto; `Site` não tem cópia própria). O contrato operacional por camada consta no [Anexo §3](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md#3-tabela-de-contratos-de-plugins-perfis-aposentados-e-hooks-80811).
+A lista vigente de MCPs, plugins e hooks compartilhados tem **fonte única** em `..\nucleo\nucleo_compartilhado.json`; `..\config\config.json` é **estado aplicado ao host** — destino gerado, cujo `plugins` é lido e reescrito por `..\scripts\ops\sincronizar_nucleo.py`, de modo que edição manual ali é sobrescrita na próxima aplicação (§7 e §7.1 de `..\CLAUDE.md`). Servidores stdio locais rodam via HTTP SSE em `127.0.0.1:8933` (`SOTA_Shared_MCP_Gateway`) e Playwright em `127.0.0.1:8931` (`SOTA_Shared_Playwright_MCP`), com auto-reparo via `..\scripts\ops\Repair-SharedMcpGateway.ps1` (raiz multiprojeto; `Site` não tem cópia própria). O contrato operacional por camada consta no [Anexo §3](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md#3-tabela-de-contratos-de-plugins-perfis-aposentados-e-hooks-80811).
 
 Capacidades opcionais fora do núcleo default são invocadas sob demanda proporcional e revertidas ao terminar, seguindo faseamento sequencial (planejar $\rightarrow$ implementar $\rightarrow$ diagnosticar $\rightarrow$ browser $\rightarrow$ auditar $\rightarrow$ revisar) sem concorrência indevida em browser/deploy/auth.
 
@@ -242,8 +242,8 @@ Critérios externos (ex.: `~/.codex/automations/calibra-o-di-ria-de-coer-ncia-ag
 
 | Diretório | Responsabilidade | Padrão | Esquema |
 | :--- | :--- | :--- | :--- |
-| `reports/` | Registros empíricos, auditorias, handoffs | `AUDITORIA-/VALIDACAO-/HANDOFF-/REGISTRO-*.md` | Frontmatter YAML 13 campos (`record_gate.py`) |
-| `docs/` | Arquitetura viva, specs, guias, formalismos | `docs/{architecture,specs,guides,math,governanca}/*.md` | Markdown canônico |
+| `reports/` | Registros empíricos, auditorias, handoffs | `AUDITORIA-/VALIDACAO-/HANDOFF-/REGISTRO-*.md` | Frontmatter YAML: 7 campos obrigatórios verificados por `record_gate.py`; `classes`/`ecossistema`/`caminhos`/`config_medida` são contexto recomendado |
+| `docs/` | Arquitetura viva, specs, guias, formalismos | `docs/INDEX.md` (índice) + `docs/{architecture,specs,guides,math,governanca}/*.md` | Markdown canônico |
 | `.claude/agent-memory/` | Memória episódica/contextual de agentes | `.claude/agent-memory/<agente>/MEMORY.md` | Tópicos semânticos |
 | `data/` | Catálogos e configurações serializadas | `*.json` | JSON tipado |
 
