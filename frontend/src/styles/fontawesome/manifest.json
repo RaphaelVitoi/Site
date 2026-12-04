@@ -57,11 +57,13 @@
     "cloud-arrow-up",
     "code",
     "code-compare",
+    "coins",
     "compass",
     "copy",
     "crosshairs",
     "crown",
     "cube",
+    "database",
     "diagram-project",
     "dice",
     "display",
@@ -119,6 +121,7 @@
     "minus",
     "music",
     "network-wired",
+    "palette",
     "paperclip",
     "pause",
     "pen",
@@ -182,9 +185,9 @@
   ],
   "fontes": {
     "fa-solid-900": {
-      "glifos": 167,
+      "glifos": 170,
       "bytes_origem": 119488,
-      "bytes_recorte": 15800
+      "bytes_recorte": 16096
     },
     "fa-regular-400": {
       "glifos": 31,

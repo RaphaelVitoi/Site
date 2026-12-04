@@ -316,6 +316,30 @@ def test_apenas_documentacao_modificada_preserva_cache(monkeypatch, tmp_path):
     assert "preserva codigo verde" in porque
 
 
+def test_artefato_estatico_fontawesome_preserva_cache(monkeypatch, tmp_path):
+    marcador = tmp_path / "marca"
+    marcador.write_text(
+        json.dumps({"contrato": sv.VERSAO_DO_CONTRATO, "arvore": "aaaa", "em": "2026-12-04T00:00:00-03:00"}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sv, "MARCADOR", marcador)
+    monkeypatch.setattr(sv, "cacheavel", lambda: (True, ""))
+    monkeypatch.setattr(sv, "arvore_de_conteudo", lambda: "bbbb")
+    monkeypatch.setattr(
+        sv,
+        "arquivos_modificados_entre_arvores",
+        lambda a, b: [
+            "frontend/src/styles/fontawesome/fa-solid-900.woff2",
+            "frontend/src/styles/fontawesome/fontawesome-subset.css",
+            "frontend/src/styles/fontawesome/manifest.json",
+            "reports/REGISTRO-teste.md",
+        ],
+    )
+    vale, porque = sv.cache_valido()
+    assert vale is True
+    assert "preserva codigo verde" in porque
+
+
 def test_modificacao_de_codigo_invalida_cache(monkeypatch, tmp_path):
     marcador = tmp_path / "marca"
     marcador.write_text(

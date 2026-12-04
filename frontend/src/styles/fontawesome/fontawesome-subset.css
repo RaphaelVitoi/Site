@@ -2181,6 +2181,9 @@
 
 
 
+.fa-database {
+  --fa: "\f1c0";
+}
 
 .fa-file-pdf {
   --fa: "\f1c1";
@@ -2776,6 +2779,9 @@
 
 
 
+.fa-coins {
+  --fa: "\f51e";
+}
 
 
 
@@ -2818,6 +2824,9 @@
 
 
 
+.fa-palette {
+  --fa: "\f53f";
+}
 
 
 

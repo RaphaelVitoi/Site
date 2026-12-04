@@ -245,8 +245,16 @@ def arquivos_modificados_entre_arvores(arvore_a: str, arvore_b: str) -> list[str
     return [linha.strip() for linha in r.stdout.splitlines() if linha.strip()]
 
 
+# Artefatos estaticos inertes para a suite Python: o subconjunto do Font
+# Awesome e gerado por frontend/scripts/fontawesome-subset.py e tem guarda
+# propria (jest fontawesomeSubset.test.ts); woff2/css/json dele nao podem
+# quebrar pytest, entao nao devem invalidar o cache da suite.
+_PREFIXOS_INERTES = ("frontend/src/styles/fontawesome/",)
+
+
 def _apenas_documentacao_mudou(arvore_a: str, arvore_b: str) -> bool:
-    """Verdadeiro se toda modificacao entre as arvores for puramente documentacao/relatorios (.md, .txt, .rst)."""
+    """Verdadeiro se toda modificacao entre as arvores for documentacao/relatorios
+    (.md, .txt, .rst) ou artefato estatico inerte (_PREFIXOS_INERTES)."""
     try:
         modificados = arquivos_modificados_entre_arvores(arvore_a, arvore_b)
         if not modificados:
@@ -254,8 +262,10 @@ def _apenas_documentacao_mudou(arvore_a: str, arvore_b: str) -> bool:
         extensoes_doc = (".md", ".txt", ".rst")
         for c in modificados:
             p = Path(c)
-            if p.suffix.lower() not in extensoes_doc:
-                return False
+            norm = c.replace("\\", "/")
+            if p.suffix.lower() in extensoes_doc or norm.startswith(_PREFIXOS_INERTES):
+                continue
+            return False
         return True
     except Exception:
         return False
