@@ -1151,6 +1151,22 @@ revisoes_de_ancora:
     complexidade cognitiva em _validate_ast_node, _apply_bound_op, _check_conjunction
     e _compile_z3_expr. Validado com ruff check/format 0 erros, 25/25 control_plane e
     suite_verde.py ensure verde (0 erros, 0 warnings, 68.76%).
+- registro: validacao-2026-11-27-omnikernel-v1-1-ab-benchmark
+  caminhos:
+  - control_plane/storage.py
+  parecer: >-
+    Revisado em 2026-12-04 (retry de escrita endurecido em control_plane/storage.py).
+    O defeito era de robustez sob concorrencia -- SQLITE_READONLY na corrida de
+    criacao do arquivo -shm em WAL, com _exec_busy_retry reconhecendo apenas
+    locked/busy e envolvendo somente o BEGIN, nunca a abertura. Preservados a API
+    publica, os pragmas, a semantica de BEGIN IMMEDIATE e o contrato de conflito.
+    Nota de revisao -- a medicao de 4 processos spawn x 15 iteracoes registrada
+    neste documento passou, mas o teste correspondente era intermitente (4 falhas
+    em 11 execucoes isoladas, medido em 2026-12-04); ela vale como instante medido,
+    nao como garantia de estabilidade, e passa a ser estavel depois desta correcao.
+    Validado com 12 verdes consecutivos, 4 testes de regressao em
+    tests/control_plane/test_storage_retry.py e suite selada para a arvore 5d0376ab
+    com cobertura 68.61%. Nenhum numero desta validacao foi reescrito.
 ---
 
 # Validacao A/B `NEXUS-OMNIKERNEL v1.1-EVOLVED` (30 Tarefas)

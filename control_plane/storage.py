@@ -29,6 +29,15 @@ SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
 MEMORY_DB_TARGET = ":memory:"
 _PRAGMA_FOREIGN_KEYS = "PRAGMA foreign_keys = ON;"
 
+# Mensagens do SQLite que descrevem contencao transitoria, nao defeito de permissao.
+# `readonly` entra por um motivo medido: em WAL, quando varios processos abrem um
+# banco novo ao mesmo tempo, a corrida de criacao do arquivo -shm faz o SQLite
+# abrir a conexao somente-leitura e devolver SQLITE_READONLY na primeira escrita
+# ("attempt to write a readonly database"). Reabrir resolve; insistir no mesmo
+# handle, nao. Sem `readonly` aqui, o erro estourava na primeira tentativa e o
+# teste test_sqlite_wal_multiprocess_concurrent_writes falhava ~25% das vezes.
+_ERROS_TRANSITORIOS = ("locked", "busy", "readonly")
+
 
 @dataclass(frozen=True, slots=True)
 class ReplayEpisodeInput:
@@ -192,18 +201,24 @@ class ControlPlaneStore:
         return resolved
 
     @staticmethod
-    def _exec_busy_retry(fn: Callable[[], Any], *, max_attempts: int = 40) -> None:
+    def _exec_busy_retry(fn: Callable[[], Any], *, max_attempts: int = 40) -> Any:
+        """Executa `fn` reexecutando enquanto o erro for contencao transitoria.
+
+        Devolve o valor de `fn` de proposito: quem precisa reabrir a conexao passa
+        a abertura inteira como `fn`. Uma conexao que nasceu somente-leitura nao se
+        cura com retry no mesmo handle -- o retry tem de envolver o `connect`.
+        """
         for attempt in range(max_attempts):
             try:
-                fn()
-                return
+                return fn()
             except sqlite3.OperationalError as exc:
                 msg = str(exc).lower()
-                if ("locked" not in msg and "busy" not in msg) or attempt + 1 >= max_attempts:
+                if not any(marca in msg for marca in _ERROS_TRANSITORIOS) or attempt + 1 >= max_attempts:
                     raise
                 jitter = ((hash((threading.get_ident(), os.getpid(), attempt)) & 0xFFF) / 4095.0) * 0.004
                 backoff = min(0.05, 0.002 * (1.25**attempt)) + jitter
                 time.sleep(backoff)
+        return None
 
     def _ensure_memory_conn(self) -> sqlite3.Connection:
         if self._memory_conn is None:
@@ -225,6 +240,25 @@ class ControlPlaneStore:
             conn.execute("PRAGMA busy_timeout = 15000;")
             yield conn
 
+    def _abrir_em_escrita(self) -> sqlite3.Connection:
+        """Abre a conexao ja dentro de BEGIN IMMEDIATE; fecha se o BEGIN falhar.
+
+        Existe para que `_exec_busy_retry` envolva a ABERTURA, e nao apenas o BEGIN.
+        A conexao que nasceu somente-leitura por corrida de `-shm` em WAL precisa ser
+        descartada e reaberta; insistir no mesmo handle nunca sai do estado readonly.
+        """
+        conn = sqlite3.connect(str(self.db_path), timeout=30.0, isolation_level=None)
+        try:
+            conn.row_factory = sqlite3.Row
+            conn.execute(_PRAGMA_FOREIGN_KEYS)
+            conn.execute("PRAGMA busy_timeout = 30000;")
+            conn.execute("PRAGMA synchronous = NORMAL;")
+            conn.execute("BEGIN IMMEDIATE")
+        except sqlite3.OperationalError:
+            conn.close()
+            raise
+        return conn
+
     @contextlib.contextmanager
     def _write_tx(self) -> Iterator[sqlite3.Connection]:
         if self._is_memory:
@@ -241,16 +275,8 @@ class ControlPlaneStore:
                             conn.rollback()
             return
 
-        with contextlib.closing(sqlite3.connect(str(self.db_path), timeout=30.0, isolation_level=None)) as conn:
-            conn.row_factory = sqlite3.Row
-            self._exec_busy_retry(
-                lambda: (
-                    conn.execute(_PRAGMA_FOREIGN_KEYS),
-                    conn.execute("PRAGMA busy_timeout = 30000;"),
-                    conn.execute("PRAGMA synchronous = NORMAL;"),
-                    conn.execute("BEGIN IMMEDIATE"),
-                )
-            )
+        conn = self._exec_busy_retry(self._abrir_em_escrita)
+        try:
             committed = False
             try:
                 yield conn
@@ -260,6 +286,8 @@ class ControlPlaneStore:
                 if not committed:
                     with contextlib.suppress(sqlite3.Error):
                         conn.execute("ROLLBACK")
+        finally:
+            conn.close()
 
     def close(self) -> None:
         """Close any persistent in-memory connection cleanly."""

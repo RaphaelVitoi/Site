@@ -24,6 +24,22 @@ verificado:
 nao_verificado:
   - "Execucao remota de CI GitHub Actions apos git push de origin/master"
   - "Replicacao distribuida SQLite em rede entre multiplos hosts (fora do escopo local-first)"
+revisoes_de_ancora:
+  - registro: spec-2026-11-27-omnikernel-control-plane
+    caminhos:
+      - control_plane/storage.py
+    parecer: >-
+      Revisado em 2026-12-04, junto com o commit que endureceu o retry de escrita em
+      control_plane/storage.py. O defeito era de robustez sob concorrencia, nao de
+      contrato: SQLITE_READONLY na corrida de criacao do arquivo -shm em WAL, com
+      _exec_busy_retry reconhecendo apenas locked/busy e envolvendo somente o BEGIN,
+      nunca a abertura da conexao. Preservados integralmente a API publica do
+      ControlPlaneStore, os pragmas, a semantica de BEGIN IMMEDIATE e o contrato de
+      conflito (AttemptConflictError). Nota de revisao -- a medicao de 4 processos
+      spawn x 15 iteracoes registrada acima passou, mas o teste correspondente era
+      intermitente (4 falhas em 11 execucoes isoladas, medido em 2026-12-04); ela vale
+      como instante medido, nao como garantia de estabilidade, e passa a ser estavel
+      depois desta correcao. Nenhuma meta, numero ou conclusao desta spec foi alterada.
 ---
 
 # `NEXUS-OMNIKERNEL v1.1-EVOLVED` — Especificacao Arquitetural
