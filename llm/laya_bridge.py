@@ -65,6 +65,7 @@ __all__ = [
     "compute_jev_confidence",
     "laya_shortlist_choice",
     "has_abstained_or_low_confidence",
+    "low_confidence_or_abstained_qids",
     "laya_multilingual_failover",
     "laya_choice_overflow_qids",
     "noul_as_binary_choice",
@@ -949,6 +950,30 @@ def has_abstained_or_low_confidence(
         return True
     pred_conf = getattr(pred, "confidence", None)
     return min_confidence is not None and pred_conf is not None and float(pred_conf) < min_confidence
+
+
+def low_confidence_or_abstained_qids(
+    pred: LayaPrediction | None,
+    min_confidence: float | None = None,
+) -> list[str]:
+    """Qids cuja resposta abstem/fica abaixo de ``min_confidence`` (granular por pergunta).
+
+    Se nenhuma pergunta falha individualmente mas a confianca global da predicao
+    esta abaixo do limiar, todas as perguntas sao devolvidas.
+    """
+    if pred is None:
+        return []
+    raw = getattr(pred, "answers", None)
+    inner = raw.get("answers", raw) if isinstance(raw, dict) else {}
+    if not isinstance(inner, dict):
+        inner = {}
+    failing = [str(qid) for qid, ans in inner.items() if _answer_fails_confidence_gate(ans, min_confidence)]
+    if failing:
+        return failing
+    pred_conf = getattr(pred, "confidence", None)
+    if min_confidence is not None and pred_conf is not None and float(pred_conf) < min_confidence:
+        return [str(qid) for qid in inner]
+    return []
 
 
 def laya_choice_overflow_qids(questions: dict[str, dict[str, Any]] | None) -> list[str]:

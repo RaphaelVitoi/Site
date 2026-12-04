@@ -64,6 +64,7 @@ from api.v1.handlers import (
     handle_view_file,
     handle_web_search,
 )
+from api.v1.handlers_s1 import handle_s1_batch, handle_s1_gold, handle_s1_packs
 from api.v1.http_metrics import HTTP_METRICS_KEY, RequestMetricsRegistry, http_metrics_middleware
 from api.v1.keys import AUDIT_ENGINE_KEY, BG_TASKS_KEY, LAB_MANAGER_KEY, MANAGER_KEY, START_TIME_KEY
 from api.v1.middleware import (
@@ -218,6 +219,10 @@ def create_app(manager: QueueManager) -> web.Application:
             web.post("/api/v1/chrysalis/validate-plan", handle_chrysalis_validate_plan),
             web.post("/api/v1/s1/decide", handle_s1_decide),
             web.post("/api/v1/s1/probe", handle_s1_probe),
+            web.get("/api/v1/s1/packs", handle_s1_packs),
+            web.post("/api/v1/s1/packs", handle_s1_packs),  # proxy Next (encaminharAoNexus) so encaminha POST
+            web.post("/api/v1/s1/batch", handle_s1_batch),
+            web.post("/api/v1/s1/gold", handle_s1_gold),
             web.post("/api/v1/translate", handle_translate),
             web.post("/api/v1/game-theory/pluribus/solve", handle_pluribus_solve),
             web.post("/api/v1/game-theory/deepstack/resolve", handle_deepstack_resolve),

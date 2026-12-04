@@ -97,6 +97,16 @@ def isolar_historico_dream_rsi(tmp_path_factory: pytest.TempPathFactory):
     mp.undo()
 
 
+@pytest.fixture(autouse=True)
+def _desligar_vegaml_nos_testes(monkeypatch: pytest.MonkeyPatch):
+    """Tier vegaml desligado por default: ``.env`` do host liga
+    ``CHICO_VEGAML_LOCAL=1`` e ``load_env()`` o injeta em ``os.environ`` durante
+    a suite, o que carregaria o reader 0.8B real e tornaria testes hermeticos
+    dependentes de hardware. Testes do tier religam a flag explicitamente
+    (``monkeypatch.setenv`` posterior prevalece) ou mockam ``vegaml_decide``."""
+    monkeypatch.setenv("CHICO_VEGAML_LOCAL", "0")
+
+
 @pytest.fixture(autouse=True, scope="session")
 def isolate_test_simulation_logs():
     root_logger = logging.getLogger()

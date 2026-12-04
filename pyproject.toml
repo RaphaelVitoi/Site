@@ -15,7 +15,7 @@ dependencies = [
     "aiofiles>=25.1.0",
     "aiohttp>=3.14.5",
     "aiosqlite>=0.22.1",
-    "fastapi>=0.165.0",
+    "fastapi>=0.165.1",
     "multidict>=7.2.1",
     "uvicorn[standard]>=0.55.0",
     "winloop>=0.8.4; sys_platform == 'win32'",
@@ -140,7 +140,7 @@ dev = [
     "types-psutil>=7.2.2.20261122",
     "types-defusedxml>=0.7.0.20260504",
     "types-PyYAML>=6.0.12.20261122",
-    "hypothesis>=6.170.27",
+    "hypothesis>=6.170.28",
     "pytest-benchmark>=5.3.1",
     "schemathesis>=4.34.4",
 ]
@@ -203,7 +203,7 @@ embeddings = [
 # SDKs oficiais opcionais (runtime usa aiohttp REST direto em engine/llm_api.py e llm/anthropic.py).
 llm-sdks = [
     "openai>=3.63.0",
-    "anthropic>=2.16.0",
+    "anthropic>=2.17.0",
 ]
 
 # Suite completa de extensoes opcionais
@@ -226,7 +226,7 @@ all = [
     "seaborn>=0.13.2",
     "sentence-transformers>=6.3.0",
     "openai>=3.63.0",
-    "anthropic>=2.16.0",
+    "anthropic>=2.17.0",
 ]
 
 [dependency-groups]
@@ -251,7 +251,7 @@ dev = [
     "types-psutil>=7.2.2.20261122",
     "types-defusedxml>=0.7.0.20260504",
     "types-PyYAML>=6.0.12.20261122",
-    "hypothesis>=6.170.27",
+    "hypothesis>=6.170.28",
     "pytest-benchmark>=5.3.1",
     "schemathesis>=4.34.4",
 ]

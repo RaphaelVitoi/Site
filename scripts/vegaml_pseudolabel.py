@@ -85,6 +85,35 @@ _DOMAIN_HINTS: dict[str, str] = {
         "o tom de hostil a elogioso e a presenca/ausencia de urgencia ou ameaca de churn. "
         "Escreva em portugues, ingles ou mistura."
     ),
+    "pmev-icm": (
+        "spots de poker MTT focados em ICM e Risk Premium: bolha, satellite, final table com "
+        "pay ladder inclinada, stacks em BB, SPR variado (micro-jam a deep), pots multiway e "
+        "heads-up, leituras exploitativas (overfold/overcall) versus baseline GTO. "
+        "Escreva em ingles ou portugues, 1-3 frases."
+    ),
+    "security-governance": (
+        "pedidos e acoes de engenharia avaliados por governanca: exposicao de segredos/tokens, "
+        "edicao fora do escopo solicitado (Target Lock), acoes destrutivas (delete, force-push, "
+        "drop, overwrite) versus acoes seguras e somente leitura. Varie severidade de nenhuma a critica. "
+        "Escreva em ingles ou portugues."
+    ),
+    "roi-curation": (
+        "descricoes de artefatos de um ecossistema de agentes (regras, skills, plugins, servidores MCP, "
+        "ferramentas) com evidencias de duplicidade, obsolescencia, defeito ou malicia versus ativos "
+        "saudaveis de alto ROI. Inclua consumidores ativos, custo de tokens e latencia. "
+        "Escreva em ingles ou portugues."
+    ),
+    "memory-rag": (
+        "trechos de conversas e notas tecnicas candidatos a memoria de longo prazo: decisoes duraveis, "
+        "correcoes do usuario, fatos medidos, versus conversa transitoria, saidas intermediarias, "
+        "informacao datada e conhecimento obsoleto. Cubra governanca, engenharia, poker, infra e produto. "
+        "Escreva em ingles ou portugues."
+    ),
+    "design-ui": (
+        "descricoes de telas e componentes de interface escuras em vidro (design Obsidian): hierarquia "
+        "visual, tokens, contraste, labels, foco/teclado, densidade de informacao. Varie de telas "
+        "aprovaveis a redesenhos estruturais. Escreva em ingles ou portugues."
+    ),
 }
 
 _PACK_QUESTIONS = _load_pack_questions()

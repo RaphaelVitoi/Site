@@ -527,7 +527,8 @@ async def handle_s1_decide(request: web.Request) -> web.Response:
 # Cada engine falha isolada: o resultado carrega ok=false + error, nunca 500.
 # ---------------------------------------------------------------------------
 
-_S1_PROBE_ENGINES = frozenset({"cascade", "teacher", "flash-lite"})
+_S1_PROBE_ENGINES = frozenset({"cascade", "laya", "vegaml", "gemini-decision-1", "teacher", "flash-lite"})
+_S1_PROBE_LOCAL_TIERS = frozenset({"laya", "vegaml", "gemini-decision-1"})
 _S1_TEACHER_MODEL_DEFAULT = "qwen2.5-coder:7b"
 _S1_TEACHER_PREFERRED_MODELS: tuple[str, ...] = (
     "qwen3:8b",
@@ -778,14 +779,57 @@ def _s1_probe_cascade_sync(
     prefer_cloud: bool,
     min_confidence: float | None,
     use_default_min_conf: bool,
+    escalation_mode: str = "unsettled_only",
 ) -> dict[str, Any]:
     from llm.gemini_decisions import decide_s1, default_min_confidence  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
 
     eff_min = default_min_confidence() if use_default_min_conf else min_confidence
-    result = decide_s1(state, questions, prefer_cloud=prefer_cloud, min_confidence=eff_min)
+    result = decide_s1(
+        state,
+        questions,
+        prefer_cloud=prefer_cloud,
+        min_confidence=eff_min,
+        escalation_mode=escalation_mode,
+        use_cache=False,
+    )
     payload = result.to_dict()
     payload["ok"] = True
     payload["engine"] = payload.get("engine") or "unknown"
+    return payload
+
+
+def _s1_probe_tier_sync(engine: str, state: Any, questions: dict[str, Any]) -> dict[str, Any]:
+    """Sonda isolada de um tier (laya | vegaml | gemini-decision-1), sem escalonar."""
+    from llm import gemini_decisions as gd  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+    from llm.vegaml_bridge import vegaml_available  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+
+    normalized = gd.normalize_questions(questions)
+    if engine == "gemini-decision-1":
+        result = gd.decide(state, normalized)
+    elif engine == "vegaml":
+        if not vegaml_available():
+            return {
+                "ok": False,
+                "engine": engine,
+                "error": "vegaml indisponivel (CHICO_VEGAML_LOCAL=1 + reader carregado).",
+            }
+        accepted, candidate = gd._avaliar_vegaml_com_candidato(  # noqa: SLF001  # pylint: disable=protected-access
+            state, questions, normalized, gd.GeminiDecisionsClient(api_key=""), ignore_review_band=True
+        )
+        result = accepted or candidate
+        if result is None:
+            return {"ok": False, "engine": engine, "error": "vegaml sem respostas completas."}
+    else:
+        pred = gd._laya_predict_com_servico(state, questions)  # noqa: SLF001  # pylint: disable=protected-access
+        if pred is None:
+            return {"ok": False, "engine": engine, "error": "laya indisponivel."}
+        fallback = getattr(getattr(pred, "provenia", None), "fallback_used", True)
+        result = gd._laya_decision_result(  # noqa: SLF001  # pylint: disable=protected-access
+            pred, normalized, engine="laya-s1-fallback" if fallback else "laya-s1-trained"
+        )
+    payload = result.to_dict()
+    payload["ok"] = True
+    payload["engine"] = payload.get("engine") or engine
     return payload
 
 
@@ -817,6 +861,7 @@ def _probe_coro_for_engine(
     has_min_conf_key: bool,
     teacher_model: Any,
     session: Any,
+    escalation_mode: str = "unsettled_only",
 ) -> Any | None:
     """Coroutine do probe por engine; ``None`` se a engine nao tiver handler."""
     if engine == "cascade":
@@ -828,7 +873,10 @@ def _probe_coro_for_engine(
             prefer_cloud,
             parsed_min_conf,
             use_default_min,
+            escalation_mode,
         )
+    if engine in _S1_PROBE_LOCAL_TIERS:
+        return asyncio.to_thread(_s1_probe_tier_sync, engine, state, questions)
     if engine == "teacher":
         return _s1_probe_teacher(session, state, questions, teacher_model)
     if engine == "flash-lite":
@@ -852,6 +900,7 @@ async def _run_s1_probe_engines(
     parsed_min_conf: float | None,
     has_min_conf_key: bool,
     teacher_model: Any,
+    escalation_mode: str = "unsettled_only",
 ) -> dict[str, Any]:
     """Dispara os probes pedidos em paralelo; sessao HTTP so quando teacher/flash-lite entram."""
     results: dict[str, Any] = {}
@@ -861,7 +910,15 @@ async def _run_s1_probe_engines(
         tasks: list[asyncio.Task[None]] = []
         for engine in engines:
             coro = _probe_coro_for_engine(
-                engine, state, questions, prefer_cloud, parsed_min_conf, has_min_conf_key, teacher_model, session_cm
+                engine,
+                state,
+                questions,
+                prefer_cloud,
+                parsed_min_conf,
+                has_min_conf_key,
+                teacher_model,
+                session_cm,
+                escalation_mode,
             )
             if coro is not None:
                 tasks.append(asyncio.ensure_future(_guarded_probe(results, engine, coro)))
@@ -908,8 +965,22 @@ async def handle_s1_probe(request: web.Request) -> web.Response:
             status=400,
         )
 
+    escalation_mode = data.get("escalation_mode", "unsettled_only")
+    if escalation_mode not in ("all", "unsettled_only"):
+        return web.json_response(
+            {"status": "ERROR", "error": "Parametro 'escalation_mode' deve ser 'all' ou 'unsettled_only'."},
+            status=400,
+        )
+
     results = await _run_s1_probe_engines(
-        engines_or_err, state, questions, prefer_cloud, parsed_min_conf, has_min_conf_key, teacher_model
+        engines_or_err,
+        state,
+        questions,
+        prefer_cloud,
+        parsed_min_conf,
+        has_min_conf_key,
+        teacher_model,
+        escalation_mode,
     )
     return web.json_response({"status": "SUCCESS", "results": results})
 

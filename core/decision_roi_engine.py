@@ -73,6 +73,22 @@ ROI_S1_QUESTIONS: dict[str, dict[str, object]] = {
 }
 
 
+def _load_canonical_roi_questions(
+    fallback: dict[str, dict[str, object]],
+) -> dict[str, dict[str, object]]:
+    """Fonte unica: pack ``roi-curation`` (s1-question-packs.json); fallback inline se indisponivel."""
+    try:
+        from llm.s1_packs import get_s1_pack_questions  # noqa: PLC0415
+
+        pack = get_s1_pack_questions("roi-curation")
+    except Exception:  # noqa: BLE001 - resiliencia: runtime isolado sem frontend/ presente
+        return fallback
+    return dict(pack) if set(pack) == set(fallback) else fallback
+
+
+ROI_S1_QUESTIONS = _load_canonical_roi_questions(ROI_S1_QUESTIONS)
+
+
 class RoiCandidate(BaseModel):
     """Candidate artifact or tool evaluated under the +ROI Decision Framework."""
 
@@ -315,6 +331,7 @@ def evaluate_roi_decision(
             ROI_S1_QUESTIONS,
             prefer_cloud=prefer_cloud,
             allow_laya_failover=True,
+            escalation_mode="unsettled_only",
         )
         answers = getattr(s1_res, "answers", None)
         prov = getattr(s1_res, "provenia", None)

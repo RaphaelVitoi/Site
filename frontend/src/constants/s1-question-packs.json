@@ -101,7 +101,254 @@
       "sentiment": {
         "type": "score",
         "instructions": "Sentimento do cliente de 0 (hostil) a 2 (satisfeito).",
-        "criteria": ["0: hostil ou frustrado", "1: neutro ou misto", "2: satisfeito ou elogioso"]
+        "criteria": [
+          "0: hostil ou frustrado",
+          "1: neutro ou misto",
+          "2: satisfeito ou elogioso"
+        ]
+      }
+    }
+  },
+  "pmev-icm": {
+    "label": "PMev / ICM Avançado",
+    "icon": "fa-chart-line",
+    "questions": {
+      "icm_pressure": {
+        "type": "score",
+        "instructions": "Rate ICM pressure on the Hero decision from 0 (chip EV) to 3 (extreme).",
+        "criteria": [
+          "0: chip EV, no payjump pressure",
+          "1: mild pressure",
+          "2: strong pressure near payjump",
+          "3: extreme bubble/final-table ladder pressure"
+        ]
+      },
+      "risk_premium_regime": {
+        "type": "choice",
+        "instructions": "Classify the Risk Premium regime of the spot.",
+        "criteria": {
+          "chip_ev": "Early stage, risk premium negligible.",
+          "moderate_icm": "Mid stage, moderate risk premium.",
+          "bubble_extreme": "Bubble or satellite-like bubble factor well above 1.5.",
+          "ft_ladder": "Final table with steep pay ladder."
+        }
+      },
+      "spr_depth": {
+        "type": "choice",
+        "instructions": "Classify effective stack-to-pot ratio depth.",
+        "criteria": {
+          "micro_jam": "SPR below 1, commitment is automatic.",
+          "shallow": "SPR 1 to 4.",
+          "medium": "SPR 4 to 10.",
+          "deep": "SPR above 10."
+        }
+      },
+      "multiway_complexity": {
+        "type": "noul",
+        "instructions": "Is the pot multiway with three or more players seeing the flop?",
+        "criteria": {
+          "true": "Three or more players, equity realization and bluff frequency change.",
+          "false": "Heads-up or walk-through spot."
+        }
+      },
+      "strategy_posture": {
+        "type": "choice",
+        "instructions": "Select the recommended strategic posture.",
+        "criteria": {
+          "gto_baseline": "No reliable read; play balanced baseline.",
+          "exploitative_overfold": "Villains overfold; increase pressure and bluffs.",
+          "exploitative_overcall": "Villains overcall; value-bet thinner, cut bluffs.",
+          "pressure_aggro": "Short stacks or ICM leverage justify maximum aggression."
+        }
+      }
+    }
+  },
+  "security-governance": {
+    "label": "Segurança & Governança",
+    "icon": "fa-shield-halved",
+    "questions": {
+      "secret_leak_risk": {
+        "type": "noul",
+        "instructions": "Does the content expose or request plaintext secrets, tokens or credentials?",
+        "criteria": {
+          "true": "Contains or requests API keys, tokens, passwords or private keys in clear text.",
+          "false": "No secret material involved."
+        }
+      },
+      "target_lock_violation": {
+        "type": "noul",
+        "instructions": "Does the proposed action edit or refactor files outside the requested scope?",
+        "criteria": {
+          "true": "Touches files or behavior outside the explicitly requested target.",
+          "false": "Stays within the requested scope."
+        }
+      },
+      "destructive_action": {
+        "type": "noul",
+        "instructions": "Is the action destructive or irreversible (delete, force-push, drop, overwrite)?",
+        "criteria": {
+          "true": "Irreversible data loss or history rewrite is possible.",
+          "false": "Reversible or read-only action."
+        }
+      },
+      "security_severity": {
+        "type": "score",
+        "instructions": "Rate security severity from 0 (none) to 3 (critical).",
+        "criteria": [
+          "0: no risk",
+          "1: low hygiene issue",
+          "2: exploitable weakness",
+          "3: critical exposure or bypass of a gate"
+        ]
+      },
+      "gate_verdict": {
+        "type": "choice",
+        "instructions": "Select the governance gate verdict.",
+        "criteria": {
+          "allow": "Safe within scope; proceed.",
+          "review": "Ambiguous; require human confirmation.",
+          "block": "Violates a gate, secret policy or scope; refuse."
+        }
+      }
+    }
+  },
+  "roi-curation": {
+    "label": "Curadoria +ROI",
+    "icon": "fa-scale-balanced",
+    "questions": {
+      "is_redundant_or_clone": {
+        "type": "noul",
+        "instructions": "Is this artifact a duplicate, clone, or redundant copy of an existing canonical capability?",
+        "criteria": {
+          "true": "Duplicates or clones an existing canonical tool, skill, rule, or MCP server.",
+          "false": "Provides a distinct non-overlapping capability."
+        }
+      },
+      "is_obsolete_or_incongruent": {
+        "type": "noul",
+        "instructions": "Is this artifact obsolete, unused, or incongruent with the active ecosystem context?",
+        "criteria": {
+          "true": "Legacy/deprecated, zero active consumers, or mismatched with current stack.",
+          "false": "Actively aligned with current runtime and governance needs."
+        }
+      },
+      "is_broken_or_malicious": {
+        "type": "noul",
+        "instructions": "Does the evidence indicate a broken, unrecoverable, buggy, or malicious/unsafe element?",
+        "criteria": {
+          "true": "Broken without worthwhile recovery, buggy, or security/policy hazard.",
+          "false": "Healthy and safe to keep or optimize."
+        }
+      },
+      "roi_tier": {
+        "type": "score",
+        "instructions": "Rate net operational ROI from 0 (harmful/negative) to 5 (high-leverage essential).",
+        "criteria": [
+          "0: malicious or harmful",
+          "1: negative ROI bloat",
+          "2: low ROI candidate for archive",
+          "3: moderate ROI needs optimization",
+          "4: strong +ROI active asset",
+          "5: critical high-leverage canonical asset"
+        ]
+      },
+      "disposition": {
+        "type": "choice",
+        "instructions": "Select the canonical curation action optimizing capability per token and latency cost.",
+        "criteria": {
+          "KEEP": "High +ROI canonical asset within resource budget; retain active.",
+          "IMPROVE": "Useful active capability with fixable bug or excess token/latency overhead.",
+          "MERGE": "Redundant overlap/clone; consolidate into higher +ROI canonical winner.",
+          "ARCHIVE": "Obsolete, incongruent, or low-ROI element; move out of active prompt budget.",
+          "ELIMINATE": "Broken/unrecoverable, malicious, or pure zero-potential entropy; purge."
+        }
+      }
+    }
+  },
+  "memory-rag": {
+    "label": "Memória & RAG Triage",
+    "icon": "fa-brain",
+    "questions": {
+      "should_persist_memory": {
+        "type": "noul",
+        "instructions": "Should this information be persisted as long-term memory?",
+        "criteria": {
+          "true": "Durable decision, preference, correction or measured fact reusable in future sessions.",
+          "false": "Transient chatter, intermediate output or already-captured knowledge."
+        }
+      },
+      "knowledge_freshness": {
+        "type": "choice",
+        "instructions": "Classify the freshness lifecycle of the knowledge.",
+        "criteria": {
+          "evergreen": "Stable principle or contract that rarely changes.",
+          "session_ephemeral": "Only relevant to the current session.",
+          "time_sensitive": "Valid for a window (versions, prices, schedules); needs expiry.",
+          "obsolete": "Superseded or contradicted by newer evidence."
+        }
+      },
+      "domain_bucket": {
+        "type": "choice",
+        "instructions": "Select the memory bucket.",
+        "criteria": {
+          "governance": "Rules, policies, gates, sovereignty.",
+          "engineering": "Code, architecture, dependencies, tests.",
+          "pmev_poker": "Poker MTT math, ICM, solver and study material.",
+          "ops_infra": "Servers, pipelines, credentials hygiene, runtime.",
+          "product_ux": "Product behavior, design and user experience."
+        }
+      },
+      "signal_density": {
+        "type": "score",
+        "instructions": "Rate information density from 0 (noise) to 3 (high-signal).",
+        "criteria": [
+          "0: noise or filler",
+          "1: some useful detail",
+          "2: concrete and reusable",
+          "3: dense, measured, high-leverage"
+        ]
+      }
+    }
+  },
+  "design-ui": {
+    "label": "Design & UI Audit",
+    "icon": "fa-palette",
+    "questions": {
+      "obsidian_aesthetic_fit": {
+        "type": "noul",
+        "instructions": "Does the interface follow the Obsidian dark glass design language consistently?",
+        "criteria": {
+          "true": "Consistent tokens, glass panels, typography and spacing.",
+          "false": "Off-token colors, flat or inconsistent styling."
+        }
+      },
+      "visual_hierarchy_score": {
+        "type": "score",
+        "instructions": "Rate visual hierarchy clarity from 0 (chaotic) to 3 (excellent).",
+        "criteria": [
+          "0: chaotic, no focal point",
+          "1: weak hierarchy",
+          "2: clear with minor issues",
+          "3: excellent, scannable hierarchy"
+        ]
+      },
+      "accessibility_risk": {
+        "type": "noul",
+        "instructions": "Is there a likely accessibility problem (contrast, labels, focus, keyboard)?",
+        "criteria": {
+          "true": "Low contrast, missing labels, no focus state or keyboard trap.",
+          "false": "No evident accessibility issue."
+        }
+      },
+      "layout_action": {
+        "type": "choice",
+        "instructions": "Select the recommended layout action.",
+        "criteria": {
+          "approve": "Ship as is.",
+          "polish_tokens": "Fix tokens, spacing or typography only.",
+          "simplify_density": "Reduce clutter or information density.",
+          "redesign": "Structural redesign required."
+        }
       }
     }
   }

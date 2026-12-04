@@ -60,8 +60,22 @@ def _write_bands(cal: Any, path: Path) -> None:
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def _collect_data_files(args: argparse.Namespace) -> list[Path]:
+    """Arquivos ``--data`` (um ou mais) + pseudo/gold do ecossistema quando ``--include-gold``."""
+    data_arg = args.data if isinstance(args.data, list) else [args.data]
+    files = [Path(p) for p in data_arg]
+    if getattr(args, "include_gold", False):
+        data_dir = REPO_ROOT / "data"
+        for pattern in ("vegaml_pseudo_*.jsonl", "vegaml_gold_*.jsonl"):
+            files.extend(p for p in sorted(data_dir.glob(pattern)) if not p.name.endswith(".pending.jsonl"))
+    unique: dict[str, Path] = {str(p.resolve()): p for p in files}
+    return list(unique.values())
+
+
 def run(args: argparse.Namespace) -> int:
-    rows = [json.loads(line) for line in Path(args.data).read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows: list[dict[str, Any]] = []
+    for data_file in _collect_data_files(args):
+        rows.extend(json.loads(line) for line in data_file.read_text(encoding="utf-8").splitlines() if line.strip())
     if not rows:
         print("[ERRO] JSONL vazio.", file=sys.stderr)
         return 1
@@ -116,7 +130,17 @@ def run(args: argparse.Namespace) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--data", default=str(DEFAULT_DATA), help="JSONL rotulado (formato do canario)")
+    parser.add_argument(
+        "--data",
+        nargs="+",
+        default=[str(DEFAULT_DATA)],
+        help="um ou mais JSONL rotulados (formato do canario)",
+    )
+    parser.add_argument(
+        "--include-gold",
+        action="store_true",
+        help="funde data/vegaml_pseudo_*.jsonl e data/vegaml_gold_*.jsonl (exclui .pending)",
+    )
     parser.add_argument("--out", default=str(DEFAULT_OUT), help="destino da Calibration JSON")
     parser.add_argument("--bands-out", default=str(DEFAULT_BANDS), help="espelho das bandas p/ gate Laya")
     parser.add_argument("--alpha", type=float, default=0.1, help="miscoverage do conjunto conformal")

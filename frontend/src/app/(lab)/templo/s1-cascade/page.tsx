@@ -3,153 +3,66 @@
  * PATH: frontend/src/app/(lab)/templo/s1-cascade/page.tsx
  * ROLE: Workbench de homologação A/B dos motores de decisão System-1.
  *       Dispara POST /api/sota/s1/probe (proxy -> Nexus :17042 /api/v1/s1/probe)
- *       e compara, no mesmo state+questions, a cascata decide_s1, o teacher
- *       local OpenAI-compatible e o gemini-3.5-flash-lite.
+ *       e compara, no mesmo state+questions, a cascata decide_s1, os tiers
+ *       isolados (laya/vegaml/gemini-decision-1), o teacher local
+ *       OpenAI-compatible e o gemini-3.5-flash-lite.
+ *       Integra QuestionBuilder (multi-pack), BatchRunnerPanel, GoldLabelPanel
+ *       e telemetria de packs via POST /api/sota/s1/packs.
  * VERSION: v8.0 GOLD
  */
 
 'use client';
 
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ClientFetchError, fetchJson } from '@/lib/client-fetch';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaButton } from '@/components/ui/layout/SotaButton';
 import s1QuestionPacks from '@/constants/s1-question-packs.json';
+import { BatchRunnerPanel } from './BatchRunnerPanel';
+import { GoldLabelPanel } from './GoldLabelPanel';
+import { QuestionBuilder, type QuestionPackOption } from './QuestionBuilder';
+import {
+  CASCADE_TIERS,
+  DEFAULT_ENGINES,
+  ENGINE_META,
+  ENGINE_ORDER,
+  STATE_PRESETS,
+  type EngineId,
+  type EngineProbeResult,
+  type EscalationMode,
+  type QuestionSpec,
+  type QuestionsMap,
+  type S1PackMeta,
+  type S1PacksResponse,
+  type S1ProbeResponse,
+} from './types';
 
 // ---------------------------------------------------------------------------
-// Tipos do contrato /api/v1/s1/probe
-// ---------------------------------------------------------------------------
-
-type QuestionType = 'choice' | 'noul' | 'score';
-
-interface QuestionSpec {
-  readonly type: QuestionType;
-  readonly instructions?: string;
-  readonly criteria?: Record<string, string> | string[];
-}
-
-type QuestionsMap = Record<string, QuestionSpec>;
-
-interface ProvenancePayload {
-  readonly engine_id?: string;
-  readonly implementation_level?: string;
-  readonly runtime_used?: string;
-  readonly model_used?: string;
-  readonly intended_model?: string;
-  readonly weights_loaded?: boolean;
-  readonly fallback_used?: boolean;
-}
-
-interface EngineProbeResult {
-  readonly ok: boolean;
-  readonly engine: string;
-  readonly error?: string;
-  readonly latency_ms?: number;
-  readonly model?: string;
-  readonly endpoint?: string;
-  readonly answers?: Record<string, unknown>;
-  readonly provenia?: ProvenancePayload & Record<string, unknown>;
-  readonly raw?: string;
-  readonly usage?: Record<string, unknown>;
-  readonly n_tokens?: number;
-  readonly assumptions?: string[];
-  readonly limitations?: string[];
-}
-
-interface S1ProbeResponse {
-  readonly status: 'SUCCESS' | 'ERROR';
-  readonly results?: Record<string, EngineProbeResult>;
-  readonly error?: string;
-}
-
-// ---------------------------------------------------------------------------
-// Catálogo de motores e presets
-// ---------------------------------------------------------------------------
-
-const ENGINE_ORDER = ['cascade', 'teacher', 'flash-lite'] as const;
-type EngineId = (typeof ENGINE_ORDER)[number];
-
-const ENGINE_META: Record<EngineId, { label: string; icon: string; color: string; desc: string }> = {
-  cascade: {
-    label: 'Cascata decide_s1',
-    icon: 'fa-layer-group',
-    color: 'from-cyan-500/20 to-blue-500/20 border-cyan-400/40 text-cyan-300',
-    desc: 'Laya 322M -> vegaml-0.8b conformal -> gemini-decision-1 (failover incluso)',
-  },
-  teacher: {
-    label: 'Qwen Teacher local',
-    icon: 'fa-graduation-cap',
-    color: 'from-violet-500/20 to-purple-500/20 border-violet-400/40 text-violet-300',
-    desc: 'Endpoint OpenAI-compatible (Ollama :11434 / llama.cpp :9931), temperature 0',
-  },
-  'flash-lite': {
-    label: 'Gemini 3.5 Flash-Lite',
-    icon: 'fa-bolt',
-    color: 'from-amber-500/20 to-orange-500/20 border-amber-400/40 text-amber-300',
-    desc: 'Chat model Gemini via pool de chaves (require_json), fora da Decisions API',
-  },
-};
-
-const CASCADE_TIERS: ReadonlyArray<{ engine: string; label: string; color: string }> = [
-  { engine: 'laya-s1-trained', label: 'Laya mmBERT 322M', color: 'bg-cyan-400' },
-  { engine: 'vegaml-0.8b', label: 'vegaml 0.8B', color: 'bg-violet-400' },
-  { engine: 'vegaml-cascade', label: 'vegaml Cascade', color: 'bg-indigo-400' },
-  { engine: 'gemini-decision-1', label: 'Gemini Decision 1', color: 'bg-blue-400' },
-  { engine: 'laya-s1-fallback', label: 'Laya Heurístico', color: 'bg-amber-400' },
-];
-
 // Packs de perguntas: fonte unica em frontend/src/constants/s1-question-packs.json,
 // consumida tambem por scripts/vegaml_pseudolabel.py (rotulagem flash-lite).
 // Manter o JSON como contrato — divergencia envenena os labels de treino.
-type S1PackMeta = { label: string; icon: string; questions: QuestionsMap };
-const S1_PACKS = s1QuestionPacks as unknown as Record<string, S1PackMeta>;
+// ---------------------------------------------------------------------------
 
-const POKER_QUESTIONS: QuestionsMap = S1_PACKS['poker']?.questions ?? {};
+const S1_PACKS = s1QuestionPacks as unknown as Record<string, S1PackMeta>;
 
 const PACK_ICONS: Record<string, string> = {
   'control-plane': 'fa-server',
   poker: 'fa-dice',
   support: 'fa-headset',
+  'pmev-icm': 'fa-calculator',
+  'security-governance': 'fa-shield-halved',
+  'roi-curation': 'fa-coins',
+  'memory-rag': 'fa-database',
+  'design-ui': 'fa-palette',
 };
 
-const QUESTION_PACKS: ReadonlyArray<{ id: string; label: string; icon: string; questions: QuestionsMap }> =
-  Object.entries(S1_PACKS).map(([id, pack]) => ({
-    id,
-    label: pack.label,
-    icon: PACK_ICONS[id] ?? pack.icon,
-    questions: pack.questions,
-  }));
-
-const STATE_PRESETS: ReadonlyArray<{ label: string; state: string; pack: string }> = [
-  {
-    label: 'Spot de bolha MTT (Hero 8BB, AKo no botão)',
-    state:
-      'MTT final table, 9 players. Hero has 8BB, blinds 1.5/3k with ante. UTG+1 open-shoves 12BB, folds to Hero on the button holding AKo.',
-    pack: 'poker',
-  },
-  {
-    label: 'Flop seco IP vs donk-bet 33%',
-    state: 'Flop Kh7d2c rainbow, Hero IP com top pair top kicker, vilao donk-bet 33% pot.',
-    pack: 'poker',
-  },
-  {
-    label: 'Ticket de suporte ambíguo (cobrança dupla + app travando)',
-    state: 'Fui cobrado duas vezes este mes e o app esta travando quando abro o extrato. Preciso resolver urgente.',
-    pack: 'support',
-  },
-  {
-    label: 'Tarefa de engenharia complexa multi-repo',
-    state:
-      'Refatore o motor de decisao para suportar ensembles heterogeneos com prova formal de convergencia em grafo de 512K tokens.',
-    pack: 'control-plane',
-  },
-  {
-    label: 'Lookup trivial de formatação',
-    state: 'Corrija um typo num comentario CSS do footer da landing page.',
-    pack: 'control-plane',
-  },
-];
+const QUESTION_PACKS: ReadonlyArray<QuestionPackOption> = Object.entries(S1_PACKS).map(([id, pack]) => ({
+  id,
+  label: pack.label,
+  icon: PACK_ICONS[id] ?? pack.icon,
+  questions: pack.questions,
+}));
 
 // ---------------------------------------------------------------------------
 // Helpers de normalização de respostas por engine
@@ -252,6 +165,22 @@ function cascadeTierOf(engineId: string): { label: string; color: string } {
   return CASCADE_TIERS.find((t) => t.engine === engineId) ?? { label: engineId, color: 'bg-white/40' };
 }
 
+/** Extrai a opcao "gold" de uma resposta crua de probe, no formato do GoldLabelPanel. */
+function goldDefaultFor(qspec: QuestionSpec, raw: unknown): string | undefined {
+  const rec = asRecord(raw);
+  if (qspec.type === 'noul') {
+    const value = rec ? (rec.noul ?? rec.answer ?? rec.value) : raw;
+    return parseNoulValue(value) >= 0.5 ? 'true' : 'false';
+  }
+  if (qspec.type === 'score') {
+    const value = rec ? (rec.score ?? rec.answer ?? rec.value) : raw;
+    const n = Number(value);
+    return Number.isFinite(n) ? String(Math.round(n)) : undefined;
+  }
+  const value = rec ? (rec.choice ?? rec.answer ?? rec.value) : raw;
+  return typeof value === 'string' ? value : undefined;
+}
+
 // ---------------------------------------------------------------------------
 // Sub-componentes
 // ---------------------------------------------------------------------------
@@ -271,7 +200,7 @@ function StatusStrip({ probing, lastRunAt, enginesEnabled }: Readonly<StatusStri
           <i className="fa-solid fa-layer-group text-cyan-400" />
         </div>
         <div className="text-sm font-black text-cyan-200">Laya → vegaml → Decision 1</div>
-        <div className="text-text-muted mt-1 font-mono text-xs">decide_s1 · failover bilateral</div>
+        <div className="text-text-muted mt-1 font-mono text-xs">decide_s1 · escalonamento parcial</div>
       </GlassPanel>
 
       <GlassPanel className="border-violet-500/30 bg-violet-950/20 p-4">
@@ -464,6 +393,11 @@ function CascadeDetailCard({ cascade, questions }: Readonly<CascadeDetailCardPro
           <span className="text-text-muted rounded-full border border-white/10 bg-white/10 px-3 py-1 font-mono text-xs">
             {cascade.latency_ms ? `${Math.round(cascade.latency_ms)}ms` : '—'}
           </span>
+          {cascade.cache_hit === true && (
+            <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-300">
+              cache
+            </span>
+          )}
         </div>
       </div>
 
@@ -594,9 +528,62 @@ function EngineCard({ engineId, result, probing }: Readonly<EngineCardProps>) {
           </span>
           <span className="shrink-0 text-white/70">
             {result.latency_ms ? `${Math.round(result.latency_ms)}ms` : ''}
+            {result.cache_hit === true ? ' · cache' : ''}
           </span>
         </div>
       )}
+    </GlassPanel>
+  );
+}
+
+interface TelemetryStripProps {
+  readonly data: S1PacksResponse | null;
+}
+
+function TelemetryStrip({ data }: Readonly<TelemetryStripProps>) {
+  if (!data) return null;
+  const t = data.telemetry;
+  const c = data.cache;
+  const bands = data.review_bands;
+  return (
+    <GlassPanel className="border-white/10 p-4">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[11px]">
+        <span className="text-text-muted tracking-wider uppercase">Telemetria S1</span>
+        {t && (
+          <>
+            <span className="text-white/70">
+              calls <strong className="text-cyan-200">{t.total_calls}</strong>
+            </span>
+            <span className="text-white/70">
+              resolvidas local <strong className="text-emerald-300">{t.questions_resolved_local}</strong>
+            </span>
+            <span className="text-white/70">
+              escaladas nuvem <strong className="text-amber-300">{t.questions_escalated_cloud}</strong>
+            </span>
+            <span className="text-white/70">
+              economia est. <strong className="text-emerald-300">${t.estimated_usd_saved.toFixed(4)}</strong>
+            </span>
+            <span className="text-white/70">
+              local ratio <strong className="text-cyan-200">{Math.round(t.local_ratio * 100)}%</strong>
+            </span>
+          </>
+        )}
+        {c && (
+          <span className="text-white/70">
+            cache{' '}
+            <strong className="text-white">
+              {c.size}/{c.max_size}
+            </strong>{' '}
+            (ttl {c.ttl_s}s · hits {c.hits} · miss {c.misses})
+          </span>
+        )}
+        {bands && (
+          <span className="text-white/70">
+            bandas revisão <strong className="text-white">{Object.keys(bands.questions ?? {}).length}</strong>
+            {bands.default !== null && bands.default !== undefined ? ` · default ${bands.default}` : ''}
+          </span>
+        )}
+      </div>
     </GlassPanel>
   );
 }
@@ -613,12 +600,15 @@ function formatProbeError(err: unknown): string {
 
 export default function S1CascadePage() {
   const [stateInput, setStateInput] = useState<string>(STATE_PRESETS[0]?.state ?? '');
-  const [packId, setPackId] = useState<string>('poker');
-  const [questionsJson, setQuestionsJson] = useState<string>(() => JSON.stringify(POKER_QUESTIONS, null, 2));
-  const [questionsError, setQuestionsError] = useState<string | null>(null);
-  const [enginesEnabled, setEnginesEnabled] = useState<Set<EngineId>>(
-    () => new Set<EngineId>(['cascade', 'teacher', 'flash-lite']),
+  const [stateMode, setStateMode] = useState<'text' | 'json'>('text');
+  const [stateJsonError, setStateJsonError] = useState<string | null>(null);
+  const [selectedPackIds, setSelectedPackIds] = useState<ReadonlyArray<string>>(['poker']);
+  const [questionsJson, setQuestionsJson] = useState<string>(() =>
+    JSON.stringify(QUESTION_PACKS.find((p) => p.id === 'poker')?.questions ?? {}, null, 2),
   );
+  const [questionsError, setQuestionsError] = useState<string | null>(null);
+  const [enginesEnabled, setEnginesEnabled] = useState<Set<EngineId>>(() => new Set<EngineId>(DEFAULT_ENGINES));
+  const [escalationMode, setEscalationMode] = useState<EscalationMode>('unsettled_only');
   const [preferCloud, setPreferCloud] = useState<boolean>(false);
   const [minConfidence, setMinConfidence] = useState<string>('');
   const [teacherModel, setTeacherModel] = useState<string>('');
@@ -627,6 +617,26 @@ export default function S1CascadePage() {
   const [results, setResults] = useState<Record<string, EngineProbeResult>>({});
   const [lastRunAt, setLastRunAt] = useState<string | null>(null);
   const [showRaw, setShowRaw] = useState<boolean>(false);
+  const [packsData, setPacksData] = useState<S1PacksResponse | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchJson<S1PacksResponse>('/api/sota/s1/packs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+      timeoutMs: 15_000,
+    })
+      .then((json) => {
+        if (!cancelled && json?.status === 'SUCCESS') setPacksData(json);
+      })
+      .catch(() => {
+        /* telemetria é best-effort */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const parsedQuestions = useMemo<QuestionsMap | null>(() => {
     try {
@@ -638,25 +648,36 @@ export default function S1CascadePage() {
     }
   }, [questionsJson]);
 
+  const parsedState = useMemo<unknown>(() => {
+    if (stateMode === 'text') return stateInput;
+    try {
+      const parsed = JSON.parse(stateInput) as unknown;
+      setStateJsonError(null);
+      return parsed;
+    } catch {
+      setStateJsonError('JSON de state inválido.');
+      return null;
+    }
+  }, [stateInput, stateMode]);
+
   const activeEngines = useMemo<EngineId[]>(() => ENGINE_ORDER.filter((e) => enginesEnabled.has(e)), [enginesEnabled]);
 
-  const applyPack = useCallback((id: string) => {
-    const pack = QUESTION_PACKS.find((p) => p.id === id);
-    if (!pack) return;
-    setPackId(id);
-    setQuestionsJson(JSON.stringify(pack.questions, null, 2));
-    setQuestionsError(null);
+  const applyStatePreset = useCallback((idx: number) => {
+    const preset = STATE_PRESETS[idx];
+    if (!preset) return;
+    setStateInput(preset.state);
+    setStateMode('text');
+    setStateJsonError(null);
+    setSelectedPackIds([preset.pack]);
+    const pack = QUESTION_PACKS.find((p) => p.id === preset.pack);
+    if (pack) setQuestionsJson(JSON.stringify(pack.questions, null, 2));
   }, []);
 
-  const applyStatePreset = useCallback(
-    (idx: number) => {
-      const preset = STATE_PRESETS[idx];
-      if (!preset) return;
-      setStateInput(preset.state);
-      applyPack(preset.pack);
-    },
-    [applyPack],
-  );
+  const handlePacksChange = useCallback((packIds: string[], json: string) => {
+    setSelectedPackIds(packIds);
+    setQuestionsJson(json);
+    setQuestionsError(null);
+  }, []);
 
   const toggleEngine = useCallback((eid: EngineId) => {
     setEnginesEnabled((prev) => {
@@ -676,11 +697,16 @@ export default function S1CascadePage() {
         setQuestionsError('Questions JSON inválido ou vazio.');
         return;
       }
+      if (parsedState === null || (typeof parsedState === 'string' && parsedState.trim().length === 0)) {
+        setError('State vazio ou JSON inválido.');
+        return;
+      }
       const body: Record<string, unknown> = {
-        state: stateInput,
+        state: parsedState,
         questions: parsedQuestions,
         engines: activeEngines,
         prefer_cloud: preferCloud,
+        escalation_mode: escalationMode,
       };
       const mc = minConfidence.trim();
       if (mc !== '') {
@@ -713,7 +739,32 @@ export default function S1CascadePage() {
 
   const cascade = results['cascade'];
   const hasResults = Object.keys(results).length > 0;
-  const canRun = !probing && stateInput.trim().length > 0 && parsedQuestions !== null && activeEngines.length > 0;
+  const canRun =
+    !probing &&
+    parsedState !== null &&
+    !(typeof parsedState === 'string' && parsedState.trim().length === 0) &&
+    parsedQuestions !== null &&
+    activeEngines.length > 0;
+
+  const goldDefaults = useMemo<Record<string, string>>(() => {
+    const source = cascade?.ok ? cascade : Object.values(results).find((r) => r.ok);
+    if (!source || !parsedQuestions) return {};
+    const answers = engineAnswersOf(source);
+    const defaults: Record<string, string> = {};
+    for (const [qid, spec] of Object.entries(parsedQuestions)) {
+      const value = goldDefaultFor(spec, answers[qid]);
+      if (value !== undefined) defaults[qid] = value;
+    }
+    return defaults;
+  }, [cascade, results, parsedQuestions]);
+
+  const primaryPackId = selectedPackIds[0] ?? 'custom';
+  const minConfidenceNumber = (() => {
+    const trimmed = minConfidence.trim();
+    if (trimmed === '') return null;
+    const n = Number(trimmed);
+    return Number.isFinite(n) && n >= 0 && n <= 1 ? n : null;
+  })();
 
   return (
     <div className="bg-bg-base text-text-bright font-body min-h-screen overflow-x-hidden pb-24">
@@ -726,6 +777,7 @@ export default function S1CascadePage() {
 
       <div className="sota-container relative z-10 -mt-8 space-y-8">
         <StatusStrip probing={probing} lastRunAt={lastRunAt} enginesEnabled={enginesEnabled} />
+        <TelemetryStrip data={packsData} />
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Coluna esquerda: input + configuração */}
@@ -751,13 +803,42 @@ export default function S1CascadePage() {
                   ))}
                 </select>
               </div>
+              <div className="mb-2 flex gap-2" role="group" aria-label="Modo de entrada">
+                {(['text', 'json'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={stateMode === mode}
+                    onClick={() => {
+                      setStateMode(mode);
+                      setStateJsonError(null);
+                    }}
+                    className={`rounded-lg border px-3 py-1 font-mono text-[11px] font-bold transition-all ${
+                      stateMode === mode
+                        ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
+                        : 'text-text-muted border-white/10 bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    {mode === 'text' ? 'Texto' : 'JSON'}
+                  </button>
+                ))}
+              </div>
               <textarea
                 value={stateInput}
                 onChange={(e) => setStateInput(e.target.value)}
                 rows={5}
-                placeholder="Descreva o estado, spot, ticket ou tarefa..."
+                placeholder={
+                  stateMode === 'json'
+                    ? '{"spot": "...", "meta": {...}} — objeto JSON enviado como state'
+                    : 'Descreva o estado, spot, ticket ou tarefa...'
+                }
                 className="text-text-bright w-full rounded-lg border border-white/10 bg-black/40 p-3 font-mono text-sm leading-relaxed focus:border-cyan-400 focus:outline-none"
               />
+              {stateJsonError && (
+                <div className="mt-2 rounded border border-rose-500/40 bg-rose-950/40 p-2 font-mono text-[10px] text-rose-300">
+                  {stateJsonError}
+                </div>
+              )}
               <div className="text-text-muted mt-1 text-right font-mono text-[10px]">{stateInput.length} chars</div>
             </GlassPanel>
 
@@ -765,32 +846,15 @@ export default function S1CascadePage() {
               <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-white">
                 <i className="fa-solid fa-list-check text-violet-400" /> 2. Questões Tipadas
               </h2>
-              <div className="mb-3 flex flex-wrap gap-2">
-                {QUESTION_PACKS.map((pack) => (
-                  <button
-                    key={pack.id}
-                    type="button"
-                    onClick={() => applyPack(pack.id)}
-                    className={`rounded-lg border px-3 py-1.5 font-mono text-[11px] font-bold transition-all ${
-                      packId === pack.id
-                        ? 'border-violet-400/50 bg-violet-500/15 text-violet-200'
-                        : 'text-text-muted border-white/10 bg-white/5 hover:text-white'
-                    }`}
-                  >
-                    <i className={`fa-solid ${pack.icon} mr-1.5`} />
-                    {pack.label}
-                  </button>
-                ))}
-              </div>
-              <textarea
-                value={questionsJson}
-                onChange={(e) => {
-                  setQuestionsJson(e.target.value);
-                  setPackId('custom');
+              <QuestionBuilder
+                packs={QUESTION_PACKS}
+                selectedPackIds={selectedPackIds}
+                questionsJson={questionsJson}
+                onPacksChange={handlePacksChange}
+                onJsonChange={(json) => {
+                  setQuestionsJson(json);
+                  setQuestionsError(null);
                 }}
-                rows={10}
-                spellCheck={false}
-                className="text-text-bright focus:border-accent-indigo w-full rounded-lg border border-white/10 bg-black/40 p-3 font-mono text-[11px] leading-relaxed focus:outline-none"
               />
               {questionsError && (
                 <div className="mt-2 rounded border border-rose-500/40 bg-rose-950/40 p-2 font-mono text-[10px] text-rose-300">
@@ -862,15 +926,35 @@ export default function S1CascadePage() {
                 </div>
               </div>
 
-              <label className="text-text-muted mt-4 flex cursor-pointer items-center gap-2 font-mono text-xs">
-                <input
-                  type="checkbox"
-                  checked={preferCloud}
-                  onChange={(e) => setPreferCloud(e.target.checked)}
-                  className="h-4 w-4 accent-blue-400"
-                />
-                <span>prefer_cloud (nuvem primeiro na cascata)</span>
-              </label>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="esc-mode" className="text-text-muted mb-1 block font-mono text-xs">
+                    escalation_mode
+                  </label>
+                  <select
+                    id="esc-mode"
+                    value={escalationMode}
+                    onChange={(e) => setEscalationMode(e.target.value as EscalationMode)}
+                    className="text-text-bright w-full rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs focus:border-cyan-400 focus:outline-none"
+                  >
+                    <option value="unsettled_only" className="bg-bg-elevated text-text-bright">
+                      unsettled_only (parcial)
+                    </option>
+                    <option value="all" className="bg-bg-elevated text-text-bright">
+                      all (todas as questões)
+                    </option>
+                  </select>
+                </div>
+                <label className="text-text-muted mt-5 flex cursor-pointer items-center gap-2 font-mono text-xs">
+                  <input
+                    type="checkbox"
+                    checked={preferCloud}
+                    onChange={(e) => setPreferCloud(e.target.checked)}
+                    className="h-4 w-4 accent-blue-400"
+                  />
+                  <span>prefer_cloud</span>
+                </label>
+              </div>
 
               <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4">
                 <div className="text-text-muted font-mono text-xs">
@@ -901,8 +985,8 @@ export default function S1CascadePage() {
           {/* Coluna direita: resultados */}
           <div className="space-y-6 lg:col-span-7">
             {/* Status dos engines */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {ENGINE_ORDER.filter((e) => enginesEnabled.has(e)).map((eid) => (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {activeEngines.map((eid) => (
                 <EngineCard key={eid} engineId={eid} result={results[eid]} probing={probing} />
               ))}
             </div>
@@ -926,6 +1010,27 @@ export default function S1CascadePage() {
                 </div>
                 <ComparisonMatrix questions={parsedQuestions} results={results} activeEngines={activeEngines} />
               </GlassPanel>
+            )}
+
+            {parsedQuestions && Object.keys(parsedQuestions).length > 0 && (
+              <BatchRunnerPanel
+                questions={parsedQuestions}
+                presets={STATE_PRESETS}
+                packId={primaryPackId}
+                escalationMode={escalationMode}
+                preferCloud={preferCloud}
+                minConfidence={minConfidenceNumber}
+              />
+            )}
+
+            {parsedQuestions && Object.keys(parsedQuestions).length > 0 && (
+              <GoldLabelPanel
+                questions={parsedQuestions}
+                defaults={goldDefaults}
+                packId={primaryPackId}
+                state={parsedState ?? stateInput}
+                disabledReason={null}
+              />
             )}
 
             {hasResults && (
@@ -954,7 +1059,7 @@ export default function S1CascadePage() {
                 <h3 className="mb-2 text-base font-bold text-white">Pronto para o Probe S1</h3>
                 <p className="text-text-muted mb-6 max-w-md text-xs leading-relaxed">
                   Configure state + questions, escolha os motores e clique em <strong>Executar Probe</strong> para
-                  comparar cascata, teacher local e flash-lite no mesmo input.
+                  comparar cascata, tiers isolados, teacher local e flash-lite no mesmo input.
                 </p>
                 <SotaButton onClick={handleProbe} disabled={!canRun} className="px-6 py-2">
                   <i className="fa-solid fa-play mr-2" /> Testar com Cenário Padrão

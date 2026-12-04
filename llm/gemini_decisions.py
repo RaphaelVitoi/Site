@@ -26,8 +26,14 @@ Invariantes:
 
 from __future__ import annotations
 
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
+import copy
+import hashlib
+import json
 import logging
 import os
+import threading
 import time
 from typing import Any
 
@@ -39,6 +45,7 @@ from llm.laya_bridge import (
     laya_multilingual_failover,
     laya_predict,
     laya_predict_remote,
+    low_confidence_or_abstained_qids,
 )
 from llm.vegaml_bridge import (
     band_review_qids,
@@ -59,9 +66,14 @@ __all__ = [
     "QUESTION_TYPES",
     "DecisionResult",
     "GeminiDecisionsClient",
+    "clear_s1_cache",
     "decide",
     "decide_control_plane",
     "decide_s1",
+    "decide_s1_batch",
+    "reset_s1_telemetry",
+    "s1_cache_stats",
+    "s1_telemetry_snapshot",
     "default_min_confidence",
     "is_multimodal_input",
     "normalize_questions",
@@ -568,6 +580,8 @@ class DecisionResult:
         latency_ms: float,
         n_tokens: int,
         provenia: Provenia,
+        question_engines: dict[str, str] | None = None,
+        cache_hit: bool = False,
     ) -> None:
         self.answers = answers
         self.engine = engine
@@ -575,12 +589,20 @@ class DecisionResult:
         self.latency_ms = round(latency_ms, 2)
         self.n_tokens = n_tokens
         self.provenia = provenia
+        self.question_engines: dict[str, str] = dict(question_engines or {})
+        self.cache_hit = cache_hit
 
     def answer(self, qid: str) -> dict[str, Any] | None:
         return self.answers.get(qid)
 
     def to_dict(self) -> dict[str, Any]:
+        extra: dict[str, Any] = {}
+        if self.question_engines:
+            extra["question_engines"] = dict(self.question_engines)
+        if self.cache_hit:
+            extra["cache_hit"] = True
         return {
+            **extra,
             "engine": self.engine,
             "model_used": self.model_used,
             "latency_ms": self.latency_ms,
@@ -1024,7 +1046,7 @@ def _avaliar_predicao_laya_ou_escalonar(
     return _laya_decision_result(pred, normalized, engine="laya-s1-trained")
 
 
-def decide_s1(
+def _decide_s1_core(
     state: Any,
     questions: dict[str, dict[str, Any]],
     client: GeminiDecisionsClient | None = None,
@@ -1098,6 +1120,323 @@ def decide_s1(
     if pred is not None:
         return _laya_decision_result(pred, normalized, engine="laya-s1-fallback")
     raise RuntimeError("Nenhum motor de decisao disponivel: Laya falhou e GeminiDecisionsClient sem chave.")
+
+
+# ---------------------------------------------------------------------------
+# Cache LRU+TTL, telemetria, escalonamento parcial e batch (decide_s1)
+# ---------------------------------------------------------------------------
+
+ESCALATION_MODES: tuple[str, ...] = ("all", "unsettled_only")
+_S1_CACHE_MAX: int = 256
+_USD_SAVED_PER_LOCAL_CALL: float = 0.0005  # heuristica explicita vs LLM generativo
+_LOCAL_ENGINE_PREFIXES: tuple[str, ...] = ("laya", "vegaml")
+
+_S1_CACHE: OrderedDict[str, tuple[float, DecisionResult]] = OrderedDict()
+_S1_CACHE_LOCK = threading.Lock()
+_S1_CACHE_STATS: dict[str, int] = {"hits": 0, "misses": 0}
+
+_TELEMETRY_LOCK = threading.Lock()
+
+
+def _new_telemetry() -> dict[str, Any]:
+    return {
+        "total_calls": 0,
+        "cache_hits": 0,
+        "partial_escalations": 0,
+        "questions_resolved_local": 0,
+        "questions_escalated_cloud": 0,
+        "by_engine": {},
+        "estimated_usd_saved": 0.0,
+        "total_latency_ms": 0.0,
+    }
+
+
+_TELEMETRY: dict[str, Any] = _new_telemetry()
+
+
+def _s1_cache_ttl() -> float:
+    try:
+        return float(os.environ.get("CHICO_S1_CACHE_TTL_S", "60"))
+    except ValueError:
+        return 60.0
+
+
+def clear_s1_cache() -> None:
+    """Esvazia o cache S1 e zera contadores de hit/miss."""
+    with _S1_CACHE_LOCK:
+        _S1_CACHE.clear()
+        _S1_CACHE_STATS["hits"] = 0
+        _S1_CACHE_STATS["misses"] = 0
+
+
+def s1_cache_stats() -> dict[str, Any]:
+    with _S1_CACHE_LOCK:
+        return {
+            "size": len(_S1_CACHE),
+            "max_size": _S1_CACHE_MAX,
+            "ttl_s": _s1_cache_ttl(),
+            "hits": _S1_CACHE_STATS["hits"],
+            "misses": _S1_CACHE_STATS["misses"],
+        }
+
+
+def reset_s1_telemetry() -> None:
+    global _TELEMETRY  # noqa: PLW0603  # pylint: disable=global-statement
+    with _TELEMETRY_LOCK:
+        _TELEMETRY = _new_telemetry()
+
+
+def s1_telemetry_snapshot() -> dict[str, Any]:
+    """Copia dos contadores S1 em memoria (com ``local_ratio`` derivado)."""
+    with _TELEMETRY_LOCK:
+        snap = copy.deepcopy(_TELEMETRY)
+    total_q = snap["questions_resolved_local"] + snap["questions_escalated_cloud"]
+    snap["local_ratio"] = round(snap["questions_resolved_local"] / total_q, 4) if total_q else 0.0
+    snap["estimated_usd_saved"] = round(snap["estimated_usd_saved"], 6)
+    snap["total_latency_ms"] = round(snap["total_latency_ms"], 2)
+    return snap
+
+
+def _is_local_engine(engine: str) -> bool:
+    return engine.startswith(_LOCAL_ENGINE_PREFIXES)
+
+
+def _record_telemetry(res: DecisionResult) -> None:
+    per_q = res.question_engines or dict.fromkeys(res.answers, res.engine)
+    with _TELEMETRY_LOCK:
+        _TELEMETRY["total_calls"] += 1
+        if res.cache_hit:
+            _TELEMETRY["cache_hits"] += 1
+        _TELEMETRY["total_latency_ms"] += res.latency_ms
+        by_engine = _TELEMETRY["by_engine"]
+        by_engine[res.engine] = by_engine.get(res.engine, 0) + 1
+        local_q = 0
+        for eng in per_q.values():
+            if _is_local_engine(eng):
+                local_q += 1
+                _TELEMETRY["questions_resolved_local"] += 1
+            else:
+                _TELEMETRY["questions_escalated_cloud"] += 1
+        if res.question_engines and local_q and local_q < len(per_q):
+            _TELEMETRY["partial_escalations"] += 1
+        if local_q:
+            _TELEMETRY["estimated_usd_saved"] += _USD_SAVED_PER_LOCAL_CALL * local_q / max(1, len(per_q))
+
+
+def _s1_cache_key(
+    state: Any,
+    normalized: dict[str, dict[str, Any]],
+    prefer_cloud: bool,
+    min_confidence: float | None,
+    mode: str,
+) -> str:
+    blob = json.dumps(
+        [state, normalized, prefer_cloud, min_confidence, mode],
+        sort_keys=True,
+        ensure_ascii=False,
+        default=str,
+    )
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def _s1_cache_get(key: str) -> DecisionResult | None:
+    ttl = _s1_cache_ttl()
+    now = time.monotonic()
+    with _S1_CACHE_LOCK:
+        entry = _S1_CACHE.get(key)
+        if entry is not None and now - entry[0] <= ttl:
+            _S1_CACHE.move_to_end(key)
+            _S1_CACHE_STATS["hits"] += 1
+            res = copy.deepcopy(entry[1])
+            res.cache_hit = True
+            return res
+        if entry is not None:
+            del _S1_CACHE[key]
+        _S1_CACHE_STATS["misses"] += 1
+    return None
+
+
+def _s1_cache_put(key: str, res: DecisionResult) -> None:
+    with _S1_CACHE_LOCK:
+        _S1_CACHE[key] = (time.monotonic(), copy.deepcopy(res))
+        _S1_CACHE.move_to_end(key)
+        while len(_S1_CACHE) > _S1_CACHE_MAX:
+            _S1_CACHE.popitem(last=False)
+
+
+def _resolve_escalation_mode(mode: str | None) -> str:
+    if mode is None:
+        return "unsettled_only" if os.environ.get("CHICO_S1_PARTIAL_ESCALATION", "0") == "1" else "all"
+    if mode not in ESCALATION_MODES:
+        raise ValueError(f"escalation_mode invalido: {mode!r} (use {'|'.join(ESCALATION_MODES)}).")
+    return mode
+
+
+def _unsettled_qids(
+    pred: Any,
+    normalized: dict[str, dict[str, Any]],
+    min_confidence: float | None,
+) -> tuple[dict[str, Any], list[str]]:
+    """Respostas Laya + qids nao assentados (faltantes, banda de revisao ou baixa confianca)."""
+    answers = _laya_answers(pred, normalized)
+    unsettled_set = set(_laya_missing(answers, normalized))
+    unsettled_set |= set(band_review_qids(answers))
+    if min_confidence is not None:
+        unsettled_set |= set(low_confidence_or_abstained_qids(pred, min_confidence))
+    return answers, [qid for qid in normalized if qid in unsettled_set]
+
+
+def _merge_partial(
+    local_answers: dict[str, Any],
+    pred: Any,
+    escalated: DecisionResult,
+    unsettled: list[str],
+    total: int,
+) -> DecisionResult:
+    pred_latency = float(getattr(pred, "latency_ms", 0.0) or 0.0)
+    pred_tokens = int(getattr(pred, "n_tokens", 0) or 0)
+    merged = {qid: ans for qid, ans in local_answers.items() if qid not in unsettled}
+    merged.update(escalated.answers)
+    q_engines = dict.fromkeys(merged, "laya-s1-trained")
+    for qid in unsettled:
+        q_engines[qid] = (escalated.question_engines or {}).get(qid, escalated.engine)
+    provenia = escalated.provenia
+    provenia.assumptions.append(f"partial-escalation={len(unsettled)}/{total}")
+    return DecisionResult(
+        answers=merged,
+        engine=escalated.engine,
+        model_used=escalated.model_used,
+        latency_ms=escalated.latency_ms + pred_latency,
+        n_tokens=escalated.n_tokens + pred_tokens,
+        provenia=provenia,
+        question_engines=q_engines,
+    )
+
+
+def _try_partial_escalation(
+    state: Any,
+    questions: dict[str, dict[str, Any]],
+    normalized: dict[str, dict[str, Any]],
+    cli: GeminiDecisionsClient,
+    *,
+    min_confidence: float | None,
+    allow_laya_failover: bool,
+) -> DecisionResult | None:
+    """Escalona so as perguntas incertas; ``None`` => cai no caminho completo (core)."""
+    if len(normalized) < 2:
+        return None
+    if laya_choice_overflow_qids(normalized) and cli.is_configured:
+        return None
+    pred = _laya_predict_com_servico(state, questions)
+    if pred is None or getattr(getattr(pred, "provenia", None), "fallback_used", True):
+        return None
+    local_answers, unsettled = _unsettled_qids(pred, normalized, min_confidence)
+    if not unsettled or len(unsettled) >= len(normalized):
+        return None
+    sub_norm = {qid: normalized[qid] for qid in unsettled}
+    sub_q = {qid: questions[qid] for qid in unsettled}
+    escalated = _escalar_vegaml_ou_nuvem(state, sub_q, sub_norm, cli, pred, allow_laya_failover=allow_laya_failover)
+    if escalated is None:
+        return None
+    return _merge_partial(local_answers, pred, escalated, unsettled, len(normalized))
+
+
+def decide_s1(
+    state: Any,
+    questions: dict[str, dict[str, Any]],
+    client: GeminiDecisionsClient | None = None,
+    prefer_cloud: bool = False,
+    *,
+    min_confidence: float | None = None,
+    allow_laya_failover: bool = True,
+    escalation_mode: str | None = None,
+    use_cache: bool = False,
+) -> DecisionResult:
+    """Cascata System-1 com cache LRU+TTL, telemetria e escalonamento parcial opcional.
+
+    ``escalation_mode``: ``"all"`` (default; reenvia todas as perguntas ao proximo
+    tier) ou ``"unsettled_only"`` (escala so as perguntas incertas e mescla).
+    ``CHICO_S1_PARTIAL_ESCALATION=1`` ativa ``unsettled_only`` globalmente quando o
+    parametro nao e passado. Cache e opt-in (``use_cache=True``; chamadas legadas
+    seguem sem cache) e so vale para input nao multimodal.
+    """
+    mode = _resolve_escalation_mode(escalation_mode)
+    cli = client or GeminiDecisionsClient()
+    normalized = normalize_questions(questions)
+    multimodal = is_multimodal_input(state)
+
+    key: str | None = None
+    if use_cache and not multimodal and _s1_cache_ttl() > 0:
+        key = _s1_cache_key(state, normalized, prefer_cloud, min_confidence, mode)
+        cached = _s1_cache_get(key)
+        if cached is not None:
+            _record_telemetry(cached)
+            return cached
+
+    res: DecisionResult | None = None
+    if mode == "unsettled_only" and not multimodal and not prefer_cloud:
+        res = _try_partial_escalation(
+            state,
+            questions,
+            normalized,
+            cli,
+            min_confidence=min_confidence,
+            allow_laya_failover=allow_laya_failover,
+        )
+    if res is None:
+        res = _decide_s1_core(
+            state,
+            questions,
+            client=cli,
+            prefer_cloud=prefer_cloud,
+            min_confidence=min_confidence,
+            allow_laya_failover=allow_laya_failover,
+        )
+    if key is not None:
+        _s1_cache_put(key, res)
+    _record_telemetry(res)
+    return res
+
+
+def decide_s1_batch(
+    items: list[dict[str, Any]],
+    *,
+    default_questions: dict[str, dict[str, Any]] | None = None,
+    max_concurrency: int = 4,
+    prefer_cloud: bool = False,
+    min_confidence: float | None = None,
+    escalation_mode: str | None = "unsettled_only",
+    use_cache: bool = True,
+) -> list[dict[str, Any]]:
+    """Executa ``decide_s1`` para varios itens ``{id?, state, questions?}`` em paralelo.
+
+    Falha isolada por item: ``{index, id, ok, result|error}``.
+    """
+    cli = GeminiDecisionsClient()
+
+    def _run(index: int, item: dict[str, Any]) -> dict[str, Any]:
+        item_id = item.get("id", index)
+        try:
+            questions = item.get("questions") or default_questions
+            if not questions:
+                raise ValueError("questions ausente (item e default_questions vazios).")
+            res = decide_s1(
+                item.get("state"),
+                questions,
+                client=cli,
+                prefer_cloud=prefer_cloud,
+                min_confidence=min_confidence,
+                escalation_mode=escalation_mode,
+                use_cache=use_cache,
+            )
+            return {"index": index, "id": item_id, "ok": True, "result": res.to_dict()}
+        except Exception as exc:  # pylint: disable=broad-except
+            return {"index": index, "id": item_id, "ok": False, "error": str(exc)[:400]}
+
+    workers = max(1, min(int(max_concurrency), 16))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(_run, i, item) for i, item in enumerate(items)]
+        return [f.result() for f in futures]
 
 
 CONTROL_PLANE_S1_QUESTIONS: dict[str, dict[str, Any]] = {
