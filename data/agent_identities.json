@@ -185,6 +185,14 @@
       "modelo": "deepseek-v4.1-flash-free",
       "tier": "1",
       "nota": "Condutor do harness OpenCode, registrado pelo Tier 0 em 2026-12-02. O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional determinada pelo Tier 0 nesta data e Tier 1b. Modelo free roteado pelo provedor opencode, usado em auditoria documental e execucao sob supervisao; nao integra a piramide de produtoras do CHICO."
+    },
+    {
+      "nome": "DeepSeek V4.1 Flash",
+      "email": "noreply@deepseek.com",
+      "veiculo": "workbuddy",
+      "modelo": "deepseek-v4.1-flash",
+      "tier": "1",
+      "nota": "Condutor do harness WorkBuddy, registrado pelo Tier 0 em 2026-12-04 (primeira sessao do harness na malha). O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional e Tier 1b, a mesma da variante free do OpenCode. Par identidade: workbuddy@deepseek-v4.1-flash -- mesmo modelo, veiculo distinto, portanto assinatura distinta (a paridade veiculo@modelo e estrita). Nao integra a piramide de produtoras do CHICO."
     }
   ],
   "nunca": [

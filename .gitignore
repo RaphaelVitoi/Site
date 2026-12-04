@@ -261,3 +261,9 @@ frontend/src/projects/subagents/
 frontend/.claude/
 /history/
 .grepai/
+
+# Estado e memoria do harness WorkBuddy (2026-12-04). Fica FORA do versionamento:
+# a memoria de curto/medio prazo do harness nao e fonte de verdade do produto, e
+# o diretorio nasceria untracked dentro do repo, reprovando a fase 5 (higiene) do
+# cwv_gate. A alma canonica continua sendo ../SOUL.md, nao este diretorio.
+.workbuddy-ai/
