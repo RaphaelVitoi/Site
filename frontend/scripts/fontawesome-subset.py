@@ -41,7 +41,9 @@ FA = ROOT / "node_modules" / "@fortawesome" / "fontawesome-free"
 SAIDA = FRONTEND / "src" / "styles" / "fontawesome"
 
 # Mesma regra de extracao da guarda em src/tests/styles/fontawesomeSubset.test.ts.
-EXTENSOES = {".ts", ".tsx", ".js", ".jsx", ".md", ".mdx"}
+# .json entra porque catalogos como constants/s1-question-packs.json declaram
+# "icon": "fa-..." -- sem ele, o fallback pack.icon renderizaria vazio.
+EXTENSOES = {".ts", ".tsx", ".js", ".jsx", ".md", ".mdx", ".json"}
 IGNORAR_DIRS = {"coverage", "tests", "interativo", "fontawesome"}
 TOKEN = re.compile(r"(?<![\w-])fa-([a-z0-9]+(?:-[a-z0-9]+)*)")
 BLOCO_ICONE = re.compile(r'^\.fa-([a-z0-9-]+) \{\n {2}--fa: "((?:\\.|[^"\\])+)";\n\}\n', re.MULTILINE)

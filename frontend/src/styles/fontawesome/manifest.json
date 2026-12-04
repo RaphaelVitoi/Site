@@ -137,6 +137,7 @@
     "rotate-left",
     "rotate-right",
     "satellite-dish",
+    "scale-balanced",
     "scale-unbalanced",
     "scroll",
     "server",
@@ -185,9 +186,9 @@
   ],
   "fontes": {
     "fa-solid-900": {
-      "glifos": 170,
+      "glifos": 171,
       "bytes_origem": 119488,
-      "bytes_recorte": 16096
+      "bytes_recorte": 16216
     },
     "fa-regular-400": {
       "glifos": 31,
