@@ -143,3 +143,20 @@ O eixo `entrega_git` estava em ATENCAO apenas porque o snapshot foi tirado com e
 ## 9. Calibracao desta sessao
 
 Nenhum evento de feedback foi registrado: o Tier 0 nao forneceu nota e a skill proibe inferir nota de elogio, conclusao ou tom. O handoff e o momento que recebe nota; ela continua pendente. O portao de suficiencia permanece em 2 de 3 sessoes distintas elegiveis.
+
+## 10. Adendo -- o portao CWV e o servidor da porta 3000
+
+Este adendo foi escrito depois do commit `043488ec`, porque o episodio aconteceu durante a publicacao e nao cabia no handoff original.
+
+**A primeira tentativa de commit reprovou no CWV**, com TTFB de 1429,76 ms contra teto de 800 ms. O proprio script declara que o teto e normativo de producao e que o Next em build de desenvolvimento renderiza por requisicao. Medido: a porta 3000 servia `next dev` (processo iniciado fora desta sessao, por volta das 08:25).
+
+**Nenhum bypass foi usado.** `SKIP_CWV_GATE` e recusado pelo proprio script desde POSTULADO-001, `--no-verify` e proibido, e `cwv_gate.ps1` nao pode ser alterado sem autorizacao (`CLAUDE.md` 280). Medido o build de producao ja existente em `frontend/.next`: TTFB 112 ms e 0 erro. Com arbitragem explicita do Tier 0 nesta sessao, o `next dev` foi parado, o build de producao subiu na porta 3000 e o hook mediu **0 erro e 1 warning estrutural** (INP/TBT nao certificados, dentro do teto de 2).
+
+**O servidor de desenvolvimento nao pode ser restaurado por este condutor.** Duas tentativas de reerguer `next dev` falharam no mesmo ponto: o Turbopack apaga chunks obsoletos em lote na inicializacao e o shim de protecao do sandbox bloqueia remocao de 50 arquivos por turno. Contornar esse limite seria burlar um controle de seguranca, e por isso nao foi feito.
+
+Estado no fechamento: porta 3000 livre, build de producao intacto em `frontend/.next`, nenhum processo de servidor deixado pela sessao. Para restaurar o ambiente anterior, rodar fora do sandbox, no terminal do Tier 0:
+
+```bash
+cd C:/Users/rapha/.gemini/Site/frontend && ../node_modules/.bin/next dev -p 3000
+```
+
