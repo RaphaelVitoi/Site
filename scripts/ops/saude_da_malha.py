@@ -29,6 +29,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 import json
+import os
 from pathlib import Path
 import subprocess
 
@@ -116,6 +117,29 @@ def _estado_da_tarefa(nome: str) -> tuple[str, str] | None:
         return None
     campos = [c.strip('" ') for c in saida.stdout.strip().splitlines()[0].split('","')]
     return (campos[-1], campos[-2]) if len(campos) >= 3 else None
+
+
+def _xml_da_tarefa(nome: str) -> Path | None:
+    """Arquivo de definicao da tarefa no agendador, quando ele pode ser LIDO.
+
+    `schtasks` responde estado e ultimo resultado, mas e binario e cai inteiro sob
+    politica de sandbox: medido em 2026-12-05, `schtasks.exe` esta na blacklist do
+    ambiente e a consulta falha em TODA sessao. O sintoma era um `info` permanente
+    -- "NAO VERIFICADA" -- que nao distinguia tarefa ausente de consulta proibida,
+    e ruido permanente e ruido que se aprende a ignorar.
+
+    O XML do agendador (`%SystemRoot%\\System32\\Tasks\\<nome>`) e arquivo comum: prova
+    que a tarefa esta REGISTRADA, com gatilho e acao legiveis. Nao prova estado nem
+    ultima execucao -- e por isso o sinal que o usa nao pode se chamar "verificada".
+    """
+    raiz = Path(os.environ.get("SYSTEMROOT", r"C:\Windows"))
+    caminho = raiz / "System32" / "Tasks" / nome
+    try:
+        if caminho.is_file() and caminho.stat().st_size > 0:
+            return caminho
+    except OSError:
+        return None
+    return None
 
 
 def coletar(hoje: date | None = None) -> list[Sinal]:
@@ -211,11 +235,24 @@ def _sinais_de_tarefas() -> list[Sinal]:
     for nome in TAREFAS_CRITICAS:
         estado = _estado_da_tarefa(nome)
         if estado is None:
+            xml = _xml_da_tarefa(nome)
+            if xml is not None:
+                saida.append(
+                    Sinal(
+                        grave=False,
+                        titulo=f"Tarefa '{nome}' registrada, estado de execucao nao conferivel",
+                        detalhe=(
+                            f"schtasks indisponivel nesta sessao; definicao lida em {_curto(xml)}. "
+                            "Registro e gatilho provados; ultima execucao e resultado NAO verificados."
+                        ),
+                    )
+                )
+                continue
             saida.append(
                 Sinal(
                     grave=False,
                     titulo=f"Tarefa '{nome}' NAO VERIFICADA",
-                    detalhe="schtasks indisponivel ou tarefa ausente. Nao verificado nunca e aprovado.",
+                    detalhe="schtasks indisponivel e definicao ilegivel. Nao verificado nunca e aprovado.",
                 )
             )
             continue

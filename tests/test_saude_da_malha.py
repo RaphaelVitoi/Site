@@ -150,7 +150,34 @@ class TestTarefaAgendada:
         auditar(diario, "2026-09-17")
         monkeypatch.setattr(saude_da_malha, "TAREFAS_CRITICAS", ("TarefaQueNaoExiste",))
         monkeypatch.setattr(saude_da_malha, "_estado_da_tarefa", lambda _nome: None)
+        monkeypatch.setattr(saude_da_malha, "_xml_da_tarefa", lambda _nome: None)
         assert "NAO VERIFICADA" in titulos(saude_da_malha.coletar(date(2026, 9, 17)))
+
+    def test_tarefa_registrada_com_schtasks_bloqueado_nao_vira_nao_verificada(
+        self, diario: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        """Regressao de 2026-12-05: consulta proibida nao e o mesmo que tarefa ausente.
+
+        `schtasks.exe` cai inteiro sob blacklist de sandbox, e o sinal dizia
+        'NAO VERIFICADA' em toda sessao mesmo com a tarefa registrada e o lastro
+        sendo gravado todo dia. O XML do agendador prova o registro sem o binario;
+        o sinal passa a declarar o que provou e o que NAO provou.
+        """
+        gravar(diario, "2026-09-17")
+        auditar(diario, "2026-09-17")
+        definicao = tmp_path / "NexusSOTA-AgentCalibrationDailyEvaluation"
+        definicao.write_text("<Task/>", encoding="utf-8")
+        monkeypatch.setattr(saude_da_malha, "TAREFAS_CRITICAS", ("Qualquer",))
+        monkeypatch.setattr(saude_da_malha, "_estado_da_tarefa", lambda _nome: None)
+        monkeypatch.setattr(saude_da_malha, "_xml_da_tarefa", lambda _nome: definicao)
+
+        sinal = next(s for s in saude_da_malha.coletar(date(2026, 9, 17)) if "Qualquer" in s.titulo)
+
+        assert not sinal.grave
+        assert "registrada" in sinal.titulo
+        assert "NAO VERIFICADA" not in sinal.titulo
+        # O que o XML nao prova continua declarado como nao verificado.
+        assert "ultima execucao e resultado NAO verificados" in sinal.detalhe
 
     def test_tarefa_desabilitada_e_grave(self, diario: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """Tarefa desabilitada para o lastro: grave, com o comando de reparo."""
