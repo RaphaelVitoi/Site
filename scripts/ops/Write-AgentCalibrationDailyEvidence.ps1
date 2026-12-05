@@ -1,7 +1,8 @@
 ﻿<#
 .SYNOPSIS
-    Grava a evidencia diaria de calibracao num arquivo <data>.json. E o alvo da
-    tarefa agendada das 23:59, e tambem o caminho para gerar dias retroativos.
+    Grava a evidencia diaria de calibracao num arquivo <data>.json e, no mesmo
+    disparo, roda o auditor local que escreve o `.md` do dia. E o alvo da tarefa
+    agendada das 23:59, e tambem o caminho para gerar dias retroativos.
 
 .DESCRIPTION
     Existe para eliminar uma classe inteira de defeito, nao por elegancia.
@@ -59,6 +60,11 @@ param(
 
     [ValidateRange(1, 365)]
     [int]$MaxBackfillDays = 31,
+
+    # Pula a auditoria do dia. Existe para quem quer SO a evidencia determinista --
+    # comparacao de bytes, regeneracao de um dia antigo, teste do gravador -- sem
+    # escrever um `.md` de interpretacao junto.
+    [switch]$SkipAudit,
 
     [string]$OutputDirectory = '',
 
@@ -215,3 +221,40 @@ elseif (Test-Path -LiteralPath $marcador) {
     reconstruidos        = @($gravados | Where-Object { $_.reconstruido } | ForEach-Object { $_.date })
     calibration_pending  = $pendente
 } | ConvertTo-Json -Compress
+
+# --- Leitura do lastro no mesmo disparo (2026-12-05) -------------------------
+#
+# Ate hoje este script gravava o `.json` e parava. A auditoria que le esse arquivo
+# vivia so na plataforma do Codex e parou por cota em 2026-12-02: o lastro seguiu
+# sendo gravado por tres dias sem que ninguem o interpretasse, e o sinal da malha
+# acusou corretamente um instrumento que nao existia no repositorio.
+#
+# O auditor local existe desde 2026-12-05 (`scripts/ops/auditar_calibracao.py`),
+# mas instrumento que depende de um condutor lembrar de rodar volta a parar na
+# primeira sessao distraida. Por isso a leitura entra AQUI, e nao num alvo novo:
+# esta e a acao que a tarefa das 23:59 ja executa, e acoplar no alvo existente
+# evita exigir re-registro da tarefa (que pede elevacao e falhou com acesso
+# negado em 2026-12-05).
+#
+# Nao interpreta o dia errado: o auditor escreve o `.md` da data corrente. Num
+# `-BackfillMissing` que reconstrua dias passados, os `.json` recuperados ficam
+# sem `.md` proprio -- eles se auditam sob demanda com `--data AAAA-MM-DD`.
+if (-not $SkipAudit) {
+    $pythonLocal = Join-Path $repositoryRoot '.venv\Scripts\python.exe'
+    $python = if (Test-Path -LiteralPath $pythonLocal) { $pythonLocal } else { 'python' }
+    $auditorScript = Join-Path $PSScriptRoot 'auditar_calibracao.py'
+    if (Test-Path -LiteralPath $auditorScript) {
+        # Autor declarado, nunca inventado: quem executa aqui e a tarefa agendada,
+        # nao um modelo. Execucao sob demanda usa --autor com a identidade canonica.
+        & $python $auditorScript --escrever --autor 'NexusSOTA-AgentCalibrationDailyEvaluation (tarefa agendada)'
+        $codigoAuditoria = $LASTEXITCODE
+        if ($codigoAuditoria -ne 0) {
+            Write-Warning ('auditoria nao fechou (codigo {0}); o lastro do dia esta gravado' -f $codigoAuditoria)
+            exit $codigoAuditoria
+        }
+    }
+    else {
+        Write-Warning ('auditor ausente: {0}. Lastro gravado, leitura nao executada.' -f $auditorScript)
+        exit 1
+    }
+}

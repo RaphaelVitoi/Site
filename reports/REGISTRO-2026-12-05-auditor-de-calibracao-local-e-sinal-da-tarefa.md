@@ -17,6 +17,7 @@ classes:
 - qualidade
 caminhos:
 - scripts/ops/auditar_calibracao.py
+- scripts/ops/Write-AgentCalibrationDailyEvidence.ps1
 - tests/test_auditar_calibracao.py
 - scripts/ops/saude_da_malha.py
 - tests/test_saude_da_malha.py
@@ -66,6 +67,35 @@ revisoes_de_ancora:
     seguem iguais. A mudanca trata do outro sinal, o da tarefa agendada, que passou a
     distinguir consulta proibida de tarefa ausente em vez de chamar as duas de nao
     verificadas.'
+- registro: registro-2026-09-05-fechamento-do-ciclo-de-calibracao
+  caminhos:
+  - scripts/ops/Write-AgentCalibrationDailyEvidence.ps1
+  parecer: 'Revisado em 2026-12-05. O gravador continua deterministico e com o mesmo
+    JSON de saida; o que entrou foi um bloco posterior que roda o auditor local e
+    propaga o codigo dele. O achado de 2026-09-05 sobre a tarefa que abria e nao
+    fechava permanece valido e agora tem uma perna a menos para falhar em silencio:
+    lastro gravado e leitura nao executada deixa de ser o estado normal.'
+- registro: registro-2026-09-12-preludio-o-instrumento-que-sabia-abrir-e-nao-fechar
+  caminhos:
+  - scripts/ops/Write-AgentCalibrationDailyEvidence.ps1
+  parecer: 'Revisado em 2026-12-05. A licao de 2026-09-12 sobre -File contra -Command
+    foi preservada: o alvo da tarefa continua sendo um unico script, sem linha de
+    comando composta. O acoplamento foi feito DENTRO do alvo existente justamente para
+    nao exigir re-registro da tarefa.'
+- registro: registro-2026-11-15-blindagem-calibracao-presencial-tier0
+  caminhos:
+  - scripts/ops/Write-AgentCalibrationDailyEvidence.ps1
+  parecer: 'Revisado em 2026-12-05. A blindagem presencial nao foi afetada: o bloco
+    novo apenas le e escreve relatorio, nao registra calibracao, nao fecha portao e
+    nao toca o marcador de pendencia. A separacao entre coleta, auto-calibragem e
+    calibracao formal segue exatamente como estava.'
+- registro: handoff-2026-12-05-envelope-skills-library-e-auditor-de-calibracao
+  caminhos:
+  - reports/REGISTRO-2026-12-05-auditor-de-calibracao-local-e-sinal-da-tarefa.md
+  parecer: 'Revisado em 2026-12-05. Este registro ganhou a secao 6 e uma ancora nova
+    (o gravador da evidencia diaria) porque o Tier 0 pediu, depois do handoff, que a
+    auditoria fosse acoplada ao disparo das 23:59. O restante do registro e do handoff
+    segue valido: os mesmos numeros, o mesmo diagnostico e o mesmo estado do portao.'
 ---
 
 # Auditor local de calibracao e o sinal que apontava para um instrumento ausente
@@ -115,3 +145,13 @@ A auditoria de hoje registra, literalmente, `dados insuficientes -- nenhuma cali
 O `info` remanescente nao e defeito e nao deve ser silenciado: ele declara que, nesta sessao, o estado de execucao da tarefa nao pode ser conferido porque o binario esta bloqueado. Quem roda com `schtasks` disponivel ve o estado real; quem roda em sandbox ve a limitacao declarada. Trocar isso por silencio seria afirmar uma verificacao que nao aconteceu.
 
 O portao de calibracao segue fechado por falta de uma sessao elegivel, e calibracao formal continua exigindo Tier 0 presente.
+
+## 6. Acoplamento ao disparo das 23:59
+
+Instrumento que depende de um condutor lembrar de rodar volta a parar na primeira sessao distraida -- foi exatamente assim que a auditoria morreu em 2026-12-02. A leitura entrou no alvo que a tarefa ja executa, `Write-AgentCalibrationDailyEvidence.ps1`, depois da gravacao do JSON, com `-SkipAudit` para quem quer so a evidencia determinista.
+
+A primeira tentativa foi registrar um script de ciclo novo no agendador. `Register-ScheduledTask` devolveu **acesso negado**: re-registrar tarefa na raiz do Agendador exige elevacao, e nao havia caminho legitimo sem ela. Reacoplar no alvo existente resolve o mesmo problema sem tocar no agendador.
+
+Provado com o gravador apontado para diretorio temporario: escreveu o `.json` de 20450 bytes e chamou o auditor, que gravou o `.md` com 110 registros e 0 quebra de cadeia, saida 0. O `.md` do dia foi restaurado para a autoria da sessao depois da prova.
+
+Autor gravado pelo ciclo automatico e `NexusSOTA-AgentCalibrationDailyEvaluation (tarefa agendada)`, nunca um modelo: nenhum condutor conduziu essa execucao.
