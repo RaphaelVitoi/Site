@@ -212,5 +212,20 @@
       "padrao": "qualquer e-mail que resolva para perfil humano",
       "porque": "O GitHub liga o commit ao perfil pelo e-mail. Agente assinando com e-mail de humano produz atribuicao falsa na interface, e o corpo que a desmente so e lido por quem abre o commit."
     }
-  ]
+  ],
+  "regras_autoria": {
+    "regra": "No modo bifasico Orchestrator, a Assinatura primaria e o -c user.name pertencem ao EXECUTOR; o Orquestrador entra como Co-authored-by. Em solo permitido, o condutor assina individualmente.",
+    "executores": [
+      "Gemini 4 Hydrogen",
+      "Claude Sonnet 5.5"
+    ],
+    "orquestradores": [
+      "Gemini 4 Argon",
+      "Gemini 4 Carbon",
+      "Gemini 4 Neon",
+      "Claude Opus 5.5"
+    ],
+    "fonte": "Site/CLAUDE.md §0 e Site/data/agent_identities.json (decisao Tier 0, 2026-11-25)",
+    "validacao": "commit-msg: se ha Co-authored-by, o autor primario deve ser executor e o co-autor orquestrador; as duas identidades devem existir no catalogo"
+  }
 }
