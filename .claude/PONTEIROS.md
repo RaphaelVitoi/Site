@@ -3,14 +3,14 @@ title: "Ponteiros canonicos do projeto"
 type: index
 status: active
 owner: site-governance
-updated_at: 2026-12-02
+updated_at: 2026-12-05
 ---
 
 # Ponteiros canonicos do projeto
 
 **Papel:** ponteiros de caminho — onde cada fonte mora. **Nao e:** indice
-documental (esse e `../docs/INDEX.md`) nem ordem de autoridade (essa e
-`../governance/KERNEL.md`).
+documental (esse e `../docs/INDEX.md`) nem ordem de autoridade (essa e a
+[Ordem de autoridade](../governance/KERNEL.md#ordem-de-autoridade-do-projeto-site)).
 
 - Governanca Site: [`../CLAUDE.md`](../CLAUDE.md).
 - Governanca multiprojeto: [`../../CLAUDE.md`](../../CLAUDE.md).

@@ -192,7 +192,15 @@
       "veiculo": "workbuddy",
       "modelo": "deepseek-v4.1-flash",
       "tier": "1",
-      "nota": "Condutor do harness WorkBuddy, registrado pelo Tier 0 em 2026-12-04 (primeira sessao do harness na malha). O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional e Tier 1b, a mesma da variante free do OpenCode. Par identidade: workbuddy@deepseek-v4.1-flash -- mesmo modelo, veiculo distinto, portanto assinatura distinta (a paridade veiculo@modelo e estrita). Nao integra a piramide de produtoras do CHICO."
+      "nota": "Condutor do harness WorkBuddy, registrado pelo Tier 0 em 2026-12-04 (primeira sessao do harness na malha). O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional e Tier 1b. Par identidade: workbuddy@deepseek-v4.1-flash. WorkBuddy e um harness COMPARTILHADO: Tier 0 declarou em 2026-12-05 que este modelo divide o veiculo com Hy4 Flash <noreply@tencent.com>; cada conductor assina com a sua propria identidade veiculo@modelo. Nao integra a piramide de produtoras do CHICO."
+    },
+    {
+      "nome": "Hy4 Flash",
+      "email": "noreply@tencent.com",
+      "veiculo": "workbuddy",
+      "modelo": "hy4-flash",
+      "tier": "1",
+      "nota": "Tencent Hunyuan Hy. Condutor do harness WorkBuddy, acrescentado ao catalogo por ordem do Tier 0 em 2026-12-05. WorkBuddy e COMPARTILHADO com DeepSeek V4.1 Flash <noreply@deepseek.com>: dois condutores, um veiculo, duas assinaturas distintas -- a paridade veiculo@modelo e estrita, entao workbuddy@hy4-flash nao se confunde com workbuddy@deepseek-v4.1-flash. O campo 'tier' guarda o numero do Tier (1); subdivisao operacional Tier 1b. A sessao que ate 2026-12-05 assinou como DeepSeek passa a assinar como Hy4 Flash. Nao integra a piramide de produtoras do CHICO."
     }
   ],
   "nunca": [

@@ -3,14 +3,15 @@ title: "Indice de contexto e documentacao do Site"
 type: index
 status: active
 owner: site-governance
-updated_at: 2026-12-02
+updated_at: 2026-12-05
 ---
 
 # Indice de contexto e documentacao do Site
 
 **Papel:** mapa da arvore `.claude/` — cortex, memorias e adaptadores. **Nao
 e:** indice documental do repositorio (esse e `../docs/INDEX.md`) nem ordem de
-autoridade (essa e `../governance/KERNEL.md`).
+autoridade (essa e a
+[Ordem de autoridade](../governance/KERNEL.md#ordem-de-autoridade-do-projeto-site)).
 
 ## Autoridade e operacao
 

@@ -3,7 +3,7 @@ title: "Governança — projeto `Site`"
 type: governance
 status: active
 owner: raphael-vitoi
-updated_at: 2026-12-02
+updated_at: 2026-12-05
 ---
 
 # Governança — projeto `Site`
@@ -17,23 +17,19 @@ Regras globais vivem em `..\CLAUDE.md`; histórico medido, tabelas extensas e no
 
 ## 0. Identidade, soberania e governança piramidal
 
-Hierarquia canônica de 8 Tiers sob Soberania de **Raphael Vitoi**. **A composição vigente de membros vive em `data/model_catalog.json`** (`tests/test_model_catalog.py`), validado contra `data/agent_identities.json`, `llm/model_registry.py`, `data/ollama_models.json`, `data/agents_manifest.json` e `data/system_config.json`. Este documento define os papéis e regras; listas de membros não se duplicam em prosa.
+Hierarquia canônica de 8 Tiers sob Soberania de **Raphael Vitoi**. **A composição vigente de membros vive em `data/model_catalog.json`** (`tests/test_model_catalog.py`), validado contra `data/agent_identities.json`, `llm/model_registry.py`, `data/ollama_models.json`, `data/agents_manifest.json` e `data/system_config.json`. Este documento define papéis, regras e **preferências de alocação por papel**; o inventário (quem existe, status, fonte) não se duplica em prosa — o que segue são preferências, não a lista.
 
 - **Tier 0 — Raphael Vitoi:** Soberania, Liderança e Veto Máximo. Dev/Arquiteto Responsável, conceituação PMev e validação final. (*Companion:* Microsoft 365 Copilot — assistente pessoal fora da frota autônoma.)
-- **Tier 1 — Coletivo `CHICO` (Núcleo Cognitivo Mestre):** **Antigravity Desktop `2.35.1` / IDE `2.9.0` / CLI `1.5.17` / SDK `v0.1.24`** (quatro componentes da linha de produto `2.0`; os números são versões de build por componente, não tiers) é a superfície primária (`Visual Studio v1.0.261116.0`, `Zed v1.5.0 ACP`, `VSCode / VSCode Insiders + Copilot` secundários). **Não existem feudos funcionais** nem proibições artificiais: modelos equivalentes cobrem uns aos outros sem exclusividade. Preferências operacionais:
-  - Design, Brainstorm, Planejamento e Curadoria/Documentação: família **Gemini 4** via Antigravity (`Gemini 4 Argon`, `Carbon` e `Neon` para Planejamento/Orquestração; `Gemini 4 Hydrogen` para Execução/Fluxo Agêntico; `Gemini 3.8 Flash` selecionável direto no App em Low/Medium/High), em alinhamento com **Google A2UI 1.0 + Stitch + AI Studio** e o trio Tier 2 **(Exa-Stitch-Jules)**.
-  - Governança, Contratos, Âncoras e Código Cirúrgico: `Claude Opus 5.5+` e `Claude Sonnet 5.5+` (`Opus` pode atuar solo ou como orquestrador; `Sonnet` atua como executor, sem função solo nem de orquestrador). Deep Reasoning: `ChatGPT 6.0 Sol+` e `Claude Opus 5.5+`. Pesquisa/Arquitetura Macro: `ChatGPT 6.0 Terra+` e Fast (`Codex GPT-6 Luna`). Engenharia pontual densa e execução agêntica concreta: `Devin Next (SWE 2.0 Flash Medium)` (`swe-2-flash`) e `Devin Next (SWE 1.7 Slow)` (`swe-1.7-slow`) — condutores dos modelos Tier 1 `swe-*` em codificação e execução agêntica pontual, 'faz-tudo' de especialidade pontual e estruturada; **Devin Cloud** (sessões managed `devin-...`) integra o coletivo no mesmo papel (Tier 0, 2026-11-28). **WorkBuddy** é harness/condutor de auditoria de governança, contexto e memória, conduzindo `Deepseek-V4.1-Flash` (Tier 1b, `noreply@deepseek.com`) — registrado pelo Tier 0 em 2026-12-04; entra no slot 2 do contexto de projeto (`AGENTS.md`), por isso depende de ponteiro e não de kernel compilado.
-  - *Pirâmide de papéis por linhagem (decisão Tier 0, 2026-11-28; vence listas divergentes):*
-    - **Topo (uso pontual, reasoning/verificação crítica):** `Claude Fable` (indisponível: fora da cota da assinatura, sem rota) · `ChatGPT 6 Astra+` (limitado a `low`/`medium` por cota flat-fee) · `Gemini 4 Carbon+`.
-    - **Orquestração e Planejamento (inclui papéis de design/topologia):** `Claude Opus 5.5+` · `ChatGPT 6.0 Terra/Sol+` · `Gemini 4 Neon/Argon+`.
-    - **Executores e Fluxo Agêntico (nunca solo nem orquestrador):** `Claude Sonnet 5.5+` · `ChatGPT 6.0 Luna+` · `Gemini 4 Hydrogen`.
-    - **Subagentes, triagem, linting (baratos, baixa latência):** `Claude Haiku 5.5+` · `Gemini 3.8 Flash` · `Gemini 3.5 Flash-Lite`.
+- **Tier 1 — Coletivo `CHICO` (Núcleo Cognitivo Mestre):** a superfície primária é o **Antigravity** (desktop, IDE, CLI e SDK); versões e builds vivem no inventário, não aqui. **Não existem feudos funcionais** nem proibições artificiais: modelos equivalentes cobrem uns aos outros sem exclusividade. Preferências operacionais (quem exatamente compõe cada papel vive em `data/model_catalog.json`):
+  - Design, Brainstorm, Planejamento e Curadoria/Documentação: família **Gemini 4** via Antigravity, em alinhamento com **Google A2UI + Stitch + AI Studio** e o trio Tier 2 **(Exa-Stitch-Jules)**.
+  - Governança, Contratos, Âncoras e Código Cirúrgico: linhagem **Claude Opus/Sonnet** (`Opus` pode atuar solo ou como orquestrador; `Sonnet` atua como executor, sem função solo nem de orquestrador). Deep Reasoning: linhagens **ChatGPT Sol** e **Claude Opus**. Pesquisa/Arquitetura Macro: linhagens **ChatGPT Terra** e **Codex Luna**. Engenharia pontual densa e execução agêntica concreta: **Devin** (sessões managed), no mesmo papel (Tier 0, 2026-11-28).
+  - Harnesses e condutores (**WorkBuddy**, **Hermes Agent**, **llama.cpp**) não são identidades de modelo nem autores: quando inventariados, entram no tier natural com `tipo` próprio (`harness`, `condutor` ou `infra`); modelos servidos por eles recebem sufixo `b` e são blindados da calibração. A composição e a assinatura vivem em `data/model_catalog.json` / `data/agent_identities.json`.
   - *Avatar `chico`:* persona agêntica de **representação pontual** do Coletivo (situações burocráticas/representativas); qualquer membro do Tier 1 pode assumi-la. Não é Tier próprio nem identidade de autoria: a `Assinatura:` continua do condutor individual.
-  - *Notação `+` e Retirados:* `+` indica linha viva em `llm/model_registry.py`; modelo aposentado em `data/model_catalog.json` (`aposentados`) / `MODELOS_RETIRADOS` sai da rota e não vira fallback silencioso. Alias interno (ex.: `gpt-6.0-luna`) não vai ao provedor — usa-se o ID resolvido no registry.
+  - *Notação `+` e Retirados:* `+` indica linha viva em `llm/model_registry.py`; modelo aposentado em `data/model_catalog.json` (`aposentados`) / `MODELOS_RETIRADOS` sai da rota e não vira fallback silencioso. Alias interno não vai ao provedor — usa-se o ID resolvido no registry.
   - *Assinaturas Pro (`Faixa.FLAT_FEE`):* cotas flat-fee ativas têm precedência sobre pay-as-you-go (ver §3.2).
   - Cooperação não autoriza cópia privada de MCP, plugin ou hook (§7 de `..\CLAUDE.md`).
-- **Tier 2 — Superagentes de Nuvem & Pesquisa (`data/model_catalog.json`):** trio **(Exa-Stitch-Jules)** via pool OpenRouter Tier 2 (fallback Tiers 4/1, §3.1). **Hermes Agent** é harness/condutor (não identidade): roteia modelos free dinamicamente, recebe sufixo `b` e é **blindado da calibração**.
-- **Tier 3 — Frota Especialista:** batch e dream replay (pool OpenRouter Tier 3, fallback Tier 6 local). **llama.cpp** é harness/condutor (sufixo `b`, blindado da calibração).
+- **Tier 2 — Superagentes de Nuvem & Pesquisa (`data/model_catalog.json`):** trio **(Exa-Stitch-Jules)** via pool OpenRouter Tier 2 (fallback Tiers 4/1, §3.1).
+- **Tier 3 — Frota Especialista:** batch e dream replay (pool OpenRouter Tier 3, fallback Tier 6 local).
 - **Tier 4 — Subagents Dedicados:** pool OpenRouter Tier 4 (fallback Tier 3); base local substituiu `gemma4:31b-cloud` descontinuado em 2026-11-10.
 - **Tier 5 — Bots de Integração & Scanners.**
 - **Tier 6 — Modelos Locais, Edge AI & Aceleração Numérica:** **execução estritamente local** (`data/ollama_models.json`; Ollama `:cloud` descontinuado em 2026-11-10), absorvendo carga de rotina para blindar energia do Tier 0 e evitar custos de servidores/VMs ($\text{Topo} \longrightarrow \text{Base} \longrightarrow \text{Topo} \longrightarrow \infty$).
@@ -140,7 +136,7 @@ Auditar `requirements.txt` (`-r`) além do `.venv`, e consultar `api.osv.dev` pa
 
 ### 3.2 Precedência Econômica, Prioridade de Assinaturas Pro e Sustentação por Modelos Free em Nuvem
 
-Pirâmide quádrupla de alocação econômica: (1) **`Faixa.FLAT_FEE`** (cotas Pro/Max ativas: atualmente **Google AI Studio Pro** e **Devin Desktop SWE-2 Flash Medium**; Anthropic Pro/Max e OpenAI Plus/Pro marcadas `cota_por_assinatura=False` enquanto desativadas); (2) **Edge & Free Runtimes** (**Ollama** estritamente local, **llama.cpp** Qwen local, **Hermes Agent** com modelos free em nuvem, sufixo `b`, zero custo de VM/GPU dedicada); (3) **Pools Multi-Tier OpenRouter** (`T1..T4` + dedicadas + multimodais); (4) **Pay-as-you-go** sob tetos de `esforcos_autorizados`.
+Pirâmide quádrupla de alocação econômica: (1) **`Faixa.FLAT_FEE`** (cotas Pro/Max ativas: atualmente **Google AI Studio Pro** e **Devin Desktop SWE-2 Flash Medium**; Anthropic Pro/Max e OpenAI Plus/Pro marcadas `cota_por_assinatura=False` enquanto desativadas); (2) **Edge & Free Runtimes** (**Ollama** estritamente local, **llama.cpp** Qwen local, **Hermes Agent** com modelos free em nuvem, zero custo de VM/GPU dedicada); (3) **Pools Multi-Tier OpenRouter** (`T1..T4` + dedicadas + multimodais); (4) **Pay-as-you-go** sob tetos de `esforcos_autorizados`.
 
 ---
 

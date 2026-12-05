@@ -1,17 +1,16 @@
 ---
 id: docs-index-engenheiro
 tipo: indice
+title: "Índice Canônico de Engenharia"
+type: index
+status: active
+owner: site-governance
+updated_at: 2026-12-05
 escopo:
   "Site -- Indice Canonico de Engenharia com fontes de verdade e apontamento
   para governanca e pools de chaves"
 autor: "Gemini 4 Hydrogen <noreply@google.com>"
 criado_em: "2026-10-30T00:00:00-03:00"
-atualizado_em: "2026-12-02T00:00:00-03:00"
-title: "Índice Canônico de Engenharia"
-type: index
-status: active
-owner: site-governance
-updated_at: 2026-12-02
 verificado:
   - "Referencias apontam para documentos canonicos ativos no repositorio,
     incluindo docs/POOLS-DE-CHAVES.md"
@@ -26,14 +25,14 @@ Este índice é o ponto de entrada documental do repositório. Ele organiza as
 fontes de verdade por decisão, não por ferramenta ou sessão de agente.
 
 **Papel:** índice documental — _o que ler, por tema_. **Não é:** ordem de
-autoridade (essa é [`governance/KERNEL.md`](../governance/KERNEL.md)) nem mapa
+autoridade (essa é [`governance/KERNEL.md`](../governance/KERNEL.md#ordem-de-autoridade-do-projeto-site)) nem mapa
 da árvore `.claude/` (esse é
 [`.claude/INDEX_CLAUDE.md`](../.claude/INDEX_CLAUDE.md)).
 
 ## Trilha de leitura sugerida
 
 **Ordem de conveniência, não de precedência.** Em conflito entre documentos,
-vale a ordem de [`governance/KERNEL.md`](../governance/KERNEL.md). A trilha
+vale a ordem de [`governance/KERNEL.md`](../governance/KERNEL.md#ordem-de-autoridade-do-projeto-site). A trilha
 abaixo abre pelo que decide e segue para o que descreve. A Pirâmide de 8 Tiers
 do [`CLAUDE.md`](../CLAUDE.md) §0 classifica **modelos** — não decide
 precedência entre documentos.

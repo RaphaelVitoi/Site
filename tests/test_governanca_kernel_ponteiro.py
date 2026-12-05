@@ -68,8 +68,10 @@ def _sem_acento(s: str) -> str:
     )
 
 
-# O kernel era 2404 B. O ponteiro tem 3485 B -- a folga cobre a ordem de
-# autoridade e o diagnostico medido, e barra bem antes de a doutrina voltar.
+# O kernel era 2404 B. A doutrina mede 4825 B em 2026-12-05 (teto 6000) -- a
+# folga cobre a ordem de autoridade e o diagnostico medido, e barra bem antes de
+# a doutrina voltar. O numero anterior neste comentario (3485 B) estava obsoleto:
+# comentario que mede tambem decai, e por isso o valor e remedido, nao herdado.
 TETO_DO_KERNEL = 6000
 
 # A pilha documental auditada. Um guard que aponta para um arquivo que
@@ -287,6 +289,14 @@ def test_kernel_aponta_para_o_claude() -> None:
     texto = _sem_acento(_ler(KERNEL))
     assert "claude.md" in texto, "o kernel perdeu a referencia a constituticao"
     assert "ponteiro" in texto, "o kernel deixou de se declarar ponteiro"
+    assert texto.count("## ordem de autoridade do projeto") == 1, (
+        "a ordem de autoridade precisa de uma unica definicao no KERNEL"
+    )
+    assert "#ordem-de-autoridade-do-projeto-site" in texto, (
+        "o topo do KERNEL precisa apontar para a secao que define a ordem"
+    )
+    topo = texto[: texto.index("## ordem de autoridade do projeto")]
+    assert "2º" not in topo, "o topo do KERNEL voltou a repetir a ordem; a lista da secao e a unica definicao"
 
 
 @pytest.mark.unit
@@ -493,8 +503,8 @@ def test_nenhum_documento_cita_subsecao_que_nao_existe() -> None:
 # reescrever 100+ relatorios historicos para satisfazer um verificador seria
 # fabricar uma verdade que eles nao viveram.
 QUALIFICADORES = re.compile(
-    r"(da raiz|multiproject|raiz multiprojet|C:\\\\Users\\\
-apha\\\\\.gemini\\\\CLAUDE|"
+    r"(da raiz|multiproject|raiz multiprojet|"
+    r"C:\\Users\\rapha\\.gemini\\CLAUDE|"
     r"deste handoff|deste relatorio| deste |deste registro|ra[i\u00ed]z)",
     re.I,
 )
@@ -536,6 +546,28 @@ def test_referencia_do_canonico_e_qualificada_quando_ambigua() -> None:
             "constituicao: existem no canonico do projeto E na raiz "
             "multiprojeto. Qualifique ('da raiz', 'deste relatorio')."
         )
+
+
+@pytest.mark.unit
+def test_qualificador_absoluto_casa_o_caminho_canonico() -> None:
+    """O ramo do caminho absoluto e o mais forte dos qualificadores.
+
+    Medido em 2026-12-05: o ramo estava morto por duas causas somadas -- quatro
+    barras invertidas (que casam duas barras literais) e a falta do `r` de
+    `rapha`. O teste passava pela alternativa fraca (`da raiz`), entao o portao
+    ficou verde com o qualificador mais forte desligado. Este guard existe para
+    que o ramo nao morra de novo em silencio.
+    """
+    caminho = str(RAIZ.parent / "CLAUDE.md")
+    if "\\" not in caminho:
+        pytest.skip("caminho canonico nao e Windows; o qualificador absoluto nao se aplica")
+    assert QUALIFICADORES.search(f"conforme {caminho} \u00a78.3"), (
+        "o qualificador por caminho absoluto nao casa o canonico da raiz "
+        f"({caminho}); o ramo esta morto e o guard so aceita 'da raiz'."
+    )
+    assert not QUALIFICADORES.search("conforme \u00a78.3"), (
+        "o qualificador ficou largo demais: passou a aceitar referencia sem qualificacao"
+    )
 
 
 # --- 7. caractere de script estranho --------------------------------------------

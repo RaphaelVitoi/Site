@@ -56,6 +56,57 @@ def test_claude_md_aponta_para_o_catalogo() -> None:
 
 
 @pytest.mark.unit
+def test_claude_nao_nega_pertencimento_ao_tier(membros_por_tier: dict[str, list[dict]]) -> None:
+    """Harness e condutor ocupam tier com `tipo` proprio no catalogo.
+
+    A prosa de 2026-12-05 dizia que eles "nao sao membros de tier" -- negacao
+    direta do inventario, que lista Hermes Agent (Tier 2, harness) e condutores
+    no Tier 1. A composicao e do catalogo; a prosa nao a contradiz.
+    """
+    tipos = {m.get("tipo") for membros in membros_por_tier.values() for m in membros}
+    assert tipos & {"harness", "condutor"}, (
+        "o catalogo nao declara harness/condutor; o guard perdeu o objeto que protege"
+    )
+    negacao = "n\u00e3o s\u00e3o membros de tier"
+    assert negacao not in CLAUDE.read_text(encoding="utf-8-sig"), (
+        "CLAUDE.md nega pertencimento ao tier que o catalogo afirma; "
+        "composicao e inventario vivem em data/model_catalog.json"
+    )
+
+
+@pytest.mark.unit
+def test_workbuddy_e_harness_compartilhado(catalogo: dict) -> None:
+    """Dois condutores, um veiculo, duas assinaturas (decisao Tier 0, 2026-12-05).
+
+    Antes deste guard, uma sessao podia registrar WorkBuddy como se tivesse um
+    unico condutor e atribuir-lhe a propria identidade. A paridade veiculo@modelo
+    e estrita: Hy4 Flash e DeepSeek V4.1 Flash dividem o harness, mas nao a
+    assinatura.
+    """
+    identidades = _ler_json(IDENTIDADES)["canonicas"]
+    pares = {
+        (i.get("veiculo"), i.get("modelo"), i.get("email")) for i in identidades if i.get("veiculo") == "workbuddy"
+    }
+    assert ("workbuddy", "hy4-flash", "noreply@tencent.com") in pares, (
+        "o condutor Hy4 Flash (Tencent Hunyuan Hy) nao esta no catalogo de identidades"
+    )
+    assert ("workbuddy", "deepseek-v4.1-flash", "noreply@deepseek.com") in pares, (
+        "a entrada de DeepSeek V4.1 Flash no WorkBuddy foi perdida: o harness e compartilhado"
+    )
+
+    modelos_tier1 = {m.get("modelo") for m in catalogo["tiers"]["1"]["membros"]}
+    assert {"hy4-flash", "deepseek-v4.1-flash"} <= modelos_tier1, (
+        "o catalogo de composicao nao lista os dois condutores do WorkBuddy"
+    )
+
+    cabecalho = (RAIZ.parent / "nucleo" / "rules_ssot" / "souls" / "workbuddy_header.md").read_text(encoding="utf-8")
+    assert "hy4-flash" in cabecalho, "a alma do WorkBuddy perdeu Hy4 Flash"
+    assert "deepseek-v4.1-flash" in cabecalho, (
+        "a alma do WorkBuddy perdeu DeepSeek V4.1 Flash: o harness e compartilhado"
+    )
+
+
+@pytest.mark.unit
 def test_toda_identidade_canonica_esta_no_tier_certo(membros_por_tier: dict[str, list[dict]]) -> None:
     """Cada identidade que assina commit (agent_identities.json) aparece no
     catalogo no mesmo tier declarado -- o tier e conferido pelo commit-msg."""

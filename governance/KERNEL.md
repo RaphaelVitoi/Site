@@ -3,13 +3,16 @@ title: "Governance Kernel — ponteiro"
 type: governance
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+updated_at: 2026-12-05
 ---
 
 # Governance Kernel — ponteiro
 
 > **A doutrina canônica do projeto `Site` é [`../CLAUDE.md`](../CLAUDE.md).**
 > Este arquivo é **ponteiro**, não cópia. Não reintroduza aqui regra nenhuma.
+>
+> **Ordem de precedência:** 1º `../CLAUDE.md` (constituição); a ordem completa
+> está em [Ordem de autoridade](#ordem-de-autoridade-do-projeto-site), abaixo.
 
 **Motivo medido, 2026-09-29.** Este arquivo declarava-se *"the canonical
 governance source for the repository and its agent ecosystem"*, e o

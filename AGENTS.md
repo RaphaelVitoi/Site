@@ -3,7 +3,7 @@ title: "Governança — projeto `Site`"
 type: technical
 status: active
 owner: site-governance
-updated_at: 2026-11-21
+updated_at: 2026-12-05
 ---
 
 # Governança — projeto `Site`
@@ -26,8 +26,10 @@ Leia `CLAUDE.md` neste diretório (portão pre-commit, dependências, roteamento
 de modelo, declaração, manutenção; §0 para CHICO/Tier 1 e §7 sobre este ponteiro).
 Governança multiprojeto: `../CLAUDE.md`. Memória Hermes: `../memoria/HERMES.md`.
 
-No **harness Hermes**, `.hermes.md` aqui carrega o §0 resumido e indexa
-`CLAUDE.md` por seção; `.hermes.md` tem teto de 8.000 B (`teto_hermes`) e `CLAUDE.md` `<46.000 B`.
+No **harness Hermes**, o slot de projeto e o regime de carga de `.hermes.md` e
+`CLAUDE.md` estão medidos em `.hermes.md`; este arquivo não repete a medição. Os
+tetos de ambos vivem em `../nucleo/limites_de_contexto.json` e são medidos por
+`../tests/test_limites_de_contexto.py` — não se repetem aqui.
 
 ## Pré-voo `seq 101` (Cold-Start & Pós-Upgrade)
 
