@@ -142,7 +142,7 @@ dev = [
     "types-PyYAML>=6.0.12.20261122",
     "hypothesis>=6.170.28",
     "pytest-benchmark>=5.3.1",
-    "schemathesis>=4.34.4",
+    "schemathesis>=4.35.0",
 ]
 
 # Dependencias extras para Teoria dos Jogos avancada, derivacao simbolica e analise de MTTs (PMev)
@@ -155,8 +155,8 @@ pmev = [
 
 # Dependencias extras para observabilidade, exportacao OTLP e telemetria da malha Nexus
 monitoring = [
-    "opentelemetry-sdk>=1.45.3",
-    "opentelemetry-exporter-otlp>=1.45.3",
+    "opentelemetry-sdk>=1.46.1",
+    "opentelemetry-exporter-otlp>=1.46.1",
     "prometheus-client>=0.26.0",
 ]
 
@@ -202,7 +202,7 @@ embeddings = [
 
 # SDKs oficiais opcionais (runtime usa aiohttp REST direto em engine/llm_api.py e llm/anthropic.py).
 llm-sdks = [
-    "openai>=3.63.0",
+    "openai>=3.65.0",
     "anthropic>=2.17.0",
 ]
 
@@ -211,8 +211,8 @@ all = [
     "sympy>=1.14.0",
     "numba>=0.68.1",
     "polars>=2.2.0",
-    "opentelemetry-sdk>=1.45.3",
-    "opentelemetry-exporter-otlp>=1.45.3",
+    "opentelemetry-sdk>=1.46.1",
+    "opentelemetry-exporter-otlp>=1.46.1",
     "prometheus-client>=0.26.0",
     "torchvision>=0.29.2",
     "opencv-python-headless>=5.1.0.95,<6.0.0",
@@ -225,7 +225,7 @@ all = [
     "matplotlib>=3.11.2",
     "seaborn>=0.13.2",
     "sentence-transformers>=6.3.0",
-    "openai>=3.63.0",
+    "openai>=3.65.0",
     "anthropic>=2.17.0",
 ]
 
@@ -253,7 +253,7 @@ dev = [
     "types-PyYAML>=6.0.12.20261122",
     "hypothesis>=6.170.28",
     "pytest-benchmark>=5.3.1",
-    "schemathesis>=4.34.4",
+    "schemathesis>=4.35.0",
 ]
 
 # ==============================================================================
@@ -382,6 +382,12 @@ filterwarnings = [
     "ignore::DeprecationWarning:chromadb.*",
     "ignore::DeprecationWarning:google.genai.*",
     "ignore::DeprecationWarning:opentelemetry.*",
+    # OpenTelemetry 1.46 deprecou o alias `opentelemetry._logs`; quem o importa e
+    # `fastapi.telemetry._api`, nao o nosso codigo -- por isso o filtro por modulo
+    # `opentelemetry.*` acima nao pega (a atribuicao e fastapi.telemetry.*).
+    # Filtro por MENSAGEM porque a correcao e upstream: subir de 1.46.1 sem isto
+    # introduz 6 warnings novos na suite (medido em 2026-12-05).
+    "ignore:The opentelemetry\\._logs module is deprecated.*:DeprecationWarning",
     "ignore:.*asyncio\\.iscoroutinefunction.*:DeprecationWarning",
     "ignore:.*_UnionGenericAlias.*:DeprecationWarning",
     "ignore:.*Using `httpx` with `starlette.testclient`.*:DeprecationWarning",
