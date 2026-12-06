@@ -5,10 +5,17 @@
  * VERSION: v7.0 GOLD
  */
 
+import type { Metadata } from 'next';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import BayesianBeliefPanel from '@/components/simulator/panels/BayesianBeliefPanel';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
+
+export const metadata: Metadata = {
+  title: 'A Hermenêutica do Blefe',
+  description:
+    'Desconstrução bayesiana da agressão ilegítima e exploração sistemática da entropia cognitiva do oponente.',
+};
 
 const content = `
 # A Hermenêutica do Blefe
@@ -33,26 +40,26 @@ Interaja com o laboratório bayesiano abaixo. Ajuste a probabilidade percebida d
 `;
 
 export default function HermeneuticaBlefePage() {
-	return (
-		<div className="min-h-screen bg-bg-base text-text-bright pb-24">
-			<ContentPageHeader
-				title="A Hermenêutica do Blefe"
-				subtitle="A desconstrução bayesiana da agressão ilegítima e a exploração sistemática da entropia cognitiva do oponente."
-				category="Psicologia Preditiva"
-				icon="fa-masks-theater"
-			/>
+  return (
+    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
+      <ContentPageHeader
+        title="A Hermenêutica do Blefe"
+        subtitle="A desconstrução bayesiana da agressão ilegítima e a exploração sistemática da entropia cognitiva do oponente."
+        category="Psicologia Preditiva"
+        icon="fa-masks-theater"
+      />
 
-			<div className="sota-container py-12 md:py-24">
-				<div className="max-w-5xl mx-auto flex flex-col gap-16">
-					<GlassPanel className="p-8 lg:p-12 border-l-4 border-l-accent-rose shadow-2xl group transition-colors hover:border-l-accent-indigo">
-						<SotaMarkdown content={content} />
-					</GlassPanel>
+      <div className="sota-container py-12 md:py-24">
+        <div className="mx-auto flex max-w-5xl flex-col gap-16">
+          <GlassPanel className="border-l-accent-rose group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
+            <SotaMarkdown content={content} />
+          </GlassPanel>
 
-					<div className="w-full relative z-10">
-						<BayesianBeliefPanel initialRange="20.5%" label="Agressor (River Jam)" />
-					</div>
-				</div>
-			</div>
-		</div>
-	);
+          <div className="relative z-10 w-full">
+            <BayesianBeliefPanel initialRange="20.5%" label="Agressor (River Jam)" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }

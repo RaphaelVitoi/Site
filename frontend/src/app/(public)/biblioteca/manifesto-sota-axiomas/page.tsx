@@ -5,12 +5,18 @@
  * VERSION: v7.0 GOLD
  */
 
+import type { Metadata } from 'next';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
 import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+
+export const metadata: Metadata = {
+  title: 'Manifesto SOTA — Axiomas',
+  description: 'Os pilares matemáticos da Perspectiva: a união entre Teoria dos Jogos e Psicologia de Sistemas.',
+};
 
 const content = `
 # Manifesto SOTA: Axiomas da Perspectiva Matemática
@@ -89,29 +95,29 @@ No ecossistema SOTA, o aprendizado não é volátil. Cada desvio (exploit) calcu
 `;
 
 export default function ManifestoAxiomasPage() {
-	return (
-		<div className="min-h-screen bg-bg-base text-text-bright">
-			<ContentPageHeader
-				title="Manifesto SOTA"
-				subtitle="Axiomas da Perspectiva: A união entre Teoria dos Jogos e Psicologia de Sistemas."
-				category="Doutrina"
-				icon="fa-scroll"
-			/>
+  return (
+    <div className="bg-bg-base text-text-bright min-h-screen">
+      <ContentPageHeader
+        title="Manifesto SOTA"
+        subtitle="Axiomas da Perspectiva: A união entre Teoria dos Jogos e Psicologia de Sistemas."
+        category="Doutrina"
+        icon="fa-scroll"
+      />
 
-			<div className="sota-container py-12 md:py-24">
-				<div className="max-w-4xl mx-auto">
-					<GlassPanel className="p-10 lg:p-16 border-t-8 border-t-accent-indigo">
-						<SotaMarkdown content={content} />
-					</GlassPanel>
-				</div>
-			</div>
+      <div className="sota-container py-12 md:py-24">
+        <div className="mx-auto max-w-4xl">
+          <GlassPanel className="border-t-accent-indigo border-t-8 p-10 lg:p-16">
+            <SotaMarkdown content={content} />
+          </GlassPanel>
+        </div>
+      </div>
 
-			<ContentFooter
-				shareTitle={`Manifesto SOTA | ${SITE_CONFIG.author}`}
-				shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.MANIFESTO_SOTA}`}
-				backLinkHref={ROUTES.BIBLIOTECA}
-				backLinkText="Voltar para Biblioteca"
-			/>
-		</div>
-	);
+      <ContentFooter
+        shareTitle={`Manifesto SOTA | ${SITE_CONFIG.author}`}
+        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.MANIFESTO_SOTA}`}
+        backLinkHref={ROUTES.BIBLIOTECA}
+        backLinkText="Voltar para Biblioteca"
+      />
+    </div>
+  );
 }

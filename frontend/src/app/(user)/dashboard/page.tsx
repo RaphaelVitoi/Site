@@ -2,6 +2,8 @@ import { SniperAdvisor } from '@/components/analytics/SniperAdvisor';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { NexusOperationsPanel } from '@/components/analytics/NexusOperationsPanel';
+import { EngineCapabilitiesPanel } from '@/components/analytics/EngineCapabilitiesPanel';
+import { TemploHubNavbar } from '@/components/analytics/TemploHubNavbar';
 import { ChrysalisLiveEnginePanel } from '@/components/analytics/ChrysalisLiveEnginePanel';
 import { NexusWarmupMeshPanel } from '@/components/analytics/NexusWarmupMeshPanel';
 import { NexusKeyPoolsPanel } from '@/components/analytics/NexusKeyPoolsPanel';
@@ -169,11 +171,14 @@ export default async function DashboardPage() {
         icon="fa-satellite-dish"
       />
 
+      <TemploHubNavbar />
+
       <div className="sota-container relative z-10 -mt-12">
         <NexusWarmupMeshPanel />
         <NexusKeyPoolsPanel />
         <ChrysalisLiveEnginePanel />
         <NexusOperationsPanel />
+        <EngineCapabilitiesPanel />
 
         {!telemetry.available || !predictive.available ? (
           <GlassPanel className="text-text-muted mb-6 border-amber-400/30 p-4 text-sm">
@@ -221,7 +226,7 @@ export default async function DashboardPage() {
           </GlassPanel>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           <Link href={ROUTES.DASHBOARD_FILES} className="group block focus:outline-none">
             <GlassPanel className="hover:border-accent-indigo/40 h-full border-white/10 p-6 transition-all duration-300 hover:bg-slate-900/60">
               <div className="flex items-center justify-between gap-4">
@@ -265,7 +270,7 @@ export default async function DashboardPage() {
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/20 text-cyan-300">
-                    <i className="fa-solid fa-microchip text-lg" />
+                    <i className="fa-solid fa-microchip text-lg" aria-hidden="true" />
                   </div>
                   <div>
                     <h3 className="m-0 text-base font-bold text-white transition-colors group-hover:text-cyan-300">
@@ -274,7 +279,54 @@ export default async function DashboardPage() {
                     <p className="text-text-muted m-0 mt-1 text-xs">Modulação de solvers analíticos e telemetria GPU</p>
                   </div>
                 </div>
-                <i className="fa-solid fa-arrow-right text-xs text-cyan-300 transition-transform group-hover:translate-x-1" />
+                <i
+                  className="fa-solid fa-arrow-right text-xs text-cyan-300 transition-transform group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </div>
+            </GlassPanel>
+          </Link>
+
+          <Link href={ROUTES.TEMPLO.GEMMA} className="group block focus:outline-none">
+            <GlassPanel className="h-full border-white/10 p-6 transition-all duration-300 hover:border-violet-400/40 hover:bg-slate-900/60">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-violet-400/30 bg-violet-500/20 text-violet-300">
+                    <i className="fa-solid fa-brain text-lg" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h3 className="m-0 text-base font-bold text-white transition-colors group-hover:text-violet-300">
+                      Oráculo (Gemma)
+                    </h3>
+                    <p className="text-text-muted m-0 mt-1 text-xs">Inferência soberana local e multimodal com TTS</p>
+                  </div>
+                </div>
+                <i
+                  className="fa-solid fa-arrow-right text-xs text-violet-300 transition-transform group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </div>
+            </GlassPanel>
+          </Link>
+
+          <Link href={ROUTES.TEMPLO.S1_CASCADE} className="group block focus:outline-none">
+            <GlassPanel className="h-full border-white/10 p-6 transition-all duration-300 hover:border-amber-400/40 hover:bg-slate-900/60">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-500/20 text-amber-300">
+                    <i className="fa-solid fa-tower-broadcast text-lg" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h3 className="m-0 text-base font-bold text-white transition-colors group-hover:text-amber-300">
+                      Cascata S1 (A/B)
+                    </h3>
+                    <p className="text-text-muted m-0 mt-1 text-xs">Homologação de packs, batch e gold labels</p>
+                  </div>
+                </div>
+                <i
+                  className="fa-solid fa-arrow-right text-xs text-amber-300 transition-transform group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
               </div>
             </GlassPanel>
           </Link>

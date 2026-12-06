@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ClientFetchError, fetchJson } from '@/lib/client-fetch';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
+import { TemploHubNavbar } from '@/components/analytics/TemploHubNavbar';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaButton } from '@/components/ui/layout/SotaButton';
 import s1QuestionPacks from '@/constants/s1-question-packs.json';
@@ -774,6 +775,8 @@ export default function S1CascadePage() {
         category="Área Restrita Dev / Admin"
         icon="fa-microchip"
       />
+
+      <TemploHubNavbar />
 
       <div className="sota-container relative z-10 -mt-8 space-y-8">
         <StatusStrip probing={probing} lastRunAt={lastRunAt} enginesEnabled={enginesEnabled} />

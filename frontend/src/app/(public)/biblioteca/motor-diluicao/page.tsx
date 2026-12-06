@@ -5,12 +5,18 @@
  * VERSION: v7.0 GOLD
  */
 
+import type { Metadata } from 'next';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
 import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+
+export const metadata: Metadata = {
+  title: 'Motor de Diluição de Edge',
+  description: 'Como a vantagem técnica se dissolve em cenários multiway e como preservar ROI contra a entropia.',
+};
 
 const content = `
 # O Motor de Diluição de Edge
@@ -42,29 +48,29 @@ O Operador Soberano busca o isolamento. O objetivo é sempre simplificar a árvo
 `;
 
 export default function MotorDiluicaoPage() {
-	return (
-		<div className="min-h-screen bg-bg-base text-text-bright pb-24">
-			<ContentPageHeader
-				title="Motor de Diluição de Edge"
-				subtitle="Como a vantagem técnica desaparece em cenários multiway e por que você deve evitar a entropia."
-				category="Teoria de Sistemas"
-				icon="fa-filter"
-			/>
+  return (
+    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
+      <ContentPageHeader
+        title="Motor de Diluição de Edge"
+        subtitle="Como a vantagem técnica desaparece em cenários multiway e por que você deve evitar a entropia."
+        category="Teoria de Sistemas"
+        icon="fa-filter"
+      />
 
-			<div className="sota-container py-12 md:py-24">
-				<div className="max-w-4xl mx-auto">
-					<GlassPanel className="p-8 lg:p-12 border-l-4 border-l-accent-indigo">
-						<SotaMarkdown content={content} />
-					</GlassPanel>
-				</div>
-			</div>
+      <div className="sota-container py-12 md:py-24">
+        <div className="mx-auto max-w-4xl">
+          <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
+            <SotaMarkdown content={content} />
+          </GlassPanel>
+        </div>
+      </div>
 
-			<ContentFooter
-				shareTitle={`Motor de Diluição de Edge | ${SITE_CONFIG.author}`}
-				shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.MOTOR_DILUICAO}`}
-				backLinkHref={ROUTES.BIBLIOTECA}
-				backLinkText="Voltar para Biblioteca"
-			/>
-		</div>
-	);
+      <ContentFooter
+        shareTitle={`Motor de Diluição de Edge | ${SITE_CONFIG.author}`}
+        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.MOTOR_DILUICAO}`}
+        backLinkHref={ROUTES.BIBLIOTECA}
+        backLinkText="Voltar para Biblioteca"
+      />
+    </div>
+  );
 }

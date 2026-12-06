@@ -8,6 +8,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
@@ -16,12 +17,10 @@ import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
 
 const ReferencialAula12 = dynamic(() => import('@/components/simulator/ReferencialAula12'), {
-	ssr: false,
-	loading: () => (
-		<div className="p-12 text-center text-text-muted font-mono text-xs">
-			Carregando Referencial Visual Aula 1.2...
-		</div>
-	),
+  ssr: false,
+  loading: () => (
+    <div className="text-text-muted p-12 text-center font-mono text-xs">Carregando Referencial Visual Aula 1.2...</div>
+  ),
 });
 
 const content = String.raw`
@@ -86,48 +85,68 @@ O acúmulo de fichas no pote altera a relação de SPR, mas o motor preserva o c
 `;
 
 export default function NosDeCalibragemPage() {
-	return (
-		<div className="min-h-screen bg-bg-base text-text-bright pb-24">
-			<ContentPageHeader
-				title="Nós de Calibração"
-				subtitle="A validação empírica e ancoragem matemática dos 93 nós da Aula 1.2 no Motor ICM."
-				category="Biblioteca Analítica"
-				icon="fa-anchor"
-			/>
+  return (
+    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
+      <ContentPageHeader
+        title="Nós de Calibração"
+        subtitle="A validação empírica e ancoragem matemática dos 93 nós da Aula 1.2 no Motor ICM."
+        category="Biblioteca Analítica"
+        icon="fa-anchor"
+      />
 
-			<div className="sota-container py-12 md:py-24">
-				<div className="max-w-5xl mx-auto flex flex-col gap-12">
-					<GlassPanel className="p-8 lg:p-12 border-l-4 border-l-accent-indigo shadow-2xl group transition-colors hover:border-l-accent-cyan">
-						<SotaMarkdown content={content} />
-					</GlassPanel>
+      <div className="sota-container py-12 md:py-24">
+        <div className="mx-auto flex max-w-5xl flex-col gap-12">
+          <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-cyan border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
+            <SotaMarkdown content={content} />
+          </GlassPanel>
 
-					<div className="mt-8">
-						<div className="mb-6 flex items-center justify-between border-b border-white/5 pb-4">
-							<div>
-								<h2 className="text-xl font-heading font-black tracking-tight text-white flex items-center gap-2">
-									<i className="fa-solid fa-microchip text-accent-indigo" />
-									{' '}Referencial Visual Interativo da Aula 1.2
-								</h2>
-								<p className="text-xs text-text-muted mt-1">
-									Mesa orbital 9-max, matrizes pareadas de Risk Premium / Bubble Factor e grids 13x13 de ranges de ação.
-								</p>
-							</div>
-							<span className="px-3 py-1 rounded-full text-[0.65rem] font-mono font-bold bg-accent-indigo/10 text-accent-indigo border border-accent-indigo/20">
-								SOTA v8.0 GOLD
-							</span>
-						</div>
+          <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+            <div>
+              <span className="text-accent-indigo-light block font-mono text-[10px] font-bold uppercase">
+                Aprofundar no Ledger Oficial (SSOT)
+              </span>
+              <h2 className="m-0 mt-1 text-base font-black tracking-tight text-white uppercase">
+                Ledger de Evidência Científica da Aula 1.2
+              </h2>
+              <p className="text-text-muted m-0 mt-1 text-sm">
+                Veja os critérios de reprodutibilidade dos 7 pares HRC e o protocolo experimental H1–H12.
+              </p>
+            </div>
+            <Link
+              href={`${ROUTES.ENCICLOPEDIA}/ledger-evidencia-aula-1-2`}
+              className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 rounded-full border px-5 py-2.5 text-xs font-black tracking-widest text-white uppercase transition-colors"
+            >
+              <i className="fa-solid fa-scroll text-xs" aria-hidden="true" />
+              <span>Ler Ledger SSOT</span>
+            </Link>
+          </GlassPanel>
 
-						<ReferencialAula12 />
-					</div>
-				</div>
-			</div>
+          <div className="mt-8">
+            <div className="mb-6 flex items-center justify-between border-b border-white/5 pb-4">
+              <div>
+                <h2 className="font-heading flex items-center gap-2 text-xl font-black tracking-tight text-white">
+                  <i className="fa-solid fa-microchip text-accent-indigo" /> Referencial Visual Interativo da Aula 1.2
+                </h2>
+                <p className="text-text-muted mt-1 text-xs">
+                  Mesa orbital 9-max, matrizes pareadas de Risk Premium / Bubble Factor e grids 13x13 de ranges de ação.
+                </p>
+              </div>
+              <span className="bg-accent-indigo/10 text-accent-indigo border-accent-indigo/20 rounded-full border px-3 py-1 font-mono text-[0.65rem] font-bold">
+                SOTA v8.0 GOLD
+              </span>
+            </div>
 
-			<ContentFooter
-				shareTitle={`Nós de Calibração | ${SITE_CONFIG.author}`}
-				shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.NOS_CALIBRAGEM}`}
-				backLinkHref={ROUTES.BIBLIOTECA}
-				backLinkText="Voltar para Biblioteca"
-			/>
-		</div>
-	);
+            <ReferencialAula12 />
+          </div>
+        </div>
+      </div>
+
+      <ContentFooter
+        shareTitle={`Nós de Calibração | ${SITE_CONFIG.author}`}
+        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.NOS_CALIBRAGEM}`}
+        backLinkHref={ROUTES.BIBLIOTECA}
+        backLinkText="Voltar para Biblioteca"
+      />
+    </div>
+  );
 }

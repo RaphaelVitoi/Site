@@ -1,7 +1,17 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ROUTES } from '@/constants/routes';
 import { DownwardDriftWidget } from '@/components/home/DownwardDriftWidget';
 import { HomeVideo } from '@/components/home/HomeVideo';
 import { ModuleExplorer } from '@/components/home/ModuleExplorer';
+
+export const metadata: Metadata = {
+  title: {
+    absolute: 'Raphael Vitoi | Nexus — ICM Pós-Flop, Risk Premium & PMev',
+  },
+  description:
+    'A Nova Fronteira do Edge no Poker de Torneios: Geometria do Risco, Teoria da Perspectiva Matemática (PMev), Aulas SOTA e Laboratórios GTO/CFR.',
+};
 
 /* ─── Tokens ────────────────────────────────────────────────────────────────
    Light-mode ethereal system:
@@ -384,34 +394,95 @@ export default function Home() {
               </div>
             ))}
           </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                icon: 'fa-book-journal-whills',
+                label: 'Enciclopédia PMev',
+                desc: '11 Volumes + 6 Tratados (SSOT)',
+                href: ROUTES.ENCICLOPEDIA,
+              },
+              {
+                icon: 'fa-flask-vial',
+                label: 'Lab Canônico & Heatmap',
+                desc: 'AKQ, Janda e Matriz PMev 13×13',
+                href: ROUTES.SIMULADOR_CANONICO,
+              },
+              {
+                icon: 'fa-graduation-cap',
+                label: 'Aulas Curriculares',
+                desc: 'Trilha Masterclass e Pós-Flop',
+                href: ROUTES.AULAS.INDEX,
+              },
+              {
+                icon: 'fa-compass',
+                label: 'Templo SOTA',
+                desc: 'Panóptico EV, Gemma, Laya e Cascata',
+                href: ROUTES.TEMPLO.INDEX,
+              },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group flex items-center justify-between gap-3 rounded-xl border border-[#DED9D2] bg-[#FAFAF8] px-5 py-4 transition-all duration-300 hover:border-[#B09460]/60 hover:shadow-[0_6px_20px_rgba(176,148,96,0.08)]"
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0D0C0A] text-[#B09460]">
+                    <i className={`fa-solid ${item.icon} text-xs`} aria-hidden="true" />
+                  </div>
+                  <div>
+                    <div className="font-mono text-xs font-bold tracking-[0.08em] text-[#0D0C0A] uppercase">
+                      {item.label}
+                    </div>
+                    <div className="font-serif text-xs text-[#625f5a]">{item.desc}</div>
+                  </div>
+                </div>
+                <i
+                  className="fa-solid fa-arrow-right text-[10px] text-[#765421] transition-transform group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </Link>
+            ))}
+          </div>
         </div>
       </Section>
 
       <Rule />
 
       {/* ════════════════════════════════════════════════════════════
-          BÔNUS
+          ENCICLOPÉDIA & ACERVO CANÔNICO (SSOT)
       ════════════════════════════════════════════════════════════ */}
       <Section>
-        <div className="flex flex-col items-center justify-between gap-12 rounded-xl border border-[#DED9D2] bg-[#FAFAF8] p-10 shadow-[0_4px_20px_rgba(13,12,10,0.02)] md:flex-row md:p-14">
+        <div className="flex flex-col items-start justify-between gap-10 rounded-xl border border-[#DED9D2] bg-[#FAFAF8] p-10 shadow-[0_4px_20px_rgba(13,12,10,0.02)] md:flex-row md:items-center md:p-14">
           <div className="max-w-xl space-y-5">
-            <p className="font-mono text-xs font-bold tracking-[0.14em] text-[#765421] uppercase">Bônus Exclusivo</p>
+            <p className="font-mono text-xs font-bold tracking-[0.14em] text-[#765421] uppercase">
+              Atlas Didático-Científico (SSOT)
+            </p>
             <h3 className="font-display text-[clamp(1.6rem,3vw,2.2rem)] leading-tight tracking-tight text-[#0D0C0A]">
-              Checklist de Bolso
-              <br />
-              "Antevisão"
+              Enciclopédia Teórica PMev — 17 Obras Canônicas
             </h3>
             <p className="font-serif text-[1.1rem] leading-[1.8] text-[#262423]">
-              Guia prático passo-a-passo para calibrar sua mente antes de cada mão em uma FT. Nunca mais entre em um
-              spot sem saber quem cobre quem e qual é o Risk Premium atual da mesa.
+              Explore diretamente a fonte única sem redundância: modelagem formal de <strong>PKO</strong>,{' '}
+              <strong>Mystery Bounty</strong>, <strong>Satélites</strong>, <strong>Rebuy &amp; Late-Reg</strong>, os{' '}
+              <strong>10 Teoremas</strong>, a <strong>Prova Formal do River</strong> e a{' '}
+              <strong>Arquitetura em 6 Camadas (H1–H12)</strong>.
             </p>
           </div>
-          <div className="relative z-10 shrink-0">
+          <div className="relative z-10 flex shrink-0 flex-col gap-3 sm:flex-row md:flex-col">
             <Link
-              href="/biblioteca"
-              className="flex items-center gap-3 rounded-md bg-[#0D0C0A] px-9 py-4 font-mono text-sm tracking-[0.14em] whitespace-nowrap text-[#F5F3EE] uppercase transition-all duration-300 hover:bg-[#2A2825]"
+              href={ROUTES.ENCICLOPEDIA}
+              className="flex items-center justify-center gap-3 rounded-md bg-[#0D0C0A] px-8 py-4 font-mono text-xs tracking-[0.14em] whitespace-nowrap text-[#F5F3EE] uppercase transition-all duration-300 hover:bg-[#2A2825]"
             >
-              <i className="fa-solid fa-download text-[#B09460]" /> Resgatar na Biblioteca
+              <i className="fa-solid fa-book-journal-whills text-[#B09460]" aria-hidden="true" />
+              <span>Abrir Enciclopédia PMev</span>
+            </Link>
+            <Link
+              href={ROUTES.BIBLIOTECA}
+              className="flex items-center justify-center gap-3 rounded-md border border-[#DED9D2] bg-white px-8 py-3 font-mono text-xs tracking-[0.14em] whitespace-nowrap text-[#262423] uppercase transition-all duration-300 hover:border-[#0D0C0A] hover:text-[#0D0C0A]"
+            >
+              <i className="fa-solid fa-book-open text-[#765421]" aria-hidden="true" />
+              <span>Explorar Toda a Biblioteca</span>
             </Link>
           </div>
         </div>

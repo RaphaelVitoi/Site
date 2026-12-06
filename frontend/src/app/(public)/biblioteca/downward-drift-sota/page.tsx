@@ -5,6 +5,7 @@
  * VERSION: v7.0 GOLD
  */
 
+import type { Metadata } from 'next';
 import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { DownwardDriftSimulator } from '@/components/simulator/DownwardDriftSimulator';
@@ -12,6 +13,12 @@ import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
 import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+
+export const metadata: Metadata = {
+  title: 'Downward Drift no ICM',
+  description:
+    'Entenda a compressão mecânica de sizings em Mesas Finais e como a gravidade do prêmio altera a agressão.',
+};
 
 const content = `
 # Downward Drift: A Gravidade do Dinheiro
@@ -55,32 +62,32 @@ Em 2026-09-18, o laboratório de pesquisa do ecossistema executou a medição re
 `;
 
 export default function DownwardDriftPage() {
-	return (
-		<div className="min-h-screen bg-bg-base text-text-bright pb-24">
-			<ContentPageHeader
-				title="Downward Drift"
-				subtitle="Entenda a compressão mecânica de sizings em Mesas Finais e como a gravidade do prêmio altera a agressão."
-				category="Mecânica Nash"
-				icon="fa-arrow-down-wide-short"
-			/>
+  return (
+    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
+      <ContentPageHeader
+        title="Downward Drift"
+        subtitle="Entenda a compressão mecânica de sizings em Mesas Finais e como a gravidade do prêmio altera a agressão."
+        category="Mecânica Nash"
+        icon="fa-arrow-down-wide-short"
+      />
 
-			<div className="sota-container py-12 md:py-24">
-				<div className="max-w-4xl mx-auto">
-					<GlassPanel className="p-8 lg:p-12 border-l-4 border-l-accent-indigo">
-						<SotaMarkdown content={content} />
-					</GlassPanel>
-					<div className="mt-16">
-						<DownwardDriftSimulator />
-					</div>
-				</div>
-			</div>
+      <div className="sota-container py-12 md:py-24">
+        <div className="mx-auto max-w-4xl">
+          <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
+            <SotaMarkdown content={content} />
+          </GlassPanel>
+          <div className="mt-16">
+            <DownwardDriftSimulator />
+          </div>
+        </div>
+      </div>
 
-			<ContentFooter
-				shareTitle={`Downward Drift | ${SITE_CONFIG.author}`}
-				shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.DOWNWARD_DRIFT}`}
-				backLinkHref={ROUTES.BIBLIOTECA}
-				backLinkText="Voltar para Biblioteca"
-			/>
-		</div>
-	);
+      <ContentFooter
+        shareTitle={`Downward Drift | ${SITE_CONFIG.author}`}
+        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.DOWNWARD_DRIFT}`}
+        backLinkHref={ROUTES.BIBLIOTECA}
+        backLinkText="Voltar para Biblioteca"
+      />
+    </div>
+  );
 }

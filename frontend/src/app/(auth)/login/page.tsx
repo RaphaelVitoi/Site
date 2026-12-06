@@ -4,22 +4,26 @@
  * ROLE: Casca da página de login; o conteúdo e a razão da reescrita estão em LoginContent.
  */
 
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { LoginContent } from '@/components/auth/LoginContent';
 
-export default function LoginPage() {
-	return (
-		<div className="min-h-screen bg-bg-base flex items-center justify-center p-6 relative overflow-hidden font-body">
-			<div className="absolute top-1/4 left-1/4 w-96 h-96 bg-accent-indigo/10 blur-[120px] rounded-full animate-pulse" />
-			<div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent-emerald/5 blur-[120px] rounded-full" />
+export const metadata: Metadata = {
+  title: 'Acesso ao Terminal',
+  description: 'Portal de autenticação soberana do ecossistema Poker Racional e Templo SOTA.',
+};
 
-			<Suspense
-				fallback={
-					<div className="text-text-muted animate-pulse font-black uppercase tracking-widest">Carregando…</div>
-				}
-			>
-				<LoginContent />
-			</Suspense>
-		</div>
-	);
+export default function LoginPage() {
+  return (
+    <div className="bg-bg-base font-body relative flex min-h-screen items-center justify-center overflow-hidden p-6">
+      <div className="bg-accent-indigo/10 absolute top-1/4 left-1/4 h-96 w-96 animate-pulse rounded-full blur-[120px]" />
+      <div className="bg-accent-emerald/5 absolute right-1/4 bottom-1/4 h-96 w-96 rounded-full blur-[120px]" />
+
+      <Suspense
+        fallback={<div className="text-text-muted animate-pulse font-black tracking-widest uppercase">Carregando…</div>}
+      >
+        <LoginContent />
+      </Suspense>
+    </div>
+  );
 }

@@ -5,7 +5,7 @@ import BrandMark from '@/components/ui/layout/BrandMark';
 import { ReadingProgressBar } from '@/components/ui/layout/ReadingProgressBar';
 import { isLightPage as checkIsLightPage, isReadingContentPage } from '@/lib/surface';
 import { fetchJson } from '@/lib/client-fetch';
-import { useSession } from 'next-auth/react';
+import { signOut, useSession } from 'next-auth/react';
 import { HeaderAuthAction } from '@/components/ui/layout/HeaderAuthAction';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -20,6 +20,7 @@ export interface SubmenuItem {
 export interface NavItem {
   label: string;
   href: string;
+  icon?: string;
   submenu?: SubmenuItem[];
 }
 
@@ -92,6 +93,11 @@ const NAV_ITEMS: NavItem[] = [
         icon: 'fa-network-wired',
       },
       {
+        label: 'Laboratório Canônico',
+        href: ROUTES.SIMULADOR_CANONICO,
+        icon: 'fa-flask-vial',
+      },
+      {
         label: 'Quiz de Estratégia',
         href: ROUTES.QUIZ,
         icon: 'fa-circle-question',
@@ -102,6 +108,11 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Biblioteca',
     href: ROUTES.BIBLIOTECA,
     submenu: [
+      {
+        label: 'Enciclopédia PMev',
+        href: ROUTES.ENCICLOPEDIA,
+        icon: 'fa-book-journal-whills',
+      },
       {
         label: 'Downward Drift',
         href: ROUTES.LIBRARY.DOWNWARD_DRIFT,
@@ -122,8 +133,13 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Inteligência',
-    href: ROUTES.TEMPLO.ANALYTICS,
+    href: ROUTES.TEMPLO.INDEX,
     submenu: [
+      {
+        label: 'Hub do Templo',
+        href: ROUTES.TEMPLO.INDEX,
+        icon: 'fa-compass',
+      },
       {
         label: 'Panóptico (EV)',
         href: ROUTES.TEMPLO.ANALYTICS,
@@ -134,6 +150,11 @@ const NAV_ITEMS: NavItem[] = [
         href: ROUTES.DASHBOARD,
         icon: 'fa-satellite-dish',
       },
+      {
+        label: 'Documentos (Files)',
+        href: ROUTES.DASHBOARD_FILES,
+        icon: 'fa-folder-open',
+      },
       { label: 'Oráculo (Gemma)', href: ROUTES.TEMPLO.GEMMA, icon: 'fa-brain' },
       { label: 'Laya S1 (Solvers)', href: ROUTES.TEMPLO.LAYA, icon: 'fa-microchip' },
       { label: 'Cascata S1 (A/B)', href: ROUTES.TEMPLO.S1_CASCADE, icon: 'fa-tower-broadcast' },
@@ -142,6 +163,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: 'Autor',
     href: ROUTES.QUEM_SOU,
+    icon: 'fa-user-astronaut',
   },
 ];
 
@@ -343,7 +365,7 @@ const HeaderDesktopNav: React.FC<{
           const isActive =
             pathname === item.href ||
             pathname.startsWith(`${item.href}/`) ||
-            Boolean(item.submenu?.some((sub) => pathname === sub.href));
+            Boolean(item.submenu?.some((sub) => pathname === sub.href || pathname.startsWith(`${sub.href}/`)));
 
           return (
             <li key={item.label} className="group/nav relative">
@@ -391,42 +413,53 @@ const HeaderDesktopNav: React.FC<{
                         isLightPage ? 'from-[#B09460]/5' : 'from-accent-indigo/5'
                       } pointer-events-none to-transparent`}
                     />
-                    {item.submenu.map((sub) => (
-                      <Link
-                        key={sub.href}
-                        href={sub.href}
-                        aria-current={pathname === sub.href ? 'page' : undefined}
-                        onClick={() => setActiveSubmenu(null)}
-                        className={`group/sub flex items-center gap-3 rounded-xl px-4 py-3 transition-all ${
-                          isLightPage ? 'hover:bg-black/5' : 'hover:bg-white/5'
-                        }`}
-                      >
-                        <div
-                          className={`flex h-8 w-8 items-center justify-center rounded-lg transition-all ${
-                            isLightPage
-                              ? 'border border-black/5 bg-black/5 group-hover/sub:border-[#B09460]/20 group-hover/sub:bg-[#B09460]/10'
-                              : 'group-hover/sub:bg-accent-indigo/10 group-hover/sub:border-accent-indigo/20 border border-white/5 bg-white/5'
+                    {item.submenu.map((sub) => {
+                      const isSubActive = pathname === sub.href;
+                      const activeSubClass = isLightPage
+                        ? 'border border-[#B09460]/35 bg-[#B09460]/10'
+                        : 'border border-accent-indigo/35 bg-accent-indigo/15';
+                      const inactiveSubClass = isLightPage
+                        ? 'border border-transparent hover:bg-black/5'
+                        : 'border border-transparent hover:bg-white/5';
+
+                      return (
+                        <Link
+                          key={sub.href}
+                          href={sub.href}
+                          aria-current={isSubActive ? 'page' : undefined}
+                          onClick={() => setActiveSubmenu(null)}
+                          className={`group/sub flex items-center gap-3 rounded-xl px-4 py-3 transition-all ${
+                            isSubActive ? activeSubClass : inactiveSubClass
                           }`}
                         >
-                          <i
-                            className={`fa-solid ${sub.icon} ${
+                          <div
+                            className={`flex h-8 w-8 items-center justify-center rounded-lg transition-all ${
                               isLightPage
-                                ? 'text-light-text-muted group-hover/sub:text-light-text-accent text-xs'
-                                : 'text-text-muted group-hover/sub:text-accent-indigo-light text-xs'
+                                ? 'border border-black/5 bg-black/5 group-hover/sub:border-[#B09460]/20 group-hover/sub:bg-[#B09460]/10'
+                                : 'group-hover/sub:bg-accent-indigo/10 group-hover/sub:border-accent-indigo/20 border border-white/5 bg-white/5'
                             }`}
-                          />
-                        </div>
-                        <span
-                          className={`text-[0.65rem] font-bold tracking-widest uppercase transition-colors ${
-                            isLightPage
-                              ? 'text-light-text-muted group-hover/sub:text-light-text-main'
-                              : 'text-text-muted group-hover/sub:text-white'
-                          }`}
-                        >
-                          {sub.label}
-                        </span>
-                      </Link>
-                    ))}
+                          >
+                            <i
+                              aria-hidden="true"
+                              className={`fa-solid ${sub.icon} ${
+                                isLightPage
+                                  ? 'text-light-text-muted group-hover/sub:text-light-text-accent text-xs'
+                                  : 'text-text-muted group-hover/sub:text-accent-indigo-light text-xs'
+                              }`}
+                            />
+                          </div>
+                          <span
+                            className={`text-[0.65rem] font-bold tracking-widest uppercase transition-colors ${
+                              isLightPage
+                                ? 'text-light-text-muted group-hover/sub:text-light-text-main'
+                                : 'text-text-muted group-hover/sub:text-white'
+                            }`}
+                          >
+                            {sub.label}
+                          </span>
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -441,9 +474,11 @@ const HeaderDesktopNav: React.FC<{
 const HeaderMobileDrawer: React.FC<{
   isOpen: boolean;
   isLightPage: boolean;
+  pathname: string;
   onClose: () => void;
-}> = ({ isOpen, isLightPage, onClose }) => {
+}> = ({ isOpen, isLightPage, pathname, onClose }) => {
   const dialogRef = React.useRef<HTMLDialogElement>(null);
+  const { data: session, status } = useSession();
 
   React.useEffect(() => {
     const dialog = dialogRef.current;
@@ -518,7 +553,7 @@ const HeaderMobileDrawer: React.FC<{
         <i className="fa-solid fa-xmark text-xl" />
       </button>
 
-      <div className="flex flex-col gap-8">
+      <nav aria-label="Menu móvel" className="flex flex-col gap-8">
         {NAV_ITEMS.map((item) => (
           <div key={item.label} className="flex flex-col gap-3">
             <span
@@ -530,57 +565,97 @@ const HeaderMobileDrawer: React.FC<{
             </span>
             {item.submenu ? (
               <div className="flex flex-col gap-2 pl-2">
-                {item.submenu.map((sub) => (
-                  <Link
-                    key={sub.href}
-                    href={sub.href}
-                    onClick={onClose}
-                    className={`flex items-center gap-4 py-1.5 text-sm font-bold transition-colors ${
-                      isLightPage
-                        ? 'text-light-text-muted hover:text-light-text-main'
-                        : 'text-text-main hover:text-white'
-                    }`}
-                  >
-                    <i
-                      className={`fa-solid ${sub.icon} ${
-                        isLightPage ? 'text-light-text-muted' : 'text-text-darker'
-                      } w-5`}
-                    />
-                    {sub.label}
-                  </Link>
-                ))}
+                {item.submenu.map((sub) => {
+                  const isSubActive = pathname === sub.href;
+                  const activeBorder = isLightPage
+                    ? 'border-l-2 border-[#B09460] pl-2.5 text-light-text-main'
+                    : 'border-l-2 border-accent-indigo pl-2.5 text-white';
+                  const inactiveColor = isLightPage
+                    ? 'text-light-text-muted hover:text-light-text-main'
+                    : 'text-text-main hover:text-white';
+                  return (
+                    <Link
+                      key={sub.href}
+                      href={sub.href}
+                      aria-current={isSubActive ? 'page' : undefined}
+                      onClick={onClose}
+                      className={`flex items-center gap-4 py-1.5 text-sm font-bold transition-colors ${
+                        isSubActive ? activeBorder : inactiveColor
+                      }`}
+                    >
+                      <i
+                        aria-hidden="true"
+                        className={`fa-solid ${sub.icon} ${
+                          isLightPage ? 'text-light-text-muted' : 'text-text-darker'
+                        } w-5`}
+                      />
+                      {sub.label}
+                    </Link>
+                  );
+                })}
               </div>
             ) : (
               <Link
                 href={item.href}
+                aria-current={pathname === item.href ? 'page' : undefined}
                 onClick={onClose}
                 className={`flex items-center gap-4 py-1 pl-2 text-sm font-bold transition-colors ${
-                  isLightPage ? 'text-light-text-muted hover:text-light-text-main' : 'text-text-main hover:text-white'
+                  pathname === item.href
+                    ? isLightPage
+                      ? 'text-light-text-main border-l-2 border-[#B09460] pl-2.5'
+                      : 'border-accent-indigo border-l-2 pl-2.5 text-white'
+                    : isLightPage
+                      ? 'text-light-text-muted hover:text-light-text-main'
+                      : 'text-text-main hover:text-white'
                 }`}
               >
                 <i
-                  className={`fa-solid fa-circle w-5 text-[0.3rem] ${
-                    isLightPage ? 'text-[#B09460]/50' : 'text-accent-indigo/50'
-                  }`}
+                  aria-hidden="true"
+                  className={`fa-solid ${item.icon ?? 'fa-circle'} w-5 ${
+                    item.icon ? '' : 'text-[0.3rem]'
+                  } ${isLightPage ? 'text-[#B09460]/70' : 'text-accent-indigo/70'}`}
                 />
                 {item.label}
               </Link>
             )}
           </div>
         ))}
-      </div>
+      </nav>
 
       <div className={`mt-auto border-t pt-8 ${isLightPage ? 'border-black/5' : 'border-white/5'}`}>
-        <Link
-          href={ROUTES.QUEM_SOU}
-          onClick={onClose}
-          className={`flex items-center gap-4 text-xs font-black tracking-widest uppercase transition-colors ${
-            isLightPage ? 'text-light-text-muted hover:text-light-text-main' : 'text-text-muted hover:text-white'
-          }`}
-        >
-          <i className={`fa-solid fa-user-astronaut ${isLightPage ? 'text-[#B09460]' : 'text-accent-indigo'}`} />{' '}
-          {HEADER_STRINGS.author}
-        </Link>
+        {status !== 'loading' &&
+          (session ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                void signOut({ redirectTo: ROUTES.HOME });
+              }}
+              className={`flex items-center gap-4 text-xs font-black tracking-widest uppercase transition-colors ${
+                isLightPage ? 'text-light-text-muted hover:text-light-text-main' : 'text-text-muted hover:text-white'
+              }`}
+            >
+              <i
+                aria-hidden="true"
+                className={`fa-solid fa-user-check ${isLightPage ? 'text-[#B09460]' : 'text-accent-emerald'}`}
+              />{' '}
+              Sair da Sessão
+            </button>
+          ) : (
+            <Link
+              href={ROUTES.AUTH.LOGIN}
+              onClick={onClose}
+              className={`flex items-center gap-4 text-xs font-black tracking-widest uppercase transition-colors ${
+                isLightPage ? 'text-light-text-muted hover:text-light-text-main' : 'text-text-muted hover:text-white'
+              }`}
+            >
+              <i
+                aria-hidden="true"
+                className={`fa-solid fa-right-to-bracket ${isLightPage ? 'text-[#B09460]' : 'text-accent-indigo'}`}
+              />{' '}
+              Entrar
+            </Link>
+          ))}
       </div>
     </dialog>
   );
@@ -660,7 +735,7 @@ const Header: React.FC = () => {
         </div>
       </header>
 
-      <HeaderMobileDrawer isOpen={mobileOpen} isLightPage={isLightPage} onClose={closeMobile} />
+      <HeaderMobileDrawer isOpen={mobileOpen} isLightPage={isLightPage} pathname={pathname} onClose={closeMobile} />
     </>
   );
 };

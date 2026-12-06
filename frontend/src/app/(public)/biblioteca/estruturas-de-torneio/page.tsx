@@ -5,9 +5,17 @@
  * VERSION: v7.0 GOLD
  */
 
+import type { Metadata } from 'next';
+import Link from 'next/link';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
+import { ROUTES } from '@/constants/routes';
+
+export const metadata: Metadata = {
+  title: 'Arquétipos de Estruturas de Torneio',
+  description: 'Framework de classificação e resposta mecânica perante curvas de premiação assimétricas.',
+};
 
 const content = String.raw`
 # 📊 Classificação de Estruturas de Prêmios (Framework VITOI)
@@ -71,22 +79,52 @@ Dados declarados do cenário didático:
 `;
 
 export default function EstruturasDeTorneioPage() {
-	return (
-		<div className="min-h-screen bg-bg-base text-text-bright pb-24">
-			<ContentPageHeader
-				title="Arquétipos Estruturais"
-				subtitle="O framework de classificação e resposta mecânica perante curvas de premiação assimétricas."
-				category="Biblioteca Analítica"
-				icon="fa-chart-pie"
-			/>
+  return (
+    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
+      <ContentPageHeader
+        title="Arquétipos Estruturais"
+        subtitle="O framework de classificação e resposta mecânica perante curvas de premiação assimétricas."
+        category="Biblioteca Analítica"
+        icon="fa-chart-pie"
+      />
 
-			<div className="sota-container py-12 md:py-24">
-				<div className="max-w-4xl mx-auto flex flex-col gap-12">
-					<GlassPanel className="p-8 lg:p-12 border-l-4 border-l-accent-indigo shadow-2xl group transition-colors hover:border-l-accent-cyan">
-						<SotaMarkdown content={content} />
-					</GlassPanel>
-				</div>
-			</div>
-		</div>
-	);
+      <div className="sota-container py-12 md:py-24">
+        <div className="mx-auto flex max-w-4xl flex-col gap-12">
+          <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-cyan border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
+            <SotaMarkdown content={content} />
+          </GlassPanel>
+
+          <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+            <div>
+              <span className="text-accent-indigo-light block font-mono text-[10px] font-bold uppercase">
+                Aprofundar na Enciclopédia PMev (SSOT)
+              </span>
+              <h2 className="m-0 mt-1 text-base font-black tracking-tight text-white uppercase">
+                Modelagem Formal de Satélites &amp; Torneios PKO
+              </h2>
+              <p className="text-text-muted m-0 mt-1 text-sm">
+                Estude a álgebra matricial de premiações flat em Satélites (Arco 09) e Bounties Progressivos (Arco 03).
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`${ROUTES.ENCICLOPEDIA}/arco-09-satelites-epstein-zin-e-renyi`}
+                className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-black tracking-widest text-white uppercase transition-colors"
+              >
+                <i className="fa-solid fa-book-journal-whills text-xs" aria-hidden="true" />
+                <span>Satélites (Arco 09)</span>
+              </Link>
+              <Link
+                href={`${ROUTES.ENCICLOPEDIA}/arco-03-pko-pmev-hjb-e-bregman`}
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-black tracking-widest text-white uppercase transition-colors hover:bg-white/10"
+              >
+                <i className="fa-solid fa-scroll text-xs" aria-hidden="true" />
+                <span>PKO (Arco 03)</span>
+              </Link>
+            </div>
+          </GlassPanel>
+        </div>
+      </div>
+    </div>
+  );
 }

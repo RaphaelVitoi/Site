@@ -11,10 +11,13 @@ import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
+import { ROUTES } from '@/constants/routes';
+import { ENCYCLOPEDIA_CATALOG } from '@/lib/encyclopedia-catalog';
 
 type ArticleItem = {
   title: string;
   slug: string;
+  href?: string;
   desc?: string;
   isLab?: boolean;
 };
@@ -135,6 +138,11 @@ const LIBRARY_CATEGORIES: LibraryCategory[] = [
         desc: 'Por que pot odds puras quebram jogadores em torneios.',
       },
       {
+        title: 'A Falácia das Pot Odds e a Perspectiva',
+        slug: 'falacia-das-pot-odds-e-perspectiva',
+        desc: 'O abismo entre o EV do Fold, a armadilha das Reverse Implied Odds e a Amortização da Edge.',
+      },
+      {
         title: 'Risco de Ressurreição',
         slug: 'risco-de-ressurreicao',
         desc: 'Probabilidade de sobrevida do adversário dobrado.',
@@ -214,6 +222,32 @@ const LIBRARY_CATEGORIES: LibraryCategory[] = [
       },
     ],
   },
+  {
+    id: 'enciclopedia',
+    title: 'Enciclopédia PMev',
+    icon: 'fa-book-journal-whills',
+    colorClass: 'text-accent-violet border-accent-violet/30 shadow-[0_0_20px_rgba(139,92,246,0.15)]',
+    badgeClass: 'bg-accent-violet/15 text-accent-indigo-light border-accent-violet/30',
+    articles: ENCYCLOPEDIA_CATALOG.filter((e) => e.group === 'enciclopedia').map((e) => ({
+      title: e.shortTitle,
+      slug: e.slug,
+      href: `${ROUTES.ENCICLOPEDIA}/${e.slug}`,
+      desc: e.subtitle,
+    })),
+  },
+  {
+    id: 'tratados',
+    title: 'Tratados & Provas',
+    icon: 'fa-scroll',
+    colorClass: 'text-accent-emerald border-accent-emerald/30 shadow-[0_0_20px_rgba(16,185,129,0.15)]',
+    badgeClass: 'bg-accent-emerald/15 text-accent-emerald-light border-accent-emerald/30',
+    articles: ENCYCLOPEDIA_CATALOG.filter((e) => e.group === 'tratados').map((e) => ({
+      title: e.shortTitle,
+      slug: e.slug,
+      href: `${ROUTES.ENCICLOPEDIA}/${e.slug}`,
+      desc: e.subtitle,
+    })),
+  },
 ];
 
 export default function BibliotecaIndexPage() {
@@ -283,7 +317,22 @@ export default function BibliotecaIndexPage() {
               <PathBadge step="2" label="ICM Heuristics" href="/biblioteca/entendendo-o-icm-e-suas-heuristicas" />
               <PathBadge step="3" label="Risk Geometry" href="/biblioteca/geometria-do-risco" />
               <PathBadge step="4" label="Masterclass" href="/aulas/icm-masterclass" />
+              <PathBadge step="5" label="Enciclopédia" href={ROUTES.ENCICLOPEDIA} />
             </div>
+          </div>
+
+          <div className="relative z-10 mt-6 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-5 sm:flex-row sm:items-center">
+            <p className="text-text-muted m-0 text-xs sm:text-sm">
+              <strong className="text-white">Atlas Científico SSOT:</strong> acesse diretamente os 11 volumes da
+              Enciclopédia PMev (PKO, Mystery Bounty, Satélites, Rebuy) e os 6 Tratados/Provas Formais.
+            </p>
+            <Link
+              href={ROUTES.ENCICLOPEDIA}
+              className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-[0.65rem] font-black tracking-widest text-white uppercase transition-colors"
+            >
+              <i className="fa-solid fa-book-journal-whills text-xs" aria-hidden="true" />
+              <span>Abrir Atlas da Enciclopédia</span>
+            </Link>
           </div>
         </section>
 
@@ -374,7 +423,7 @@ export default function BibliotecaIndexPage() {
                     {category.articles.map((article) => (
                       <Link
                         key={article.slug}
-                        href={`/biblioteca/${article.slug}`}
+                        href={article.href ?? `/biblioteca/${article.slug}`}
                         className="group/art flex flex-col gap-1 rounded-2xl border border-transparent p-3.5 transition-all hover:border-white/10 hover:bg-white/5"
                       >
                         <div className="flex items-center justify-between gap-2">

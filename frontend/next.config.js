@@ -34,6 +34,50 @@ const nextConfig = {
     mcpServer: false,
     optimizePackageImports: ['recharts'],
   },
+  async redirects() {
+    return [
+      {
+        source: '/artigos/estado-da-arte',
+        destination: '/biblioteca/estado-da-arte',
+        permanent: true,
+      },
+      {
+        source: '/artigos/prospect-theory-icm',
+        destination: '/biblioteca/teoria-da-perspectiva',
+        permanent: true,
+      },
+      {
+        source: '/artigos/smart-sniper',
+        destination: '/biblioteca/smart-sniper',
+        permanent: true,
+      },
+      {
+        source: '/artigos/validacao-smart-sniper',
+        destination: '/biblioteca/validacao-smart-sniper',
+        permanent: true,
+      },
+      {
+        source: '/psicologia-hs',
+        destination: '/biblioteca/psicologia-high-stakes',
+        permanent: true,
+      },
+      {
+        source: '/biblioteca/estado-da-arte-2025',
+        destination: '/biblioteca/estado-da-arte',
+        permanent: true,
+      },
+      {
+        source: '/biblioteca/protocolo-smart-sniper',
+        destination: '/biblioteca/smart-sniper',
+        permanent: true,
+      },
+      {
+        source: '/biblioteca/amortizacao-de-edge',
+        destination: '/biblioteca/insolvencia-das-pot-odds',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

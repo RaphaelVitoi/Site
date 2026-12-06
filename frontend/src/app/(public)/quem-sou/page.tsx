@@ -1,5 +1,12 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { QuemSouVideo } from '@/components/home/QuemSouVideo';
+
+export const metadata: Metadata = {
+  title: 'O Autor — Raphael Vitoi',
+  description:
+    'Trajetória, arquitetura cognitiva e doutrina estratégica de Raphael Vitoi: da Engenharia de Software à Teoria dos Jogos e ICM Pós-Flop.',
+};
 
 /* ─── Design Philosophy ──────────────────────────────────────────────────────
    Classical elegance. Fibonacci proportions (φ ≈ 1.618).

@@ -5,10 +5,18 @@
  * VERSION: v7.0 GOLD
  */
 
+import type { Metadata } from 'next';
+import Link from 'next/link';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import PostFlopPanel from '@/components/simulator/panels/PostFlopPanel';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
+import { ROUTES } from '@/constants/routes';
+
+export const metadata: Metadata = {
+  title: 'Toy Games (Predator Mode)',
+  description: 'Abstrações laboratoriais GTO e ICM: Polarização, Teto de RP, Negação de Perspectiva e Fold Estrutural.',
+};
 
 const content = String.raw`
 # Laboratório Toy Games (Paradigma VITOI)
@@ -61,30 +69,44 @@ Em um toy game de ICM severo, uma frequência de fold muito alta contra o CL pod
 `;
 
 export default function ToyGamesPage() {
-	return (
-		<div className="min-h-screen bg-bg-base text-text-bright pb-24">
-			<ContentPageHeader
-				title="Toy Games (Predator Mode)"
-				subtitle="A abstração laboratorial das dinâmicas GTO: Polarização, Vantagem de Nuts e Isolamento de Ranges."
-				category="Laboratórios & Exegese"
-				icon="fa-microscope"
-			/>
+  return (
+    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
+      <ContentPageHeader
+        title="Toy Games (Predator Mode)"
+        subtitle="A abstração laboratorial das dinâmicas GTO: Polarização, Vantagem de Nuts e Isolamento de Ranges."
+        category="Laboratórios & Exegese"
+        icon="fa-microscope"
+      />
 
-			<div className="sota-container py-12 md:py-24">
-				<div className="max-w-5xl mx-auto flex flex-col gap-16">
-					<GlassPanel className="p-8 lg:p-12 border-l-4 border-l-accent-indigo shadow-2xl group transition-colors hover:border-l-accent-rose">
-						<SotaMarkdown content={content} />
-					</GlassPanel>
+      <div className="sota-container py-12 md:py-24">
+        <div className="mx-auto flex max-w-5xl flex-col gap-16">
+          <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
+            <SotaMarkdown content={content} />
+          </GlassPanel>
 
-					<div className="w-full relative z-10">
-						<PostFlopPanel
-							scenarioId="toy_game_iso"
-							activePlayers={2}
-							heroIsIp={true}
-						/>
-					</div>
-				</div>
-			</div>
-		</div>
-	);
+          <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="m-0 text-base font-black tracking-tight text-white uppercase">
+                Testar ao vivo no Laboratório Canônico
+              </h2>
+              <p className="text-text-muted m-0 mt-1 text-sm">
+                Simule AKQ, Clairvoyance [0, 1], Janda MDF e a matriz comparativa 13×13 ChipEV vs PMev.
+              </p>
+            </div>
+            <Link
+              href={ROUTES.SIMULADOR_CANONICO}
+              className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 rounded-full border px-5 py-2.5 text-xs font-black tracking-widest text-white uppercase transition-colors"
+            >
+              <i className="fa-solid fa-flask-vial text-xs" aria-hidden="true" />
+              <span>Abrir Lab Canônico</span>
+            </Link>
+          </GlassPanel>
+
+          <div className="relative z-10 w-full">
+            <PostFlopPanel scenarioId="toy_game_iso" activePlayers={2} heroIsIp={true} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }

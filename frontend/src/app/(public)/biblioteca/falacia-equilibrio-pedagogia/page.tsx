@@ -5,12 +5,18 @@
  * VERSION: v7.0 GOLD
  */
 
+import type { Metadata } from 'next';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
 import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+
+export const metadata: Metadata = {
+  title: 'A Falácia do Equilíbrio na Pedagogia',
+  description: 'Por que o aprendizado tradicional de poker está falhando e como a visão sistêmica muda o jogo.',
+};
 
 const content = `
 # A Falácia do Equilíbrio
@@ -52,29 +58,29 @@ O aprendizado soberano foca na **Adaptação Elástica**: quão longe você pode
 `;
 
 export default function FalaciaEquilibrioPage() {
-	return (
-		<div className="min-h-screen bg-bg-base text-text-bright">
-			<ContentPageHeader
-				title="A Falácia do Equilíbrio"
-				subtitle="Por que o aprendizado tradicional de poker está falhando e como a visão sistêmica muda o jogo."
-				category="Pedagogia SOTA"
-				icon="fa-graduation-cap"
-			/>
+  return (
+    <div className="bg-bg-base text-text-bright min-h-screen">
+      <ContentPageHeader
+        title="A Falácia do Equilíbrio"
+        subtitle="Por que o aprendizado tradicional de poker está falhando e como a visão sistêmica muda o jogo."
+        category="Pedagogia SOTA"
+        icon="fa-graduation-cap"
+      />
 
-			<div className="sota-container py-12 md:py-24">
-				<div className="max-w-4xl mx-auto">
-					<GlassPanel className="p-8 lg:p-12 border-l-4 border-l-accent-indigo">
-						<SotaMarkdown content={content} />
-					</GlassPanel>
-				</div>
-			</div>
+      <div className="sota-container py-12 md:py-24">
+        <div className="mx-auto max-w-4xl">
+          <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
+            <SotaMarkdown content={content} />
+          </GlassPanel>
+        </div>
+      </div>
 
-			<ContentFooter
-				shareTitle={`A Falácia do Equilíbrio | ${SITE_CONFIG.author}`}
-				shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.FALACIA_EQUILIBRIO}`}
-				backLinkHref={ROUTES.BIBLIOTECA}
-				backLinkText="Voltar para Biblioteca"
-			/>
-		</div>
-	);
+      <ContentFooter
+        shareTitle={`A Falácia do Equilíbrio | ${SITE_CONFIG.author}`}
+        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.FALACIA_EQUILIBRIO}`}
+        backLinkHref={ROUTES.BIBLIOTECA}
+        backLinkText="Voltar para Biblioteca"
+      />
+    </div>
+  );
 }

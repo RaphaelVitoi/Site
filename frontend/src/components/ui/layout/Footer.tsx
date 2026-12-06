@@ -16,8 +16,8 @@ interface NavLinkItem {
 
 const FOOTER_NAV_LINKS: readonly NavLinkItem[] = [
   {
-    href: ROUTES.AULAS.MASTERCLASS,
-    label: 'Masterclass',
+    href: ROUTES.AULAS.INDEX,
+    label: 'Aulas',
     lightClass: 'hover:text-[var(--color-light-text-main)]',
     darkClass: 'hover:text-white hover:drop-shadow-[0_0_15px_rgba(255,255,255,0.4)]',
   },
@@ -25,7 +25,8 @@ const FOOTER_NAV_LINKS: readonly NavLinkItem[] = [
     href: ROUTES.SIMULADOR,
     label: 'Simulador Mestre',
     lightClass: 'hover:text-emerald-700',
-    darkClass: 'hover:text-accent-emerald transition-all duration-300 hover:drop-shadow-[0_0_15px_rgba(16,185,129,0.4)]',
+    darkClass:
+      'hover:text-accent-emerald transition-all duration-300 hover:drop-shadow-[0_0_15px_rgba(16,185,129,0.4)]',
   },
   {
     href: ROUTES.SIMULADOR_DISTORCOES,
@@ -37,7 +38,20 @@ const FOOTER_NAV_LINKS: readonly NavLinkItem[] = [
     href: ROUTES.SIMULADOR_GTO,
     label: 'Laboratório CFR',
     lightClass: 'hover:text-indigo-700',
-    darkClass: 'hover:text-accent-indigo-light transition-all duration-300 hover:drop-shadow-[0_0_15px_rgba(129,140,248,0.4)]',
+    darkClass:
+      'hover:text-accent-indigo-light transition-all duration-300 hover:drop-shadow-[0_0_15px_rgba(129,140,248,0.4)]',
+  },
+  {
+    href: ROUTES.SIMULADOR_CANONICO,
+    label: 'Laboratório Canônico',
+    lightClass: 'hover:text-cyan-700',
+    darkClass: 'hover:text-cyan-300 transition-all duration-300',
+  },
+  {
+    href: ROUTES.QUIZ,
+    label: 'Quiz',
+    lightClass: 'hover:text-amber-700',
+    darkClass: 'hover:text-accent-gold transition-all duration-300',
   },
   {
     href: ROUTES.BIBLIOTECA,
@@ -46,10 +60,53 @@ const FOOTER_NAV_LINKS: readonly NavLinkItem[] = [
     darkClass: 'hover:text-white hover:drop-shadow-[0_0_15px_rgba(255,255,255,0.4)]',
   },
   {
-    href: ROUTES.TEMPLO.ANALYTICS,
-    label: 'Hub AGN',
+    href: ROUTES.ENCICLOPEDIA,
+    label: 'Enciclopédia PMev',
     lightClass: 'hover:text-indigo-700',
-    darkClass: 'hover:text-accent-indigo-light transition-all duration-300 hover:drop-shadow-[0_0_15px_rgba(129,140,248,0.4)]',
+    darkClass: 'hover:text-accent-indigo-light transition-all duration-300',
+  },
+  {
+    href: ROUTES.TEMPLO.INDEX,
+    label: 'Hub do Templo',
+    lightClass: 'hover:text-indigo-700',
+    darkClass: 'hover:text-accent-indigo-light transition-all duration-300',
+  },
+  {
+    href: ROUTES.TEMPLO.ANALYTICS,
+    label: 'Panóptico EV',
+    lightClass: 'hover:text-indigo-700',
+    darkClass:
+      'hover:text-accent-indigo-light transition-all duration-300 hover:drop-shadow-[0_0_15px_rgba(129,140,248,0.4)]',
+  },
+  {
+    href: ROUTES.TEMPLO.GEMMA,
+    label: 'Oráculo Gemma',
+    lightClass: 'hover:text-violet-700',
+    darkClass: 'hover:text-violet-300 transition-all duration-300',
+  },
+  {
+    href: ROUTES.TEMPLO.LAYA,
+    label: 'Laya S1',
+    lightClass: 'hover:text-cyan-700',
+    darkClass: 'hover:text-cyan-300 transition-all duration-300',
+  },
+  {
+    href: ROUTES.TEMPLO.S1_CASCADE,
+    label: 'Cascata S1',
+    lightClass: 'hover:text-amber-700',
+    darkClass: 'hover:text-amber-300 transition-all duration-300',
+  },
+  {
+    href: ROUTES.DASHBOARD,
+    label: 'Telemetria AGN',
+    lightClass: 'hover:text-indigo-700',
+    darkClass: 'hover:text-accent-indigo-light transition-all duration-300',
+  },
+  {
+    href: ROUTES.DASHBOARD_FILES,
+    label: 'Documentos',
+    lightClass: 'hover:text-[var(--color-light-text-main)]',
+    darkClass: 'hover:text-white transition-all duration-300',
   },
   {
     href: ROUTES.QUEM_SOU,
@@ -89,10 +146,7 @@ function FooterBranding({ isLightPage }: Readonly<{ isLightPage: boolean }>) {
         </div>
         <div className="flex flex-col items-center justify-center">
           <span className={`text-[clamp(1.75rem,4vw,2.5rem)] leading-none font-black tracking-tighter ${titleClass}`}>
-            POKER{' '}
-            <span className={`ml-1.5 font-light tracking-[0.3em] ${mutedClass}`}>
-              RACIONAL
-            </span>
+            POKER <span className={`ml-1.5 font-light tracking-[0.3em] ${mutedClass}`}>RACIONAL</span>
           </span>
           <span className={`mt-3 text-[0.62rem] leading-none font-black tracking-[0.42em] uppercase ${subtitleClass}`}>
             A Geometria do Risco
@@ -145,16 +199,11 @@ function FooterLegal({ isLightPage, currentYear }: Readonly<{ isLightPage: boole
       className={`relative flex w-full flex-col items-center justify-between gap-6 border-t pt-10 text-[0.6rem] font-black tracking-[0.4em] uppercase sm:flex-row ${wrapperClass}`}
     >
       <p className="m-0">
-        &copy; {currentYear} {SITE_CONFIG.author} &middot;{' '}
-        <span className={axiomClass}>
-          {SITE_CONFIG.axiom}
-        </span>
+        &copy; {currentYear} {SITE_CONFIG.author} &middot; <span className={axiomClass}>{SITE_CONFIG.axiom}</span>
       </p>
       <div className={`flex items-center gap-3 rounded-full border px-4 py-2 shadow-inner ${badgeBorder}`}>
         <div className="bg-accent-emerald h-2 w-2 animate-pulse rounded-full shadow-[0_0_10px_var(--color-accent-emerald)]" />
-        <span className={statusTextClass}>
-          {SITE_CONFIG.coreStatus}
-        </span>
+        <span className={statusTextClass}>{SITE_CONFIG.coreStatus}</span>
       </div>
     </div>
   );
@@ -176,7 +225,9 @@ export default function Footer() {
   return (
     <footer id="contato" className={footerClass}>
       <FooterBackground isLightPage={isLightPage} />
-      <div className={`sota-container relative z-10 flex flex-col items-center justify-center text-center ${containerClass}`}>
+      <div
+        className={`sota-container relative z-10 flex flex-col items-center justify-center text-center ${containerClass}`}
+      >
         <FooterBranding isLightPage={isLightPage} />
         <FooterNav isLightPage={isLightPage} />
         <div className="mb-16 flex items-center gap-8">

@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
+import { TemploHubNavbar } from '@/components/analytics/TemploHubNavbar';
 import { useSotaSync } from '@/components/simulator/hooks/useSotaSync';
 import { useGemmaStream, type StreamTelemetry } from '@/components/simulator/useGemmaStream';
 import { useSotaSpeech } from '@/components/simulator/hooks/useSotaSpeech';
@@ -526,7 +527,8 @@ export default function GemmaPortal() {
             const targetTime = duration * frac;
             video.currentTime = targetTime;
             // NOSONAR typescript:S9382 -- seeks de keyframe sao sequenciais: um unico <video> so resolve um currentTime por vez
-            await new Promise<void>((resolve) => { // NOSONAR
+            await new Promise<void>((resolve) => {
+              // NOSONAR
               video.onseeked = () => resolve();
             });
             const canvas = document.createElement('canvas');
@@ -750,6 +752,8 @@ export default function GemmaPortal() {
         category="AGN - Local SOTA"
         icon="fa-brain"
       />
+
+      <TemploHubNavbar />
 
       <div className="sota-container relative z-10 -mt-12 max-w-5xl">
         {/* Seletor de Modelos de Borda */}

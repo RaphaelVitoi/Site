@@ -8,6 +8,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
@@ -15,10 +16,7 @@ import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
 import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
 
-const EquityCalculator = dynamic(
-	() => import('@/components/simulator/panels/EquityCalculator'),
-	{ ssr: false }
-);
+const EquityCalculator = dynamic(() => import('@/components/simulator/panels/EquityCalculator'), { ssr: false });
 
 const content = `
 # O Teto de Equidade no River
@@ -49,33 +47,54 @@ Explore o orquestrador Malmuth-Harville abaixo. Atribua 90% das fichas do tornei
 `;
 
 export default function TetoEquidadeRiverPage() {
-	return (
-		<div className="min-h-screen bg-bg-base text-text-bright pb-24">
-			<ContentPageHeader
-				title="Teto de Equidade River"
-				subtitle="A barreira invisível de Valuation e a assimetria brutal de risco na última street."
-				category="Mecânica & ICM"
-				icon="fa-arrow-up-right-dots"
-			/>
+  return (
+    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
+      <ContentPageHeader
+        title="Teto de Equidade River"
+        subtitle="A barreira invisível de Valuation e a assimetria brutal de risco na última street."
+        category="Mecânica & ICM"
+        icon="fa-arrow-up-right-dots"
+      />
 
-			<div className="sota-container py-12 md:py-24">
-				<div className="max-w-5xl mx-auto flex flex-col gap-16">
-					<GlassPanel className="p-8 lg:p-12 border-l-4 border-l-accent-sky shadow-2xl group transition-colors hover:border-l-accent-indigo">
-						<SotaMarkdown content={content} />
-					</GlassPanel>
+      <div className="sota-container py-12 md:py-24">
+        <div className="mx-auto flex max-w-5xl flex-col gap-16">
+          <GlassPanel className="border-l-accent-sky group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
+            <SotaMarkdown content={content} />
+          </GlassPanel>
 
-					<div className="w-full relative z-10">
-						<EquityCalculator />
-					</div>
-				</div>
-			</div>
+          <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+            <div>
+              <span className="text-accent-indigo-light block font-mono text-[10px] font-bold uppercase">
+                Tratado Canônico (SSOT)
+              </span>
+              <h2 className="m-0 mt-1 text-base font-black tracking-tight text-white uppercase">
+                Aprofundar na Prova Matemática Completa do River
+              </h2>
+              <p className="text-text-muted m-0 mt-1 text-sm">
+                Leia a dedução algébrica integral da equação de indiferença, teste nos 45% e paradoxo do overbet.
+              </p>
+            </div>
+            <Link
+              href={`${ROUTES.ENCICLOPEDIA}/prova-matematica-teto-river`}
+              className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 rounded-full border px-5 py-2.5 text-xs font-black tracking-widest text-white uppercase transition-colors"
+            >
+              <i className="fa-solid fa-scroll text-xs" aria-hidden="true" />
+              <span>Ler Prova Completa</span>
+            </Link>
+          </GlassPanel>
 
-			<ContentFooter
-				shareTitle={`Teto de Equidade River | ${SITE_CONFIG.author}`}
-				shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.TETO_EQUIDADE}`}
-				backLinkHref={ROUTES.BIBLIOTECA}
-				backLinkText="Voltar para Biblioteca"
-			/>
-		</div>
-	);
+          <div className="relative z-10 w-full">
+            <EquityCalculator />
+          </div>
+        </div>
+      </div>
+
+      <ContentFooter
+        shareTitle={`Teto de Equidade River | ${SITE_CONFIG.author}`}
+        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.TETO_EQUIDADE}`}
+        backLinkHref={ROUTES.BIBLIOTECA}
+        backLinkText="Voltar para Biblioteca"
+      />
+    </div>
+  );
 }

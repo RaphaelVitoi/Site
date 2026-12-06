@@ -5,10 +5,16 @@
  * VERSION: v7.0 GOLD
  */
 
+import type { Metadata } from 'next';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import ResurrectionRiskSimulator from '@/components/simulator/ResurrectionRiskSimulator';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
+
+export const metadata: Metadata = {
+  title: 'Risco de Ressurreição',
+  description: 'A métrica da Fear Equity: o custo catastrófico de dobrar um short stack na bolha ou mesa final.',
+};
 
 const content = `
 # O Paradoxo da Ressurreição
@@ -39,26 +45,26 @@ Teste o laboratório abaixo. Modifique o Stack do Chip Leader e perceba como a b
 `;
 
 export default function RiscoRessurreicaoPage() {
-	return (
-		<div className="min-h-screen bg-bg-base text-text-bright pb-24">
-			<ContentPageHeader
-				title="Risco de Ressurreição"
-				subtitle="A métrica invisível da Fear Equity: O custo catastrófico de dobrar um short stack e destruir o equilíbrio de pressão da mesa."
-				category="Valuation & Risco"
-				icon="fa-skull-crossbones"
-			/>
+  return (
+    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
+      <ContentPageHeader
+        title="Risco de Ressurreição"
+        subtitle="A métrica invisível da Fear Equity: O custo catastrófico de dobrar um short stack e destruir o equilíbrio de pressão da mesa."
+        category="Valuation & Risco"
+        icon="fa-skull-crossbones"
+      />
 
-			<div className="sota-container py-12 md:py-24">
-				<div className="max-w-5xl mx-auto flex flex-col gap-16">
-					<GlassPanel className="p-8 lg:p-12 border-l-4 border-l-accent-amber shadow-2xl group transition-colors hover:border-l-accent-rose">
-						<SotaMarkdown content={content} />
-					</GlassPanel>
+      <div className="sota-container py-12 md:py-24">
+        <div className="mx-auto flex max-w-5xl flex-col gap-16">
+          <GlassPanel className="border-l-accent-amber group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
+            <SotaMarkdown content={content} />
+          </GlassPanel>
 
-					<div className="w-full relative z-10">
-						<ResurrectionRiskSimulator />
-					</div>
-				</div>
-			</div>
-		</div>
-	);
+          <div className="relative z-10 w-full">
+            <ResurrectionRiskSimulator />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }

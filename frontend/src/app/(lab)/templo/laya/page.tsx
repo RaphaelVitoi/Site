@@ -12,6 +12,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ClientFetchError, fetchJson } from '@/lib/client-fetch';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
+import { TemploHubNavbar } from '@/components/analytics/TemploHubNavbar';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaButton } from '@/components/ui/layout/SotaButton';
 import { CANONICAL_LAYA_MODEL, CANONICAL_LAYA_REPO, type LayaSolverBridgePayload } from '@/lib/laya';
@@ -952,6 +953,8 @@ export default function LayaSolverBridgePage() {
         category="Área Restrita Dev / Admin"
         icon="fa-microchip"
       />
+
+      <TemploHubNavbar />
 
       <div className="sota-container relative z-10 -mt-8 space-y-8">
         <LayaStatusStrip serviceStatus={serviceStatus} onRefreshStatus={refreshServiceStatus} />

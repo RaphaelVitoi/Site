@@ -5,6 +5,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { fetchJson, isAbortError } from '@/lib/client-fetch';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
+import { TemploHubNavbar } from '@/components/analytics/TemploHubNavbar';
 import {
   UniversalDocumentViewer,
   formatFileSize as formatSize,
@@ -1498,6 +1499,8 @@ export default function FilesDashboardPage() {
         category="Orquestrador"
         icon="fa-folder-open"
       />
+
+      <TemploHubNavbar />
 
       <div className="sota-container relative z-10 -mt-12 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
         {/* Left Sidebar: File Explorer */}

@@ -5,10 +5,17 @@
  * VERSION: v7.0 GOLD
  */
 
+import type { Metadata } from 'next';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GtoCfrContent } from '@/components/simulator/GtoCfrContent';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
+
+export const metadata: Metadata = {
+  title: 'Exegese da Decisão',
+  description:
+    'Desconstrução da tomada de ação pela Tríade GTO/CFR: Arrependimento, Inferência Bayesiana e Modelagem Preditiva.',
+};
 
 const content = `
 # A Exegese da Decisão
@@ -35,26 +42,26 @@ O amador tenta adivinhar as cartas. O solver comercial (legado) assume que o opo
 `;
 
 export default function ExegeseDecisaoPage() {
-	return (
-		<div className="min-h-screen bg-bg-base text-text-bright pb-24">
-			<ContentPageHeader
-				title="Exegese da Decisão"
-				subtitle="A desconstrução crônica da tomada de ação através da Tríade GTO/CFR: Arrependimento, Inferência Bayesiana e Modelagem Preditiva."
-				category="Inteligência Artificial"
-				icon="fa-network-wired"
-			/>
+  return (
+    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
+      <ContentPageHeader
+        title="Exegese da Decisão"
+        subtitle="A desconstrução crônica da tomada de ação através da Tríade GTO/CFR: Arrependimento, Inferência Bayesiana e Modelagem Preditiva."
+        category="Inteligência Artificial"
+        icon="fa-network-wired"
+      />
 
-			<div className="sota-container py-12 md:py-24">
-				<div className="max-w-5xl mx-auto flex flex-col gap-16">
-					<GlassPanel className="p-8 lg:p-12 border-l-4 border-l-accent-emerald shadow-2xl">
-						<SotaMarkdown content={content} />
-					</GlassPanel>
+      <div className="sota-container py-12 md:py-24">
+        <div className="mx-auto flex max-w-5xl flex-col gap-16">
+          <GlassPanel className="border-l-accent-emerald border-l-4 p-8 shadow-2xl lg:p-12">
+            <SotaMarkdown content={content} />
+          </GlassPanel>
 
-					<div className="w-full relative z-10">
-						<GtoCfrContent />
-					</div>
-				</div>
-			</div>
-		</div>
-	);
+          <div className="relative z-10 w-full">
+            <GtoCfrContent />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
