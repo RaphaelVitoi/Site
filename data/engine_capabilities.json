@@ -1,7 +1,7 @@
 {
   "manifest_version": "1.0.0",
   "governance": "Raphael Vitoi",
-  "updated_at": "2026-11-05",
+  "updated_at": "2026-12-06",
   "runtime_probe_required": true,
   "provenance_fields": [
     "engine_id",
@@ -373,9 +373,13 @@
       "consumer_paths": [
         "wasm-equity/equilibrium.rs",
         "frontend/src/lib/matrixFreeEquilibrium.ts",
-        "engine/matrix_free_equilibrium.py"
+        "engine/matrix_free_equilibrium.py",
+        "api/v1/handlers_pmev_frontier.py"
       ],
-      "api_routes": [],
+      "api_routes": [
+        "/api/v1/game-theory/matrix-free/solve",
+        "/api/sota/canonical"
+      ],
       "fallback_engine_id": null
     },
     {
@@ -441,9 +445,13 @@
         "macro-field-model-not-a-spot-action-tree-solver"
       ],
       "consumer_paths": [
-        "engine/pmev_mfg_1d.py"
+        "engine/pmev_mfg_1d.py",
+        "api/v1/handlers_pmev_frontier.py"
       ],
-      "api_routes": [],
+      "api_routes": [
+        "/api/v1/pmev/mfg-1d/solve",
+        "/api/sota/canonical"
+      ],
       "fallback_engine_id": null
     },
     {
@@ -503,9 +511,13 @@
         "no-online-per-request-gradient-updates"
       ],
       "consumer_paths": [
-        "engine/pmev_kkt_implicit.py"
+        "engine/pmev_kkt_implicit.py",
+        "api/v1/handlers_pmev_frontier.py"
       ],
-      "api_routes": [],
+      "api_routes": [
+        "/api/v1/pmev/kkt-implicit/calibrate",
+        "/api/sota/canonical"
+      ],
       "fallback_engine_id": null
     },
     {
@@ -558,9 +570,13 @@
       ],
       "consumer_paths": [
         "engine/pmev_egraph.py",
-        "engine/pmev_operators.py"
+        "engine/pmev_operators.py",
+        "api/v1/handlers_pmev_frontier.py"
       ],
-      "api_routes": [],
+      "api_routes": [
+        "/api/v1/pmev/egraph/optimize",
+        "/api/sota/canonical"
+      ],
       "fallback_engine_id": null
     },
     {
@@ -662,9 +678,13 @@
         "zero-sum-lp-scales-quadratically-in-memory-compared-to-matrix-free-pdhg"
       ],
       "consumer_paths": [
-        "engine/solver_portfolio.py"
+        "engine/solver_portfolio.py",
+        "api/v1/handlers_pmev_frontier.py"
       ],
-      "api_routes": [],
+      "api_routes": [
+        "/api/v1/pmev/solver-portfolio/probe",
+        "/api/sota/canonical"
+      ],
       "fallback_engine_id": null
     },
     {

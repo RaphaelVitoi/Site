@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FrontierPmevLabPanel } from '@/components/simulator/FrontierPmevLabPanel';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import {
   buildPresetDeepSolverRange,
@@ -20,7 +21,7 @@ import {
   type PmevHeatmapResult,
 } from '@/lib/canonical-solvers';
 
-type CanonicalTabId = 'heatmap' | 'akq-clairvoyance' | 'janda-mdf' | 'janda-geometric';
+type CanonicalTabId = 'heatmap' | 'akq-clairvoyance' | 'janda-mdf' | 'janda-geometric' | 'pmev-frontier';
 type ProvenanceMode = 'backend' | 'local-fallback';
 
 const TABS: readonly { id: CanonicalTabId; label: string; icon: string }[] = [
@@ -28,6 +29,7 @@ const TABS: readonly { id: CanonicalTabId; label: string; icon: string }[] = [
   { id: 'akq-clairvoyance', label: 'AKQ & Clairvoyance', icon: 'fa-scale-balanced' },
   { id: 'janda-mdf', label: 'Janda MDF & Blefe', icon: 'fa-chart-line' },
   { id: 'janda-geometric', label: 'Sizing Geométrico', icon: 'fa-sliders' },
+  { id: 'pmev-frontier', label: 'Motores PMev v2/v3 & WASM', icon: 'fa-bolt' },
 ];
 
 const POSITIONS = ['UTG', 'MP', 'HJ', 'CO', 'BTN', 'SB', 'BB'] as const;
@@ -95,6 +97,7 @@ function ProvenanceBadge({ mode, note }: Readonly<{ mode: ProvenanceMode; note: 
         {isBackend ? 'Backend Python SOTA' : 'Analítico Local (Fechado)'}
       </span>
       {note && <span className="text-text-muted font-mono text-[11px]">{note}</span>}
+      {activeTab === 'pmev-frontier' && <FrontierPmevLabPanel />}
     </div>
   );
 }
@@ -248,7 +251,7 @@ export function CanonicalLabContent() {
     if (activeTab === 'heatmap') void runHeatmap();
     else if (activeTab === 'akq-clairvoyance') void runAkqAndClairvoyance();
     else if (activeTab === 'janda-mdf') void runJandaMdfAndBluff();
-    else void runGeometric();
+    else if (activeTab === 'janda-geometric') void runGeometric();
   }, [activeTab, runHeatmap, runAkqAndClairvoyance, runJandaMdfAndBluff, runGeometric]);
 
   return (
@@ -723,6 +726,7 @@ export function CanonicalLabContent() {
           </div>
         </GlassPanel>
       )}
+      {activeTab === 'pmev-frontier' && <FrontierPmevLabPanel />}
     </div>
   );
 }

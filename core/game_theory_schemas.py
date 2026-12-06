@@ -425,3 +425,99 @@ class KktImplicitCalibrationResponse(BaseModel):
     assumptions: list[str]
     limitations: list[str]
     error: str | None = None
+
+
+# ==============================================================================
+# 7. PMEV V3 SCHEMAS (E-GRAPH EQUALITY SATURATION & SOLVER PORTFOLIO)
+# ==============================================================================
+
+
+class PmevEgraphOptimizeRequest(BaseModel):
+    """Requisicao para otimizacao simbolica via E-Graph Equality Saturation."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    preset: Literal["f4_absorption", "redundant_identity", "double_negation"] = "f4_absorption"
+    p_ruin_sym: str = Field("p_ruin", min_length=1, max_length=32)
+    u_term_sym: str = Field("u_terminal", min_length=1, max_length=32)
+    v_cont_sym: str = Field("v_continue", min_length=1, max_length=32)
+    max_iters: int = Field(12, ge=1, le=50)
+    max_nodes: int = Field(2000, ge=50, le=10000)
+    eval_env: dict[str, float] | None = None
+
+    @model_validator(mode="after")
+    def _validate_symbols(self) -> PmevEgraphOptimizeRequest:
+        for sym in (self.p_ruin_sym, self.u_term_sym, self.v_cont_sym):
+            if not sym.strip():
+                msg = "Symbol names must not be blank"
+                raise ValueError(msg)
+        return self
+
+
+class PmevEgraphOptimizeResponse(BaseModel):
+    """Resultado da otimizacao e extracao global de custo via E-Graph."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    status: Literal["SUCCESS", "ERROR"] = "SUCCESS"
+    preset: str
+    original_cost: int
+    optimized_cost: int
+    cost_reduction: int
+    eclasses: int
+    enodes: int
+    iterations: int
+    saturated: bool
+    evaluated_original: float | None = None
+    evaluated_optimized: float | None = None
+    assumptions: list[str]
+    limitations: list[str]
+    error: str | None = None
+
+
+class SolverPortfolioProbeRequest(BaseModel):
+    """Requisicao de roteamento de portfolio matematico e crosscheck LP HiGHS."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    problem_class: Literal[
+        "smt_verification",
+        "zero_sum_equilibrium",
+        "lp_mip_optimization",
+        "mfg_macro_tournament",
+        "kkt_offline_calibration",
+        "vector_columnar_analytics",
+    ] = "zero_sum_equilibrium"
+    crosscheck_payoff: list[list[float]] | None = None
+
+    @model_validator(mode="after")
+    def _validate_crosscheck_matrix(self) -> SolverPortfolioProbeRequest:
+        if self.crosscheck_payoff is None:
+            return self
+        rows = len(self.crosscheck_payoff)
+        if rows < 1 or rows > 32:
+            msg = "crosscheck_payoff rows must be in [1, 32]"
+            raise ValueError(msg)
+        cols = len(self.crosscheck_payoff[0])
+        if cols < 1 or cols > 32 or any(len(r) != cols for r in self.crosscheck_payoff):
+            msg = "crosscheck_payoff must be a non-empty rectangular matrix with cols in [1, 32]"
+            raise ValueError(msg)
+        return self
+
+
+class SolverPortfolioProbeResponse(BaseModel):
+    """Resultado da sonda real de portfolio de solvers e crosscheck LP HiGHS."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    status: Literal["SUCCESS", "ERROR"] = "SUCCESS"
+    problem_class: str
+    selected_solver: str
+    selected_version: str | None
+    fallback_chain: list[str]
+    unavailable_candidates: list[str]
+    solvers: list[dict[str, Any]]
+    highs_crosscheck: dict[str, Any] | None = None
+    assumptions: list[str]
+    limitations: list[str]
+    error: str | None = None

@@ -91,6 +91,21 @@ from api.v1.handlers_game_theory import (
 from api.v1.handlers_game_theory import (
     handle_rebel_pbs_evaluate as handle_rebel_pbs_evaluate,
 )
+from api.v1.handlers_pmev_frontier import (
+    handle_matrix_free_solve as handle_matrix_free_solve,
+)
+from api.v1.handlers_pmev_frontier import (
+    handle_pmev_egraph_optimize as handle_pmev_egraph_optimize,
+)
+from api.v1.handlers_pmev_frontier import (
+    handle_pmev_kkt_calibrate as handle_pmev_kkt_calibrate,
+)
+from api.v1.handlers_pmev_frontier import (
+    handle_pmev_mfg_1d_solve as handle_pmev_mfg_1d_solve,
+)
+from api.v1.handlers_pmev_frontier import (
+    handle_solver_portfolio_probe as handle_solver_portfolio_probe,
+)
 from api.v1.http_metrics import HTTP_METRICS_KEY
 from api.v1.keys import AUDIT_ENGINE_KEY, BG_TASKS_KEY, LAB_MANAGER_KEY, MANAGER_KEY, START_TIME_KEY
 from core.perspective_schemas import (

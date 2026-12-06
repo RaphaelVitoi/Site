@@ -53,6 +53,11 @@ const COPY = {
     bridgeCanonDesc: 'Calcule AKQ, Clairvoyance, Janda MDF e delta de combos em tempo real.',
     bridgeArchTitle: 'Arquitetura em 6 Camadas (SSOT)',
     bridgeArchDesc: 'Leia o tratado completo de topologia científica e contrato das hipóteses.',
+    frontierTitle: 'IV. Motores de Fronteira PMev v2/v3 & Paridade de API',
+    frontierSub: 'Inventário vivo extraído do SSOT engine_capabilities.json com rotas REST e crosscheck LP HiGHS.',
+    frontierProbeBtn: 'Executar Sonda Portfolio + Crosscheck HiGHS',
+    frontierSimLink: 'Abrir no Laboratório Canônico',
+    frontierUpdatedLbl: 'Catálogo SSOT atualizado em',
     noEvidence: 'sem evidência',
     transcribed: 'transcrita (não reproduzível)',
     reproducible: 'reproduzível',
@@ -100,6 +105,11 @@ const COPY = {
     bridgeCanonDesc: 'Run Chen & Ankenman AKQ, Clairvoyance, Janda MDF, and combo delta matrices live.',
     bridgeArchTitle: '6-Layer Architecture Treatise (SSOT)',
     bridgeArchDesc: 'Read the complete topology and experimental contract directly from source.',
+    frontierTitle: 'IV. PMev v2/v3 Frontier Engines & API Parity',
+    frontierSub: 'Live SSOT inventory from engine_capabilities.json wired to REST endpoints and HiGHS LP crosscheck.',
+    frontierProbeBtn: 'Run Portfolio Probe + HiGHS Crosscheck',
+    frontierSimLink: 'Open in Canonical Lab',
+    frontierUpdatedLbl: 'SSOT Catalog updated_at',
     noEvidence: 'no evidence yet',
     transcribed: 'transcribed (non-reproducible)',
     reproducible: 'reproducible',
@@ -135,8 +145,49 @@ export function BenchmarkPmevContent({ data }: Readonly<{ data: BenchmarkHubPayl
   const [posFilter, setPosFilter] = useState<string>('all');
   const [regimeFilter, setRegimeFilter] = useState<string>('all');
   const [hypFilter, setHypFilter] = useState<HypothesisFilter>('all');
+  const [portfolioProbeMsg, setPortfolioProbeMsg] = useState<string | null>(null);
 
   const t = COPY[locale];
+
+  const handleRunPortfolioProbe = async () => {
+    try {
+      const res = await fetch('/api/sota/canonical', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          solver: 'solver-portfolio',
+          payload: {
+            problem_class: 'zero_sum_equilibrium',
+            crosscheck_payoff: [
+              [1.5, 0.5],
+              [0.5, 1.0],
+            ],
+          },
+        }),
+        cache: 'no-store',
+      });
+      const json = (await res.json().catch(() => null)) as {
+        status?: string;
+        selected_solver?: string;
+        highs_crosscheck?: { game_value?: number };
+        error?: string;
+      } | null;
+      if (res.ok && json?.status === 'SUCCESS') {
+        const val = json.highs_crosscheck?.game_value;
+        setPortfolioProbeMsg(
+          `Backend OK · solver=${json.selected_solver ?? '-'} · HiGHS Nash=${val !== undefined ? Number(val).toFixed(6) : '-'}`,
+        );
+      } else {
+        setPortfolioProbeMsg(
+          res.status === 401
+            ? 'HTTP 401 — faça login para sondar o backend Python em tempo real.'
+            : json?.error || `HTTP ${res.status}`,
+        );
+      }
+    } catch {
+      setPortfolioProbeMsg('Gateway Nexus offline no momento.');
+    }
+  };
 
   const uniqueStacks = useMemo(
     () => Array.from(new Set(data.sensitivityRows.map((r) => r.stack_bb))).sort((a, b) => a - b),
@@ -183,6 +234,8 @@ export function BenchmarkPmevContent({ data }: Readonly<{ data: BenchmarkHubPayl
       sensitivity_version: data.sensitivityVersion,
       digest_amostra: data.realDatasetSummary.digestSha256,
       real_states_total: data.realDatasetSummary.totalStates,
+      capabilities_updated_at: data.capabilitiesUpdatedAt,
+      frontier_engines: data.frontierEngines,
       filtered_sensitivity_rows: filteredRows,
       hypotheses: data.hypotheses,
     };
@@ -521,6 +574,69 @@ export function BenchmarkPmevContent({ data }: Readonly<{ data: BenchmarkHubPayl
               </span>
             </GlassPanel>
           </Link>
+        </div>
+      </section>
+
+      {/* Section IV: Frontier Engines & API Parity */}
+      <section aria-label={t.frontierTitle} className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="m-0 text-xl font-black tracking-tight text-white uppercase">{t.frontierTitle}</h2>
+            <p className="text-text-muted m-0 mt-1 text-sm">
+              {t.frontierSub} ({t.frontierUpdatedLbl}:{' '}
+              <span className="font-mono text-white">{data.capabilitiesUpdatedAt}</span> · {data.totalEnginesCount}{' '}
+              engines)
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleRunPortfolioProbe()}
+              className="bg-accent-indigo-surface rounded-full border border-white/15 px-4 py-2 font-mono text-xs font-bold text-white uppercase"
+            >
+              <i className="fa-solid fa-bolt mr-1.5 text-[10px]" aria-hidden="true" />
+              <span>{t.frontierProbeBtn}</span>
+            </button>
+            <Link
+              href={ROUTES.SIMULADOR_CANONICO}
+              className="rounded-full border border-white/15 bg-white/5 px-4 py-2 font-mono text-xs font-bold text-white uppercase hover:bg-white/10"
+            >
+              {t.frontierSimLink}
+            </Link>
+          </div>
+        </div>
+
+        {portfolioProbeMsg && (
+          <div className="rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-4 py-2.5 font-mono text-xs text-indigo-200">
+            {portfolioProbeMsg}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {data.frontierEngines.map((eng) => (
+            <GlassPanel key={eng.engine_id} className="flex flex-col justify-between border-white/10 p-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-black text-emerald-200">{eng.engine_id}</span>
+                  <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-amber-200 uppercase">
+                    {eng.implementation_level}
+                  </span>
+                </div>
+                <p className="m-0 text-xs font-bold text-white">{eng.display_name}</p>
+                <div className="text-text-muted font-mono text-[11px]">
+                  Runtimes: <span className="text-white">{eng.runtimes.join(', ')}</span>
+                </div>
+                <div className="text-text-muted font-mono text-[11px] break-all">
+                  API: <span className="text-indigo-200">{eng.api_routes.join(' · ')}</span>
+                </div>
+              </div>
+              {eng.limitations[0] && (
+                <p className="text-text-dim m-0 mt-3 border-t border-white/5 pt-2 font-mono text-[10px]">
+                  {eng.limitations[0]}
+                </p>
+              )}
+            </GlassPanel>
+          ))}
         </div>
       </section>
     </div>

@@ -120,6 +120,11 @@ async def test_jwt_de_produto_nao_alcanca_rota_de_operador(path: str, method: st
         ("/api/v1/canonical/janda/mdf", "POST"),
         ("/api/v1/canonical/janda/geometric-sizing", "POST"),
         ("/api/v1/canonical/janda/bluff-ratios", "POST"),
+        ("/api/v1/game-theory/matrix-free/solve", "POST"),
+        ("/api/v1/pmev/mfg-1d/solve", "POST"),
+        ("/api/v1/pmev/kkt-implicit/calibrate", "POST"),
+        ("/api/v1/pmev/egraph/optimize", "POST"),
+        ("/api/v1/pmev/solver-portfolio/probe", "POST"),
         ("/health", "GET"),
     ],
 )

@@ -527,6 +527,11 @@ POLITICA_ROTAS_DE_PRODUTO: dict[str, frozenset[str]] = {
     "/api/v1/canonical/janda/mdf": frozenset({"POST"}),
     "/api/v1/canonical/janda/geometric-sizing": frozenset({"POST"}),
     "/api/v1/canonical/janda/bluff-ratios": frozenset({"POST"}),
+    "/api/v1/game-theory/matrix-free/solve": frozenset({"POST"}),
+    "/api/v1/pmev/mfg-1d/solve": frozenset({"POST"}),
+    "/api/v1/pmev/kkt-implicit/calibrate": frozenset({"POST"}),
+    "/api/v1/pmev/egraph/optimize": frozenset({"POST"}),
+    "/api/v1/pmev/solver-portfolio/probe": frozenset({"POST"}),
 }
 
 # Compatibilidade nominal com os registros e consumidores da politica original.

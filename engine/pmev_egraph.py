@@ -275,7 +275,7 @@ class EGraph:
                 if root not in self._classes:
                     continue
                 new_nodes: set[ENode] = set()
-                for node in self._classes[root]:
+                for node in list(self._classes[root]):
                     self._memo.pop(node, None)
                     canon = self.canonicalize(node)
                     new_nodes.add(canon)

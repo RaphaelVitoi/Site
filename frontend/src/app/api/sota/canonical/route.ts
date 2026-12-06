@@ -10,6 +10,11 @@ const SOLVER_ENDPOINTS: Record<string, string> = {
   'janda-mdf': '/api/v1/canonical/janda/mdf',
   'janda-geometric': '/api/v1/canonical/janda/geometric-sizing',
   'janda-bluff-ratios': '/api/v1/canonical/janda/bluff-ratios',
+  'matrix-free': '/api/v1/game-theory/matrix-free/solve',
+  'mfg-1d': '/api/v1/pmev/mfg-1d/solve',
+  'kkt-implicit': '/api/v1/pmev/kkt-implicit/calibrate',
+  egraph: '/api/v1/pmev/egraph/optimize',
+  'solver-portfolio': '/api/v1/pmev/solver-portfolio/probe',
 };
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };

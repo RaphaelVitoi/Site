@@ -78,3 +78,26 @@ def test_endpoint_de_capacidades_esta_registrado_na_aplicacao(tmp_path: Path) ->
     routes = {(route.method, route.resource.canonical) for route in app.router.routes() if route.resource}
 
     assert ("GET", "/api/v1/engine-capabilities") in routes
+
+
+def test_manifesto_atualizado_e_rotas_frontier_pmev_registradas(tmp_path: Path) -> None:
+    manifesto = load_engine_capability_manifest()
+    assert manifesto.updated_at >= "2026-12-06"
+
+    app = create_app(QueueManager(queue_path=str(tmp_path / "frontier_caps.db")))
+    routes = {route.resource.canonical for route in app.router.routes() if route.resource}
+
+    frontier_ids = (
+        "matrix-free-equilibrium-solver",
+        "pmev-mfg-1d-solver",
+        "pmev-kkt-implicit-calibrator",
+        "pmev-egraph-optimizer",
+        "solver-portfolio-router",
+    )
+    for engine_id in frontier_ids:
+        cap = get_engine_capability(engine_id)
+        v1_routes = [route for route in cap.api_routes if route.startswith("/api/v1/")]
+        assert v1_routes, f"{engine_id} sem rota /api/v1/ declarada"
+        for route in v1_routes:
+            assert route in routes, f"Rota {route} declarada em {engine_id} ausente do servidor"
+        assert "/api/sota/canonical" in cap.api_routes

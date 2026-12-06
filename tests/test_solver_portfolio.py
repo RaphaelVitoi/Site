@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import math
 
 import pytest
@@ -24,14 +25,19 @@ def test_probe_solver_portfolio_reports_real_runtime_state() -> None:
         "matrix-free-pdhg",
         "pmev-mfg-1d",
         "pmev-kkt-implicit",
-        "duckdb",
-        "polars",
         "lancedb",
         "pyarrow",
     ):
         assert installed_id in probed
         assert probed[installed_id].available is True
         assert probed[installed_id].version is not None
+
+    for optional_id in ("duckdb", "polars", "cvc5", "bitwuzla", "highspy", "clarabel", "ortools"):
+        assert optional_id in probed
+        entry = probed[optional_id]
+        expected_available = importlib.util.find_spec(entry.package) is not None
+        assert entry.available is expected_available
+        assert (entry.version is not None) is entry.available
 
     problem_classes: tuple[ProblemClass, ...] = (
         "smt_verification",
