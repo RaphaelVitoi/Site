@@ -116,7 +116,7 @@ requires = ["setuptools>=84.2.1", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["core", "control_plane", "database", "engine", "utils", "api", "agents", "llm", "worker", "cli", "monitoring", "governance", "conductor", "scripts", "scripts.cli"]
+packages = ["core", "control_plane", "code_mode", "database", "engine", "utils", "api", "agents", "llm", "worker", "cli", "monitoring", "governance", "conductor", "scripts", "scripts.cli"]
 
 
 [project.optional-dependencies]
@@ -414,6 +414,7 @@ branch = true
 source = [
     "core",
     "control_plane",
+    "code_mode",
     "database",
     "engine",
     "utils",
@@ -525,6 +526,7 @@ ignore = [
 "cli/commands.py" = ["PLC0415"]  # imports lazy: startup da CLI e ciclo com task_executor
 "task_executor.py" = ["T201", "S603", "S607", "ERA001"]
 "scripts/**" = ["T201", "S603", "S607", "PLC0415", "PT", "B008", "E741"]
+"code_mode/sandbox.py" = ["S404"]
 "scripts/cli/nexus.py" = ["S404", "S110", "S112", "B904"]
 "scripts/cli/nexus_voice.py" = ["S404"]
 "scripts/ops/*" = ["S404", "S110"]
@@ -557,6 +559,7 @@ ignore = [
 known-first-party = [
     "core",
     "control_plane",
+    "code_mode",
     "database",
     "engine",
     "agents",
@@ -589,6 +592,7 @@ include = [
     "engine",
     "core",
     "control_plane",
+    "code_mode",
     "utils",
     "api",
     "agents",
@@ -611,6 +615,7 @@ extraPaths = [
     "engine",
     "core",
     "control_plane",
+    "code_mode",
     "utils",
     "agents",
     "database",

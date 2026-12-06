@@ -107,6 +107,11 @@ control_plane_app = typer.Typer(
     help="NEXUS-OMNIKERNEL v1.1-EVOLVED — Plano de Controle Deterministico Local",
     no_args_is_help=True,
 )
+code_mode_app = typer.Typer(
+    name="code-mode",
+    help="Code Mode Gateway & Sandbox Deterministica SOTA",
+    no_args_is_help=True,
+)
 
 app.add_typer(ops_app)
 app.add_typer(agent_app)
@@ -117,6 +122,7 @@ app.add_typer(audit_app)
 app.add_typer(routine_app)
 app.add_typer(timesfm_app)
 app.add_typer(control_plane_app)
+app.add_typer(code_mode_app)
 
 MARKUP_BOLD_CYAN = "[bold cyan]"
 STYLE_BOLD_CYAN = "bold cyan"
@@ -4965,6 +4971,59 @@ def control_plane_benchmark_ab(
     from control_plane.benchmark_ab import run_ab_benchmark
 
     res = run_ab_benchmark(live=live, task_limit=tasks, write_report=write_report)
+    print(json.dumps(res, indent=2))
+
+
+@code_mode_app.command("status")
+def code_mode_status() -> None:
+    """Exibe catalogo ativo, backend de sandbox, status do Gateway :8933 e telemetria."""
+    import httpx
+
+    from code_mode.mcp_tools import get_code_mode_service
+
+    svc = get_code_mode_service()
+    gateway_status: dict[str, Any] = {"reachable": False}
+    try:
+        with httpx.Client(timeout=2.0) as client:
+            resp = client.get(f"{svc.config.gateway_base_url.rstrip('/')}/status")
+            gateway_status = {"reachable": resp.status_code == 200, "status_code": resp.status_code}
+    except Exception as exc:  # noqa: BLE001
+        gateway_status = {"reachable": False, "error": str(exc)}
+
+    summary_fn = svc.registry.get("telemetry_code_mode_summary")
+    telemetry = summary_fn.handler(24.0) if summary_fn is not None else {}
+    payload = {
+        "catalog_tools": svc.registry.count(),
+        "tool_names": svc.registry.list_names(),
+        "defer_threshold": svc.config.prompt_caching_defer_threshold,
+        "gateway": gateway_status,
+        "telemetry_24h": telemetry,
+    }
+    print(json.dumps(payload, indent=2))
+
+
+@code_mode_app.command("search")
+def code_mode_search(
+    query: str = typer.Argument(..., help="Termo ou servico para buscar no catalogo Code Mode"),
+    service: str = typer.Option("", "--service", "-s", help="Filtro opcional por servico"),
+    limit: int = typer.Option(15, "--limit", "-n"),
+) -> None:
+    """Busca ferramentas no catalogo Code Mode sem carregar schemas completos."""
+    from code_mode.mcp_tools import get_code_mode_service
+
+    svc = get_code_mode_service()
+    res = svc.search_tools(query, service=service, limit=limit)
+    print(json.dumps(res, indent=2))
+
+
+@code_mode_app.command("benchmark")
+def code_mode_benchmark(
+    iterations: int = typer.Option(3, "--iterations", "-n", help="Repeticoes de execucao na sandbox"),
+) -> None:
+    """Executa benchmark deterministico 3-bracos (Convencional vs Tool Retrieval vs Code Mode)."""
+    from code_mode.benchmark import run_code_mode_benchmark
+
+    res = run_code_mode_benchmark(iterations=iterations)
     print(json.dumps(res, indent=2))
 
 

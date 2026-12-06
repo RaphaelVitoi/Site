@@ -56,6 +56,7 @@ ENV PATH="/app/.venv/bin:$PATH"
 # guard são o mesmo fato, medido dos dois lados.
 COPY agents ./agents
 COPY api ./api
+COPY code_mode ./code_mode
 COPY conductor ./conductor
 COPY control_plane ./control_plane
 COPY core ./core

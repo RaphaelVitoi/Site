@@ -1,4 +1,9 @@
 {
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": [
+    ".env",
+    "tsconfig.json"
+  ],
   "tasks": {
     "build": {
       "dependsOn": [

@@ -91,6 +91,7 @@ gemini_media_gen.log
 appmap.log
 data/mcp_tool_telemetry.jsonl
 data/skill_usage_telemetry.jsonl
+data/code_mode_telemetry.jsonl
 # Quarentenas de dados saneados (ex.: mcp_tool_telemetry.synthetic-quarentena-*.jsonl).
 # Mesmo criterio do .chroma_db*/ acima: fora do padrao, um `git add -A` commita
 # o backup para sempre.

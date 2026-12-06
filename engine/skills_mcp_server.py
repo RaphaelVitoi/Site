@@ -29,6 +29,7 @@ try:
 except ImportError:
     from mcp.server.fastmcp import FastMCP as MCPServer  # type: ignore[no-redef]
 
+from code_mode.mcp_tools import register_code_mode_tools  # noqa: E402
 from control_plane.mcp_tools import register_control_plane_tools  # noqa: E402
 from core.decision_roi_engine import (  # noqa: E402
     RoiCandidate,
@@ -179,6 +180,7 @@ def icm_evaluate_roi_decision(candidates_json: str, use_s1: bool = False) -> str
 
 
 control_plane_tools = register_control_plane_tools(server)
+code_mode_tools = register_code_mode_tools(server)
 
 
 if __name__ == "__main__":
