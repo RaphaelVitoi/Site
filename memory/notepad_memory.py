@@ -1,3 +1,5 @@
+"""[FROZEN / ARCHIVED-CANDIDATE - Onda 1C: 0 callers de producao; mantido apenas por contrato test_memoria_de_trabalho.py]."""
+
 from __future__ import annotations
 
 import json

@@ -54,8 +54,8 @@ dependencies = [
     # A fase 3 do cwv_gate.ps1 roda somente `npm audit`, entao NENHUMA destas
     # e barrada por portao: a revisao do lado Python e manual, pela §2 do
     # CLAUDE.md.
-    "chromadb>=1.5.9",
-    "lancedb>=0.41.0,<1.0.0",  # 0.38.0: atualizado 2026-09-20 para evitar PYSEC-2026-311/3813/3814/3815 do chromadb
+    # Movido para extra opcional `legacy-chroma` na Onda 1C (operacao padrao LanceDB-first).
+    "lancedb>=0.42.1,<1.0.0",  # 0.42.1: atualizado na Onda 1C (operacao primaria LanceDB-first sem chromadb)
     "pyarrow>=26.0.1",
     "onnxruntime>=1.32.0",
     # ── CLIENTES LLM ──────────────────────────────────────────────────
@@ -78,7 +78,7 @@ dependencies = [
     "tqdm>=4.70.1,<5.0.0",
     "rich>=15.0.0,<16.0.0",
     "python-dateutil>=4.0.0,<5.0.0",
-    "tenacity>=9.1.4,<9.2.0",  # limitado em <9.2.0 por compatibilidade estrita upstream do google-genai 3.6.1 (Requires-Dist: tenacity<9.2.0,>=8.2.3); tenacity 9.2.1 existe mas e barrada por essa constraint
+    "tenacity>=9.1.4,<9.2.0",  # limitado em <9.2.0 por compatibilidade estrita upstream do google-genai 3.7.0 (Requires-Dist: tenacity<9.2.0,>=8.2.3); tenacity 9.2.1 existe mas e barrada por essa constraint
     "orjson>=3.13.0",
     "defusedxml>=0.7.1",
     # ── FILESYSTEM & CLOUD ────────────────────────────────────────────
@@ -116,10 +116,14 @@ requires = ["setuptools>=84.2.1", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["core", "control_plane", "code_mode", "database", "engine", "utils", "api", "agents", "llm", "worker", "cli", "monitoring", "governance", "conductor", "scripts", "scripts.cli"]
+packages = ["core", "control_plane", "code_mode", "database", "engine", "utils", "api", "agents", "llm", "worker", "cli", "monitoring", "governance", "conductor", "memory", "memory.rag", "scripts", "scripts.cli", "scripts.cli.commands"]
 
 
 [project.optional-dependencies]
+
+legacy-chroma = [
+    "chromadb>=1.5.9",
+]
 
 # Instalado com: uv sync --extra dev (ou pip install -e .[dev])
 dev = [
@@ -137,9 +141,9 @@ dev = [
     "ninja>=1.13.2",
     "locust>=2.48.0",
     "types-aiofiles>=25.1.0.20261107",
-    "types-psutil>=7.2.2.20261122",
+    "types-psutil>=7.2.2.20261206",
     "types-defusedxml>=0.7.0.20260504",
-    "types-PyYAML>=6.0.12.20261122",
+    "types-PyYAML>=6.0.12.20261206",
     "hypothesis>=6.170.29",
     "pytest-benchmark>=5.3.1",
     "schemathesis>=4.35.0",
@@ -167,7 +171,7 @@ vision = [
 
 # Dependencias opcionais para SMT/Z3 formal no control plane deterministico
 control-plane = [
-    "z3-solver>=5.4.1.0",
+    "z3-solver>=5.5.0.0",
 ]
 
 # Dependencias extras para automacao de UI / computer-use. Medido em 2026-11-17
@@ -248,9 +252,9 @@ dev = [
     "ninja>=1.13.2",
     "locust>=2.48.0",
     "types-aiofiles>=25.1.0.20261107",
-    "types-psutil>=7.2.2.20261122",
+    "types-psutil>=7.2.2.20261206",
     "types-defusedxml>=0.7.0.20260504",
-    "types-PyYAML>=6.0.12.20261122",
+    "types-PyYAML>=6.0.12.20261206",
     "hypothesis>=6.170.29",
     "pytest-benchmark>=5.3.1",
     "schemathesis>=4.35.0",
@@ -527,7 +531,7 @@ ignore = [
 "task_executor.py" = ["T201", "S603", "S607", "ERA001"]
 "scripts/**" = ["T201", "S603", "S607", "PLC0415", "PT", "B008", "E741"]
 "code_mode/sandbox.py" = ["S404"]
-"scripts/cli/nexus.py" = ["S404", "S110", "S112", "B904"]
+"scripts/cli/**" = ["S404", "S110", "S112", "B904"]
 "scripts/cli/nexus_voice.py" = ["S404"]
 "scripts/ops/*" = ["S404", "S110"]
 "scripts/maintenance/*" = ["S404", "S110"]

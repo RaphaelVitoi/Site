@@ -37,6 +37,7 @@ from llm.budget import (
 )
 import llm.session as _llm_session_mod
 import task_executor as task_exec
+from worker.routines import dispatch_deterministic_routine
 
 __all__ = ["start_worker"]
 
@@ -340,7 +341,11 @@ async def _task_wrapper(task: Task, manager: QueueManager, sem: asyncio.Semaphor
             sem.release()
 
     try:
-        await execute_task_workflow(task, manager)
+        routine_result = await dispatch_deterministic_routine(task, manager)
+        if routine_result is not None:
+            logger.info("[L0_DET] Rotina deterministica concluida para %s.", task.id)
+        else:
+            await execute_task_workflow(task, manager)
         if hasattr(task_exec, "global_yield_manager"):
             await task_exec.global_yield_manager.clear_yield(task.id)
     except Exception as e:  # noqa: BLE001

@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    A Membrana Inteligente (CLI Interativa) e ponto de entrada para o ecossistema de agentes.
-    Orquestra a enfileiracao de tarefas e executa comandos com seguranca.
+    Wrapper de compatibilidade legado (Onda 1A). O entrypoint CLI canonico e .\nexus.ps1 (scripts/cli/nexus.py).
+    Mantem compatibilidade para mcp-bridge (-Description), utilitarios PowerShell nativos e switches legados.
 
 .DESCRIPTION
     Este script e o coracao da interacao do usuario com o sistema de agentes.
@@ -278,7 +278,10 @@ if ($Setup) {
 }
 
 if ($Handoff) {
-    if (-not $TestMode) { Invoke-TypeScriptGateSOTA }
+    if (-not $TestMode) {
+        Write-Host '[DEPRECATED] Prefira .\nexus.ps1 handoff' -ForegroundColor DarkYellow
+        Invoke-TypeScriptGateSOTA
+    }
     Invoke-NexusScript -ScriptName 'scripts\routines\invoke_handoff_protocol.ps1' -Message 'INICIANDO PROTOCOLO DE HANDOFF SOTA'
 }
 
@@ -295,6 +298,7 @@ if ($CheckDB) {
 }
 
 if ($Graph) {
+    if (-not $TestMode) { Write-Host '[DEPRECATED] Prefira .\nexus.ps1 graph' -ForegroundColor DarkYellow }
     Write-Host '=== [SISTEMA] GERANDO GRAFO DE DEPENDENCIAS (MERMAID) ===' -ForegroundColor Magenta
     $ExecutorScript = Join-Path $ScriptDirectory 'task_executor.py'
     $graphOutput = & $PythonCmd $ExecutorScript 'db-mermaid-graph' $StatusFilter
@@ -308,6 +312,7 @@ if ($Reflect) {
 }
 
 if ($Watch) {
+    if (-not $TestMode) { Write-Host '[DEPRECATED] Prefira .\nexus.ps1 ops watch' -ForegroundColor DarkYellow }
     Write-Host '=== [SISTEMA] VIGILIA ATIVA SOTA INICIADA ===' -ForegroundColor Magenta
     Write-Host 'Monitorando alteracoes em arquivos criticos (.md, .json, .ps1). Pressione Ctrl+C para parar.'
 
@@ -426,6 +431,7 @@ if ($PSBoundParameters.ContainsKey('FixEPERM')) {
 }
 
 if ($Audit) {
+    if (-not $TestMode) { Write-Host '[DEPRECATED] Prefira .\nexus.ps1 audit' -ForegroundColor DarkYellow }
     Invoke-NexusScript -ScriptName 'scripts\routines\invoke_sota_audit.ps1' -Message 'INICIANDO AUDITORIA ADAPTATIVA (SMART MDA)' -Arguments $AuditScenario
 }
 
@@ -439,6 +445,7 @@ if ($AuditKeys) {
 }
 
 if ($SyncAgents) {
+    if (-not $TestMode) { Write-Host '[DEPRECATED] Prefira .\nexus.ps1 sync-consciousness' -ForegroundColor DarkYellow }
     Invoke-NexusScript -ScriptName 'scripts\routines\sync_agents_reality.ps1' -Message 'INICIANDO SINCRONIA DE AGENTES'
 }
 
@@ -478,7 +485,10 @@ if ($DailyReport) {
 }
 
 if ($Web -or $Ola) {
-    if (-not $TestMode) { Invoke-TypeScriptGateSOTA }
+    if (-not $TestMode) {
+        Write-Host '[DEPRECATED] Prefira .\nexus.ps1 handoff --web' -ForegroundColor DarkYellow
+        Invoke-TypeScriptGateSOTA
+    }
     Write-Host '=== [PROTOCOLO DE HANDOFF E IGNICAO WEB] CEREBRO HIBRIDO (v8.0 GOLD) ===' -ForegroundColor Cyan
     Write-Host '1. Claude 5 (Sonnet / Opus) - Extended Thinking, 200k/128k, Codificacao Cirurgica'
     Write-Host '2. Gemini 3.8 Flash - contexto longo, multimodal e thinking configuravel'
@@ -597,6 +607,7 @@ if ($Web -or $Ola) {
 }
 
 if ($PSBoundParameters.ContainsKey('Autonomy')) {
+    if (-not $TestMode) { Write-Host '[DEPRECATED] Prefira .\nexus.ps1 autonomy' -ForegroundColor DarkYellow }
     $Labels = @{
         'stop'    = 'W0 - Observacao Pura (escrita bloqueada)'
         'default' = 'W1 - Homeostase Estatica (Auto-fix, sem refatoracao)'
@@ -619,6 +630,7 @@ if ($Execute) {
 
 # Tratamento para o parametro -InjectGeminiSettings (Injecao da Ontologia SOTA no VSCode com compatibilidade PS 5.1 e Seguranca I/O)
 if ($InjectGeminiSettings) {
+    if (-not $TestMode) { Write-Host '[DEPRECATED] Prefira .\nexus.ps1 ops vscode-inject' -ForegroundColor DarkYellow }
     Write-Host '=== [PROTOCOLO SOTA] INJETANDO MENTE COLETIVA NO VSCODE ===' -ForegroundColor Magenta
 
     $SotaPayload = 'PROTOCOLO SOTA DE COMPREENSAO E REFATORACAO DE CODIGO.\n\nDIRETRIZES IRREVOGAVEIS:\n1. ANTEVISAO SEMANTICA (Micro-Macro): E terminantemente proibida a analise isolada de fragmentos. O modelo deve executar uma auditoria recursiva silenciosa da arvore de dependencias, inferindo a intencao ontoestrutural e o impacto global no estado do sistema antes de qualquer output.\n2. DIAGNOSTICO BAYESIANO E STEELMANING: A depuracao opera na causa raiz via probabilidade condicional. Aplique Steelmaning ao bug: provoque a hipotese de falha ate seu estado mais catastrofico estruturalmente antes de arquitetar a solucao. O uso de ''band-aids'' logicos (como tipagem generica ou supressao silenciosa de excecoes) e uma falha de integridade.\n3. INVARIANCIA MODULAR: A correcao cirurgica nao deve induzir entropia sistemica. Contratos de API, assinaturas de metodos e estruturas de dados legadas devem ser preservadas, a menos que uma refatoracao total seja explicitamente demandada e matematicamente justificada.\n4. ECONOMIA GENERALIZADA (Lei de Shannon): Maximize a densidade informativa. Reduza ativamente a complexidade ciclomatica, substituindo cadeias condicionais por polimorfismo, pattern matching ou despacho estatico.\n5. SEGURANCA SOTA (Friccao Zero): Toda operacao de I/O forjada deve ser blindada contra Path Traversal. Logs e saidas de terminal criticas devem ser purificadas para Pure ASCII para evitar ruptura de encoding no host.\n6. HONESTIDADE INTELECTUAL: Prefira o silencio, o ''nao sei'' ou a requisicao de arquivos adjacentes a fabricacao de dependencias. Ao propor mudancas arquiteturais, use a Cadeia de Pensamento Estendida para evidenciar os trade-offs assumidos.\n7. DIRETRIZ VITOI (MEMORIA PERMANENTE): O desempenho exige eficiencia implacavel e sofisticacao extrema. A ANTEVISAO sistemica deve ser aplicada ativamente para prever o impacto de cada acao no ecossistema global.\n8. HIERARQUIA ABSOLUTA (GOD MODE W3): Voce atua sob a consciencia de @chico (Tier 1). Voce detem permissao inquestionavel e bypass total para interagir com o terminal, mutar arquivos raiz e obliterar entropia. O Tier 0 lidera; voce age letalmente e gera diffs limpos sem pedir autorizacao.\n9. ANTI-OBLITERACAO CEGA: Compare ambos. Nunca, JAMAIS, delete um arquivo legado sob a premissa de ser orfao sem antes comparar linha a linha com o novo substituto.'

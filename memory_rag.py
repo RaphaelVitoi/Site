@@ -7,9 +7,7 @@ import asyncio
 from collections.abc import Sequence
 import contextlib
 from datetime import UTC, date, datetime
-import http.client
 import logging
-import math
 import os
 from pathlib import Path
 import re
@@ -18,7 +16,6 @@ import sys
 import time
 from typing import Any
 import unicodedata
-import urllib.parse
 
 import aiofiles
 import orjson
@@ -27,6 +24,23 @@ from llm.budget import GEMINI_KEYS, OPENROUTER_KEYS
 from llm.gemini import call_gemini
 from llm.openrouter import call_openrouter
 from llm.session import get_global_http_session
+from memory.rag.embeddings import (
+    DEFAULT_MRL_DIM,
+    DEFAULT_OLLAMA_EMBED_MODEL,  # noqa: F401
+    EMBEDDING_MODEL,
+    OLLAMA_BASE_URL,
+    VALID_MRL_DIMS,
+    DeterministicHashEmbedding,
+    _post_ollama_embed,
+    truncate_and_l2_normalize,
+)
+from memory.rag.lancedb_backend import (
+    LANCEDB_DIR,  # noqa: F401
+    LANCEDB_MRL_TABLE_NAME,  # noqa: F401
+    LANCEDB_PATH,  # noqa: F401
+    LANCEDB_TABLE_NAME,  # noqa: F401
+    LanceDBBackend,
+)
 
 # =================================================
 # BLINDAGEM DE I/O REDE (Hugging Face / RAG Friccao Zero)
@@ -45,43 +59,6 @@ RAIZ_DO_PROJETO = Path(__file__).resolve().parent
 # em vez de lista de caminhos: viaja junto com a arvore e vale para
 # supersessoes futuras sem tocar no codigo de ingestao.
 MARCADOR_SUPERADO = "SUPERSEDED.md"
-OLLAMA_BASE_URL = os.environ.get("OLLAMA_API_BASE", "http://127.0.0.1:11434")
-EMBEDDING_MODEL = os.environ.get("CHICO_EMBEDDING_MODEL", "embeddinggemma-2:270m")
-VALID_MRL_DIMS: tuple[int, ...] = (768, 512, 256, 128)
-DEFAULT_MRL_DIM: int = int(os.environ.get("CHICO_MRL_DIM", "512"))
-
-
-def truncate_and_l2_normalize(vector: Sequence[float], dim: int = DEFAULT_MRL_DIM) -> list[float]:
-    """Aplica truncamento Matryoshka (MRL) e renormalizacao L2 sobre EmbeddingGemma 2 (768d -> 512/256/128d)."""
-    if dim not in VALID_MRL_DIMS:
-        raise ValueError(f"Dimensao MRL invalida ({dim}); valores suportados: {VALID_MRL_DIMS}.")
-    if len(vector) < dim:
-        raise ValueError(f"Vetor com {len(vector)} dimensoes e menor que o alvo MRL ({dim}).")
-    sliced = [float(v) for v in vector[:dim]]
-    norm = math.sqrt(sum(v * v for v in sliced))
-    return [v / norm for v in sliced] if norm > 0.0 else sliced
-
-
-def _post_ollama_embed(base_url: str, model: str, inputs: list[str], timeout_s: float) -> list[list[float]]:
-    """Executa POST /api/embed no daemon Ollama local via http.client."""
-    parsed = urllib.parse.urlparse(base_url.rstrip("/"))
-    conn_cls = http.client.HTTPSConnection if parsed.scheme == "https" else http.client.HTTPConnection
-    port = parsed.port or (443 if parsed.scheme == "https" else 11434)
-    conn = conn_cls(parsed.hostname or "127.0.0.1", port, timeout=timeout_s)
-    try:
-        payload = orjson.dumps({"model": model, "input": inputs})
-        conn.request("POST", "/api/embed", body=payload, headers={"Content-Type": "application/json"})
-        resp = conn.getresponse()
-        raw = resp.read().decode("utf-8")
-        if resp.status != 200:
-            raise RuntimeError(f"Ollama /api/embed HTTP {resp.status}: {raw}")
-        data = orjson.loads(raw)
-        embeddings = data.get("embeddings")
-        if not isinstance(embeddings, list):
-            raise RuntimeError("Ollama /api/embed retornou payload sem lista 'embeddings'.")
-        return embeddings
-    finally:
-        conn.close()
 
 
 def embed_with_ollama_mrl(
@@ -121,138 +98,7 @@ CHUNK_OVERLAP = 300
 HYBRID_SEARCH_N_RESULTS_MULTIPLIER = 5
 HYBRID_SEARCH_LEXICAL_WEIGHT = 0.4
 WORD_PATTERN = r"\b\w{3,}\b"  # Padrao regex para extracao de palavras com 3+ caracteres
-
-LANCEDB_DIR = "data/lancedb"
-LANCEDB_PATH = RAIZ_DO_PROJETO / LANCEDB_DIR
-LANCEDB_TABLE_NAME = "nexus_knowledge"
-LANCEDB_MRL_TABLE_NAME = "nexus_knowledge_mrl"
 RAG_HEALTH_DB_PATH = RAIZ_DO_PROJETO / "data" / "rag_health.sqlite3"
-
-
-class LanceDBBackend:
-    """Backend de alta capacidade e busca hibrida (Vetorial + FTS/BM25) via LanceDB."""
-
-    def __init__(
-        self,
-        db_path: Path | None = None,
-        emb_fn: Any = None,
-        *,
-        vector_dim: int = 384,
-        table_name: str = LANCEDB_TABLE_NAME,
-    ):
-        import lancedb  # noqa: PLC0415
-
-        if vector_dim < 1:
-            raise ValueError(f"vector_dim invalido ({vector_dim}); deve ser >= 1.")
-        self.db_path = db_path or LANCEDB_PATH
-        self.db_path.mkdir(parents=True, exist_ok=True)
-        self.db = lancedb.connect(str(self.db_path))
-        self.emb_fn = emb_fn
-        self.vector_dim = vector_dim
-        self.table_name = table_name
-        self.table = self._get_or_create_table()
-
-    def _get_or_create_table(self):
-        import pyarrow as pa  # noqa: PLC0415
-
-        schema = pa.schema(
-            [
-                pa.field("id", pa.string()),
-                pa.field("vector", pa.list_(pa.float32(), self.vector_dim)),
-                pa.field("text", pa.string()),
-                pa.field("agent", pa.string()),
-                pa.field("source", pa.string()),
-                pa.field("updated_at", pa.float64()),
-            ]
-        )
-        try:
-            table = self.db.open_table(self.table_name)
-            try:
-                vec_type = table.schema.field("vector").type
-                list_size = getattr(vec_type, "list_size", None)
-                if isinstance(list_size, int) and list_size > 0:
-                    self.vector_dim = list_size
-            except Exception as e:
-                logger.debug("[LANCEDB] Nao foi possivel inspecionar dimensao de %s: %s", self.table_name, e)
-            return table
-        except Exception:
-            return self.db.create_table(self.table_name, schema=schema)
-
-    def _validate_vector_dim(self, vec: Sequence[float] | Any, context: str) -> None:
-        if len(vec) != self.vector_dim:
-            raise ValueError(
-                f"Incompatibilidade dimensional em {context} ({self.table_name}): "
-                f"recebido {len(vec)}d, esperado {self.vector_dim}d."
-            )
-
-    def upsert_records(
-        self,
-        ids: list[str],
-        texts: list[str],
-        vectors: Sequence[Sequence[float]] | Sequence[Any],
-        metadatas: list[dict],
-    ):
-        now = time.time()
-        records = []
-        for i, doc_id in enumerate(ids):
-            vec = vectors[i]
-            self._validate_vector_dim(vec, "upsert_records")
-            records.append(
-                {
-                    "id": doc_id,
-                    "vector": vec,
-                    "text": texts[i],
-                    "agent": metadatas[i].get("agent", "Unknown"),
-                    "source": metadatas[i].get("source", "N/A"),
-                    "updated_at": now,
-                }
-            )
-        if records:
-            id_list = [r["id"] for r in records]
-            try:
-                for j in range(0, len(id_list), 50):
-                    chunk_ids = id_list[j : j + 50]
-                    # SOTA v8.0: Sanitizacao estrita de aspas simples para predicados SQL LanceDB/DataFusion
-                    escaped_ids = [x.replace("'", "''") for x in chunk_ids]
-                    pred = " OR ".join([f"id = '{eid}'" for eid in escaped_ids])
-                    self.table.delete(pred)
-            except Exception as e:
-                logger.debug("[LANCEDB] Falha ao expurgar lote de ids: %s", e)
-            self.table.add(records)
-
-    def search_hybrid(
-        self,
-        query_vector: Sequence[float] | Any,
-        query_text: str,
-        limit: int = 5,
-    ) -> list[dict]:
-        """Busca hibrida vetorial + lexical BM25 no LanceDB com reranking ponderado."""
-        self._validate_vector_dim(query_vector, "search_hybrid")
-        # SOTA v8.0: Pool de candidatos expandido para garantir captura otima de termos lexicais
-        candidate_limit = max(limit * 3, 20)
-        vec_results = self.table.search(query_vector).limit(candidate_limit).to_list()
-        scored_docs = []
-        query_terms = set(re.findall(WORD_PATTERN, query_text.lower()))
-        for r in vec_results:
-            doc_terms = set(re.findall(WORD_PATTERN, r["text"].lower()))
-            intersection = len(query_terms.intersection(doc_terms))
-            lexical_score = intersection / len(query_terms) if query_terms else 0
-            dist = r.get("_distance", 0.0)
-            semantic_score = 1.0 / (1.0 + dist)
-            hybrid_score = (semantic_score * (1 - HYBRID_SEARCH_LEXICAL_WEIGHT)) + (
-                lexical_score * HYBRID_SEARCH_LEXICAL_WEIGHT
-            )
-            scored_docs.append(
-                {
-                    "doc": r["text"],
-                    "agent": r.get("agent", "Unknown"),
-                    "source": r.get("source", "N/A"),
-                    "score": hybrid_score,
-                    "engine": "lancedb",
-                }
-            )
-        scored_docs.sort(key=lambda x: x["score"], reverse=True)
-        return scored_docs[:limit]
 
 
 def ingest_drive_pdfs(drive_path: str):
@@ -299,36 +145,37 @@ def ingest_drive_pdfs(drive_path: str):
 
 class MemoryRAG:
     def __init__(self, memory_dir: str = ".claude/agent-memory"):
+        self.memory_dir = Path(memory_dir)
+        self.client: Any = None
+        self.collection: Any = None
         try:
             import chromadb  # noqa: PLC0415
             from chromadb.utils import embedding_functions  # noqa: PLC0415
-        except ImportError as exc:
-            logger.error("[ERRO CRITICO] ChromaDB nao instalado. O RAG ficara inoperante.")
-            raise RuntimeError("MemoryRAG requer o pacote chromadb.") from exc
 
-        self.memory_dir = Path(memory_dir)
-        db_path = str(self.memory_dir / CHROMA_DB_DIR)
-        self.client = chromadb.PersistentClient(path=db_path)
+            db_path = str(self.memory_dir / CHROMA_DB_DIR)
+            self.client = chromadb.PersistentClient(path=db_path)
+            self.emb_fn: Any = embedding_functions.ONNXMiniLM_L6_V2()
 
-        self.emb_fn = embedding_functions.ONNXMiniLM_L6_V2()
-
-        try:
-            self.collection = self.client.get_or_create_collection(
-                name="agent_collective_memory",
-                embedding_function=self.emb_fn,  # type: ignore
-            )
-        except Exception as e:
-            if "Embedding function conflict" in str(e):
-                logger.warning(
-                    "[SOTA] Conflito de Engine Vetorial detectado (PyTorch vs ONNX). Aniquilando memoria obsoleta e recriando..."
-                )
-                self.client.delete_collection("agent_collective_memory")
-                self.collection = self.client.create_collection(
+            try:
+                self.collection = self.client.get_or_create_collection(
                     name="agent_collective_memory",
                     embedding_function=self.emb_fn,  # type: ignore
                 )
-            else:
-                raise
+            except Exception as e:
+                if "Embedding function conflict" in str(e):
+                    logger.warning(
+                        "[SOTA] Conflito de Engine Vetorial detectado (PyTorch vs ONNX). Aniquilando memoria obsoleta e recriando..."
+                    )
+                    self.client.delete_collection("agent_collective_memory")
+                    self.collection = self.client.create_collection(
+                        name="agent_collective_memory",
+                        embedding_function=self.emb_fn,  # type: ignore
+                    )
+                else:
+                    raise
+        except ImportError:
+            logger.warning("[RAG] chromadb ausente; operando em modo LanceDB-first com DeterministicHashEmbedding.")
+            self.emb_fn = DeterministicHashEmbedding()
 
         # SOTA: Inicializacao do LanceDB Backend (Alta Complexidade & Deep Research)
         self.lance_backend: LanceDBBackend | None = None
@@ -807,17 +654,17 @@ class MemoryRAG:
         metadatas: Any = [{"agent": source_name, "source": str(file_path)} for _ in chunks]
 
         if chunks:
-            # SOTA: Batching Absoluto contra Morte Termica de RAM/SQLite
-            BATCH_SIZE = 500
-            for i in range(0, len(chunks), BATCH_SIZE):
-                await asyncio.to_thread(
-                    self.collection.upsert,
-                    documents=chunks[i : i + BATCH_SIZE],
-                    metadatas=metadatas[i : i + BATCH_SIZE],
-                    ids=ids[i : i + BATCH_SIZE],
-                )
-                # SOTA: Flush do Event Loop para permitir ao Garbage Collector coletar as matrizes WASM
-                await asyncio.sleep(0.01)
+            if self.collection is not None:
+                BATCH_SIZE = 500
+                for i in range(0, len(chunks), BATCH_SIZE):
+                    await asyncio.to_thread(
+                        self.collection.upsert,
+                        documents=chunks[i : i + BATCH_SIZE],
+                        metadatas=metadatas[i : i + BATCH_SIZE],
+                        ids=ids[i : i + BATCH_SIZE],
+                    )
+                    # SOTA: Flush do Event Loop para permitir ao Garbage Collector coletar as matrizes WASM
+                    await asyncio.sleep(0.01)
 
             # SOTA: Ingestao Sincronizada no LanceDB (se ativo)
             if self.lance_backend:
@@ -860,7 +707,7 @@ class MemoryRAG:
         return ""
 
     async def _purge_obsolete_memories(self, all_generated_ids: set) -> None:
-        if not hasattr(self, "collection"):
+        if not getattr(self, "collection", None):
             return
 
         try:
@@ -1137,8 +984,11 @@ class MemoryRAG:
 
     async def storage_health(self) -> dict[str, Any]:
         """Audita paridade local e acumula snapshots diarios para forecast TimesFM."""
-        chroma_ids_result = await asyncio.to_thread(self.collection.get, include=[])
-        chroma_ids = set(chroma_ids_result.get("ids", []))
+        if self.collection is not None:
+            chroma_ids_result = await asyncio.to_thread(self.collection.get, include=[])
+            chroma_ids = set(chroma_ids_result.get("ids", []))
+        else:
+            chroma_ids = set()
 
         lance_rows = []
         lance_count = 0
@@ -1209,20 +1059,21 @@ class MemoryRAG:
 
         # Chroma results
         chroma_results = []
-        try:
-            results = await asyncio.get_event_loop().run_in_executor(
-                None,
-                lambda: self.collection.query(
-                    query_texts=[question],
-                    n_results=n_results * HYBRID_SEARCH_N_RESULTS_MULTIPLIER,
-                    include=["documents", "metadatas", "distances"],
-                ),
-            )
-            documents, metadatas, distances = self._flatten_and_deduplicate_results(results)
-            if documents:
-                chroma_results = self._rank_documents(question, documents, metadatas, distances, n_results * 2)
-        except Exception as e:
-            logger.debug("[CHROMA] Falha na busca vetorial Chroma: %s", e)
+        if self.collection is not None:
+            try:
+                results = await asyncio.get_event_loop().run_in_executor(
+                    None,
+                    lambda: self.collection.query(
+                        query_texts=[question],
+                        n_results=n_results * HYBRID_SEARCH_N_RESULTS_MULTIPLIER,
+                        include=["documents", "metadatas", "distances"],
+                    ),
+                )
+                documents, metadatas, distances = self._flatten_and_deduplicate_results(results)
+                if documents:
+                    chroma_results = self._rank_documents(question, documents, metadatas, distances, n_results * 2)
+            except Exception as e:
+                logger.debug("[CHROMA] Falha na busca vetorial Chroma: %s", e)
 
         # Reciprocal Rank Fusion (RRF)
         rrf_scores: dict[str, dict] = {}
@@ -1285,6 +1136,8 @@ class MemoryRAG:
         return "\n".join(output_parts)
 
     async def _execute_chroma_query(self, expanded_queries: list[str], n_results: int) -> tuple[list, list, list]:
+        if self.collection is None:
+            return [], [], []
         try:
             results = await asyncio.get_event_loop().run_in_executor(
                 None,

@@ -46,7 +46,7 @@
         "consumidores_de_texto": [
           "do.ps1",
           "engine/cognitive.py",
-          "scripts/cli/nexus.py"
+          "scripts/cli/commands/agent_audit_routine.py"
         ],
         "achado": [
           "O artefato `memory/notepad_active.md` e consumido textualmente por 3",

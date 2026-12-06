@@ -743,7 +743,7 @@ def test_nexus_index_esta_na_lista_de_roteamento():
 @pytest.mark.parametrize("flag", ["--rebuild", "--suspeitos"])
 def test_a_cli_declarada_na_13c_existe(flag):
     """A secao 13.C declara `nexus index --rebuild` e `--suspeitos`."""
-    fonte = (RAIZ / "scripts" / "cli" / "nexus.py").read_text(encoding="utf-8")
+    fonte = (RAIZ / "scripts" / "cli" / "commands" / "agent_audit_routine.py").read_text(encoding="utf-8")
     assert f'"{flag}"' in fonte, f"a flag {flag} declarada na 13.C nao existe no comando"
 
 

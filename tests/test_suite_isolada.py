@@ -79,7 +79,7 @@ def test_o_worktree_recebe_nome_unico_por_execucao():
 
 def test_esta_ligado_ao_nexus_test():
     """Modulo que ninguem invoca nao e integracao."""
-    nexus = (RAIZ / "scripts" / "cli" / "nexus.py").read_text(encoding="utf-8")
+    nexus = (RAIZ / "scripts" / "cli" / "commands" / "ops.py").read_text(encoding="utf-8")
     assert "suite_isolada.py" in nexus, "nexus test --isolado nao chama o executor"
     assert '"--isolado"' in nexus, "a flag --isolado nao existe no comando test"
 

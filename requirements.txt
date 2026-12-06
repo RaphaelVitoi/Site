@@ -26,10 +26,8 @@ scikit-learn>=1.9.1
 # ── VISUALIZACAO GRAFICA & TELEMETRIA ────────────────────────────────────────
 
 # ── RAG & MEMORIA VETORIAL ───────────────────────────────────────────────────
-# SEGURANCA: PYSEC-2026-311 sem correcao upstream ate 1.5.9. Aceite registrado
-# em data/python_cve_acceptances.json.
-chromadb>=1.5.9
-lancedb>=0.41.0,<1.0.0
+# SEGURANCA: chromadb movido para extra opcional `legacy-chroma` no pyproject.toml (Onda 1C).
+lancedb>=0.42.1,<1.0.0
 pyarrow>=26.0.1
 onnxruntime>=1.32.0
 

@@ -34,6 +34,13 @@ import core.config as _core_config
 from core.mcp_routing import apply_mcp_addon_routing
 from core.schemas import Task
 from database.queue_manager import QueueManager
+from worker.routines import (
+    collect_daily_stats,
+    extract_dependencies,
+    run_db_audit_dag,
+    run_db_purge_orphans,
+    run_db_vacuum,
+)
 
 # Constants for SonarLint compliance
 # NOTA: MODEL_GEMINI_FLASH foi REMOVIDO daqui em 2026-08-21. Era constante
@@ -541,12 +548,17 @@ def _cli_historian_reports() -> None:
 
 
 def _cli_daily_stats() -> None:
-    async def _generate_daily_stats(qm: Any) -> None:
+    db_path = _resolve_tasks_db_path()
+    if db_path:
+        print(json.dumps(collect_daily_stats(db_path), indent=2))
+        sys.exit(0)
+
+    async def _run() -> None:
+        qm = QueueManager()
         try:
             tasks = await qm.get_tasks()
             today_str = datetime.now(UTC).strftime("%Y-%m-%d")
             today_tasks = [t for t in tasks if t.timestamp.startswith(today_str)]
-
             stats = {
                 "date": today_str,
                 "metrics": {
@@ -557,24 +569,11 @@ def _cli_daily_stats() -> None:
                     "running": sum(1 for t in today_tasks if t.status == "running"),
                 },
                 "recent_activity": [
-                    {
-                        "id": t.id,
-                        "agent": t.agent,
-                        "status": t.status,
-                        "description": t.description[:100],
-                    }
-                    for t in today_tasks[-20:]  # Ultimas 20 para contexto de padroes
+                    {"id": t.id, "agent": t.agent, "status": t.status, "description": t.description[:100]}
+                    for t in today_tasks[-20:]
                 ],
             }
             print(json.dumps(stats, indent=2))
-        except Exception as e:
-            logger.exception(f"[CLI] Falha ao gerar estatisticas diarias: {e}")
-            raise
-
-    async def _run() -> None:
-        qm = QueueManager()
-        try:
-            await _generate_daily_stats(qm)
         finally:
             await qm.close()
 
@@ -583,18 +582,8 @@ def _cli_daily_stats() -> None:
 
 
 def _extract_dependencies(meta_str: str | None) -> list[str]:
-    """Auxiliar SOTA: Deserializa e abstrai a complexidade da extracao de dependencias."""
-    if not meta_str:
-        return []
-    try:
-        meta = json.loads(meta_str)
-        if isinstance(meta, dict):
-            deps = meta.get("depends_on", [])
-            if isinstance(deps, list):
-                return [str(dep) for dep in deps]
-    except json.JSONDecodeError as e:
-        logger.debug(f"[DAG] Ignorando metadados corrompidos/nao-JSON: {e}")
-    return []
+    """Auxiliar SOTA: Delega extracao de dependencias para worker.routines."""
+    return extract_dependencies(meta_str)
 
 
 def _cli_db_audit_dag() -> None:
@@ -604,24 +593,15 @@ def _cli_db_audit_dag() -> None:
         logger.error(ERR_DB_CORRUPTED)
         sys.exit(1)
     try:
-        with contextlib.closing(sqlite3.connect(db_path)) as conn:
-            cursor = conn.cursor()
-            cursor.execute("SELECT id, metadata FROM tasks")
-            all_tasks = cursor.fetchall()
-            task_ids = {row[0] for row in all_tasks}
-            orphans = []
-            for t_id, meta_str in all_tasks:
-                for dep in _extract_dependencies(meta_str):
-                    if dep not in task_ids:
-                        orphans.append((t_id, dep))
-            if orphans:
-                logger.error(f"[ENTROPIA DETECTADA] {len(orphans)} bloqueios orfaos localizados:")
-                for task_id, dep_id in orphans:
-                    logger.error(f"  -> Tarefa {task_id} aguarda dependencia inexistente: {dep_id}")
-                sys.exit(1)
-            else:
-                logger.info("[OK] Malha DAG integra. Zero tarefas aguardando dependencias fantasmas.")
-                sys.exit(0)
+        report = run_db_audit_dag(db_path)
+        orphans = report["orphans"]
+        if orphans:
+            logger.error(f"[ENTROPIA DETECTADA] {len(orphans)} bloqueios orfaos localizados:")
+            for item in orphans:
+                logger.error(f"  -> Tarefa {item['task_id']} aguarda dependencia inexistente: {item['missing_dep']}")
+            sys.exit(1)
+        logger.info("[OK] Malha DAG integra. Zero tarefas aguardando dependencias fantasmas.")
+        sys.exit(0)
     except sqlite3.Error:
         logger.exception("[FALHA] Erro ao auditar DAL.")
         sys.exit(1)
@@ -634,36 +614,14 @@ def _cli_db_purge_orphans() -> None:
         logger.error(ERR_DB_CORRUPTED)
         sys.exit(1)
     try:
-        with contextlib.closing(sqlite3.connect(db_path)) as conn:
-            # SOTA: Desativa fsync() do OS para delecoes em lote CLI. Erradica o pico de 150ms no rebalanceamento B-Tree.
-            conn.execute("PRAGMA synchronous=OFF;")
-            cursor = conn.cursor()
-            cursor.execute("SELECT id FROM tasks")
-            task_ids = {row[0] for row in cursor.fetchall()}
-
-            cursor.execute("SELECT id, metadata FROM tasks WHERE status = 'failed'")
-            failed_tasks = cursor.fetchall()
-
-            targets_to_delete = []
-            for t_id, meta_str in failed_tasks:
-                for dep in _extract_dependencies(meta_str):
-                    if dep not in task_ids:
-                        targets_to_delete.append((t_id,))
-                        logger.info(
-                            f"[EXPURGO] Tarefa failed marcada para aniquilacao: {t_id} (Dependia do id fantasma: {dep})"
-                        )
-                        break
-
-            if targets_to_delete:
-                cursor.executemany("DELETE FROM tasks WHERE id = ?", targets_to_delete)
-            purged_count = len(targets_to_delete)
-            conn.commit()
-            logger.info(
-                f"[OK] {purged_count} tarefa(s) fantasma(s) expurgada(s) do sistema."
-                if purged_count > 0
-                else "[OK] Nenhuma tarefa failed com dependencia orfa detectada. Dashboard Limpo."
-            )
-            sys.exit(0)
+        report = run_db_purge_orphans(db_path)
+        purged_count = int(report["purged"])
+        logger.info(
+            f"[OK] {purged_count} tarefa(s) fantasma(s) expurgada(s) do sistema."
+            if purged_count > 0
+            else "[OK] Nenhuma tarefa failed com dependencia orfa detectada. Dashboard Limpo."
+        )
+        sys.exit(0)
     except sqlite3.Error:
         logger.exception("[FALHA] Erro ao limpar DAL.")
         sys.exit(1)
@@ -676,14 +634,10 @@ def _cli_db_vacuum() -> None:
         logger.error(ERR_DB_CORRUPTED)
         sys.exit(1)
     try:
-        with contextlib.closing(sqlite3.connect(db_path, timeout=60.0)) as conn:
-            logger.info(f"Executando VACUUM em {db_path}. Isso pode levar alguns minutos...")
-            # SOTA: Grava estatisticas de uso em disco para otimizar o Query Planner antes da reconstrucao do arquivo.
-            conn.execute("PRAGMA optimize;")
-            conn.execute("VACUUM;")
-            conn.commit()
-            logger.info("[OK] Banco de dados otimizado com sucesso.")
-            sys.exit(0)
+        logger.info(f"Executando VACUUM em {db_path}. Isso pode levar alguns minutos...")
+        run_db_vacuum(db_path)
+        logger.info("[OK] Banco de dados otimizado com sucesso.")
+        sys.exit(0)
     except sqlite3.Error:
         logger.exception("[FALHA] Erro ao executar VACUUM.")
         sys.exit(1)

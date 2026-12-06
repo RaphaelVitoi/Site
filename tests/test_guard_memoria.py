@@ -26,7 +26,6 @@ Desconhecido tem de ser distinguivel de folgado.
 from __future__ import annotations
 
 # pylint: disable=redefined-outer-name,protected-access,import-outside-toplevel,unused-argument
-import importlib.util
 import json
 from pathlib import Path
 import sys
@@ -40,22 +39,16 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 @pytest.fixture(scope="module")
 def nx():
-    nome = "nexus_guard_sob_teste"
-    spec = importlib.util.spec_from_file_location(nome, RAIZ / "scripts" / "cli" / "nexus.py")
-    assert spec
-    assert spec.loader
-    m = importlib.util.module_from_spec(spec)
-    sys.modules[nome] = m
+    import scripts.cli.nexus as m
+
+    orig_subprocess = m.subprocess
+    subprocess_proxy = SimpleNamespace(**vars(orig_subprocess))
+    subprocess_proxy.Popen = MagicMock()
+    m.__dict__["subprocess"] = subprocess_proxy
     try:
-        spec.loader.exec_module(m)
-        subprocess_proxy = SimpleNamespace(**vars(m.subprocess))
-        subprocess_proxy.Popen = MagicMock()
-        m.__dict__["subprocess"] = subprocess_proxy
-        yield m
-    except SystemExit:
         yield m
     finally:
-        sys.modules.pop(nome, None)
+        m.__dict__["subprocess"] = orig_subprocess
 
 
 @pytest.fixture(scope="module")

@@ -45,7 +45,7 @@
           "bytes_medidos": 40028,
           "papel": "canonico multiprojeto",
           "consumidores": [
-            "codigo: Site/scripts/cli/nexus.py:2172 (BASE_DIR.parent)",
+            "codigo: Site/scripts/cli/commands/agent_audit_routine.py:29 (BASE_DIR.parent)",
             "codigo: Site/scripts/routines/audit_monthly_modus_operandi_and_routing.py:279",
             "codigo: antigravity/scratch/sota_hygiene.py:321 (lista de protecao)"
           ],
