@@ -135,25 +135,44 @@ def audit_chrome_manifests():
 
 
 def audit_duo_bus_sync():
-    print("\n=== Duo Bus Protocol Sync ===")
-    shared = EXTENSIONS / "_shared" / "sota-bus" / "sota-bus.js"
-    if not shared.exists():
+    print("\n=== Duo/Trio Bus & Mesh Protocol Sync ===")
+    shared_dir = EXTENSIONS / "_shared" / "sota-bus"
+    shared_bus = shared_dir / "sota-bus.js"
+    shared_mesh = shared_dir / "mesh-protocol.js"
+    if not shared_bus.exists():
         fail("Shared sota-bus.js not found")
         return
 
-    for ext in ("sota-chrome-cockpit", "tab-autocomplete-nano"):
-        target = EXTENSIONS / ext / "sota-bus.js"
-        if not target.exists():
+    trio = (
+        "sota-chrome-cockpit",
+        "tab-autocomplete-nano",
+        "promptive-sentry-1.1.20",
+    )
+    shared_bus_text = shared_bus.read_text(encoding="utf-8")
+    for ext in trio:
+        target_bus = EXTENSIONS / ext / "sota-bus.js"
+        if not target_bus.exists():
             fail(f"{ext}: sota-bus.js missing")
-            continue
-        if target.read_text(encoding="utf-8") == shared.read_text(encoding="utf-8"):
+        elif target_bus.read_text(encoding="utf-8") == shared_bus_text:
             ok(f"{ext}: sota-bus.js in sync")
         else:
             fail(f"{ext}: sota-bus.js DRIFT from shared")
 
+    if not shared_mesh.exists():
+        fail("Shared mesh-protocol.js not found")
+    else:
+        shared_mesh_text = shared_mesh.read_text(encoding="utf-8")
+        for ext in trio:
+            target_mesh = EXTENSIONS / ext / "shared" / "mesh-protocol.js"
+            if not target_mesh.exists():
+                fail(f"{ext}: shared/mesh-protocol.js missing")
+            elif target_mesh.read_text(encoding="utf-8") == shared_mesh_text:
+                ok(f"{ext}: shared/mesh-protocol.js in sync")
+            else:
+                fail(f"{ext}: shared/mesh-protocol.js DRIFT from shared")
+
     # Protocol version check
-    shared_text = shared.read_text(encoding="utf-8")
-    if "BUS_PROTOCOL_VERSION" in shared_text:
+    if "BUS_PROTOCOL_VERSION" in shared_bus_text:
         ok("Shared bus: BUS_PROTOCOL_VERSION defined")
     else:
         fail("Shared bus: BUS_PROTOCOL_VERSION missing")

@@ -51,10 +51,25 @@ export function solve_icm_distortion_zerocopy(payload: Float64Array | number[]):
 export function solve_insolvency_matrix_binary(villain_mask: Uint8Array | number[], board: string, rp_factor: number, hero_invested: number, current_pot: number, active_players: number, iterations: number, seed: number, kappa: number): Array<unknown>;
 
 /**
+ * Matrix-Free Last-Iterate OGDA equilibrium solver over zero-sum payoff matrix.
+ */
+export function solve_matrix_game_ogda_wasm(payoffs: Float64Array | number[], rows: number, cols: number, max_iters: number, tol: number, step_scale: number): Float64Array;
+
+/**
+ * Matrix-Free Last-Iterate PDHG (Chambolle-Pock) equilibrium solver over dense payoff matrix.
+ */
+export function solve_matrix_game_pdhg_wasm(payoffs: Float64Array | number[], rows: number, cols: number, max_iters: number, tol: number, theta: number): Float64Array;
+
+/**
  * ABI WASM do adaptador heuristico multiway. Posicoes: BTN=0, CO=1, MP=2,
  * UTG=3, SB=4, BB=5. Streets: preflop=0, flop=1, turn=2, river=3.
  */
 export function solve_pluribus_multiway_adapter_wasm(pot: number, num_players: number, active_stacks: Float64Array | number[], lambda_factor: number, nominal_equity: number, hero_position: number, street: number, depth_streets: number, iterations: number): Float64Array;
+
+/**
+ * Matrix-Free Last-Iterate PDHG equilibrium solver over Sparse CSR matrix in O(nnz).
+ */
+export function solve_sparse_game_pdhg_wasm(row_ptr: Uint32Array | number[], col_idx: Uint32Array | number[], values: Float64Array | number[], rows: number, cols: number, max_iters: number, tol: number, theta: number): Float64Array;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
@@ -69,7 +84,10 @@ export interface InitOutput {
     readonly solve_icm_distortion_v2: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => unknown;
     readonly solve_icm_distortion_zerocopy: (a: number, b: number) => unknown;
     readonly solve_insolvency_matrix_binary: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => unknown;
+    readonly solve_matrix_game_ogda_wasm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
+    readonly solve_matrix_game_pdhg_wasm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
     readonly solve_pluribus_multiway_adapter_wasm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number];
+    readonly solve_sparse_game_pdhg_wasm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;

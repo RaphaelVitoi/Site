@@ -3,6 +3,8 @@
 /// ROLE: Resolvedor O(1) de Equidade, Matriz de Insolvência e Distorção ICM.
 use wasm_bindgen::prelude::*;
 
+pub mod equilibrium;
+
 // SOTA v7.0 GOLD: Precomputed Mathematical Constants for O(1) Latency Optimization
 const LN_100: f64 = 4.605170185988092;
 const INV_LN_60: f64 = 0.24423939986381665;
@@ -189,6 +191,88 @@ pub fn solve_pluribus_multiway_adapter_wasm(
     )
     .map_err(JsValue::from_str)?;
     Ok(js_sys::Float64Array::from(output.as_slice()))
+}
+
+fn pack_equilibrium_solution(sol: equilibrium::EquilibriumSolution) -> js_sys::Float64Array {
+    let mut out = Vec::with_capacity(4 + sol.hero_strategy.len() + sol.villain_strategy.len());
+    out.push(sol.game_value);
+    out.push(sol.duality_gap);
+    out.push(sol.iterations_run as f64);
+    out.push(sol.spectral_norm);
+    out.extend_from_slice(&sol.hero_strategy);
+    out.extend_from_slice(&sol.villain_strategy);
+    js_sys::Float64Array::from(out.as_slice())
+}
+
+/// Matrix-Free Last-Iterate OGDA equilibrium solver over zero-sum payoff matrix.
+#[wasm_bindgen]
+pub fn solve_matrix_game_ogda_wasm(
+    payoffs: &[f64],
+    rows: u32,
+    cols: u32,
+    max_iters: u32,
+    tol: f64,
+    step_scale: f64,
+) -> Result<js_sys::Float64Array, JsValue> {
+    let sol = equilibrium::solve_matrix_game_ogda_core(
+        payoffs,
+        rows as usize,
+        cols as usize,
+        max_iters,
+        tol,
+        step_scale,
+    )
+    .map_err(JsValue::from_str)?;
+    Ok(pack_equilibrium_solution(sol))
+}
+
+/// Matrix-Free Last-Iterate PDHG (Chambolle-Pock) equilibrium solver over dense payoff matrix.
+#[wasm_bindgen]
+pub fn solve_matrix_game_pdhg_wasm(
+    payoffs: &[f64],
+    rows: u32,
+    cols: u32,
+    max_iters: u32,
+    tol: f64,
+    theta: f64,
+) -> Result<js_sys::Float64Array, JsValue> {
+    let sol = equilibrium::solve_matrix_game_pdhg_core(
+        payoffs,
+        rows as usize,
+        cols as usize,
+        max_iters,
+        tol,
+        theta,
+    )
+    .map_err(JsValue::from_str)?;
+    Ok(pack_equilibrium_solution(sol))
+}
+
+/// Matrix-Free Last-Iterate PDHG equilibrium solver over Sparse CSR matrix in O(nnz).
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn solve_sparse_game_pdhg_wasm(
+    row_ptr: &[u32],
+    col_idx: &[u32],
+    values: &[f64],
+    rows: u32,
+    cols: u32,
+    max_iters: u32,
+    tol: f64,
+    theta: f64,
+) -> Result<js_sys::Float64Array, JsValue> {
+    let sol = equilibrium::solve_sparse_game_pdhg_core(
+        row_ptr,
+        col_idx,
+        values,
+        rows as usize,
+        cols as usize,
+        max_iters,
+        tol,
+        theta,
+    )
+    .map_err(JsValue::from_str)?;
+    Ok(pack_equilibrium_solution(sol))
 }
 
 /// SOTA: XorShift64* PRNG.

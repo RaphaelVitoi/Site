@@ -261,7 +261,8 @@
       "implementation_level": "adapter",
       "runtime_availability": "code-available",
       "runtimes": [
-        "python"
+        "python",
+        "typescript"
       ],
       "source_lineage": [
         "ReBeL"
@@ -302,11 +303,79 @@
         "no-search"
       ],
       "consumer_paths": [
-        "api/v1/handlers.py"
+        "api/v1/handlers.py",
+        "frontend/src/lib/pbsContract.ts"
       ],
       "api_routes": [
         "/api/v1/game-theory/rebel/pbs/evaluate"
       ],
+      "fallback_engine_id": null
+    },
+    {
+      "engine_id": "matrix-free-equilibrium-solver",
+      "display_name": "Matrix-Free Last-Iterate Equilibrium Solver (OGDA/PDHG)",
+      "family": "cfr",
+      "implementation_level": "analytic",
+      "runtime_availability": "code-available",
+      "runtimes": [
+        "wasm",
+        "typescript",
+        "python"
+      ],
+      "source_lineage": [
+        "OGDA",
+        "Chambolle-Pock PDHG",
+        "PMev"
+      ],
+      "safe_label": "Resolvedor Matrix-Free Last-Iterate (OGDA/PDHG)",
+      "claims_allowed": [
+        "zero-sum-saddle-point-equilibrium",
+        "duality-gap-certification",
+        "sparse-csr-matrix-free-iteration"
+      ],
+      "causal_parameters": [
+        "payoffs",
+        "rows",
+        "cols",
+        "algorithm",
+        "max_iters",
+        "tol",
+        "step_scale",
+        "theta"
+      ],
+      "reserved_parameters": [
+        "deep_tree_rollout",
+        "neural_value_network"
+      ],
+      "units": [
+        "big-blinds-or-chips",
+        "probability",
+        "duality-gap",
+        "iterations"
+      ],
+      "provenance_requirements": [
+        "engine_id",
+        "implementation_level",
+        "runtime_used",
+        "fallback_used",
+        "assumptions",
+        "limitations"
+      ],
+      "assumptions": [
+        "zero-sum-bilinear-saddle-point",
+        "probability-simplex-constraints",
+        "normalized-payoff-matrix"
+      ],
+      "limitations": [
+        "normal-form-or-depth-limited-subgame-only",
+        "requires-explicit-payoff-matrix-or-csr-weights"
+      ],
+      "consumer_paths": [
+        "wasm-equity/equilibrium.rs",
+        "frontend/src/lib/matrixFreeEquilibrium.ts",
+        "engine/matrix_free_equilibrium.py"
+      ],
+      "api_routes": [],
       "fallback_engine_id": null
     },
     {

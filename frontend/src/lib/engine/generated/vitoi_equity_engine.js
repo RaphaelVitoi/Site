@@ -174,6 +174,56 @@ export function solve_insolvency_matrix_binary(villain_mask, board, rp_factor, h
 }
 
 /**
+ * Matrix-Free Last-Iterate OGDA equilibrium solver over zero-sum payoff matrix.
+ * @param {Float64Array | number[]} payoffs
+ * @param {number} rows
+ * @param {number} cols
+ * @param {number} max_iters
+ * @param {number} tol
+ * @param {number} step_scale
+ * @returns {Float64Array}
+ */
+export function solve_matrix_game_ogda_wasm(payoffs, rows, cols, max_iters, tol, step_scale) {
+    const val2 = +rows;
+    const val3 = +cols;
+    const val4 = +max_iters;
+    const val5 = +tol;
+    const val6 = +step_scale;
+    const ptr0 = passArrayF64ToWasm0(payoffs, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.solve_matrix_game_ogda_wasm(ptr0, len0, val2, val3, val4, val5, val6);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * Matrix-Free Last-Iterate PDHG (Chambolle-Pock) equilibrium solver over dense payoff matrix.
+ * @param {Float64Array | number[]} payoffs
+ * @param {number} rows
+ * @param {number} cols
+ * @param {number} max_iters
+ * @param {number} tol
+ * @param {number} theta
+ * @returns {Float64Array}
+ */
+export function solve_matrix_game_pdhg_wasm(payoffs, rows, cols, max_iters, tol, theta) {
+    const val2 = +rows;
+    const val3 = +cols;
+    const val4 = +max_iters;
+    const val5 = +tol;
+    const val6 = +theta;
+    const ptr0 = passArrayF64ToWasm0(payoffs, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.solve_matrix_game_pdhg_wasm(ptr0, len0, val2, val3, val4, val5, val6);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
  * ABI WASM do adaptador heuristico multiway. Posicoes: BTN=0, CO=1, MP=2,
  * UTG=3, SB=4, BB=5. Streets: preflop=0, flop=1, turn=2, river=3.
  * @param {number} pot
@@ -199,6 +249,45 @@ export function solve_pluribus_multiway_adapter_wasm(pot, num_players, active_st
     const ptr0 = passArrayF64ToWasm0(active_stacks, wasm.__wbindgen_malloc);
     const len0 = WASM_VECTOR_LEN;
     const ret = wasm.solve_pluribus_multiway_adapter_wasm(val2, val3, ptr0, len0, val4, val5, val6, val7, val8, val9);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * Matrix-Free Last-Iterate PDHG equilibrium solver over Sparse CSR matrix in O(nnz).
+ * @param {Uint32Array | number[]} row_ptr
+ * @param {Uint32Array | number[]} col_idx
+ * @param {Float64Array | number[]} values
+ * @param {number} rows
+ * @param {number} cols
+ * @param {number} max_iters
+ * @param {number} tol
+ * @param {number} theta
+ * @returns {Float64Array}
+ */
+export function solve_sparse_game_pdhg_wasm(row_ptr, col_idx, values, rows, cols, max_iters, tol, theta) {
+    const val4 = +rows;
+    const val5 = +cols;
+    const val6 = +max_iters;
+    const val7 = +tol;
+    const val8 = +theta;
+    let ptr0, len0, ptr1, len1, ptr2, len2;
+    try {
+        ptr0 = passArray32ToWasm0(row_ptr, wasm.__wbindgen_malloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passArray32ToWasm0(col_idx, wasm.__wbindgen_malloc);
+        len1 = WASM_VECTOR_LEN;
+        ptr2 = passArrayF64ToWasm0(values, wasm.__wbindgen_malloc);
+        len2 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 8, 8); }
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
+        throw e;
+    }
+    const ret = wasm.solve_sparse_game_pdhg_wasm(ptr0, len0, ptr1, len1, ptr2, len2, val4, val5, val6, val7, val8);
     if (ret[2]) {
         throw takeFromExternrefTable0(ret[1]);
     }
@@ -369,6 +458,14 @@ function getStringFromWasm0(ptr, len) {
     return decodeText(getUint8ArrayMemory0().subarray(ptr, ptr + len));
 }
 
+let cachedUint32ArrayMemory0 = null;
+function getUint32ArrayMemory0() {
+    if (cachedUint32ArrayMemory0 === null || cachedUint32ArrayMemory0.byteLength === 0) {
+        cachedUint32ArrayMemory0 = new Uint32Array(wasm.memory.buffer);
+    }
+    return cachedUint32ArrayMemory0;
+}
+
 let cachedUint8ArrayMemory0 = null;
 function getUint8ArrayMemory0() {
     if (cachedUint8ArrayMemory0 === null || cachedUint8ArrayMemory0.byteLength === 0) {
@@ -388,6 +485,13 @@ function handleError(f, args) {
 
 function isLikeNone(x) {
     return x === undefined || x === null;
+}
+
+function passArray32ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 4, 4) >>> 0;
+    getUint32ArrayMemory0().set(arg, ptr / 4);
+    WASM_VECTOR_LEN = arg.length;
+    return ptr;
 }
 
 function passArray8ToWasm0(arg, malloc) {
@@ -483,6 +587,7 @@ function __wbg_finalize_init(instance, module) {
     wasmModule = module;
     cachedDataViewMemory0 = null;
     cachedFloat64ArrayMemory0 = null;
+    cachedUint32ArrayMemory0 = null;
     cachedUint8ArrayMemory0 = null;
     wasm.__wbindgen_start();
     return wasm;

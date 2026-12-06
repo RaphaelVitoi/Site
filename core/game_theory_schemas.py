@@ -219,3 +219,74 @@ class ClaudicoTranslateResponse(BaseModel):
     mapped_distribution: dict[float, float] = Field(..., description="Pesos atribuidos a cada aposta permitida.")
     target_bet: float
     error: str | None = None
+
+
+# ==============================================================================
+# 5. MATRIX-FREE EQUILIBRIUM SCHEMAS (OGDA / PDHG & Depth-Limited PBS Bridge)
+# ==============================================================================
+
+
+class MatrixFreeEquilibriumRequest(BaseModel):
+    """Requisicao para equilibrio soma-zero last-iterate (OGDA ou PDHG)."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    payoffs: list[float] = Field(..., min_length=1, description="Matriz de payoffs row-major (rows * cols).")
+    rows: int = Field(..., ge=1, le=512, description="Numero de acoes do Hero.")
+    cols: int = Field(..., ge=1, le=512, description="Numero de acoes do Villain.")
+    algorithm: Literal["ogda", "pdhg"] = Field("pdhg", description="Algoritmo last-iterate matrix-free.")
+    max_iters: int = Field(2000, ge=1, le=20000, description="Limite maximo de iteracoes.")
+    tol: float = Field(1e-6, gt=0.0, le=1.0, description="Tolerancia no duality gap NashConv.")
+    step_scale: float = Field(0.45, gt=0.0, le=0.49, description="Fator do passo OGDA em relacao a 1/||A||_2.")
+    theta: float = Field(1.0, ge=0.0, le=1.0, description="Parametro de extrapolacao PDHG.")
+
+    @model_validator(mode="after")
+    def _validate_matrix_shape(self) -> MatrixFreeEquilibriumRequest:
+        if len(self.payoffs) != self.rows * self.cols:
+            msg = "payoffs length must equal rows * cols"
+            raise ValueError(msg)
+        return self
+
+
+class MatrixFreeEquilibriumResponse(BaseModel):
+    """Resposta deterministica do resolvedor Matrix-Free Last-Iterate."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    status: Literal["SUCCESS", "ERROR"] = "SUCCESS"
+    algorithm: Literal["ogda", "pdhg"]
+    game_value: float
+    duality_gap: float
+    converged: bool
+    iterations_run: int
+    spectral_norm: float
+    hero_strategy: list[float]
+    villain_strategy: list[float]
+    error: str | None = None
+
+
+class PbsSubgamePayoffRequest(BaseModel):
+    """Subjogo raso acoplado a um Public Belief State."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    pbs: RebelPbsEvaluateRequest
+    hero_actions: list[str] = Field(..., min_length=1)
+    villain_actions: list[str] = Field(..., min_length=1)
+    payoff_matrix: list[float] = Field(..., min_length=1)
+    algorithm: Literal["ogda", "pdhg"] = "pdhg"
+    max_iters: int = Field(2000, ge=1, le=20000)
+    tol: float = Field(1e-6, gt=0.0, le=1.0)
+
+    @model_validator(mode="after")
+    def _validate_subgame_shape(self) -> PbsSubgamePayoffRequest:
+        if len(set(self.hero_actions)) != len(self.hero_actions):
+            msg = "hero_actions must contain unique labels"
+            raise ValueError(msg)
+        if len(set(self.villain_actions)) != len(self.villain_actions):
+            msg = "villain_actions must contain unique labels"
+            raise ValueError(msg)
+        if len(self.payoff_matrix) != len(self.hero_actions) * len(self.villain_actions):
+            msg = "payoff_matrix length must equal len(hero_actions) * len(villain_actions)"
+            raise ValueError(msg)
+        return self

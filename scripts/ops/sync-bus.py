@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
 # ruff: noqa: N999
-"""Sync shared SOTA Duo Bus into both Chrome extensions.
+"""Sync shared SOTA Trio Bus & Mesh Protocol into all three Chrome extensions.
 
-Copies extensions/_shared/sota-bus/sota-bus.js into:
-  - extensions/sota-chrome-cockpit/sota-bus.js
-  - extensions/tab-autocomplete-nano/sota-bus.js
-
-Also copies the protocol documentation.
+Copies from extensions/_shared/sota-bus/:
+  - sota-bus.js       -> sota-chrome-cockpit, tab-autocomplete-nano, promptive-sentry-1.1.20
+  - mesh-protocol.js  -> shared/mesh-protocol.js in the same three extensions
 
 Usage:
-    python scripts/sync-bus.py [--check]
+    python scripts/ops/sync-bus.py [--check]
 """
 
 import argparse
@@ -19,39 +17,51 @@ import shutil
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent.parent.parent  # .gemini/ (parent of Site/)
-SOTA_BUS_FILENAME = "sota-bus.js"
-SHARED = ROOT / "extensions" / "_shared" / "sota-bus" / SOTA_BUS_FILENAME
-TARGETS = [
-    ROOT / "extensions" / "sota-chrome-cockpit" / SOTA_BUS_FILENAME,
-    ROOT / "extensions" / "tab-autocomplete-nano" / SOTA_BUS_FILENAME,
-]
+SHARED_DIR = ROOT / "extensions" / "_shared" / "sota-bus"
+TRIO_EXTENSIONS = (
+    "sota-chrome-cockpit",
+    "tab-autocomplete-nano",
+    "promptive-sentry-1.1.20",
+)
+SYNC_SPECS: tuple[tuple[Path, list[Path]], ...] = (
+    (
+        SHARED_DIR / "sota-bus.js",
+        [ROOT / "extensions" / ext / "sota-bus.js" for ext in TRIO_EXTENSIONS],
+    ),
+    (
+        SHARED_DIR / "mesh-protocol.js",
+        [ROOT / "extensions" / ext / "shared" / "mesh-protocol.js" for ext in TRIO_EXTENSIONS],
+    ),
+)
 
 
-def sync(check: bool = False) -> bool:
-    if not SHARED.exists():
-        print(f"[ERROR] Shared bus not found: {SHARED}")
-        return False
-
+def sync(*, check: bool = False) -> bool:
     all_ok = True
-    for target in TARGETS:
-        if check:
-            if not target.exists():
-                print(f"[MISSING] {target}")
-                all_ok = False
-            elif not filecmp.cmp(SHARED, target, shallow=False):
-                print(f"[DRIFT] {target} differs from shared")
-                all_ok = False
+    for shared, targets in SYNC_SPECS:
+        if not shared.exists():
+            print(f"[ERROR] Shared file not found: {shared}")
+            return False
+
+        for target in targets:
+            if check:
+                if not target.exists():
+                    print(f"[MISSING] {target}")
+                    all_ok = False
+                elif not filecmp.cmp(shared, target, shallow=False):
+                    print(f"[DRIFT] {target} differs from shared")
+                    all_ok = False
+                else:
+                    print(f"[OK] {target} in sync")
             else:
-                print(f"[OK] {target} in sync")
-        else:
-            shutil.copy2(SHARED, target)
-            print(f"[SYNCED] {target}")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(shared, target)
+                print(f"[SYNCED] {target}")
 
     return all_ok
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Sync SOTA Duo Bus")
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Sync SOTA Trio Bus & Mesh Protocol")
     parser.add_argument("--check", action="store_true", help="Check sync status without modifying")
     args = parser.parse_args()
 
