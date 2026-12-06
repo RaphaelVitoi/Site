@@ -5,7 +5,7 @@ escopo: Site
 ecossistema: nexus-sota
 autor: Codex / Antigravity
 criado_em: '2026-12-06T10:12:00-03:00'
-atualizado_em: '2026-12-06T10:45:00-03:00'
+atualizado_em: '2026-12-06T11:18:00-03:00'
 classes: [interno, design, roadmap, pmev, arquitetura]
 caminhos:
   - docs/designs/ROADMAP_REESTRUTURACAO_E_PARADIGMAS_PMEV.md
@@ -22,6 +22,10 @@ caminhos:
   - frontend/src/lib/pbsContract.ts
   - engine/matrix_free_equilibrium.py
   - frontend/src/components/files/UniversalDocumentViewer.tsx
+  - engine/pmev_mfg_1d.py
+  - engine/pmev_kkt_implicit.py
+  - tests/test_pmev_mfg_1d.py
+  - tests/test_pmev_kkt_implicit.py
 verificado:
   - "Fase 1 comitada em master (commit 2e743ebf) e enviada para origin/master"
   - "Onda 1A: scripts/cli/nexus.py modularizado (5035 -> 338 linhas) em 8 submodulos + 177 testes de regressao passando"
@@ -31,9 +35,10 @@ verificado:
   - "Fase 2 / Onda 2B: sota_router.py (1705 -> 159 LOC), sota_orchestrator.py (2634 -> 169 LOC) e sota_voice_nexus.py modularizados em subpacotes com fachadas compativeis"
   - "Fase 3: kernels matrix-free OGDA/PDHG/CSR em Rust/WASM (13 cargo tests, vitoi_equity_engine_bg.wasm 72172 -> 100415 B), espelhos TS/Python com paridade < 1e-12, contrato PBS Zod/Pydantic e manifesto engine_capabilities.json verificados"
   - "Fase 3 Frontend: UniversalDocumentViewer.tsx modularizado (2956 -> 388 LOC em 7 submodulos sob viewer/), Jest (25/25), typecheck e eslint sem erros"
+  - "Fase 4: engine/pmev_mfg_1d.py (HJB+FPK 1D implicito upwind, erro de massa < 1e-14) e engine/pmev_kkt_implicit.py (derivacao implicita KKT + calibracao L-BFGS-B, erro IFT < 1e-6) + schemas Pydantic e engine_capabilities.json verificados"
 nao_verificado:
-  - "Fases 4 e 5 ainda em fase de planejamento arquitetural (sem implementacao no codigo-fonte)"
-  - "Grade MFG 1D, derivacao implicita KKT offline e saturacao egg dependem de implementacao nas Fases 4 e 5"
+  - "Fase 5 ainda em fase de planejamento arquitetural (sem implementacao no codigo-fonte)"
+  - "Saturacao de igualdade (egg) em pmev_operators.py e termo epistemico em bayesian_range.py dependem da Fase 5"
 ---
 
 # Roadmap Integrado: Reestruturacao do Ecossistema & Paradigmas Disruptivos PMev
@@ -75,7 +80,7 @@ nao_verificado:
 
 ---
 
-## Fase 4 — PMev v2: Mean-Field Games 1D (`MFG`) e Diferenciacao Implicita Offline (`KKT`) (PROXIMA)
+## Fase 4 — PMev v2: Mean-Field Games 1D (`MFG`) e Diferenciacao Implicita Offline (`KKT`) (CONCLUIDA)
 
 - **Paradigma 3 — Mean-Field Games (`MFG`) 1D (`HJB + Fokker-Planck`):**
   - *Problema alvo:* Intratabilidade combinatorial $O(N!)$ de Malmuth-Harville / ICM classico em torneios com dezenas/centenas de jogadores e transicoes continuas de stack.
@@ -87,7 +92,7 @@ nao_verificado:
 
 ---
 
-## Fase 5 — PMev v3 Seletivo: E-Graphs (`egg`), Termo Epistemico e Portfolio de Solvers
+## Fase 5 — PMev v3 Seletivo: E-Graphs (`egg`), Termo Epistemico e Portfolio de Solvers (PROXIMA)
 
 - **Paradigma 1 — Equality Saturation (`egg`) em `pmev_operators.py`:**
   - *Problema alvo:* Sensibilidade de simplificadores sequenciais e explosao de subexpressoes antes da compilacao/avaliacao matematica.

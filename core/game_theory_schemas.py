@@ -290,3 +290,138 @@ class PbsSubgamePayoffRequest(BaseModel):
             msg = "payoff_matrix length must equal len(hero_actions) * len(villain_actions)"
             raise ValueError(msg)
         return self
+
+
+# ==============================================================================
+# 6. PMEV V2 SCHEMAS (MFG 1D & OFFLINE KKT IMPLICIT CALIBRATION)
+# ==============================================================================
+
+
+class Mfg1DRequest(BaseModel):
+    """Requisicao tipada para o sistema acoplado HJB + Fokker-Planck 1D PMev v2."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    grid_size: int = Field(64, ge=16, le=512)
+    time_steps: int = Field(40, ge=5, le=500)
+    s_max: float = Field(100.0, gt=0.0, le=10000.0)
+    horizon: float = Field(1.0, gt=0.0, le=100.0)
+    sigma: float = Field(12.0, gt=0.0, le=500.0)
+    edge_drift: float = Field(4.0, ge=0.0, le=500.0)
+    blind_drift: float = Field(2.0, ge=0.0, le=500.0)
+    control_cost: float = Field(1.0, gt=0.0, le=1000.0)
+    alpha_min: float = Field(0.0, ge=-10.0, le=10.0)
+    alpha_max: float = Field(2.0, ge=-10.0, le=20.0)
+    concavity_beta: float = Field(0.75, gt=0.0, le=1.0)
+    prize_pool: float = Field(100.0, gt=0.0, le=1000000.0)
+    bust_payout: float = Field(0.0, ge=0.0, le=100000.0)
+    survival_reward: float = Field(5.0, ge=0.0, le=1000.0)
+    max_mfg_iters: int = Field(80, ge=1, le=500)
+    tol: float = Field(1e-6, gt=0.0, le=1.0)
+    damping: float = Field(0.5, gt=0.0, le=1.0)
+
+    @model_validator(mode="after")
+    def _validate_control_bounds(self) -> Mfg1DRequest:
+        if self.alpha_max < self.alpha_min:
+            msg = "alpha_max must be >= alpha_min"
+            raise ValueError(msg)
+        return self
+
+
+class Mfg1DResponse(BaseModel):
+    """Resposta resumida da superficie HJB + FPK 1D PMev v2."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    status: Literal["SUCCESS", "ERROR"] = "SUCCESS"
+    converged: bool
+    iterations_run: int
+    fixed_point_residual: float
+    max_mass_conservation_error: float
+    bust_mass_terminal: float
+    stack_grid: list[float]
+    value_t0: list[float]
+    optimal_control_t0: list[float]
+    assumptions: list[str]
+    limitations: list[str]
+    error: str | None = None
+
+
+class KktObservationSchema(BaseModel):
+    """Observacao empirica para calibracao implicita KKT offline."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    base_payoff: list[list[float]] = Field(..., min_length=1)
+    payoff_basis: list[list[list[float]]] = Field(..., min_length=1)
+    target_hero: list[float] = Field(..., min_length=1)
+    target_villain: list[float] = Field(..., min_length=1)
+    weight: float = Field(1.0, gt=0.0)
+
+    @model_validator(mode="after")
+    def _validate_shapes(self) -> KktObservationSchema:
+        m = len(self.base_payoff)
+        n = len(self.base_payoff[0])
+        if n < 1 or any(len(row) != n for row in self.base_payoff):
+            msg = "base_payoff must be a non-empty rectangular matrix"
+            raise ValueError(msg)
+        for bk in self.payoff_basis:
+            if len(bk) != m or any(len(row) != n for row in bk):
+                msg = "Each payoff_basis slice must match base_payoff shape"
+                raise ValueError(msg)
+        if len(self.target_hero) != m or len(self.target_villain) != n:
+            msg = "target_hero and target_villain lengths must match base_payoff dimensions"
+            raise ValueError(msg)
+        if any(v < 0.0 for v in (*self.target_hero, *self.target_villain)):
+            msg = "target distributions must be non-negative"
+            raise ValueError(msg)
+        if abs(sum(self.target_hero) - 1.0) > 1e-6 or abs(sum(self.target_villain) - 1.0) > 1e-6:
+            msg = "target distributions must sum to 1.0 within 1e-6"
+            raise ValueError(msg)
+        return self
+
+
+class KktImplicitCalibrationRequest(BaseModel):
+    """Requisicao para calibracao batch offline via Teorema da Funcao Implicita KKT."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    observations: list[KktObservationSchema] = Field(..., min_length=1)
+    theta_init: list[float] = Field(..., min_length=1)
+    tau: float = Field(0.1, gt=0.0, le=10.0)
+    l2_reg: float = Field(1e-4, ge=0.0, le=100.0)
+    loss_type: Literal["kl", "mse"] = "kl"
+    min_samples: int = Field(3, ge=1, le=10000)
+    max_opt_iters: int = Field(200, ge=1, le=2000)
+
+    @model_validator(mode="after")
+    def _validate_batch(self) -> KktImplicitCalibrationRequest:
+        if len(self.observations) < self.min_samples:
+            msg = f"Insufficient samples for offline calibration ({len(self.observations)} < {self.min_samples})"
+            raise ValueError(msg)
+        p = len(self.theta_init)
+        for obs in self.observations:
+            if len(obs.payoff_basis) != p:
+                msg = "Every observation payoff_basis must match len(theta_init)"
+                raise ValueError(msg)
+        return self
+
+
+class KktImplicitCalibrationResponse(BaseModel):
+    """Resultado da calibracao implicita KKT offline."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    status: Literal["SUCCESS", "ERROR"] = "SUCCESS"
+    theta_opt: list[float]
+    initial_loss: float
+    final_loss: float
+    grad_norm: float
+    iterations: int
+    converged: bool
+    max_kkt_residual: float
+    n_observations: int
+    loss_type: Literal["kl", "mse"]
+    assumptions: list[str]
+    limitations: list[str]
+    error: str | None = None

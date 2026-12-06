@@ -379,6 +379,136 @@
       "fallback_engine_id": null
     },
     {
+      "engine_id": "pmev-mfg-1d-solver",
+      "display_name": "PMev v2 1D Mean-Field Games Solver (HJB + Fokker-Planck)",
+      "family": "pmev",
+      "implementation_level": "analytic",
+      "runtime_availability": "code-available",
+      "runtimes": [
+        "python"
+      ],
+      "source_lineage": [
+        "PMev v2",
+        "Mean-Field Games (HJB + FPK)"
+      ],
+      "safe_label": "Solucionador Mean-Field Games 1D PMev v2 (HJB + Fokker-Planck)",
+      "claims_allowed": [
+        "continuous-stack-density-evolution",
+        "exact-mass-conservation-with-bust-boundary",
+        "macro-risk-premium-and-bubble-factor-approximation"
+      ],
+      "causal_parameters": [
+        "grid_size",
+        "time_steps",
+        "s_max",
+        "horizon",
+        "sigma",
+        "edge_drift",
+        "blind_drift",
+        "control_cost",
+        "concavity_beta",
+        "prize_pool",
+        "survival_reward"
+      ],
+      "reserved_parameters": [
+        "discrete_table_seats",
+        "hole_cards",
+        "bounty_jumps"
+      ],
+      "units": [
+        "chips",
+        "probability-density",
+        "tournament-dollars",
+        "risk-premium"
+      ],
+      "provenance_requirements": [
+        "engine_version",
+        "solver_id",
+        "iterations",
+        "nash_distance_epsilon",
+        "assumptions",
+        "limitations"
+      ],
+      "assumptions": [
+        "mean-field-symmetric-stack-density-limit",
+        "absorbing-elimination-boundary-at-zero-stack",
+        "quadratic-aggression-control-cost",
+        "concave-terminal-equity-over-surviving-density"
+      ],
+      "limitations": [
+        "one-dimensional-continuous-stack-approximation",
+        "no-discrete-table-rebalance-or-bounty-jumps",
+        "macro-field-model-not-a-spot-action-tree-solver"
+      ],
+      "consumer_paths": [
+        "engine/pmev_mfg_1d.py"
+      ],
+      "api_routes": [],
+      "fallback_engine_id": null
+    },
+    {
+      "engine_id": "pmev-kkt-implicit-calibrator",
+      "display_name": "PMev v2 Offline KKT Implicit Differentiation Calibrator",
+      "family": "pmev",
+      "implementation_level": "analytic",
+      "runtime_availability": "code-available",
+      "runtimes": [
+        "python"
+      ],
+      "source_lineage": [
+        "PMev v2",
+        "Implicit Function Theorem (KKT)",
+        "Quantal Response Equilibrium"
+      ],
+      "safe_label": "Calibrador Batch Offline via Diferenciacao Implicita KKT",
+      "claims_allowed": [
+        "exact-implicit-equilibrium-sensitivities",
+        "adjoint-offline-parameter-calibration"
+      ],
+      "causal_parameters": [
+        "base_payoff",
+        "payoff_basis",
+        "target_hero",
+        "target_villain",
+        "tau",
+        "l2_reg",
+        "loss_type"
+      ],
+      "reserved_parameters": [
+        "online_request_weights",
+        "deep_neural_backbone"
+      ],
+      "units": [
+        "dimensionless-parameters",
+        "probability",
+        "kl-divergence-or-mse"
+      ],
+      "provenance_requirements": [
+        "engine_version",
+        "solver_id",
+        "iterations",
+        "nash_distance_epsilon",
+        "assumptions",
+        "limitations"
+      ],
+      "assumptions": [
+        "entropy-regularized-bilinear-saddle-point",
+        "interior-simplex-strict-positivity",
+        "linear-payoff-parameterization-a0-plus-sum-theta-bk",
+        "offline-batch-calibration-only"
+      ],
+      "limitations": [
+        "requires-positive-temperature-tau-for-smooth-kkt-invertibility",
+        "dense-jacobian-factorization-o-m-plus-n-cubed-for-offline-spots",
+        "no-online-per-request-gradient-updates"
+      ],
+      "consumer_paths": [
+        "engine/pmev_kkt_implicit.py"
+      ],
+      "api_routes": [],
+      "fallback_engine_id": null
+    },
+    {
       "engine_id": "claudico-action-translator",
       "display_name": "Claudico-Inspired Off-Tree Action Translator",
       "family": "adapter",
