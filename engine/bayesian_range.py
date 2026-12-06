@@ -3,7 +3,11 @@ Motor de Leitura Bayesiana de Ranges (SOTA).
 Calcula a contracao dos ranges oponentes aplicando o Teorema de Bayes a cada acao observada.
 """
 
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
 import csv
+from dataclasses import dataclass
 import json
 import math  # Refresh IDE
 from pathlib import Path
@@ -344,3 +348,192 @@ def export_pmev_benchmark(
             writer.writerows(dataset)
 
     return str(p_json), str(p_csv)
+
+
+# ==============================================================================
+# FASE 5: INFERENCIA ATIVA -- TERMO EPISTEMICO DA ENERGIA LIVRE ESPERADA (EFE)
+# ==============================================================================
+
+_ACTIVE_INFERENCE_ASSUMPTIONS: tuple[str, ...] = (
+    "discrete-13x13-canonical-hand-grid-belief",
+    "exact-bayesian-posterior-update-over-action-responses",
+    "linear-pragmatic-plus-epistemic-expected-free-energy-scalarization",
+)
+
+_ACTIVE_INFERENCE_LIMITATIONS: tuple[str, ...] = (
+    "static-one-step-action-response-horizon",
+    "ignores-suit-removal-card-blockers-within-13x13-abstraction",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class EpistemicActionEvaluation:
+    """Valoracao completa de uma acao combinando EV pragmatico e ganho epistêmico."""
+
+    action: str
+    pragmatic_ev: float
+    prior_entropy_bits: float
+    expected_posterior_entropy_bits: float
+    epistemic_gain_bits: float
+    expected_kl_bits: float
+    epistemic_weight: float
+    expected_free_energy: float
+    combined_score: float
+    response_probabilities: dict[str, float]
+    assumptions: tuple[str, ...]
+    limitations: tuple[str, ...]
+
+
+def _validate_and_extract_13x13(matrix: Sequence[Sequence[float]], name: str) -> list[list[float]]:
+    if len(matrix) != 13 or any(len(row) != 13 for row in matrix):
+        raise ValueError(f"{name} must be a 13x13 matrix")
+    out: list[list[float]] = []
+    for r in range(13):
+        row_vals: list[float] = []
+        for c in range(13):
+            v = float(matrix[r][c])
+            if not math.isfinite(v) or v < 0.0:
+                raise ValueError(f"{name} must contain only finite non-negative values")
+            row_vals.append(v)
+        out.append(row_vals)
+    return out
+
+
+def compute_range_entropy_bits(range_matrix: Sequence[Sequence[float]]) -> float:
+    """Calcula a entropia de Shannon H(P) em bits sobre matriz de range 13x13."""
+    grid = _validate_and_extract_13x13(range_matrix, "range_matrix")
+    total = sum(sum(row) for row in grid)
+    if total <= 1e-15:
+        return 0.0
+    entropy = 0.0
+    for r in range(13):
+        for c in range(13):
+            w = grid[r][c]
+            if w > 0.0:
+                p = w / total
+                entropy -= p * math.log2(p)
+    return max(0.0, float(entropy))
+
+
+def compute_epistemic_value_bits(
+    prior_matrix: Sequence[Sequence[float]],
+    response_likelihoods: Mapping[str, Sequence[Sequence[float]]],
+) -> tuple[float, float, float, float, dict[str, float]]:
+    """Calcula reducao esperada de entropia (InfoGain) e divergencia KL esperada em bits."""
+    prior = _validate_and_extract_13x13(prior_matrix, "prior_matrix")
+    total_prior = sum(sum(row) for row in prior)
+    if total_prior <= 1e-12:
+        raise ValueError("prior_matrix must have positive total probability mass")
+    norm_prior = [[prior[r][c] / total_prior for c in range(13)] for r in range(13)]
+
+    if not response_likelihoods:
+        raise ValueError("response_likelihoods must be non-empty")
+
+    validated_likelihoods: dict[str, list[list[float]]] = {
+        label: _validate_and_extract_13x13(mat, f"response_likelihoods[{label!r}]")
+        for label, mat in response_likelihoods.items()
+    }
+
+    for r in range(13):
+        for c in range(13):
+            if norm_prior[r][c] > 0.0:
+                total_resp = sum(mat[r][c] for mat in validated_likelihoods.values())
+                if abs(total_resp - 1.0) > 1e-6:
+                    raise ValueError(
+                        f"response_likelihoods partition at cell ({r}, {c}) must sum to 1.0 (got {total_resp:.6f})"
+                    )
+
+    prior_entropy = compute_range_entropy_bits(norm_prior)
+    expected_post_entropy = 0.0
+    expected_kl = 0.0
+    response_probs: dict[str, float] = {}
+
+    for label, likelihood in validated_likelihoods.items():
+        marginal = 0.0
+        for r in range(13):
+            for c in range(13):
+                marginal += likelihood[r][c] * norm_prior[r][c]
+        response_probs[label] = float(marginal)
+        if marginal <= 1e-15:
+            continue
+
+        posterior = update_posterior(norm_prior, likelihood)
+        post_entropy = compute_range_entropy_bits(posterior)
+        kl_bits = 0.0
+        for r in range(13):
+            for c in range(13):
+                post_p = posterior[r][c]
+                if post_p > 0.0 and norm_prior[r][c] > 0.0:
+                    kl_bits += post_p * math.log2(post_p / norm_prior[r][c])
+
+        expected_post_entropy += marginal * post_entropy
+        expected_kl += marginal * max(0.0, kl_bits)
+
+    epistemic_gain = max(0.0, prior_entropy - expected_post_entropy)
+    return (
+        float(prior_entropy),
+        float(expected_post_entropy),
+        float(epistemic_gain),
+        float(expected_kl),
+        response_probs,
+    )
+
+
+def evaluate_active_inference_action(
+    action: str,
+    pragmatic_ev: float,
+    prior_matrix: Sequence[Sequence[float]],
+    response_likelihoods: Mapping[str, Sequence[Sequence[float]]],
+    *,
+    epistemic_weight: float = 0.5,
+) -> EpistemicActionEvaluation:
+    """Valora uma acao minimizando Energia Livre Esperada G = -EV - w * InfoGain."""
+    if not action.strip():
+        raise ValueError("action label must be non-empty")
+    if not math.isfinite(pragmatic_ev):
+        raise ValueError("pragmatic_ev must be finite")
+    if not math.isfinite(epistemic_weight) or epistemic_weight < 0.0:
+        raise ValueError("epistemic_weight must be finite and non-negative")
+
+    prior_h, exp_post_h, gain_bits, exp_kl_bits, resp_probs = compute_epistemic_value_bits(
+        prior_matrix,
+        response_likelihoods,
+    )
+    efe = -float(pragmatic_ev) - float(epistemic_weight) * gain_bits
+    return EpistemicActionEvaluation(
+        action=action,
+        pragmatic_ev=float(pragmatic_ev),
+        prior_entropy_bits=prior_h,
+        expected_posterior_entropy_bits=exp_post_h,
+        epistemic_gain_bits=gain_bits,
+        expected_kl_bits=exp_kl_bits,
+        epistemic_weight=float(epistemic_weight),
+        expected_free_energy=efe,
+        combined_score=-efe,
+        response_probabilities=resp_probs,
+        assumptions=_ACTIVE_INFERENCE_ASSUMPTIONS,
+        limitations=_ACTIVE_INFERENCE_LIMITATIONS,
+    )
+
+
+def rank_actions_by_expected_free_energy(
+    prior_matrix: Sequence[Sequence[float]],
+    candidate_actions: Sequence[tuple[str, float, Mapping[str, Sequence[Sequence[float]]]]],
+    *,
+    epistemic_weight: float = 0.5,
+) -> list[EpistemicActionEvaluation]:
+    """Ordena acoes candidatas da menor Energia Livre Esperada G para a maior."""
+    if not candidate_actions:
+        raise ValueError("candidate_actions must be non-empty")
+    evals = [
+        evaluate_active_inference_action(
+            action=label,
+            pragmatic_ev=ev,
+            prior_matrix=prior_matrix,
+            response_likelihoods=likelihoods,
+            epistemic_weight=epistemic_weight,
+        )
+        for label, ev, likelihoods in candidate_actions
+    ]
+    evals.sort(key=lambda item: item.expected_free_energy)
+    return evals

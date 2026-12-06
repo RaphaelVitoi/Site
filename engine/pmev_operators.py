@@ -19,6 +19,16 @@ import numpy as np
 from numpy.typing import NDArray
 
 from engine.icm_matrix import calculate_malmuth_harville_icm
+from engine.pmev_egraph import (
+    EGraphOptimizationResult,
+    Expr,
+    add,
+    const,
+    mul,
+    optimize_pmev_expr,
+    sub,
+    var,
+)
 from engine.pmev_spec import (
     AbsorptionState,
     Bounds,
@@ -398,3 +408,23 @@ class OperatorF5Functional:
             confidence_interval=bounds,
             provenance=provenance,
         )
+
+
+def build_f4_absorption_expr(
+    p_ruin_sym: str = "p_ruin",
+    u_term_sym: str = "u_terminal",
+    v_cont_sym: str = "v_continue",
+) -> Expr:
+    """Constroi AST simbolica da particao de Bellman sem dupla contagem para saturacao."""
+    p = var(p_ruin_sym)
+    return add(mul(p, var(u_term_sym)), mul(sub(const(1.0), p), var(v_cont_sym)))
+
+
+def optimize_operator_expression(
+    expr: Expr,
+    *,
+    max_iters: int = 12,
+    max_nodes: int = 2000,
+) -> EGraphOptimizationResult:
+    """Reduz expressao simbolica dos operadores PMev via E-Graph Equality Saturation."""
+    return optimize_pmev_expr(expr, max_iters=max_iters, max_nodes=max_nodes)

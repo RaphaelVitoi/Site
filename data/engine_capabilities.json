@@ -509,6 +509,165 @@
       "fallback_engine_id": null
     },
     {
+      "engine_id": "pmev-egraph-optimizer",
+      "display_name": "PMev v3 Equality Saturation E-Graph Optimizer",
+      "family": "pmev",
+      "implementation_level": "analytic",
+      "runtime_availability": "code-available",
+      "runtimes": [
+        "python"
+      ],
+      "source_lineage": [
+        "PMev v3",
+        "egg Equality Saturation"
+      ],
+      "safe_label": "Otimizador Simbolico E-Graph (Equality Saturation) para Operadores PMev",
+      "claims_allowed": [
+        "non-destructive-algebraic-cost-reduction",
+        "phase-ordering-free-factoring-and-bellman-compression"
+      ],
+      "causal_parameters": [
+        "expr",
+        "max_iters",
+        "max_nodes",
+        "cost_table"
+      ],
+      "reserved_parameters": [
+        "global_agent_datalog_memory",
+        "llvm_machine_code_emission"
+      ],
+      "units": [
+        "ast-cost-units",
+        "dimensionless"
+      ],
+      "provenance_requirements": [
+        "engine_version",
+        "solver_id",
+        "iterations",
+        "assumptions",
+        "limitations"
+      ],
+      "assumptions": [
+        "ieee754-finite-real-field-algebraic-equivalences",
+        "additive-cost-model-over-extracted-ast",
+        "bounded-egraph-saturation-depth"
+      ],
+      "limitations": [
+        "no-floating-point-rounding-error-modeling",
+        "local-cost-table-ignores-vector-register-spilling"
+      ],
+      "consumer_paths": [
+        "engine/pmev_egraph.py",
+        "engine/pmev_operators.py"
+      ],
+      "api_routes": [],
+      "fallback_engine_id": null
+    },
+    {
+      "engine_id": "active-inference-epistemic-range",
+      "display_name": "Active Inference Expected Free Energy Range Selector",
+      "family": "pmev",
+      "implementation_level": "analytic",
+      "runtime_availability": "code-available",
+      "runtimes": [
+        "python"
+      ],
+      "source_lineage": [
+        "PMev v3",
+        "Active Inference (EFE)"
+      ],
+      "safe_label": "Valoracao Epistemica por Energia Livre Esperada sobre Ranges Bayesianos",
+      "claims_allowed": [
+        "exact-shannon-information-gain-bits",
+        "bayesian-kl-epistemic-action-ranking"
+      ],
+      "causal_parameters": [
+        "prior_matrix",
+        "response_likelihoods",
+        "pragmatic_ev",
+        "epistemic_weight"
+      ],
+      "reserved_parameters": [
+        "multi_street_tree_rollout",
+        "continuous_factor_graph_weights"
+      ],
+      "units": [
+        "bits",
+        "chips-or-bb"
+      ],
+      "provenance_requirements": [
+        "assumptions",
+        "limitations"
+      ],
+      "assumptions": [
+        "discrete-13x13-canonical-hand-grid-belief",
+        "exact-bayesian-posterior-update-over-action-responses",
+        "linear-pragmatic-plus-epistemic-expected-free-energy-scalarization"
+      ],
+      "limitations": [
+        "static-one-step-action-response-horizon",
+        "ignores-suit-removal-card-blockers-within-13x13-abstraction"
+      ],
+      "consumer_paths": [
+        "engine/bayesian_range.py"
+      ],
+      "api_routes": [],
+      "fallback_engine_id": null
+    },
+    {
+      "engine_id": "solver-portfolio-router",
+      "display_name": "Runtime-Probed Mathematical Solver Portfolio Router",
+      "family": "adapter",
+      "implementation_level": "adapter",
+      "runtime_availability": "code-available",
+      "runtimes": [
+        "python"
+      ],
+      "source_lineage": [
+        "Z3",
+        "SciPy HiGHS",
+        "PMev Portfolio"
+      ],
+      "safe_label": "Roteador de Portfolio de Solvers Sondado em Runtime (+ROI)",
+      "claims_allowed": [
+        "honest-runtime-solver-availability-probing",
+        "exact-highs-lp-zero-sum-crosscheck"
+      ],
+      "causal_parameters": [
+        "problem_class",
+        "payoff_matrix",
+        "a_ub",
+        "b_ub",
+        "bounds"
+      ],
+      "reserved_parameters": [
+        "cuda_offload_cluster",
+        "uninstalled_commercial_licenses"
+      ],
+      "units": [
+        "dimensionless",
+        "big-blinds-or-chips"
+      ],
+      "provenance_requirements": [
+        "selected_solver",
+        "assumptions",
+        "limitations"
+      ],
+      "assumptions": [
+        "runtime-package-availability-probed-without-fabrication",
+        "scipy-highs-exact-simplex-ipm-for-small-to-medium-lp"
+      ],
+      "limitations": [
+        "optional-external-solvers-require-explicit-environment-installation",
+        "zero-sum-lp-scales-quadratically-in-memory-compared-to-matrix-free-pdhg"
+      ],
+      "consumer_paths": [
+        "engine/solver_portfolio.py"
+      ],
+      "api_routes": [],
+      "fallback_engine_id": null
+    },
+    {
       "engine_id": "claudico-action-translator",
       "display_name": "Claudico-Inspired Off-Tree Action Translator",
       "family": "adapter",

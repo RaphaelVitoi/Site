@@ -5,7 +5,7 @@ escopo: Site
 ecossistema: nexus-sota
 autor: Codex / Antigravity
 criado_em: '2026-12-06T10:12:00-03:00'
-atualizado_em: '2026-12-06T11:18:00-03:00'
+atualizado_em: '2026-12-06T14:37:00-03:00'
 classes: [interno, design, roadmap, pmev, arquitetura]
 caminhos:
   - docs/designs/ROADMAP_REESTRUTURACAO_E_PARADIGMAS_PMEV.md
@@ -26,6 +26,13 @@ caminhos:
   - engine/pmev_kkt_implicit.py
   - tests/test_pmev_mfg_1d.py
   - tests/test_pmev_kkt_implicit.py
+  - engine/pmev_egraph.py
+  - engine/pmev_operators.py
+  - engine/bayesian_range.py
+  - engine/solver_portfolio.py
+  - tests/test_pmev_egraph.py
+  - tests/test_bayesian_epistemic.py
+  - tests/test_solver_portfolio.py
 verificado:
   - "Fase 1 comitada em master (commit 2e743ebf) e enviada para origin/master"
   - "Onda 1A: scripts/cli/nexus.py modularizado (5035 -> 338 linhas) em 8 submodulos + 177 testes de regressao passando"
@@ -33,12 +40,12 @@ verificado:
   - "Onda 1C: data/lancedb compactado (2458.04 MB -> 47.71 MB, 22574 rows), pacote memory/rag/ criado e lancedb 0.42.1 / z3-solver 5.5.0.0 atualizados"
   - "Fase 2 / Onda 2A: sota-bus.js e mesh-protocol.js unificados em _shared e sincronizados com 0 DRIFT nas 3 extensoes do Trio via sync-bus.py e extension_audit.py"
   - "Fase 2 / Onda 2B: sota_router.py (1705 -> 159 LOC), sota_orchestrator.py (2634 -> 169 LOC) e sota_voice_nexus.py modularizados em subpacotes com fachadas compativeis"
-  - "Fase 3: kernels matrix-free OGDA/PDHG/CSR em Rust/WASM (13 cargo tests, vitoi_equity_engine_bg.wasm 72172 -> 100415 B), espelhos TS/Python com paridade < 1e-12, contrato PBS Zod/Pydantic e manifesto engine_capabilities.json verificados"
-  - "Fase 3 Frontend: UniversalDocumentViewer.tsx modularizado (2956 -> 388 LOC em 7 submodulos sob viewer/), Jest (25/25), typecheck e eslint sem erros"
-  - "Fase 4: engine/pmev_mfg_1d.py (HJB+FPK 1D implicito upwind, erro de massa < 1e-14) e engine/pmev_kkt_implicit.py (derivacao implicita KKT + calibracao L-BFGS-B, erro IFT < 1e-6) + schemas Pydantic e engine_capabilities.json verificados"
+  - "Fase 3: comitada em master (commit fe25a602); kernels matrix-free OGDA/PDHG/CSR em Rust/WASM (13 cargo tests, vitoi_equity_engine_bg.wasm 100415 B), espelhos TS/Python (< 1e-12) e UniversalDocumentViewer modularizado (2956 -> 388 LOC em 7 submodulos)"
+  - "Fase 4: comitada em master (commit b6bbcf67); engine/pmev_mfg_1d.py (HJB+FPK 1D implicito upwind, erro massa < 1e-10) e engine/pmev_kkt_implicit.py (IFT + calibracao L-BFGS-B offline, erro < 1e-6)"
+  - "Fase 5: engine/pmev_egraph.py (equality saturation e ponte pmev_operators.py), engine/bayesian_range.py (termo epistemico EFE) e engine/solver_portfolio.py (sondagem real + HiGHS LP crosscheck) implementados e verificados"
 nao_verificado:
-  - "Fase 5 ainda em fase de planejamento arquitetural (sem implementacao no codigo-fonte)"
-  - "Saturacao de igualdade (egg) em pmev_operators.py e termo epistemico em bayesian_range.py dependem da Fase 5"
+  - "Solvers externos opcionais (cvc5, Bitwuzla, Clarabel, OR-Tools, highspy standalone) ausentes no .venv local e marcados honestamente como indisponiveis pelo roteador"
+  - "Calibracao empirica em dados reais MDA / historico Tier 0 permanece como tarefa operacional offline"
 ---
 
 # Roadmap Integrado: Reestruturacao do Ecossistema & Paradigmas Disruptivos PMev
@@ -92,7 +99,7 @@ nao_verificado:
 
 ---
 
-## Fase 5 — PMev v3 Seletivo: E-Graphs (`egg`), Termo Epistemico e Portfolio de Solvers (PROXIMA)
+## Fase 5 — PMev v3 Seletivo: E-Graphs (`egg`), Termo Epistemico e Portfolio de Solvers (CONCLUIDA)
 
 - **Paradigma 1 — Equality Saturation (`egg`) em `pmev_operators.py`:**
   - *Problema alvo:* Sensibilidade de simplificadores sequenciais e explosao de subexpressoes antes da compilacao/avaliacao matematica.
