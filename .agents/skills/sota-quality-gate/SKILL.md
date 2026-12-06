@@ -5,7 +5,7 @@ metadata:
   hermes:
     tags: ['quality-gate', 'sota', 'validation', 'gate']
     category: devops
-    related_skills: ['nexus-sota-audit']
+    related_skills: ['site-session-handoff', 'verification-before-completion']
 allowed-tools:
   - read
   - grep

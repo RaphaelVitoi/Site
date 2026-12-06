@@ -15,7 +15,7 @@ SITE_ROOT = Path(__file__).resolve().parents[2]
 if str(SITE_ROOT) not in sys.path:
     sys.path.insert(0, str(SITE_ROOT))
 
-from core.skill_router import route_and_compile_skill_context  # noqa: E402
+from core.skill_router import record_skill_usage_event, route_and_compile_skill_context  # noqa: E402
 
 _MIN_PROMPT_CHARS = 8
 _HOOK_TOKEN_BUDGET = 2000
@@ -49,6 +49,7 @@ def evaluate_hook_event(event: dict[str, object]) -> dict[str, object]:
     if not packet.selected_skills or not packet.context_markdown:
         return {}
 
+    record_skill_usage_event(packet, source="hook_user_prompt")
     return {
         "hookSpecificOutput": {
             "hookEventName": "UserPromptSubmit",

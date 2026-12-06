@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 import json
 import logging
 import os
@@ -854,3 +855,33 @@ def route_and_compile_skill_context(
         include_overlay=include_overlay,
         enable_s1_tiebreak=enable_s1_tiebreak,
     )
+
+
+def record_skill_usage_event(
+    packet: SkillContextPacket,
+    *,
+    source: str,
+    telemetry_path: Path | None = None,
+) -> bool:
+    """Append a compact fail-open JSONL telemetry line for routed skills."""
+    if not packet.selected_skills:
+        return False
+    if telemetry_path is None and os.environ.get("PYTEST_CURRENT_TEST"):
+        return False
+    target = telemetry_path or (_SITE_ROOT / "data" / "skill_usage_telemetry.jsonl")
+    record = {
+        "ts": datetime.now(UTC).isoformat(),
+        "source": source,
+        "domain": packet.domain,
+        "skills": list(packet.selected_skills),
+        "cookbooks": list(packet.selected_cookbooks),
+        "estimated_tokens": packet.estimated_tokens,
+        "savings_pct": packet.savings_pct,
+    }
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=True) + "\n")
+    except OSError:
+        return False
+    return True

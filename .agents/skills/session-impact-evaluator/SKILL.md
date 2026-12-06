@@ -1,8 +1,7 @@
 ---
 name: session-impact-evaluator
 description:
-  "Avaliacao objetiva (quantitativa, qualitativa e narrativa) de impacto de
-  sessao, agnostica entre modelos Tier 1, 2 e 3."
+  "Avaliacao objetiva (quantitativa, qualitativa e narrativa) de impacto de sessao (Tiers 1-3). Usar SOMENTE no fechamento formal de sessao nao-trivial (commits, mudancas estruturais ou pedido explicito do Tier 0). NAO carregar em perguntas curtas, auditorias read-only pontuais ou edicoes triviais de 1 arquivo."
 metadata:
   hermes:
     tags: ["session", "impact", "evaluator", "analysis", "handoff"]
@@ -45,12 +44,12 @@ Todos os condutores executam a mesma ferramenta CLI determinística em Python
 .venv/Scripts/python.exe scripts/ops/avaliar_impacto_sessao.py --pendencias-inicio <N> --horas 12 --markdown
 ```
 
-## 2. Momento de Execução: O Final Anunciado da Sessão
+## 2. Momento de Execução: O Final Anunciado da Sessão (Throttle Guard)
 
-Esta skill deve ser disparada **compulsoriamente no encerramento anunciado de
-cada sessão de trabalho** — isto é, quando o Tier 0 ou o condutor declara o
-fechamento formal dos trabalhos e a preparação do relatório de Handoff ou resumo
-executivo final.
+Esta skill deve ser disparada **SOMENTE no encerramento formal anunciado de
+uma sessão não-trivial** (commits, mudanças estruturais ou solicitação explícita
+do Tier 0). **NÃO carregar** em perguntas curtas, auditorias read-only pontuais
+ou edições triviais de 1 arquivo.
 
 - Ela **fornece o lastro quantitativo, o diagnóstico qualitativo e o resumo
   escrito** incorporáveis na Seção de Resultados do `reports/HANDOFF-*.md` ou em
@@ -81,7 +80,7 @@ A ferramenta afere concretamente, a partir de fontes locais e determinísticas:
    ao último snapshot diário disponível (`data_referencia`), evitando falsos
    zeros antes da execução diária das 23:59 e reportando `sessoes_faltantes`,
    `eligible_feedback_count` e status do `timesfm_forecast`.
-7. **Fila de Tarefas Assíncronas SQLite (`core/task_queue.py`):** contagem de
+7. **Fila de Tarefas Assíncronas SQLite (`database/queue_manager.py` / `data/task_queue.db`):** contagem de
    `completed`, `pending`, `running`, `failed` e taxa de resolução.
 8. **Saúde da Malha (`scripts/ops/saude_da_malha.py`):** coleta todos os sinais
    de observabilidade (alertas graves e notas informativas de instrumentos

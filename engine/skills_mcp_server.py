@@ -35,7 +35,11 @@ from core.decision_roi_engine import (  # noqa: E402
     arbitrate_competition,
     evaluate_roi_decision,
 )
-from core.skill_router import get_skill_router, route_and_compile_skill_context  # noqa: E402
+from core.skill_router import (  # noqa: E402
+    get_skill_router,
+    record_skill_usage_event,
+    route_and_compile_skill_context,
+)
 
 server = MCPServer("icm-skills-router")
 
@@ -63,6 +67,7 @@ def icm_route_skills(
             include_content=include_content,
             include_overlay=include_overlay,
         )
+        record_skill_usage_event(packet, source="mcp_icm_route")
         return json.dumps(packet.to_dict(include_content=include_content), indent=2, ensure_ascii=True)
     except Exception as exc:  # noqa: BLE001
         logger.exception("Erro em icm_route_skills: %s", exc)

@@ -1,8 +1,7 @@
 ---
 name: site-session-handoff
 description:
-  "Use ao encerrar ou transferir sessao nao-trivial no Site: produz relatorios
-  baseados em evidencia, preserva memoria/feedback e valida pre-commit gates."
+  "Use SOMENTE no encerramento ou transferencia formal de sessao nao-trivial no Site (commits/arquitetura/governanca): produz relatorios baseados em evidencia, preserva memoria e valida record_gate. NAO carregar em Q&A, pausas ou edicoes pontuais."
 metadata:
   hermes:
     tags: ["session", "handoff", "site", "transfer"]
@@ -74,8 +73,8 @@ an impact percentage is requested but no ecosystem baseline exists, label it an
 estimate/proxy, disclose the criteria and weights (sum 100%), and do not call it
 causal improvement or whole-ecosystem completion.
 
-- **Avaliação factual de impacto (compulsória ao final anunciado):** Ao fechar
-  formalmente a sessão, execute a skill `session-impact-evaluator` via
+- **Avaliação factual de impacto (somente em fechamento formal não-trivial):** Ao fechar
+  formalmente uma sessão não-trivial (commits/mudanças estruturais), execute `session-impact-evaluator` via
   `python scripts/ops/avaliar_impacto_sessao.py --markdown` e incorpore a tabela
   quantitativa resultante diretamente no
   `reports/HANDOFF-YYYY-MM-DD-<scope>.md`. Esta avaliação é democrática,

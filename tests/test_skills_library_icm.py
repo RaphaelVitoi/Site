@@ -27,7 +27,7 @@ def test_skills_library_parity_and_cookbook_schemas() -> None:
     index = SkillContextRouter(SITE_ROOT).load_index()
     stats = index["stats"]
     assert isinstance(stats, dict)
-    assert stats["local_skill_count"] == 17
+    assert stats["local_skill_count"] == 14
     assert stats["domain_count"] == 6
     assert stats["cookbook_count"] == 6
 
@@ -163,7 +163,7 @@ async def test_api_handlers_index_and_route() -> None:
     assert resp_idx.status == 200
     assert resp_idx.text is not None
     body_idx = json.loads(resp_idx.text)
-    assert body_idx["stats"]["local_skill_count"] == 17
+    assert body_idx["stats"]["local_skill_count"] == 14
     assert body_idx["stats"]["domain_count"] == 6
 
     payload = json.dumps(
@@ -260,7 +260,7 @@ def test_user_prompt_submit_hook_injects_and_fails_open() -> None:
 
 def test_skills_mcp_server_tools() -> None:
     idx = json.loads(icm_skills_index(include_overlay=False))
-    assert idx["stats"]["local_skill_count"] == 17
+    assert idx["stats"]["local_skill_count"] == 14
     assert idx["stats"]["domain_count"] == 6
 
     routed = json.loads(icm_route_skills("Audit HKCU and HKLM sha8 credentials", include_overlay=False))
@@ -346,3 +346,24 @@ def test_overlay_routes_vitoi_skills_cleanly(tmp_path: Path) -> None:
     )
     assert pmev_pkt.domain == "pmev-and-quant"
     assert pmev_pkt.selected_skills[0] == "pmev-game-theory-engine"
+
+
+def test_record_skill_usage_event_appends_jsonl(tmp_path: Path) -> None:
+    from core.skill_router import record_skill_usage_event  # noqa: PLC0415
+
+    telemetry = tmp_path / "skill_usage_telemetry.jsonl"
+    empty_pkt = route_and_compile_skill_context("rename variable x to y", include_overlay=False)
+    assert record_skill_usage_event(empty_pkt, source="unit_test", telemetry_path=telemetry) is False
+    assert not telemetry.exists()
+
+    matched_pkt = route_and_compile_skill_context(
+        "Audit HKCU and HKLM OpenRouter sha8 credentials",
+        include_overlay=False,
+    )
+    assert record_skill_usage_event(matched_pkt, source="unit_test", telemetry_path=telemetry) is True
+    lines = telemetry.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1
+    payload = json.loads(lines[0])
+    assert payload["source"] == "unit_test"
+    assert payload["domain"] == "runtime-and-credentials"
+    assert "key-pool-audit" in payload["skills"]

@@ -5,7 +5,7 @@ metadata:
   hermes:
     tags: ['exa', 'search', 'engine', 'web']
     category: research
-    related_skills: ['arxiv', 'competitor-news-monitor']
+    related_skills: ['tavily-search', 'data-analyst-sota']
 triggers:
   - user
 ---

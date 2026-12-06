@@ -53,15 +53,17 @@
         "cobertura": 3,
         "pre-commit": 4,
         "release": 3,
-        "e2e": 3,
-        "video proof": 5,
-        "chrysalis": 5,
-        "live editing": 4,
         "ruff": 3,
         "pyright": 3,
         "lint": 2,
         "audit": 2,
-        "auditoria": 2
+        "auditoria": 2,
+        "coderabbit": 6,
+        "code review": 5,
+        "deep scan": 5,
+        "security findings": 5,
+        "tdd": 4,
+        "worktree": 4
       },
       "anti_keywords": {
         "hkcu": 3,
@@ -95,9 +97,12 @@
         "8933": 4,
         "8931": 4,
         "turbopack": 4,
-        "preview": 3,
-        "tunnel": 3,
-        "server lifecycle": 4
+        "server lifecycle": 4,
+        "debugmcp": 5,
+        "breakpoint": 5,
+        "traceback": 4,
+        "crash": 4,
+        "mcp gateway": 5
       },
       "anti_keywords": {
         "pmev": 2,
@@ -128,7 +133,12 @@
         "playwright": 3,
         "ui": 2,
         "frontend": 2,
-        "screenshot": 3
+        "screenshot": 3,
+        "popover": 4,
+        "view transitions": 4,
+        "modern web": 5,
+        "modern-web-guidance": 6,
+        "accessibility": 4
       },
       "anti_keywords": {
         "hkcu": 3,
@@ -159,7 +169,9 @@
         "calendar": 4,
         "adc": 3,
         "query": 2,
-        "metrics": 2
+        "metrics": 2,
+        "tavily": 5,
+        "research": 4
       },
       "anti_keywords": {
         "hkcu": 3,
@@ -186,7 +198,11 @@
       },
       "anti_keywords": {
         "devin": 2,
-        "hkcu": 3
+        "hkcu": 3,
+        "pergunta": 3,
+        "duvida": 3,
+        "css": 2,
+        "bug": 2
       }
     }
   },
@@ -205,7 +221,12 @@
         "bayesian": 3,
         "risk": 2,
         "stack": 2,
-        "wasm": 3
+        "wasm": 3,
+        "equity": 4,
+        "risk premium": 5,
+        "bubble factor": 5,
+        "solver": 4,
+        "holdem": 4
       },
       "explicit_aliases": [
         "pmev-game-theory-engine"
@@ -276,46 +297,7 @@
       "cookbooks": [
         "sota-release-quality-gate"
       ],
-      "token_estimate": 1032
-    },
-    "e2e-video-proof": {
-      "domain": "engineering-and-quality",
-      "scope": "local",
-      "source_path": ".agents/skills/e2e-video-proof/SKILL.md",
-      "summary": "Record annotated end-to-end screen video proof demonstrating main flows before PR/merge.",
-      "keywords": {
-        "e2e": 5,
-        "video": 5,
-        "proof": 4,
-        "testing mode": 4,
-        "record": 3
-      },
-      "explicit_aliases": [
-        "e2e-video-proof"
-      ],
-      "cookbooks": [
-        "sota-release-quality-gate"
-      ],
-      "token_estimate": 883
-    },
-    "chrysalis-live-editing": {
-      "domain": "engineering-and-quality",
-      "scope": "local",
-      "source_path": ".agents/skills/chrysalis-live-editing/SKILL.md",
-      "summary": "Operate, integrate, or review Chrysalis Live Engine with inspect/edit, undo, and Plan/Accept/Full modes.",
-      "keywords": {
-        "chrysalis": 5,
-        "live editing": 5,
-        "inspect": 3,
-        "undo": 3
-      },
-      "explicit_aliases": [
-        "chrysalis-live-editing"
-      ],
-      "cookbooks": [
-        "sota-release-quality-gate"
-      ],
-      "token_estimate": 1030
+      "token_estimate": 1042
     },
     "key-pool-audit": {
       "domain": "runtime-and-credentials",
@@ -334,7 +316,11 @@
         "hf_credentials": 5,
         "hf_key": 5,
         "hf_token": 5,
-        "observatory": 4
+        "observatory": 4,
+        "api key": 5,
+        "quota": 4,
+        "429": 4,
+        "key rotation": 5
       },
       "explicit_aliases": [
         "key-pool-audit"
@@ -355,8 +341,10 @@
         "17042": 5,
         "8933": 4,
         "8931": 4,
-        "server": 3,
-        "lifecycle": 4
+        "lifecycle": 4,
+        "eaddrinuse": 5,
+        "restart server": 5,
+        "server lifecycle": 5
       },
       "explicit_aliases": [
         "sota-server-lifecycle-warmup"
@@ -364,26 +352,7 @@
       "cookbooks": [
         "credential-pool-harmonization"
       ],
-      "token_estimate": 1903
-    },
-    "preview-sota": {
-      "domain": "runtime-and-credentials",
-      "scope": "local",
-      "source_path": ".agents/skills/preview-sota/SKILL.md",
-      "summary": "Decide and configure app previews across local browser_preview, Devin Cloud URL, and SSH/localhost tunnels.",
-      "keywords": {
-        "preview": 5,
-        "tunnel": 5,
-        "dev server": 4,
-        "port": 3
-      },
-      "explicit_aliases": [
-        "preview-sota"
-      ],
-      "cookbooks": [
-        "credential-pool-harmonization"
-      ],
-      "token_estimate": 1147
+      "token_estimate": 489
     },
     "chrome-devtools-agent-sota": {
       "domain": "browser-and-ui-design",
@@ -407,7 +376,7 @@
       "cookbooks": [
         "ui-design-to-cwv-verification"
       ],
-      "token_estimate": 3050
+      "token_estimate": 3058
     },
     "computer-use-local": {
       "domain": "browser-and-ui-design",
@@ -428,7 +397,7 @@
       "cookbooks": [
         "ui-design-to-cwv-verification"
       ],
-      "token_estimate": 1095
+      "token_estimate": 1094
     },
     "google-stitch-design": {
       "domain": "browser-and-ui-design",
@@ -440,7 +409,10 @@
         "obsidian analytics": 5,
         "design system": 4,
         "prototyping": 4,
-        "ui": 3
+        "ui": 3,
+        "upload-to-stitch": 5,
+        "upload_to_stitch": 5,
+        "base64": 3
       },
       "explicit_aliases": [
         "google-stitch-design"
@@ -448,7 +420,7 @@
       "cookbooks": [
         "ui-design-to-cwv-verification"
       ],
-      "token_estimate": 2407
+      "token_estimate": 2644
     },
     "data-analyst-sota": {
       "domain": "data-and-knowledge",
@@ -462,7 +434,11 @@
         "bigquery": 4,
         "metrics": 3,
         "notebook": 3,
-        "analytics": 4
+        "analytics": 4,
+        "tabela": 4,
+        "query": 4,
+        "metricas": 4,
+        "pandas": 4
       },
       "explicit_aliases": [
         "data-analyst-sota"
@@ -470,7 +446,7 @@
       "cookbooks": [
         "data-timeseries-forecast"
       ],
-      "token_estimate": 1153
+      "token_estimate": 1148
     },
     "mcp-toolbox-database": {
       "domain": "data-and-knowledge",
@@ -483,7 +459,10 @@
         "tools.yaml": 5,
         "sqlite": 5,
         "postgres": 5,
-        "database": 4
+        "database": 4,
+        "sql query": 5,
+        "schema": 4,
+        "discovery_tree": 5
       },
       "explicit_aliases": [
         "mcp-toolbox-database"
@@ -491,7 +470,7 @@
       "cookbooks": [
         "data-timeseries-forecast"
       ],
-      "token_estimate": 1102
+      "token_estimate": 1107
     },
     "exa-search-engine": {
       "domain": "data-and-knowledge",
@@ -511,7 +490,7 @@
       "cookbooks": [
         "data-timeseries-forecast"
       ],
-      "token_estimate": 1715
+      "token_estimate": 1716
     },
     "session-impact-evaluator": {
       "domain": "governance-and-handoff",
@@ -531,7 +510,7 @@
       "cookbooks": [
         "session-closure-handoff"
       ],
-      "token_estimate": 1967
+      "token_estimate": 2024
     },
     "site-session-handoff": {
       "domain": "governance-and-handoff",
@@ -552,7 +531,7 @@
       "cookbooks": [
         "session-closure-handoff"
       ],
-      "token_estimate": 3115
+      "token_estimate": 3150
     }
   },
   "harness_skills": {
@@ -600,8 +579,7 @@
       "path": "skills_library/cookbooks/sota-release-quality-gate.yaml",
       "summary": "Five-phase static, scan, suite, and CWV verification before release.",
       "skills": [
-        "sota-quality-gate",
-        "e2e-video-proof"
+        "sota-quality-gate"
       ],
       "keywords": [
         "quality gate",
@@ -613,7 +591,7 @@
         "ruff",
         "pyright"
       ],
-      "token_estimate": 609
+      "token_estimate": 604
     },
     "credential-pool-harmonization": {
       "domain": "runtime-and-credentials",
@@ -698,10 +676,10 @@
     }
   },
   "stats": {
-    "local_skill_count": 17,
+    "local_skill_count": 14,
     "harness_skill_count": 3,
     "domain_count": 6,
     "cookbook_count": 6,
-    "full_library_tokens": 31167
+    "full_library_tokens": 26880
   }
 }

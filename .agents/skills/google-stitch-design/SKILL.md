@@ -1,11 +1,11 @@
 ---
 name: google-stitch-design
-description: "Runbook e governanca para o Google Cloud Stitch MCP (stitch.withgoogle.com): UI generativa, prototipagem e Design System Obsidian Analytics."
+description: "Runbook e governanca para o Google Cloud Stitch MCP (stitch.withgoogle.com): UI generativa, prototipagem, Design System Obsidian Analytics e upload local de assets via upload_to_stitch.py."
 metadata:
   hermes:
     tags: ['google', 'stitch', 'design', 'ui']
     category: creative
-    related_skills: ['page-agent']
+    related_skills: ['chrome-devtools-agent-sota', 'frontend-design']
 ---
 
 # SKILL: Google Cloud Stitch — UI Generativa & Design Systems SOTA
@@ -115,7 +115,7 @@ A integração nativa conta com 16 skills distribuídas em três plugins (`stitc
 6. `stitch-manage-design-system` — Criação, atualização e aplicação de design systems via MCP.
 7. `stitch-react-components` — Conversão de telas em componentes modulares React 19 / Tailwind 4.
 8. `stitch-react-native` — Conversão de telas em código nativo mobile via StyleSheet.
-9. `stitch-upload-to-stitch` — Upload de ativos, mockups e documentos de design.
+9. `scripts/upload_to_stitch.py` (Seção 8 desta skill) — Upload de ativos, mockups e documentos de design.
 10. `design-md` — Síntese analítica de especificações de design system Obsidian.
 11. `site-md` — Constituição arquitetural de projetos de site (`SITE.md`).
 12. `stitch-loop` — Loop iterativo autônomo de construção de sites com passagem de bastão.
@@ -187,3 +187,21 @@ for sc in screens:
 1. **Ideação visual acelerada:** A geração e síntese de variantes elimina horas de wireframing manual com total aderência ao dark glassmorphism.
 2. **Consistência de tokens:** O vínculo com `Obsidian Analytics` garante conformidade estrita com cores, fontes `Geist`/`JetBrains Mono` e bordas iluminadas.
 3. **Ponte fluida para produção:** Extração rápida de CSS/HTML via `download_file` e conversão direta para componentes Next.js 16 com Tailwind CSS 4.
+
+---
+
+## 8. Upload Local de Assets (Bypass do Limite Base64 MCP)
+
+Quando precisar enviar imagens (`.png`, `.jpg`, `.webp`), mockups, HTML ou Markdown (`.html`, `.md`) que excedem o limite de tokens base64 das tools MCP diretas:
+
+1. **Extrair credencial:** localize a `X-Goog-Api-Key` do servidor `stitch` na config MCP ativa (`.gemini/antigravity/mcp_config.json` ou `~/.gemini/settings.json`).
+2. **Checkpoint obrigatório:** antes de executar o upload, apresente caminho, tamanho e tipo do(s) arquivo(s) ao usuário e aguarde confirmação explícita.
+3. **Executar script canônico local:**
+
+```powershell
+.venv/Scripts/python.exe .agents/skills/google-stitch-design/scripts/upload_to_stitch.py `
+  --project-id <PROJECT_ID> `
+  --file-path <PATH_TO_FILE> `
+  --api-key <API_KEY> `
+  [--title "/rota-ou-tela"] [--generated-by "Antigravity"]
+```

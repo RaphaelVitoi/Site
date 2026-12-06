@@ -16,7 +16,7 @@ Architecture combines **Interpretable Context Methodology (ICM)** 5-layer progre
 
 ## 2. Scope Boundaries (Zero Redundancy, Zero Drift)
 
-1. **`local` (17 versioned canonical skills):** Live exclusively in `.agents/skills/<id>/SKILL.md`. `skills_library/` NEVER copies full `SKILL.md` prose; it indexes and compiles them on demand.
+1. **`local` (14 versioned canonical skills):** Live exclusively in `.agents/skills/<id>/SKILL.md`. `skills_library/` NEVER copies full `SKILL.md` prose; it indexes and compiles them on demand.
 2. **`harness:devin` (3 conductor skills):** `auto-review`, `design-system-review`, `focused-verify` live in `.devin/skills/` strictly isolated to Devin's own runtime and are NOT part of the local fleet.
 3. **`external` (operator/plugin scope):** Declared in `data/skills_registry.json` (`verificada` / `nao-verificada`) and vendorized/gitignored plugin directories.
 4. **Non-skill exclusion:** `skills/` contains 8 git submodules of Gemini CLI extensions and MCP servers, never agent skills.

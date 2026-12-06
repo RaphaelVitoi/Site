@@ -5,7 +5,7 @@ metadata:
   hermes:
     tags: ['chrome', 'devtools', 'agent', 'sota', 'browser']
     category: web-development
-    related_skills: ['page-agent']
+    related_skills: ['google-stitch-design', 'computer-use-local']
 ---
 
 # SKILL: Chrome DevTools para Agentes (Padrão Oficial Google)

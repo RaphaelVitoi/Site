@@ -6,7 +6,6 @@ summary: Five-phase verification pipeline combining static analysis, unit/integr
 token_budget: 1800
 skills:
   - sota-quality-gate
-  - e2e-video-proof
 triggers:
   keywords:
     - quality gate

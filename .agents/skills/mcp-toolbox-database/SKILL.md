@@ -5,7 +5,7 @@ metadata:
   hermes:
     tags: ['mcp', 'toolbox', 'database', 'google', 'postgres', 'sqlite']
     category: mcp
-    related_skills: ['sota-mcp-integration']
+    related_skills: ['data-analyst-sota', 'shared-mcp-gateway']
 ---
 
 # SKILL: Google Cloud MCP Toolbox for Databases

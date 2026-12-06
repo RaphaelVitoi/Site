@@ -14,7 +14,7 @@ metadata:
   hermes:
     tags: ["computer-use", "desktop", "gui", "automation", "cdp", "screenshot"]
     category: automation
-    related_skills: ["e2e-video-proof", "debug-live", "preview-sota"]
+    related_skills: ["debug-live"]
 ---
 
 # Computer Use Local — desktop automation medida
@@ -41,7 +41,7 @@ Interpretador: `Site/.venv/Scripts/python.exe` — nunca o python do sistema.
 | Alvo | Camada | Por que |
 | :--- | :--- | :--- |
 | App web / login / SPA | **CDP `:9222`** ou mcpbrowser | estado real do usuario, cookies, sessao viva — igual ao truque do Devin na porta 29229 |
-| Fluxo que precisa de video | Playwright :8931 | `browser_video` nativo → ver `e2e-video-proof` |
+| Fluxo visual / captura E2E | Playwright :8931 ou CDP :9222 | screenshots via Playwright :8931 ou `chrome-devtools-agent-sota` |
 | App desktop nativo (Electron, WPF, TUI) | `pyautogui` + `mss` | unica camada que ve a tela inteira |
 | Bug de runtime em app | `debug-live` primeiro | screenshot mostra sintoma; debug mostra causa |
 

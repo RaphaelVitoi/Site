@@ -230,7 +230,6 @@
       "supabase-postgres-best-practices",
       "uv",
       "mcp-toolbox-database",
-      "chrysalis-live-editing",
       "site-session-handoff",
       "data-analyst-sota"
     ],
@@ -260,9 +259,7 @@
       "firebase-security-rules-auditor",
       "chrome-devtools-agent-sota",
       "site-session-handoff",
-      "e2e-video-proof",
-      "computer-use-local",
-      "preview-sota"
+      "computer-use-local"
     ],
     "specialized_scripts": [
       "scripts/ops/cwv_gate.ps1",

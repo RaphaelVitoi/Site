@@ -97,7 +97,7 @@ def test_ponte_antigravity_descobre_a_fonte_versionada_sem_copia():
             {
                 "path": ".agents/skills",
                 "include_only": [
-                    "^(chrome-devtools-agent-sota|chrysalis-live-editing|computer-use-local|data-analyst-sota|e2e-video-proof|exa-search-engine|google-stitch-design|key-pool-audit|mcp-toolbox-database|pmev-game-theory-engine|poker-pmev-knowledge-engine|preview-sota|session-impact-evaluator|site-session-handoff|sota-quality-gate|sota-server-lifecycle-warmup|timesfm-forecasting)$"
+                    "^(chrome-devtools-agent-sota|computer-use-local|data-analyst-sota|exa-search-engine|google-stitch-design|key-pool-audit|mcp-toolbox-database|pmev-game-theory-engine|poker-pmev-knowledge-engine|session-impact-evaluator|site-session-handoff|sota-quality-gate|sota-server-lifecycle-warmup|timesfm-forecasting)$"
                 ],
             }
         ]
@@ -110,14 +110,17 @@ def test_ponte_antigravity_descobre_a_fonte_versionada_sem_copia():
 def test_skills_retiradas_nao_retornam():
     """Garante que as skills aposentadas em 2026-12-01 nao existam em disco, manifesto ou index."""
     retiradas = {
+        "chrysalis-live-editing",
         "code-scan-sota",
         "devin-desktop-architecture",
         "devin-desktop-customizations",
         "devin-managed-ops",
         "devin-session-insights",
         "devin-session-supervision",
+        "e2e-video-proof",
         "google-jules-cloud",
         "google-workspace-sota",
+        "preview-sota",
     }
     em_disco = {d.name for d in (RAIZ / ".agents" / "skills").iterdir() if d.is_dir()}
     assert not (retiradas & em_disco), (

@@ -2,13 +2,11 @@
 
 ## When to Load
 
-Load this domain ONLY for pre-commit/release 5-phase SOTA quality gates, E2E video proof recording, or Chrysalis Live Engine app editing.
+Load this domain ONLY for pre-commit/release 5-phase SOTA quality gates or static audits.
 
-## Canonical Skills (3)
+## Canonical Skills (1)
 
 - `sota-quality-gate` (`../../../.agents/skills/sota-quality-gate/SKILL.md`): Execute and interpret the 5-phase SOTA quality gate before commit, release, or audit, separating measured metrics from static baselines.
-- `e2e-video-proof` (`../../../.agents/skills/e2e-video-proof/SKILL.md`): Record annotated end-to-end screen video evidence proving main user flows work before PR/merge.
-- `chrysalis-live-editing` (`../../../.agents/skills/chrysalis-live-editing/SKILL.md`): Integrate, operate, or review Chrysalis Live Engine (live inspect/edit with diff review, undo, Plan/Accept/Full modes).
 
 ## Paired Cookbook
 
