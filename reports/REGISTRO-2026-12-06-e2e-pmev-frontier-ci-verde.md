@@ -6,7 +6,7 @@ escopo: Site -- Integracao E2E dos 5 motores PMev v2/v3 + WASM nas rotas API/UI,
 ecossistema: nexus-sota
 autor: Gemini 4 Hydrogen <noreply@google.com>
 criado_em: '2026-12-06T17:09:00-03:00'
-atualizado_em: '2026-12-06T17:17:00-03:00'
+atualizado_em: '2026-12-06T17:30:00-03:00'
 commit: HEAD
 classes:
 - interno
@@ -55,6 +55,8 @@ verificado:
   frontend/src/tests/simulator/canonicalTheoryEngine.test.ts, frontend/src/tests/simulator/matrixFreeEquilibriumWasmParity.test.ts).'
 - data/engine_capabilities.json atualizado para updated_at=2026-12-06 com rotas /api/v1/* e /api/sota/canonical
   nos 5 motores de fronteira.
+- 'CI Frontend Fix (2026-12-06T17:30): removida linha duplicada em ProvenanceBadge de frontend/src/components/simulator/CanonicalLabContent.tsx;
+  npm exec --workspace frontend -- next typegen, npm run typecheck (exit 0), eslint (exit 0) e Jest 2 suites / 8 passed verificados.'
 nao_verificado:
 - Execucao pos-push do workflow remoto SOTA v8.0 GOLD CI/CD Pipeline no GitHub Actions (acompanhada apos
   commit).

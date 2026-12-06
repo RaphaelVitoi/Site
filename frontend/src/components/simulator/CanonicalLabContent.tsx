@@ -97,7 +97,6 @@ function ProvenanceBadge({ mode, note }: Readonly<{ mode: ProvenanceMode; note: 
         {isBackend ? 'Backend Python SOTA' : 'Analítico Local (Fechado)'}
       </span>
       {note && <span className="text-text-muted font-mono text-[11px]">{note}</span>}
-      {activeTab === 'pmev-frontier' && <FrontierPmevLabPanel />}
     </div>
   );
 }
