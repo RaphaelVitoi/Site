@@ -64,6 +64,12 @@ function isCriteriaError(value: unknown): value is { error: string } {
   return typeof value === 'object' && value !== null && !Array.isArray(value) && 'error' in value;
 }
 
+const CRITERIA_HINTS: Record<QuestionType, string> = {
+  choice: 'opcao: descricao (1 por linha, minimo 2)',
+  score: 'nivel ordenado (1 por linha, minimo 2)',
+  noul: 'true: descricao / false: descricao (opcional)',
+};
+
 interface QuestionBuilderProps {
   readonly packs: ReadonlyArray<QuestionPackOption>;
   readonly selectedPackIds: ReadonlyArray<string>;
@@ -142,16 +148,11 @@ export function QuestionBuilder({
     setFormError(null);
   };
 
-  const criteriaHint =
-    qtype === 'choice'
-      ? 'opcao: descricao (1 por linha, minimo 2)'
-      : qtype === 'score'
-        ? 'nivel ordenado (1 por linha, minimo 2)'
-        : 'true: descricao / false: descricao (opcional)';
+  const criteriaHint = CRITERIA_HINTS[qtype];
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Packs de questões">
+      <fieldset className="m-0 flex min-w-0 flex-wrap gap-2 border-0 p-0" aria-label="Packs de questões">
         {packs.map((pack) => {
           const active = selectedPackIds.includes(pack.id);
           return (
@@ -171,7 +172,7 @@ export function QuestionBuilder({
             </button>
           );
         })}
-      </div>
+      </fieldset>
 
       <textarea
         aria-label="Questões em JSON"
@@ -206,8 +207,8 @@ export function QuestionBuilder({
 
       <details className="rounded-lg border border-white/10 bg-white/5 p-3">
         <summary className="cursor-pointer font-mono text-xs font-bold text-white">
-          <i className="fa-solid fa-plus mr-1.5 text-emerald-400" />
-          Adicionar questão
+          <i className="fa-solid fa-plus mr-1.5 text-emerald-400" aria-hidden="true" />
+          <span>Adicionar questão</span>
         </summary>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <div>

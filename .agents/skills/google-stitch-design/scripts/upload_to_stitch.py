@@ -46,15 +46,19 @@ except ImportError:
     _SSL_CONTEXT = None
 
 
+_MIME_HTML = "text/html"
+_MIME_MARKDOWN = "text/markdown"
+_DOCUMENT_MIME_TYPES = (_MIME_HTML, _MIME_MARKDOWN)
+
 # Maps file extensions to MIME types.
 _MIME_TYPES = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
     ".webp": "image/webp",
-    ".html": "text/html",
-    ".htm": "text/html",
-    ".md": "text/markdown",
+    ".html": _MIME_HTML,
+    ".htm": _MIME_HTML,
+    ".md": _MIME_MARKDOWN,
 }
 
 
@@ -152,16 +156,16 @@ def build_screen_request(
         "mimeType": mime_type,
     }
 
-    if mime_type in ("text/html", "text/markdown"):
+    if mime_type in _DOCUMENT_MIME_TYPES:
         screen = {
             "htmlCode": file_obj,
             "screenType": "DOCUMENT",
             "isCreatedByClient": True,
         }
         if not generated_by:
-            if mime_type == "text/markdown":
+            if mime_type == _MIME_MARKDOWN:
                 generated_by = "UserUploadedDesignMd"
-            elif mime_type == "text/html":
+            elif mime_type == _MIME_HTML:
                 generated_by = "UserUploadedHtml"
         if generated_by:
             screen["generatedBy"] = generated_by
@@ -226,7 +230,7 @@ def main():
         print(f"Error: File not found: {file_path}")
         sys.exit(1)
 
-    if args.generated_by and mime_type not in ("text/html", "text/markdown"):
+    if args.generated_by and mime_type not in _DOCUMENT_MIME_TYPES:
         print("Warning: --generated-by is ignored for image uploads.")
 
     print(f"File:      {file_path}")

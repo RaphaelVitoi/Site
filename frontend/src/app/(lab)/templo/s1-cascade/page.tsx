@@ -803,7 +803,7 @@ export default function S1CascadePage() {
                   ))}
                 </select>
               </div>
-              <div className="mb-2 flex gap-2" role="group" aria-label="Modo de entrada">
+              <fieldset className="m-0 mb-2 flex min-w-0 gap-2 border-0 p-0" aria-label="Modo de entrada">
                 {(['text', 'json'] as const).map((mode) => (
                   <button
                     key={mode}
@@ -822,7 +822,7 @@ export default function S1CascadePage() {
                     {mode === 'text' ? 'Texto' : 'JSON'}
                   </button>
                 ))}
-              </div>
+              </fieldset>
               <textarea
                 value={stateInput}
                 onChange={(e) => setStateInput(e.target.value)}

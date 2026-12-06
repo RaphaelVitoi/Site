@@ -43,6 +43,7 @@ _GENERAL_DOMAIN_ID = "user-scope-general"
 _AI_CLOUD_DOMAIN_ID = "ai-and-cloud-platforms"
 _WORKSPACE_DOMAIN_ID = "google-workspace-ops"
 _N8N_DOMAIN_ID = "n8n-automation"
+_KW_GOOGLE_DOCS = "google docs"
 
 _STATIC_DOMAIN_ASSIGNMENTS: dict[str, tuple[str, dict[str, int]]] = {
     "frontend-design": ("browser-and-ui-design", {"frontend": 5, "design": 4, "ui": 3, "css": 3}),
@@ -156,7 +157,7 @@ _PLUGIN_DOMAIN_ASSIGNMENTS: dict[str, tuple[str, dict[str, int]]] = {
     ),
     "retrieving-developer-knowledge": (
         _AI_CLOUD_DOMAIN_ID,
-        {"developer knowledge": 6, "google docs": 4, "official documentation": 4},
+        {"developer knowledge": 6, _KW_GOOGLE_DOCS: 4, "official documentation": 4},
     ),
     "google-antigravity-sdk": (
         _AI_CLOUD_DOMAIN_ID,
@@ -197,7 +198,7 @@ _PLUGIN_DOMAIN_ASSIGNMENTS: dict[str, tuple[str, dict[str, int]]] = {
     "gmail": (_WORKSPACE_DOMAIN_ID, {"gmail": 6, "email": 5, "inbox": 5}),
     "gdrive": (_WORKSPACE_DOMAIN_ID, {"gdrive": 6, "google drive": 6, "drive": 4}),
     "gcalendar": (_WORKSPACE_DOMAIN_ID, {"gcalendar": 6, "google calendar": 6, "agenda": 5, "calendar": 5}),
-    "gdocs": (_WORKSPACE_DOMAIN_ID, {"gdocs": 6, "google docs": 6, "docs.google.com": 5}),
+    "gdocs": (_WORKSPACE_DOMAIN_ID, {"gdocs": 6, _KW_GOOGLE_DOCS: 6, "docs.google.com": 5}),
     "gsheets": (_WORKSPACE_DOMAIN_ID, {"gsheets": 6, "google sheets": 6, "spreadsheet": 5, "planilha": 5}),
     "gslides": (_WORKSPACE_DOMAIN_ID, {"gslides": 6, "google slides": 6, "slides": 5}),
     "using-n8n-skills-official": (_N8N_DOMAIN_ID, {"n8n": 6, "n8n workflow": 6, "n8n agent": 5}),
@@ -317,6 +318,46 @@ def _discover_user_skills(
     return discovered
 
 
+def _load_config_plugins() -> dict[str, object]:
+    if not CONFIG_JSON_PATH.is_file():
+        return {}
+    try:
+        raw = json.loads(CONFIG_JSON_PATH.read_text(encoding="utf-8")).get("plugins", {})
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def _is_plugin_enabled(pdir: Path, cfg_plugins: dict[str, object]) -> bool:
+    entry = cfg_plugins.get(pdir.name, {})
+    entry_dict = entry if isinstance(entry, dict) else {}
+    pj_disabled = False
+    pj = pdir / "plugin.json"
+    if pj.is_file():
+        with contextlib.suppress(OSError, json.JSONDecodeError):
+            pj_disabled = bool(json.loads(pj.read_text(encoding="utf-8")).get("disabled", False))
+    return bool(entry_dict.get("enabled", not pj_disabled))
+
+
+def _collect_plugin_skills(
+    pdir: Path,
+    base_skills: set[str],
+    retired: set[str],
+    pdeny: set[str],
+) -> list[tuple[str, Path]]:
+    sroot = pdir / "skills"
+    if not sroot.is_dir():
+        return []
+    found: list[tuple[str, Path]] = []
+    for skill_md in sorted(sroot.rglob("SKILL.md")):
+        sid = skill_md.parent.name
+        if sid in base_skills or sid in retired or sid in pdeny:
+            continue
+        if sid in _PLUGIN_DOMAIN_ASSIGNMENTS:
+            found.append((sid, skill_md))
+    return found
+
+
 def _discover_enabled_plugin_skills(
     base_skills: set[str],
     retired: set[str],
@@ -325,36 +366,16 @@ def _discover_enabled_plugin_skills(
 ) -> dict[str, Path]:
     if not PLUGINS_ROOT.is_dir():
         return {}
-    cfg_plugins: dict[str, object] = {}
-    if CONFIG_JSON_PATH.is_file():
-        try:
-            cfg_plugins = json.loads(CONFIG_JSON_PATH.read_text(encoding="utf-8")).get("plugins", {})
-        except (OSError, json.JSONDecodeError):
-            cfg_plugins = {}
-
+    cfg_plugins = _load_config_plugins()
     discovered: dict[str, Path] = {}
     for pdir in sorted(PLUGINS_ROOT.iterdir()):
         if not pdir.is_dir() or pdir.name in disabled_plugins:
             continue
-        entry = cfg_plugins.get(pdir.name, {})
-        entry_dict = entry if isinstance(entry, dict) else {}
-        pj_disabled = False
-        pj = pdir / "plugin.json"
-        if pj.is_file():
-            with contextlib.suppress(OSError, json.JSONDecodeError):
-                pj_disabled = bool(json.loads(pj.read_text(encoding="utf-8")).get("disabled", False))
-        if not entry_dict.get("enabled", not pj_disabled):
-            continue
-        sroot = pdir / "skills"
-        if not sroot.is_dir():
+        if not _is_plugin_enabled(pdir, cfg_plugins):
             continue
         pdeny = plugin_deny.get(pdir.name, set())
-        for skill_md in sorted(sroot.rglob("SKILL.md")):
-            sid = skill_md.parent.name
-            if sid in base_skills or sid in retired or sid in pdeny:
-                continue
-            if sid in _PLUGIN_DOMAIN_ASSIGNMENTS:
-                discovered.setdefault(sid, skill_md)
+        for sid, skill_md in _collect_plugin_skills(pdir, base_skills, retired, pdeny):
+            discovered.setdefault(sid, skill_md)
     return discovered
 
 
@@ -429,7 +450,7 @@ def _build_overlay_domains(used_domains: set[str]) -> dict[str, object]:
                 "gcalendar": 6,
                 "google calendar": 6,
                 "gdocs": 6,
-                "google docs": 6,
+                _KW_GOOGLE_DOCS: 6,
                 "gsheets": 6,
                 "google sheets": 6,
                 "gslides": 6,

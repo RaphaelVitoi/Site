@@ -168,8 +168,10 @@ def test_modo_all_default_nao_usa_escalonamento_parcial() -> None:
 
 
 def test_escalation_mode_invalido_levanta() -> None:
+    perguntas = _perguntas()
+    cli = GeminiDecisionsClient(api_key="")
     with pytest.raises(ValueError, match="escalation_mode"):
-        decide_s1("x", _perguntas(), client=GeminiDecisionsClient(api_key=""), escalation_mode="tudo")
+        decide_s1("x", perguntas, client=cli, escalation_mode="tudo")
 
 
 # --------------------------------------------------------------------------- cache + telemetria
@@ -349,7 +351,7 @@ async def test_handle_s1_gold_grava_jsonl_e_rejeita_path_traversal(
 def test_probe_engines_inclui_tiers_isolados() -> None:
     from api.v1.handlers import _S1_PROBE_ENGINES
 
-    assert {"cascade", "laya", "vegaml", "gemini-decision-1", "teacher", "flash-lite"} == set(_S1_PROBE_ENGINES)
+    assert set(_S1_PROBE_ENGINES) == {"cascade", "laya", "vegaml", "gemini-decision-1", "teacher", "flash-lite"}
 
 
 def test_gd_exports_novos_simbolos() -> None:

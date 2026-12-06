@@ -165,57 +165,34 @@ def _eventos(registros: list[dict], apos: int) -> list[dict]:
     return [r for r in registros if int(r.get("sequence", 0)) > apos]
 
 
-def montar(dia_local: date, autor: str, lastro_dia: date, lastro: dict, cadeia: Cadeia, registros: list[dict]) -> str:
-    """Markdown da auditoria. Todo numero vem do lastro ou do ledger; nada e estimado."""
-    sessoes = _sessoes(lastro)
-    limiar = int((lastro.get("evidence_gate") or {}).get("minimum_distinct_sessions", LIMIAR_PADRAO))
-    faltantes = int(lastro.get("sessoes_faltantes", max(limiar - len(sessoes), 0)))
-    permitido = bool(lastro.get("calibration_planning_permitted"))
-    media = lastro.get("score_mean")
-    minimo = lastro.get("score_min")
-    maximo = lastro.get("score_max")
-    ultima = cadeia.calibracoes[-1] if cadeia.calibracoes else None
-    seq_ultima = int(ultima.get("sequence", 0)) if ultima else 0
-    vezes = f"{len(sessoes)} de {limiar}"
-    estado = f"ciclo-pos-seq-{seq_ultima}-{len(sessoes)}-de-{limiar}" if ultima else "sem-calibracao-previa"
-
-    ultima_auditoria = None
+def _resolver_corte(dia_local: date, registros: list[dict], seq_ultima: int) -> tuple[date | None, int]:
+    """Determina a data da ultima auditoria escrita e a sequencia de corte no ledger."""
     anteriores = sorted(p for p in DIARIO.glob("????-??-??.md") if p.stem != dia_local.isoformat())
-    if anteriores:
-        ultima_auditoria = date.fromisoformat(anteriores[-1].stem)
+    if not anteriores:
+        return None, seq_ultima
+    ultima_auditoria = date.fromisoformat(anteriores[-1].stem)
     # Corte por sequencia: o maior `seq` gravado no dia da ultima auditoria escrita. Sem
     # auditoria anterior, o corte e a ultima calibracao formal -- e o relatorio diz qual dos dois.
-    if ultima_auditoria is not None:
-        corte = max(
-            (
-                int(r.get("sequence", 0))
-                for r in registros
-                if str(r.get("recorded_at", "")).startswith(ultima_auditoria.isoformat())
-            ),
-            default=seq_ultima,
-        )
-    else:
-        corte = seq_ultima
-    novos = _eventos(registros, corte)
+    corte = max(
+        (
+            int(r.get("sequence", 0))
+            for r in registros
+            if str(r.get("recorded_at", "")).startswith(ultima_auditoria.isoformat())
+        ),
+        default=seq_ultima,
+    )
+    return ultima_auditoria, corte
 
-    verificado = [
-        f"cadeia estrutural com {cadeia.registros} registros, ultima sequencia {cadeia.ultima_sequencia}, "
-        f"tail {cadeia.tail_hash} e {len(cadeia.quebras)} quebra(s) de encadeamento",
-        f"lastro de {lastro_dia.isoformat()} lido com schema {lastro.get('schema_version')}: "
-        f"{_plural(len(sessoes), 'sessao distinta elegivel', 'sessoes distintas elegiveis')} "
-        f"de {limiar}, sessoes_faltantes {faltantes}, calibration_planning_permitted {permitido}",
-        f"media das notas elegiveis {media} (minimo {minimo}, maximo {maximo}) sobre "
-        f"{_plural(int(lastro.get('eligible_feedback_count') or 0), 'evento elegivel', 'eventos elegiveis')}",
-        f"{_plural(len(novos), 'evento novo', 'eventos novos')} no ledger desde a ultima auditoria "
-        f"escrita ({ultima_auditoria.isoformat() if ultima_auditoria else 'nenhuma anterior'})",
-    ]
-    nao_verificado = [
-        "verificacao criptografica da cadeia SHA-256, que exige Test-AgentCalibrationLedger.ps1",
-        "calibracao formal: proibida sem Tier 0 presente e fora do escopo deste instrumento",
-        "conteudo qualitativo dos feedbacks: este instrumento conta e situa, nao interpreta texto",
-    ]
 
-    linhas = [
+def _montar_frontmatter(
+    dia_local: date,
+    autor: str,
+    lastro_dia: date,
+    estado: str,
+    verificado: list[str],
+    nao_verificado: list[str],
+) -> list[str]:
+    return [
         "---",
         f"id: agent-calibration-daily-{dia_local.isoformat()}",
         "tipo: auditoria-diaria-de-calibracao",
@@ -236,6 +213,23 @@ def montar(dia_local: date, autor: str, lastro_dia: date, lastro: dict, cadeia: 
         *[f"- {_citar(v)}" for v in nao_verificado],
         "---",
         "",
+    ]
+
+
+def _montar_secao_universo(
+    dia_local: date,
+    lastro_dia: date,
+    cadeia: Cadeia,
+    sessoes: list[str],
+    limiar: int,
+    media: object,
+    permitido: bool,
+    faltantes: int,
+    ultima: dict | None,
+    seq_ultima: int,
+) -> list[str]:
+    vezes = f"{len(sessoes)} de {limiar}"
+    linhas = [
         f"# Auditoria diaria de calibracao -- {dia_local.isoformat()}",
         "",
         "## (a) Universo amostral e validade dos ledgers",
@@ -252,48 +246,104 @@ def montar(dia_local: date, autor: str, lastro_dia: date, lastro: dict, cadeia: 
             f"- **Quebra de encadeamento nas sequencias {cadeia.quebras}.** Ledger reordenado, "
             "apagado ou editado a mao. Nao calibrar ate `Test-AgentCalibrationLedger.ps1` passar."
         )
-    linhas += [
+    linhas.append(
         f"- Amostra acumulada: **{vezes} sessoes distintas elegiveis** "
         f"(`media = {media}`, `calibration_planning_permitted: {str(permitido).lower()}`, "
-        f"`sessoes_faltantes: {faltantes}`).",
-    ]
+        f"`sessoes_faltantes: {faltantes}`)."
+    )
     if ultima:
         linhas.append(
             f"- Ultima calibracao formal: `seq {seq_ultima}` "
             f"(`{ultima.get('recorded_at')}`, `calibration_id: {ultima.get('calibration_id')}`)."
         )
-    for sessao in sessoes:
-        linhas.append(f"  - `{sessao}`")
+    linhas.extend(f"  - `{sessao}`" for sessao in sessoes)
     veredito = (
         "portao ABERTO -- ha base para planejar calibracao"
         if permitido
         else "dados insuficientes -- nenhuma calibracao planejada"
     )
-    linhas += [f"- **Veredito do portao de suficiencia (`CLAUDE.md` 8.3):** {veredito}.", ""]
-    linhas += ["## (b) Sinais novos desde a ultima auditoria", ""]
+    linhas.extend([f"- **Veredito do portao de suficiencia (`CLAUDE.md` 8.3):** {veredito}.", ""])
+    return linhas
+
+
+def _formatar_evento(registro: dict) -> str:
+    nota = f" -- nota **{registro.get('score')}**" if registro.get("score") is not None else ""
+    feedback = f" -- *{registro.get('feedback')}*" if registro.get("feedback") else ""
+    return (
+        f"- `seq {registro.get('sequence')}` `{registro.get('record_type')}` "
+        f"em `{registro.get('recorded_at')}`{nota}{feedback}"
+    )
+
+
+def _montar_secao_sinais(novos: list[dict]) -> list[str]:
+    linhas = ["## (b) Sinais novos desde a ultima auditoria", ""]
     if novos:
-        for registro in novos:
-            linhas.append(
-                f"- `seq {registro.get('sequence')}` `{registro.get('record_type')}` "
-                f"em `{registro.get('recorded_at')}`"
-                + (f" -- nota **{registro.get('score')}**" if registro.get("score") is not None else "")
-                + (f" -- *{registro.get('feedback')}*" if registro.get("feedback") else "")
-            )
+        linhas.extend(_formatar_evento(registro) for registro in novos)
     else:
         linhas.append(
             "- Nenhum evento novo no ledger desde a ultima auditoria escrita. "
             "Ausencia de evento e ausencia de dado, nao nota zero."
         )
-    linhas += [
+    return linhas
+
+
+def _montar_plano(faltantes: int, total_sessoes: int, limiar: int) -> list[str]:
+    primeiro_passo = (
+        f"1. Acumular {_plural(faltantes, 'sessao distinta elegivel', 'sessoes distintas elegiveis')} "
+        f"com feedback para reabrir o portao ({total_sessoes}/{limiar})."
+        if faltantes > 0
+        else "1. Portao aberto: propor a calibracao ao Tier 0, que e quem autoriza o registro."
+    )
+    return [
         "",
         "## (c) Plano imediato",
         "",
-        f"1. Acumular {_plural(faltantes, 'sessao distinta elegivel', 'sessoes distintas elegiveis')} "
-        f"com feedback para reabrir o portao ({len(sessoes)}/{limiar})."
-        if faltantes > 0
-        else "1. Portao aberto: propor a calibracao ao Tier 0, que e quem autoriza o registro.",
+        primeiro_passo,
         "2. Manter o lastro diario das 23:59 como fonte; este instrumento apenas o le.",
         "",
+    ]
+
+
+def montar(dia_local: date, autor: str, lastro_dia: date, lastro: dict, cadeia: Cadeia, registros: list[dict]) -> str:
+    """Markdown da auditoria. Todo numero vem do lastro ou do ledger; nada e estimado."""
+    sessoes = _sessoes(lastro)
+    limiar = int((lastro.get("evidence_gate") or {}).get("minimum_distinct_sessions", LIMIAR_PADRAO))
+    faltantes = int(lastro.get("sessoes_faltantes", max(limiar - len(sessoes), 0)))
+    permitido = bool(lastro.get("calibration_planning_permitted"))
+    media = lastro.get("score_mean")
+    minimo = lastro.get("score_min")
+    maximo = lastro.get("score_max")
+    ultima = cadeia.calibracoes[-1] if cadeia.calibracoes else None
+    seq_ultima = int(ultima.get("sequence", 0)) if ultima else 0
+    estado = f"ciclo-pos-seq-{seq_ultima}-{len(sessoes)}-de-{limiar}" if ultima else "sem-calibracao-previa"
+
+    ultima_auditoria, corte = _resolver_corte(dia_local, registros, seq_ultima)
+    novos = _eventos(registros, corte)
+
+    verificado = [
+        f"cadeia estrutural com {cadeia.registros} registros, ultima sequencia {cadeia.ultima_sequencia}, "
+        f"tail {cadeia.tail_hash} e {len(cadeia.quebras)} quebra(s) de encadeamento",
+        f"lastro de {lastro_dia.isoformat()} lido com schema {lastro.get('schema_version')}: "
+        f"{_plural(len(sessoes), 'sessao distinta elegivel', 'sessoes distintas elegiveis')} "
+        f"de {limiar}, sessoes_faltantes {faltantes}, calibration_planning_permitted {permitido}",
+        f"media das notas elegiveis {media} (minimo {minimo}, maximo {maximo}) sobre "
+        f"{_plural(int(lastro.get('eligible_feedback_count') or 0), 'evento elegivel', 'eventos elegiveis')}",
+        f"{_plural(len(novos), 'evento novo', 'eventos novos')} no ledger desde a ultima auditoria "
+        f"escrita ({ultima_auditoria.isoformat() if ultima_auditoria else 'nenhuma anterior'})",
+    ]
+    nao_verificado = [
+        "verificacao criptografica da cadeia SHA-256, que exige Test-AgentCalibrationLedger.ps1",
+        "calibracao formal: proibida sem Tier 0 presente e fora do escopo deste instrumento",
+        "conteudo qualitativo dos feedbacks: este instrumento conta e situa, nao interpreta texto",
+    ]
+
+    linhas = [
+        *_montar_frontmatter(dia_local, autor, lastro_dia, estado, verificado, nao_verificado),
+        *_montar_secao_universo(
+            dia_local, lastro_dia, cadeia, sessoes, limiar, media, permitido, faltantes, ultima, seq_ultima
+        ),
+        *_montar_secao_sinais(novos),
+        *_montar_plano(faltantes, len(sessoes), limiar),
     ]
     return "\n".join(linhas)
 

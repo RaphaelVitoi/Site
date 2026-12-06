@@ -59,22 +59,25 @@ def _summarize_batch(results: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-async def handle_s1_packs(request: web.Request) -> web.Response:  # noqa: ARG001
+def _collect_s1_packs_payload() -> dict[str, Any]:
+    from llm.gemini_decisions import s1_cache_stats, s1_telemetry_snapshot  # noqa: PLC0415
+    from llm.s1_packs import list_s1_packs  # noqa: PLC0415
+    from llm.vegaml_bridge import load_review_bands  # noqa: PLC0415
+
+    return {
+        "status": "SUCCESS",
+        "packs": list_s1_packs(),
+        "telemetry": s1_telemetry_snapshot(),
+        "cache": s1_cache_stats(),
+        "review_bands": load_review_bands(),
+    }
+
+
+async def handle_s1_packs(_request: web.Request) -> web.Response:
     """GET /api/v1/s1/packs -- catalogo, telemetria, cache e bandas de revisao."""
     try:
-        from llm.gemini_decisions import s1_cache_stats, s1_telemetry_snapshot  # noqa: PLC0415
-        from llm.s1_packs import list_s1_packs  # noqa: PLC0415
-        from llm.vegaml_bridge import load_review_bands  # noqa: PLC0415
-
-        return web.json_response(
-            {
-                "status": "SUCCESS",
-                "packs": list_s1_packs(),
-                "telemetry": s1_telemetry_snapshot(),
-                "cache": s1_cache_stats(),
-                "review_bands": load_review_bands(),
-            }
-        )
+        payload = await asyncio.to_thread(_collect_s1_packs_payload)
+        return web.json_response(payload)
     except Exception as exc:  # noqa: BLE001
         return _internal_error(exc, "handle_s1_packs")
 

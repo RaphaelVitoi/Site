@@ -195,7 +195,6 @@ export const CASCADE_TIERS: ReadonlyArray<{ engine: string; label: string; color
 ];
 
 export type EscalationMode = 'unsettled_only' | 'all';
-export type InputMode = 'text' | 'json' | 'image';
 
 // ---------------------------------------------------------------------------
 // Presets de cenario (1-2 por pack; cobrem os 8 packs do JSON canonico)
@@ -243,7 +242,8 @@ export const STATE_PRESETS: ReadonlyArray<StatePreset> = [
   },
   {
     label: 'Pot multiway SPR raso',
-    state: 'Flop 8s7s2d, four players, pot 14BB, effective stacks 18BB. Hero holds A5s on the button facing a 1/3 pot bet.',
+    state:
+      'Flop 8s7s2d, four players, pot 14BB, effective stacks 18BB. Hero holds A5s on the button facing a 1/3 pot bet.',
     pack: 'pmev-icm',
   },
   {
@@ -264,12 +264,14 @@ export const STATE_PRESETS: ReadonlyArray<StatePreset> = [
   },
   {
     label: 'Servidor MCP saudavel e de alto uso',
-    state: 'Servidor MCP "icm-skills-router": 38 chamadas por sessao, latencia p95 220ms, sem erros, sem sobreposicao com outros.',
+    state:
+      'Servidor MCP "icm-skills-router": 38 chamadas por sessao, latencia p95 220ms, sem erros, sem sobreposicao com outros.',
     pack: 'roi-curation',
   },
   {
     label: 'Decisão duradoura de arquitetura',
-    state: 'Decidimos que o cache S1 sera opt-in por chamada (use_cache=True) porque estado stale quebrou testes legados.',
+    state:
+      'Decidimos que o cache S1 sera opt-in por chamada (use_cache=True) porque estado stale quebrou testes legados.',
     pack: 'memory-rag',
   },
   {
