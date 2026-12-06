@@ -4,12 +4,15 @@ import manifest from '@/app/manifest';
 import sitemap from '@/app/sitemap';
 import { POST as canonicalPost } from '@/app/api/sota/canonical/route';
 import { EngineCapabilitiesPanel } from '@/components/analytics/EngineCapabilitiesPanel';
+import { MenteColetivaPanel } from '@/components/analytics/MenteColetivaPanel';
 import { TemploHubNavbar } from '@/components/analytics/TemploHubNavbar';
+import { BenchmarkPmevContent } from '@/components/benchmark/BenchmarkPmevContent';
 import { CanonicalLabContent } from '@/components/simulator/CanonicalLabContent';
 import { SotaHubNavbar } from '@/components/simulator/SotaHubNavbar';
 import TableOfContents from '@/components/ui/layout/TableOfContents';
 import { ENCYCLOPEDIA_CATALOG } from '@/lib/encyclopedia-catalog';
 import { loadEncyclopediaDocument } from '@/lib/encyclopedia';
+import { getBenchmarkHubData } from '@/lib/pmev-benchmark-hub';
 import {
   buildPresetDeepSolverRange,
   computeLocalPmevHeatmap,
@@ -75,9 +78,11 @@ describe('Navegação harmonizada, Sitemap, Manifest & Laboratório Canônico', 
     expect(urls.some((u) => u.endsWith('/templo/analytics'))).toBe(true);
     expect(urls.some((u) => u.endsWith('/templo/gemma'))).toBe(true);
     expect(urls.some((u) => u.endsWith('/templo/laya'))).toBe(true);
+    expect(urls.some((u) => u.endsWith('/templo/mente-coletiva'))).toBe(true);
     expect(urls.some((u) => u.endsWith('/templo/s1-cascade'))).toBe(true);
     expect(urls.some((u) => u.endsWith('/biblioteca/falacia-das-pot-odds-e-perspectiva'))).toBe(true);
     expect(urls.some((u) => u.endsWith('/biblioteca/enciclopedia'))).toBe(true);
+    expect(urls.some((u) => u.endsWith('/benchmark-pmev'))).toBe(true);
     for (const entry of ENCYCLOPEDIA_CATALOG) {
       expect(urls.some((u) => u.endsWith(`/biblioteca/enciclopedia/${entry.slug}`))).toBe(true);
     }
@@ -132,7 +137,7 @@ describe('Navegação harmonizada, Sitemap, Manifest & Laboratório Canônico', 
     expect(screen.getByRole('link', { name: /Quiz SOTA/i })).toHaveAttribute('href', '/quiz');
   });
 
-  it('TemploHubNavbar renderiza os 7 destinos incluindo Hub Templo e marca aria-current', () => {
+  it('TemploHubNavbar renderiza os 8 destinos incluindo Hub Templo e Mente Coletiva', () => {
     mockPathname = '/templo';
     render(<TemploHubNavbar />);
 
@@ -140,9 +145,67 @@ describe('Navegação harmonizada, Sitemap, Manifest & Laboratório Canônico', 
     expect(screen.getByRole('link', { name: /Panóptico \(EV\)/i })).toHaveAttribute('href', '/templo/analytics');
     expect(screen.getByRole('link', { name: /Oráculo \(Gemma\)/i })).toHaveAttribute('href', '/templo/gemma');
     expect(screen.getByRole('link', { name: /Laya S1/i })).toHaveAttribute('href', '/templo/laya');
+    expect(screen.getByRole('link', { name: /Mente Coletiva/i })).toHaveAttribute('href', '/templo/mente-coletiva');
     expect(screen.getByRole('link', { name: /Cascata S1/i })).toHaveAttribute('href', '/templo/s1-cascade');
     expect(screen.getByRole('link', { name: /Telemetria AGN/i })).toHaveAttribute('href', '/dashboard');
     expect(screen.getByRole('link', { name: /Documentos/i })).toHaveAttribute('href', '/dashboard/files');
+  });
+
+  it('Benchmark Público PMev carrega H1-H12, 48 cenários e 15.459 estados reais com toggle PT/EN', () => {
+    const data = getBenchmarkHubData();
+    expect(data.hypotheses).toHaveLength(12);
+    expect(data.sensitivityRows).toHaveLength(48);
+    expect(data.realDatasetSummary.totalStates).toBe(15459);
+
+    render(<BenchmarkPmevContent data={data} />);
+    expect(screen.getByText(/I\. Matriz Paramétrica de Sensibilidade/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByText(/I\. Parametric Sensitivity Matrix/i)).toBeInTheDocument();
+  });
+
+  it('MenteColetivaPanel trata 401 no RAG com honestidade e exibe predição Laya §4', async () => {
+    globalThis.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: 'Acesso Negado: Criptografia SOTA exigida.' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          status: 'SUCCESS',
+          simulation: true,
+          prediction: {
+            choice: 'complex',
+            noul: 0.6842,
+            confidence: 0.72,
+            latency_ms: 1.25,
+            provenia: { engine_id: 'laya-s1-predict-ts-simulation', weights_loaded: false },
+          },
+        }),
+      }) as jest.Mock;
+
+    render(<MenteColetivaPanel />);
+
+    fireEvent.change(screen.getByPlaceholderText(/Como o Risk Advantage/i), {
+      target: { value: 'Explique o Risk Advantage no river.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Consultar Mente Coletiva/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Acesso Negado: Criptografia SOTA exigida/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Preditor Laya System-1/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Executar Laya Predict/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Simulação TS Edge §4/i)).toBeInTheDocument();
+      expect(screen.getByText('0.6842')).toBeInTheDocument();
+    });
   });
 
   it('POST /api/sota/canonical rejeita solver fora da allowlist com HTTP 400', async () => {

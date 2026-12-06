@@ -114,6 +114,11 @@ const NAV_ITEMS: NavItem[] = [
         icon: 'fa-book-journal-whills',
       },
       {
+        label: 'Benchmark PMev (PT/EN)',
+        href: ROUTES.BENCHMARK_PMEV,
+        icon: 'fa-chart-column',
+      },
+      {
         label: 'Downward Drift',
         href: ROUTES.LIBRARY.DOWNWARD_DRIFT,
         icon: 'fa-chart-line',
@@ -157,6 +162,7 @@ const NAV_ITEMS: NavItem[] = [
       },
       { label: 'Oráculo (Gemma)', href: ROUTES.TEMPLO.GEMMA, icon: 'fa-brain' },
       { label: 'Laya S1 (Solvers)', href: ROUTES.TEMPLO.LAYA, icon: 'fa-microchip' },
+      { label: 'Mente Coletiva (RAG)', href: ROUTES.TEMPLO.MENTE_COLETIVA, icon: 'fa-brain' },
       { label: 'Cascata S1 (A/B)', href: ROUTES.TEMPLO.S1_CASCADE, icon: 'fa-tower-broadcast' },
     ],
   },

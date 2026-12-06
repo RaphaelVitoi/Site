@@ -47,6 +47,14 @@ const TEMPLO_MODULES: readonly TemploModuleCard[] = [
     accentClass: 'text-accent-cyan border-accent-cyan/30 bg-accent-cyan/10',
   },
   {
+    href: ROUTES.TEMPLO.MENTE_COLETIVA,
+    title: 'Mente Coletiva (RAG)',
+    badge: 'RAG + Laya Predict',
+    desc: 'Consulta semântica multipersona (Oráculo, Vilão, IA Dealer e Psicólogo) e inferência direta System-1.',
+    icon: 'fa-brain',
+    accentClass: 'text-accent-indigo border-accent-indigo/30 bg-accent-indigo/10',
+  },
+  {
     href: ROUTES.TEMPLO.S1_CASCADE,
     title: 'Cascata S1 (A/B)',
     badge: 'Bench & Conformal',

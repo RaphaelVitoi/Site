@@ -112,13 +112,22 @@ export default function EnciclopediaIndexPage() {
                 Arcos 11–12 ainda não foram redigidos no repositório.
               </p>
             </div>
-            <Link
-              href={ROUTES.BIBLIOTECA}
-              className="text-text-muted inline-flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 font-mono text-[11px] uppercase transition-colors hover:bg-white/10 hover:text-white"
-            >
-              <i className="fa-solid fa-book-open text-[11px]" aria-hidden="true" />
-              <span>Explorar Toda a Biblioteca</span>
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={ROUTES.BENCHMARK_PMEV}
+                className="bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 rounded-full border border-white/15 px-4 py-2 font-mono text-[11px] text-white uppercase transition-colors"
+              >
+                <i className="fa-solid fa-chart-column text-[11px]" aria-hidden="true" />
+                <span>Benchmark Público (PT/EN)</span>
+              </Link>
+              <Link
+                href={ROUTES.BIBLIOTECA}
+                className="text-text-muted inline-flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 font-mono text-[11px] uppercase transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <i className="fa-solid fa-book-open text-[11px]" aria-hidden="true" />
+                <span>Explorar Toda a Biblioteca</span>
+              </Link>
+            </div>
           </div>
         </GlassPanel>
 

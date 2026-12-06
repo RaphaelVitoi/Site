@@ -9,6 +9,7 @@ const TEMPLO_HUB_LINKS = [
   { href: ROUTES.TEMPLO.ANALYTICS, label: 'Panóptico (EV)', icon: 'fa-chart-pie' },
   { href: ROUTES.TEMPLO.GEMMA, label: 'Oráculo (Gemma)', icon: 'fa-brain' },
   { href: ROUTES.TEMPLO.LAYA, label: 'Laya S1', icon: 'fa-microchip' },
+  { href: ROUTES.TEMPLO.MENTE_COLETIVA, label: 'Mente Coletiva', icon: 'fa-brain' },
   { href: ROUTES.TEMPLO.S1_CASCADE, label: 'Cascata S1', icon: 'fa-tower-broadcast' },
   { href: ROUTES.DASHBOARD, label: 'Telemetria AGN', icon: 'fa-satellite-dish' },
   { href: ROUTES.DASHBOARD_FILES, label: 'Documentos', icon: 'fa-folder-open' },

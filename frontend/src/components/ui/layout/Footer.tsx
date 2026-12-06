@@ -66,6 +66,12 @@ const FOOTER_NAV_LINKS: readonly NavLinkItem[] = [
     darkClass: 'hover:text-accent-indigo-light transition-all duration-300',
   },
   {
+    href: ROUTES.BENCHMARK_PMEV,
+    label: 'Benchmark PMev',
+    lightClass: 'hover:text-emerald-700',
+    darkClass: 'hover:text-accent-emerald transition-all duration-300',
+  },
+  {
     href: ROUTES.TEMPLO.INDEX,
     label: 'Hub do Templo',
     lightClass: 'hover:text-indigo-700',
@@ -89,6 +95,12 @@ const FOOTER_NAV_LINKS: readonly NavLinkItem[] = [
     label: 'Laya S1',
     lightClass: 'hover:text-cyan-700',
     darkClass: 'hover:text-cyan-300 transition-all duration-300',
+  },
+  {
+    href: ROUTES.TEMPLO.MENTE_COLETIVA,
+    label: 'Mente Coletiva',
+    lightClass: 'hover:text-indigo-700',
+    darkClass: 'hover:text-accent-indigo-light transition-all duration-300',
   },
   {
     href: ROUTES.TEMPLO.S1_CASCADE,

@@ -8,6 +8,7 @@ export const ROUTES = {
   QUEM_SOU: '/quem-sou',
   BIBLIOTECA: '/biblioteca',
   ENCICLOPEDIA: '/biblioteca/enciclopedia',
+  BENCHMARK_PMEV: '/benchmark-pmev',
   SIMULADOR: '/simulador',
   SIMULADOR_DISTORCOES: '/simulador/distorcoes',
   SIMULADOR_GTO: '/simulador/gto-cfr',
@@ -21,6 +22,7 @@ export const ROUTES = {
     ANALYTICS: '/templo/analytics',
     GEMMA: '/templo/gemma',
     LAYA: '/templo/laya',
+    MENTE_COLETIVA: '/templo/mente-coletiva',
     S1_CASCADE: '/templo/s1-cascade',
   },
   AUTH: {
