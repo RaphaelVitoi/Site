@@ -1433,7 +1433,7 @@ def decide_s1_batch(
         except Exception as exc:  # pylint: disable=broad-except
             return {"index": index, "id": item_id, "ok": False, "error": str(exc)[:400]}
 
-    workers = max(1, min(int(max_concurrency), 16))
+    workers = max(1, min(max_concurrency, 16))
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = [pool.submit(_run, i, item) for i, item in enumerate(items)]
         return [f.result() for f in futures]

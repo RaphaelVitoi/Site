@@ -11,6 +11,11 @@ param(
     [double]$InpThreshold = 200.0,
     [double]$TbtThreshold = 200.0,
     [double]$TtfbThreshold = 800.0,
+    # 5 navegacoes por medicao. MEDIDO 2026-12-07: a primeira requisicao apos
+    # idle deu TTFB 11032 ms em :9223 e 644 ms em :9226; as seguintes ficaram
+    # em 128-304 ms e 155-198 ms. Uma unica navegacao media o aquecimento do
+    # instrumento. A mediana e o veredito; TODAS as amostras vao ao artefato.
+    [int]$CwvSampleCount = 5,
     [double]$MaxHeapThresholdMb = 128.0,
     # 9226 = perfil Chrome 'Measure' (Launch-ChromeSOTA.ps1): dedicado a
     # medicao, sem extensoes e sem o ruido do navegador diario. Preferido
@@ -127,6 +132,7 @@ if ($env:SKIP_CWV_GATE -eq '1') {
 # sessao nao saberia por que a fase 1 mede num dia e nao mede no outro.
 $cdpActive = $false
 $cdpPort = $null
+$cdpFallback = $false
 $cdpDescartadas = @()
 foreach ($port in $CdpPorts) {
     try {
@@ -146,6 +152,14 @@ foreach ($port in $CdpPorts) {
     catch {
         continue
     }
+}
+# A queda para 9223/9222 NAO e equivalente a medicao no perfil Measure: aquele
+# carrega extensoes e as abas do navegador diario. Medido em 2026-12-07, o mesmo
+# alvo deu TTFB 11032/304/128/208/188 ms em :9223 e 644/159/161/198/155 ms em
+# :9226. Silenciar a queda devolveria o veredito a dependencia de perfil.
+$cdpFallback = $cdpActive -and ($cdpPort -ne $CdpPorts[0])
+if ($cdpFallback) {
+    Write-Host "[CDP] FALLBACK em ${cdpPort}: perfil preferido $($CdpPorts[0]) (Measure, sem extensoes) indisponivel. A medicao pode incluir abas e extensoes do navegador diario." -ForegroundColor DarkYellow
 }
 if ($cdpDescartadas.Count -gt 0) {
     Write-Host "[CDP] Descartadas por nao medirem LCP: $($cdpDescartadas -join ', ')" -ForegroundColor DarkYellow
@@ -500,9 +514,10 @@ if ($lighthouseProductionAudit.Measured) {
 if ($cdpActive -and $cdpPort -and (Test-Path $probeScript)) {
     try {
         $nodeExe = Resolve-NodeExecutable
-        $probeOutput = & $nodeExe $probeScript --cdp "http://127.0.0.1:${cdpPort}" --url $TargetUrl 2>&1
+        $probeOutput = & $nodeExe $probeScript --cdp "http://127.0.0.1:${cdpPort}" --url $TargetUrl --samples $CwvSampleCount 2>&1
         if ($LASTEXITCODE -ne 0) { throw "probe runtime saiu com codigo ${LASTEXITCODE}: $probeOutput" }
         $runtimeProbe = ($probeOutput | Out-String | ConvertFrom-Json)
+        Write-Host "    [AMOSTRAGEM] $CwvSampleCount navegacoes; veredito pela mediana; todas as amostras no artefato, inclusive picos de aquecimento." -ForegroundColor DarkGray
         $perfMetrics["LCP_MS"].Val = $runtimeProbe.runtime.lcpMs
         $perfMetrics["CLS"].Val = $runtimeProbe.runtime.cls
         $perfMetrics["TTFB_MS"].Val = $runtimeProbe.runtime.ttfbMs
@@ -575,6 +590,9 @@ if ($FASE1_MEDE) {
 else {
     $fase1Motivo = if ($probeErro) { "$probeErro. Metricas ausentes permaneceram nulas, sem estimativa estatica." } else { 'O probe runtime nao retornou as metricas exigidas; valores ausentes permaneceram nulos.' }
     Add-QualityFinding -Severity 'WARNING' -Component 'cwv.cobertura' -Detail 'Fase 1 (Core Web Vitals) nao mediu integralmente.' -Reason $fase1Motivo -Action "Restabelecer o frontend em $TargetUrl e uma instancia Chrome Dev com CDP somente em loopback; executar novamente o gate antes de concluir sobre CWV."
+}
+if ($cdpFallback) {
+    Add-QualityFinding -Severity 'WARNING' -Component 'cwv.perfil' -Detail "Fase 1 medida no perfil fallback :${cdpPort}; o perfil Measure :$($CdpPorts[0]) nao estava ativo." -Reason "Medido em 2026-12-07: no mesmo alvo, :9223 deu TTFB 11032/304/128/208/188 ms e :9226 deu 644/159/161/198/155 ms. O perfil administrativo carrega extensoes e abas do navegador diario; a mediana reduz o pico, mas nao remove a contaminacao de perfil." -Action "Subir o perfil isolado com '.gemini\\Launch-ChromeSOTA.ps1 -Perfil Measure -SemAbas' e repetir o gate; nao tratar medicao via fallback como equivalente a do perfil de medicao."
 }
 if ($cwvManualReview.Recorded) {
     $inp = $cwvManualReview.Review.measurements.inp
@@ -1451,6 +1469,9 @@ $reportData = [ordered]@{
     TargetUrl                 = $TargetUrl
     CdpActive                 = $cdpActive
     CdpPort                   = $cdpPort
+    CdpFallback               = $cdpFallback
+    CdpSampleCount            = if ($runtimeProbe) { $runtimeProbe.sampleCount } else { $null }
+    CdpSamples                = if ($runtimeProbe -and $runtimeProbe.samples) { @($runtimeProbe.samples) } else { @() }
     RuntimeProbe              = $runtimeProbe
     RuntimeProbeError         = $probeErro
     Status                    = $reportStatus
@@ -1600,10 +1621,18 @@ if ($null -ne $axeManualReview) {
     }
 }
 
+$cdpResumoMarkdown = if ($cdpActive) {
+    "porta ${cdpPort}; veredito pela mediana de $CwvSampleCount navegacoes$(if ($cdpFallback) { ' - FALLBACK do perfil Measure' } else { '' })"
+}
+else {
+    "indisponivel nas portas $($CdpPorts -join ', ')"
+}
+
 $mdContent = @"
 # ⚡ SOTA Quality Gate, Security & SRI Audit Report
 **Timestamp:** $((Get-Date).ToString("yyyy-MM-dd HH:mm:ss"))
 **Target URL:** $TargetUrl
+**CDP:** $cdpResumoMarkdown
 **Status:** $reportStatusMarkdown
 
 ## 1. Runtime Performance & CWV Coverage

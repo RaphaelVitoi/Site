@@ -1,11 +1,11 @@
 ---
 id: auditoria-2026-12-07-lint-staged-e-raiz
 tipo: auditoria
-escopo: Site -- lint, complexidade cognitiva, adaptadores de escopo e WAL do QueueManager
+escopo: Site -- lint, complexidade cognitiva, adaptadores de escopo, WAL do QueueManager e amostragem de CWV
 ecossistema: nexus-sota
 autor: WorkBuddy (Hy4 Flash)
 criado_em: '2026-12-07T01:19:00-03:00'
-atualizado_em: '2026-12-07T02:29:00-03:00'
+atualizado_em: '2026-12-07T08:53:00-03:00'
 verificado:
 - ruff check (0 erros)
 - pylint 9.91/10
@@ -15,9 +15,16 @@ verificado:
 - contra-prova BK-02 e 21 casos de adaptadores
 - portao de registro aprovado
 - contra-prova WAL em banco em memoria (sem exigencia de journal)
+- gate CWV por mediana de 5 navegacoes; fallback de perfil declarado (40 testes verdes)
+- segunda leva IDE -- py_compile, ruff check e ruff format --check em 3 arquivos Python
+- segunda leva IDE -- node --check no probe e 175 casos de equivalencia do scanner, 0 divergencias
+- segunda leva IDE -- pytest focado com 248 testes verdes (exit 1 apenas por limpeza/schtasks)
+- contra-prova CDP ao vivo 5/5 fora de xdist; gate mediu 5 amostras com TTFB 85,125 ms
 nao_verificado:
 - suite integral fora do pre-commit
 - npm audit e pip-audit independentes
+- pyrefly e pyright ausentes no ambiente; estreitamento de tipos conferido por ruff e medição manual
+- contra-prova CDP ao vivo sob xdist -- declarada skip porque --dist loadfile concorre pelo mesmo perfil e causou timeout de Page.loadEventFired
 revisoes_de_ancora:
 - registro: auditoria-2026-11-18-pools-chaves-observatorio-e-roteamento
   caminhos:
@@ -47,6 +54,372 @@ revisoes_de_ancora:
   caminhos:
   - database/queue_manager.py
   parecer: 'Revisado em 2026-12-07: correcao de WAL sob contencao; deps/ROI e calibracao intactos.'
+- registro: relatorio-fusao-cerebro-claude-quality-gate-2026-09-01
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: auditoria-2026-08-31-integridade-e-integracao-antigravity
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  - scripts/ops/runtime_quality_probe.mjs
+  parecer: 'Revisado em 2026-12-07: gate passa a pedir 5 navegacoes e declarar fallback de perfil; probe publica todas as amostras e usa mediana. Selecao CDP, axe e checagem de identidade preservados.'
+- registro: auditoria-cwv-lighthouse-2026-09-01
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: auditoria-2026-09-08-o-que-esta-em-aberto-na-malha
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: auditoria-2026-09-23-calibracao-terra-e-gate-cwv
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  - scripts/ops/runtime_quality_probe.mjs
+  parecer: 'Revisado em 2026-12-07: gate passa a pedir 5 navegacoes e declarar fallback de perfil; probe publica todas as amostras e usa mediana. Selecao CDP, axe e checagem de identidade preservados.'
+- registro: handoff-2026-09-09-ci-verde-e-as-seis-causas
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: handoff-2026-09-09-verde-nos-dois-portoes
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: handoff-2026-09-23-sincronia-editor-calibracao-e-gate
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: handoff-2026-10-05-fechamento-do-ciclo-medicoes-cwv-e-cacheabilidade
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: plano-frentes-abertas-2026-09-08
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: registro-2026-09-01-bateria-substituta-de-compatibilidade-5-1
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: registro-2026-09-01-fronteira-http-e-portao-independente-de-perfil
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: registro-2026-09-01-merge-da-fusao-e-autonomia-de-portao
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: registro-2026-09-03-cobertura-cve-e-a-fronteira-do-submodulo
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: registro-2026-09-04-higienizacao-memoria-e-harmonizacao-fractal
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: registro-2026-09-08-a-fase-3-passa-a-ver-python
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: registro-2026-09-08-a-porta-que-responde-e-a-porta-que-mede
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: registro-2026-09-09-o-axe-mede-extensao-de-navegador
+  caminhos:
+  - scripts/ops/runtime_quality_probe.mjs
+  parecer: 'Revisado em 2026-12-07: N navegacoes publicadas em samples e runtime como mediana; fronteira da extensao, axe e validacao de identidade do documento preservados.'
+- registro: registro-2026-09-09-o-portao-local-passa-a-checar-o-que-o-ci-checa
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: registro-2026-09-10-o-portao-que-media-a-tela-de-erro-do-chrome
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  - scripts/ops/runtime_quality_probe.mjs
+  parecer: 'Revisado em 2026-12-07: gate passa a pedir 5 navegacoes e declarar fallback de perfil; probe publica todas as amostras e usa mediana. Selecao CDP, axe e checagem de identidade preservados.'
+- registro: registro-2026-09-13-cache-da-fase-cve-do-portao
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: registro-2026-09-18-cache-cve-calado-prs-major-e-maos-arquivadas
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: 2026-09-22-auditoria-frontend-4-itens
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: registro-2026-10-04-http-metrics-correlation-e-worker-shutdown
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: registro-2026-11-11-powershell-77-preview-e-perfil-fundido
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: registro-2026-11-12-cwv-gate-perfil-measure
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: registro-2026-11-14-cobertura-integral-event-timing-e-axe-dom
+  caminhos:
+  - scripts/ops/runtime_quality_probe.mjs
+  parecer: 'Revisado em 2026-12-07: N navegacoes publicadas em samples e runtime como mediana; fronteira da extensao, axe e validacao de identidade do documento preservados.'
+- registro: registro-2026-11-14-polling-inpage-event-timing-s9382
+  caminhos:
+  - scripts/ops/runtime_quality_probe.mjs
+  parecer: 'Revisado em 2026-12-07: N navegacoes publicadas em samples e runtime como mediana; fronteira da extensao, axe e validacao de identidade do documento preservados.'
+- registro: registro-2026-11-24-ci-verde-e-otimizacao-suites
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+
+- registro: plan-dependency-boundary-reconciliation-2026-09-01
+  caminhos:
+  - scripts/ops/cwv_gate.ps1
+  parecer: 'Revisado em 2026-12-07: amostragem por mediana declarada em console/JSON/Markdown e finding cwv.perfil no fallback. Selecao de porta, cobertura e auditoria CVE/SRI intactas.'
+- registro: spec-2026-12-06-code-mode-gateway
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: auditoria-2026-09-29-elo-de-autonomia-entre-politica-e-runtime
+  caminhos:
+  - agents/autonomy.py
+  parecer: 'Revisado em 2026-12-07 -- returncode estreitado com sentinel -1 e regex de markup substituido por scanner deterministico; politica de escopo e adaptadores intactos'
+- registro: auditoria-2026-11-18-pools-chaves-observatorio-e-roteamento
+  caminhos:
+  - llm/orchestrator.py
+  parecer: 'Revisado em 2026-12-07 -- constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos'
+- registro: handoff-2026-09-22-integracao-system1-llm-dashboard
+  caminhos:
+  - llm/orchestrator.py
+  parecer: 'Revisado em 2026-12-07 -- constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos'
+- registro: handoff-2026-09-30-expurgo-de-modelos-obsoletos-harmonizacao-qwen-e-calibracao
+  caminhos:
+  - llm/orchestrator.py
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: handoff-2026-11-14-decision1-laya-s1-s2-e-ancoras
+  caminhos:
+  - llm/gemini_decisions.py
+  - llm/orchestrator.py
+  parecer: 'Revisado em 2026-12-07 -- conversao int() redundante removida; regras de decisao Gemini intactas constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos'
+- registro: handoff-2026-11-15-translategemma-timesfm-laya-roi
+  caminhos:
+  - llm/gemini_decisions.py
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- conversao int() redundante removida; regras de decisao Gemini intactas import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: handoff-2026-11-18-observatorio-chaves-roteamento-e-calibracao
+  caminhos:
+  - llm/orchestrator.py
+  parecer: 'Revisado em 2026-12-07 -- constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos'
+- registro: handoff-2026-11-26-arquitetura-gemini4-llamacpp-a2ui-antigravity-2351
+  caminhos:
+  - llm/gemini_decisions.py
+  parecer: 'Revisado em 2026-12-07 -- conversao int() redundante removida; regras de decisao Gemini intactas'
+- registro: handoff-2026-12-06-code-mode-e-turbo-2-11-14
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-09-01-cache-por-mtime-e-fusao-do-project-context
+  caminhos:
+  - agents/context_builder.py
+  parecer: 'Revisado em 2026-12-07 -- slug estreitado para str | None e conversoes redundantes removidas; montagem de prompt e contrato de cache intactos'
+- registro: registro-2026-09-01-identidade-de-agente-na-arvore-canonica
+  caminhos:
+  - agents/context_builder.py
+  parecer: 'Revisado em 2026-12-07 -- slug estreitado para str | None e conversoes redundantes removidas; montagem de prompt e contrato de cache intactos'
+- registro: registro-2026-09-05-saneamento-nexus-ollama-e-auto-diagnostico
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-09-07-procedencia-do-timesfm-e-json-do-cli
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-09-08-auditoria-de-tipagem-e-recorte-do-fingerprint
+  caminhos:
+  - llm/orchestrator.py
+  parecer: 'Revisado em 2026-12-07 -- constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos'
+- registro: registro-2026-09-08-ruff-format-e-o-ci-vermelho
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-09-14-correcoes-pos-auditoria-handoff-tier-e-dependencias
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-09-14-harmonizacao-canonicos-astra-luna-gemini-anthropic
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-09-18-dashboard-notificacoes-e-recomendacoes-acionaveis
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-09-18-dream-rsi-ligado-aula12-localizada-e-bounty-a-iniciar
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-09-18-saneamento-token-budget-e-harmonizacao-timesfm30
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-09-19-refatoracao-sonar-python-e-icm
+  caminhos:
+  - agents/autonomy.py
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- returncode estreitado com sentinel -1 e regex de markup substituido por scanner deterministico; politica de escopo e adaptadores intactos import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-09-24-blindagem-ascii-e-harmonizacao-scripts
+  caminhos:
+  - llm/orchestrator.py
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-09-24-correcao-markup-rich-e-wrappers-cli
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-09-24-refino-vram-atalhos-ceo-dashboard
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-09-24-retificacao-hardware-gpu-amd-vulkan
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-09-30-expurgo-de-modelos-obsoletos-e-reconciliacao-de-ancoras
+  caminhos:
+  - llm/orchestrator.py
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-10-06-strata-moe-125b-e-dashboard-nexus
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-10-10-evolucao-malha-agentica-sota-v8-gold
+  caminhos:
+  - agents/context_builder.py
+  - llm/orchestrator.py
+  parecer: 'Revisado em 2026-12-07 -- slug estreitado para str | None e conversoes redundantes removidas; montagem de prompt e contrato de cache intactos constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos'
+- registro: registro-2026-10-13-saneamento-diagnosticos-ide-e-compatibilidade
+  caminhos:
+  - llm/orchestrator.py
+  parecer: 'Revisado em 2026-12-07 -- constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos'
+- registro: registro-2026-10-19-saneamento-sonarqube-timesfm-e-a11y
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-10-19-verificacao-neural-timesfm-e-evolucao-ecossistema
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-10-20-saneamento-quality-gate-ascii-e-reconciliacao-de-ancoras
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-11-07-auditoria-integral-dependabot-github-e-code-scanning
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-11-08-integracao-sota-suite-antigravity-sdk-cli-acp
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-11-09-automacao-modelos-locais-ollama-e-subagentes
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-11-12-arquitetura-s1-s2-llama-vulkan
+  caminhos:
+  - llm/gemini_decisions.py
+  parecer: 'Revisado em 2026-12-07 -- conversao int() redundante removida; regras de decisao Gemini intactas'
+- registro: registro-2026-11-12-ollama-cloud-provider
+  caminhos:
+  - llm/orchestrator.py
+  parecer: 'Revisado em 2026-12-07 -- constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos'
+- registro: registro-2026-11-12-pool-multimodal-e-refactors-sonar
+  caminhos:
+  - llm/gemini_decisions.py
+  parecer: 'Revisado em 2026-12-07 -- conversao int() redundante removida; regras de decisao Gemini intactas'
+- registro: registro-2026-11-12-review-sweeps-endurecimento-sota
+  caminhos:
+  - agents/context_builder.py
+  - llm/gemini_decisions.py
+  - llm/orchestrator.py
+  parecer: 'Revisado em 2026-12-07 -- slug estreitado para str | None e conversoes redundantes removidas; montagem de prompt e contrato de cache intactos conversao int() redundante removida; regras de decisao Gemini intactas constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos'
+- registro: registro-2026-11-14-deps-refatoracoes-sonar-e-submodulos
+  caminhos:
+  - llm/gemini_decisions.py
+  parecer: 'Revisado em 2026-12-07 -- conversao int() redundante removida; regras de decisao Gemini intactas'
+- registro: registro-2026-11-14-llama-cpp-b12387-router-9931
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-11-14-roteamento-pools-transporte-e-validacao-hrc
+  caminhos:
+  - llm/orchestrator.py
+  parecer: 'Revisado em 2026-12-07 -- constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos'
+- registro: registro-2026-11-15-laya-0432-failover-arquitetura-s1
+  caminhos:
+  - llm/gemini_decisions.py
+  parecer: 'Revisado em 2026-12-07 -- conversao int() redundante removida; regras de decisao Gemini intactas'
+- registro: registro-2026-11-15-malha-agentica-rotacao-hkcu-hklm
+  caminhos:
+  - agents/context_builder.py
+  parecer: 'Revisado em 2026-12-07 -- slug estreitado para str | None e conversoes redundantes removidas; montagem de prompt e contrato de cache intactos'
+- registro: registro-2026-11-17-auditoria-fortificacao-backend-5-fases
+  caminhos:
+  - llm/orchestrator.py
+  parecer: 'Revisado em 2026-12-07 -- constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos'
+- registro: registro-2026-11-17-fase-3-backend-estrutural-sota
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-11-18-disjuntor-404-e-modelos-free-openrouter
+  caminhos:
+  - llm/orchestrator.py
+  parecer: 'Revisado em 2026-12-07 -- constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos'
+- registro: registro-2026-11-21-blindagem-ascii-e-saneamento-linters
+  caminhos:
+  - llm/gemini_decisions.py
+  parecer: 'Revisado em 2026-12-07 -- conversao int() redundante removida; regras de decisao Gemini intactas'
+- registro: registro-2026-12-03-nexus-worker-read-only-cache-e-god-mode
+  caminhos:
+  - agents/context_builder.py
+  - llm/orchestrator.py
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- slug estreitado para str | None e conversoes redundantes removidas; montagem de prompt e contrato de cache intactos constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-12-04-s1-cascade-evolucao-4-pilares
+  caminhos:
+  - llm/gemini_decisions.py
+  parecer: 'Revisado em 2026-12-07 -- conversao int() redundante removida; regras de decisao Gemini intactas'
+- registro: registro-2026-12-06-fase1-modularizacao-e-deps
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+- registro: registro-2026-12-06-fase3-matrix-free-pbs-viewer
+  caminhos:
+  - docs/designs/ROADMAP_REESTRUTURACAO_E_PARADIGMAS_PMEV.md
+  parecer: 'Revisado em 2026-12-07 -- apenas linhas em branco para markdownlint; ondas, paradigmas e sequencia PMev intactos'
+- registro: registro-2026-12-06-fase4-pmev-v2-mfg-kkt
+  caminhos:
+  - docs/designs/ROADMAP_REESTRUTURACAO_E_PARADIGMAS_PMEV.md
+  parecer: 'Revisado em 2026-12-07 -- apenas linhas em branco para markdownlint; ondas, paradigmas e sequencia PMev intactos'
+- registro: registro-2026-12-06-fase5-pmev-v3-egraph-efe-portfolio
+  caminhos:
+  - docs/designs/ROADMAP_REESTRUTURACAO_E_PARADIGMAS_PMEV.md
+  parecer: 'Revisado em 2026-12-07 -- apenas linhas em branco para markdownlint; ondas, paradigmas e sequencia PMev intactos'
+- registro: registro-2026-12-06-nexus-orquestrador-routing-e-autonomia
+  caminhos:
+  - agents/autonomy.py
+  - agents/context_builder.py
+  - llm/orchestrator.py
+  parecer: 'Revisado em 2026-12-07 -- returncode estreitado com sentinel -1 e regex de markup substituido por scanner deterministico; politica de escopo e adaptadores intactos slug estreitado para str | None e conversoes redundantes removidas; montagem de prompt e contrato de cache intactos constantes e narrowing de provider preservados; roteamento, circuit breaker e metadados intactos'
+- registro: validacao-2026-11-27-omnikernel-v1-1-ab-benchmark
+  caminhos:
+  - scripts/cli/nexus.py
+  parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
+
 ---
 
 # Auditoria de lint, staged e raiz multiproject — 2026-12-07
@@ -230,3 +603,80 @@ foram postos em quarentena e **restaurados** — nao eram a causa.
 
 Nenhum hook foi ignorado: `--no-verify`, `SKIP_CWV_GATE` e equivalente nao foram
 utilizados em nenhuma tentativa.
+
+## 10. Pendencia explicita: flutuacao do TTFB no perfil CDP (2026-12-07 08:15)
+
+Na rodada anterior registrou-se que o gate ora reprovava com TTFB 859,75 ms, ora
+aprovava com 104,5 ms, sem mudanca de codigo. A pergunta que abriu esta rodada
+foi se a flutuacao merecia virar pendencia explicita. Merecia — e a medicao
+separou duas causas.
+
+**Causa 1 — perfil contaminado.** O gate prefere :9226 (perfil `Measure`,
+efemero, sem extensoes), mas so :9223 estava no ar. O comentario do proprio
+script declarava o fallback; o veredito, nao. Medido no mesmo alvo:
+
+| Perfil | TTFB em 5 amostras (ms) | LCP das 4 estaveis (ms) |
+| :--- | :--- | :--- |
+| :9223 (Admin, extensoes + abas) | 11032 / 304 / 128 / 208 / 188 | 521 - 620 |
+| :9226 (Measure, isolado) | 644 / 159 / 161 / 198 / 155 | 422 - 469 |
+
+**Causa 2 — aquecimento do instrumento.** Ate no perfil limpo a primeira
+navegacao foi atipica; o `curl` reproduziu o padrao (0,73 s na primeira contra
+~0,16 s nas seguintes). Com 9226 ja ativo e aquecido, o gate ainda reprovou com
+TTFB 1919 ms: uma unica navegacao capturava o pico.
+
+**Correcao:**
+
+- `runtime_quality_probe.mjs` aceita `--samples` (1-10), navega N vezes e publica
+  TODAS as leituras em `samples`; o campo `runtime` continua existindo, agora como
+  MEDIANA. Nenhuma amostra e descartada — o pico permanece no artefato. A
+  identidade do documento e validada em cada navegacao.
+- `cwv_gate.ps1` pede 5 amostras, declara a amostragem em console/JSON/Markdown e
+  emite `cwv.perfil` quando media fora do perfil preferido, com causa medida e
+  acao de subir `Launch-ChromeSOTA.ps1 -Perfil Measure -SemAbas`.
+- `tests/test_cwv_gate_amostragem_ttfb.py` fixa os contratos e inclui
+  contra-prova real de que a mediana e exata e as amostras sobrevivem.
+
+**Validado:** com Measure ativo, gate em 0 erros, TTFB 147,3 ms e LCP 364,3 ms
+(`CdpFallback=false`, 5 amostras no artefato). Com fallback forcado para :9223,
+`cwv.perfil` apareceu com motivo e acao. 40 testes focados verdes, guard SOTA
+verde, ruff limpo, nenhum hook pulado.
+
+**Nao verificado:** reproducao automatica do launcher Measure fora desta sessao
+(o perfil precisa ser subido explicitamente); `npm audit` e `pip-audit`
+independentes permanecem fora desta rodada.
+
+## 11. Segunda leva de triagem de IDE (2026-12-07 08:53)
+
+A primeira leva fechou markdownlint, Pyrefly de provider/conversao, constants de
+autonomia, complexidade de context builder/queue manager e o `await` em loop do
+probe. A segunda leva mirou os residuos que so apareceram depois dessa rolagem.
+
+| Diagnostico | Correcao cirurgica | Medida |
+| :--- | :--- | :--- |
+| `bad-argument-type` em `_collect_referenced_task_docs` | `slug_raw` amplo foi estreitado para `slug: str \| None` antes da chamada; `str(slug)` removido | `path / slug` agora recebe `str`, sem conversao |
+| `unnecessary-type-conversion` em `_load_task_notepad` | `str(task.id or "TASK")` -> `(task.id or "TASK")` | ruff limpo; nome de arquivo inalterado |
+| `reportArgumentType` em `_format_command_failure` | `returncode = process.returncode if ... is not None else -1`; `None` e falha explicita, nunca sucesso | assinatura `int` preservada; sem `Optional` vazando |
+| `python:S8786` em `_execute_commands` | regex com backtracking substituido por `_strip_trailing_markup`, scanner determinístico | 175 casos gerados comparados ao regex: 0 divergencias |
+| `reportUnusedImport` em `nexus.py` | `import http.client` e a entrada `"http"` em `__all__` preservados; supressao pyright com `Record-Id` | contra-prova achou `nx.http.client` em `test_vram_vulkan.py`; remover o reexport quebrava 5 testes; `ruff check` limpo |
+| `javascript:S1854` no probe | sombra local `let targetId` removida; atribuicao agora alimenta o `targetId` de cleanup | `node --check` limpo; `Target.closeTarget` final volta a ter alvo |
+
+**Fronteira preservada:** o scanner nao "melhora" a limpeza de marcadores. O
+comportamento medido `cmd</i> </b>` -> `cmd</i>` (o espaco interrompe o sufixo
+continuo) foi replicado; nenhuma logica de validacao de comando foi tocada.
+
+**Validado:** `py_compile`, `ruff check`, `ruff format --check`, `node --check`,
+175 casos de equivalencia e 248 testes focados verdes. O `exit 1` da bateria veio
+exclusivamente de `[SAFE_DELETE_BULK_CONFIRM_REQUIRED]` e do bloqueio de
+`schtasks.exe` no hook de limpeza, nao de qualquer assert.
+
+**Serializacao declarada da contra-prova CDP:** sob `--dist loadfile` a suíte
+mediu `Timeout esperando evento CDP Page.loadEventFired` no teste ao vivo, com o
+mesmo probe que passa isolado. A causa e concorrencia pelo perfil Measure, nao a
+mediana. O teste agora salta quando `PYTEST_XDIST_WORKER` esta presente; os testes
+estaticos continuam guardando o contrato em qualquer modo e o gate real mede 5
+amostras por execucao.
+
+**Nao verificado:** `pyrefly` e `pyright` nao estao instalados neste ambiente; a
+correcao dos diagnosticos de tipo foi conferida por estreitamento explicito e
+ruff, nao pela IDE que os emitiu.

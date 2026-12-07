@@ -65,10 +65,12 @@ nao_verificado:
 ## Fase 2 — Trio & Malha de Extensoes Chrome (`extensions/`) (CONCLUIDA)
 
 ### Onda 2A — SSOT de Barramento e Auditoria de Malha (CONCLUIDA)
+
 - Promover para `_shared/sota-bus/sota-bus.js` as adicoes de protocolo ja validadas no cockpit (`EXA_SEARCH`, `GROUNDED_SEARCH`, `IMAGE_GENERATE`, parametro `'mod'` em `VOICE_TTS`) e `safeWebMcpCall` em `_shared/sota-bus/mesh-protocol.js`.
 - Sincronizar `sota-chrome-cockpit`, `tab-autocomplete-nano` e `promptive-sentry-1.1.20` para `0 DRIFT` nos dois arquivos compartilhados (`sync-bus.py --check` + `extension_audit.py`).
 
 ### Onda 2B — Modularizacao do Backend Cockpit & Hardening SSOT (CONCLUIDA)
+
 - Fatiar os tres monolitos de `sota-chrome-cockpit/python-backend/` em subpacotes com fachadas retrocompativeis (`sota_router_mod/`, `sota_orchestrator_mod/`, `sota_voice_nexus_mod/`), preservando contratos HTTP/WebSocket e cobertura de testes.
 - Decisao YAGNI/+ROI: manter `promptive-sentry-1.1.20` (`net-core.js` / `sentryMemory.js`) como content scripts classicos sem bundler, sincronizados apenas via `_shared/sota-bus`.
 

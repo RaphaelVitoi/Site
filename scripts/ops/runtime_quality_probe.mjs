@@ -21,6 +21,28 @@ const cdpEndpoint = argument("--cdp");
 const targetUrl = argument("--url");
 const debug = process.argv.includes("--debug");
 
+// AMOSTRAGEM DECLARADA (2026-12-07). Medido no mesmo alvo e na mesma maquina:
+// a PRIMEIRA navegacao apos idle deu TTFB 11032 ms em :9223 e 644 ms em :9226,
+// enquanto as quatro seguintes deram 128-304 ms e 155-198 ms. O curl reproduziu
+// o padrao (0,73 s na primeira, ~0,16 s nas seguintes). Uma unica navegacao
+// media o custo de aquecimento do instrumento, nao o comportamento do app.
+// Nenhuma amostra e descartada: todas vao para `samples`, e o veredito usa a
+// MEDIANA -- estatistica robusta que nao e "melhor amostra" nem media escondida.
+const samplesRequestedRaw = argument("--samples") ?? "1";
+const samplesRequested = Number(samplesRequestedRaw);
+if (!Number.isInteger(samplesRequested) || samplesRequested < 1 || samplesRequested > 10) {
+  throw new Error("--samples deve ser um inteiro entre 1 e 10.");
+}
+
+function median(values) {
+  const finitos = values
+    .filter((value) => typeof value === "number" && Number.isFinite(value))
+    .sort((a, b) => a - b);
+  if (finitos.length === 0) return null;
+  const meio = Math.floor(finitos.length / 2);
+  return finitos.length % 2 === 1 ? finitos[meio] : (finitos[meio - 1] + finitos[meio]) / 2;
+}
+
 function trace(stage) {
   if (debug) process.stderr.write(`[runtime-quality-probe] ${stage}\n`);
 }
@@ -146,52 +168,7 @@ async function runtimeValue(client, sessionId, expression) {
   return response.result.value;
 }
 
-let client;
-let targetId;
-let result;
-let exitCode = 0;
-try {
-  trace("resolve-cdp-websocket");
-  client = new NativeCdp(await browserWebSocketUrl(cdpEndpoint));
-  trace("connect-cdp");
-  await client.connect();
-
-  trace("create-temporary-target");
-  ({ targetId } = await client.send("Target.createTarget", { url: "about:blank" }));
-  const { sessionId } = await client.send("Target.attachToTarget", { targetId, flatten: true });
-  await client.send("Page.enable", {}, sessionId);
-  await client.send("Page.addScriptToEvaluateOnNewDocument", { source: observerSource }, sessionId);
-
-  trace("navigate");
-  const loaded = client.waitFor("Page.loadEventFired", sessionId);
-  const navegacao = await client.send("Page.navigate", { url: targetUrl }, sessionId);
-
-  // CONFIRMAR O QUE FOI MEDIDO (2026-09-10). Page.navigate nao falha quando o
-  // destino esta fora do ar: o Chrome entrega a PROPRIA pagina de erro, e ela e
-  // uma pagina como outra qualquer -- sem <main>, sem landmarks, com meta-viewport
-  // proprio.
-  //
-  // MEDIDO nesta data: com nada escutando em localhost:3000, este portao auditou
-  // a tela ERR_CONNECTION_REFUSED do Chrome e reportou exatamente 3 violacoes de
-  // axe -- landmark-one-main, meta-viewport, region -- alem de LCP de 84 ms e heap
-  // de 1,03 MB, que sao o custo real de renderizar um erro. Reprovou um commit
-  // inocente; pelo mesmo mecanismo aprovaria codigo defeituoso, porque a tela de
-  // erro nao contem o codigo que deveria ser medido.
-  //
-  // O defeito nunca foi escolher a pagina errada -- a sonda navega certo. Era
-  // aceitar qualquer pagina como resposta. Estas tres checagens sao aditivas:
-  // transformam medicao silenciosa de outro documento em falha declarada.
-  if (navegacao?.errorText) {
-    throw new Error(
-      `Navegacao para ${targetUrl} falhou: ${navegacao.errorText}. ` +
-        `Sem o frontend no ar o Chrome entrega a propria pagina de erro, e medi-la ` +
-        `produz metrica e veredito de a11y de um documento que nao e o app.`
-    );
-  }
-  await loaded;
-  await new Promise((resolve) => setTimeout(resolve, 1_000));
-
-  trace("confirm-identity");
+async function confirmarDocumento(client, sessionId, target) {
   const identidade = await runtimeValue(client, sessionId, `(() => ({
     href: document.location.href,
     erroChrome: document.querySelector('#main-frame-error') !== null,
@@ -210,8 +187,9 @@ try {
         `${target.origin}. Portao que nao confirma o que auditou nao mede nada.`
     );
   }
+}
 
-  trace("observe-event-timing");
+async function medirInteracao(client, sessionId) {
   const pontoInerte = await runtimeValue(client, sessionId, `(() => {
     const seletorInterativo = 'a, button, input, select, textarea, summary, [role="button"], [tabindex]';
     const candidatos = [[1, 1], [12, 12], [24, 120], [Math.floor(window.innerWidth * 0.5), 16]];
@@ -221,59 +199,120 @@ try {
     }
     return null;
   })()`);
-  if (pontoInerte) {
-    await client.send(
-      "Input.dispatchMouseEvent",
-      { type: "mouseMoved", x: pontoInerte.x, y: pontoInerte.y },
-      sessionId,
-    );
-    await client.send(
-      "Input.dispatchMouseEvent",
-      { type: "mousePressed", x: pontoInerte.x, y: pontoInerte.y, button: "left", clickCount: 1 },
-      sessionId,
-    );
-    await client.send(
-      "Input.dispatchMouseEvent",
-      { type: "mouseReleased", x: pontoInerte.x, y: pontoInerte.y, button: "left", clickCount: 1 },
-      sessionId,
-    );
-    await runtimeValue(
-      client,
-      sessionId,
-      `new Promise((resolve) => {
-        const current = window.__sotaRuntimeQuality?.inp ?? null;
-        if (current !== null) {
-          resolve(current);
-          return;
+  if (!pontoInerte) return;
+  await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...pontoInerte }, sessionId);
+  await client.send(
+    "Input.dispatchMouseEvent",
+    { type: "mousePressed", ...pontoInerte, button: "left", clickCount: 1 },
+    sessionId,
+  );
+  await client.send(
+    "Input.dispatchMouseEvent",
+    { type: "mouseReleased", ...pontoInerte, button: "left", clickCount: 1 },
+    sessionId,
+  );
+  await runtimeValue(
+    client,
+    sessionId,
+    `new Promise((resolve) => {
+      const current = window.__sotaRuntimeQuality?.inp ?? null;
+      if (current !== null) { resolve(current); return; }
+      const deadline = Date.now() + 1500;
+      const timer = setInterval(() => {
+        const observed = window.__sotaRuntimeQuality?.inp ?? null;
+        if (observed !== null || Date.now() >= deadline) {
+          clearInterval(timer);
+          resolve(observed);
         }
-        const deadline = Date.now() + 1500;
-        const timer = setInterval(() => {
-          const observed = window.__sotaRuntimeQuality?.inp ?? null;
-          if (observed !== null || Date.now() >= deadline) {
-            clearInterval(timer);
-            resolve(observed);
-          }
-        }, 60);
-      })`,
+      }, 60);
+    })`,
+  );
+}
+
+const collectExpression = `(() => {
+  const navigation = performance.getEntriesByType('navigation')[0];
+  const memory = performance.memory;
+  const values = window.__sotaRuntimeQuality ?? {};
+  return {
+    lcpMs: values.lcp ?? null,
+    cls: values.cls ?? null,
+    // Event Timing observado sem interacao humana controlada não é INP.
+    eventLatencyMs: values.inp ?? null,
+    ttfbMs: navigation ? navigation.responseStart : null,
+    // Soma de long tasks desta sessão (inclusive Next dev); não é TBT de lab.
+    longTaskBlockingMs: values.longTask ?? null,
+    maxHeapMb: memory?.usedJSHeapSize ? memory.usedJSHeapSize / (1024 * 1024) : null,
+  };
+})()`;
+
+async function medirAmostra(client, target, indice) {
+  trace(`navegacao-${indice + 1}/${samplesRequested}`);
+  const { targetId } = await client.send("Target.createTarget", { url: "about:blank" });
+  const { sessionId } = await client.send("Target.attachToTarget", { targetId, flatten: true });
+  await client.send("Page.enable", {}, sessionId);
+  await client.send("Page.addScriptToEvaluateOnNewDocument", { source: observerSource }, sessionId);
+
+  const loaded = client.waitFor("Page.loadEventFired", sessionId);
+  const navegacao = await client.send("Page.navigate", { url: targetUrl }, sessionId);
+
+  // CONFIRMAR O QUE FOI MEDIDO (2026-09-10). Page.navigate nao falha quando o
+  // destino esta fora do ar: o Chrome entrega a PROPRIA pagina de erro, e ela e
+  // uma pagina como outra qualquer -- sem <main>, sem landmarks, com meta-viewport
+  // proprio. MEDIDO: 3 violacoes de axe e LCP de 84 ms vieram da tela de erro.
+  // As checagens abaixo sao aditivas e rodam em TODA amostra.
+  if (navegacao?.errorText) {
+    throw new Error(
+      `Navegacao para ${targetUrl} falhou: ${navegacao.errorText}. ` +
+        `Sem o frontend no ar o Chrome entrega a propria pagina de erro, e medi-la ` +
+        `produz metrica e veredito de a11y de um documento que nao e o app.`
     );
   }
+  await loaded;
+  await new Promise((resolve) => setTimeout(resolve, 1_000));
 
-  trace("collect-performance");
-  const runtime = await runtimeValue(client, sessionId, `(() => {
-    const navigation = performance.getEntriesByType('navigation')[0];
-    const memory = performance.memory;
-    const values = window.__sotaRuntimeQuality ?? {};
-    return {
-      lcpMs: values.lcp ?? null,
-      cls: values.cls ?? null,
-      // Event Timing observado sem interação humana controlada não é INP.
-      eventLatencyMs: values.inp ?? null,
-      ttfbMs: navigation ? navigation.responseStart : null,
-      // Soma de long tasks desta sessão (inclusive Next dev); não é TBT de lab.
-      longTaskBlockingMs: values.longTask ?? null,
-      maxHeapMb: memory?.usedJSHeapSize ? memory.usedJSHeapSize / (1024 * 1024) : null,
-    };
-  })()`);
+  await confirmarDocumento(client, sessionId, target);
+  await medirInteracao(client, sessionId);
+
+  trace(`collect-performance-${indice + 1}`);
+  const amostra = await runtimeValue(client, sessionId, collectExpression);
+  return { amostra, targetId, sessionId };
+}
+
+let client;
+let targetId;
+let result;
+let exitCode = 0;
+try {
+  trace("resolve-cdp-websocket");
+  client = new NativeCdp(await browserWebSocketUrl(cdpEndpoint));
+  trace("connect-cdp");
+  await client.connect();
+
+  const samples = [];
+  let sessionId;
+  // S9382 (registro-2026-11-14): await em loop e proibido. A cadeia .then
+  // preserva a ORDEM estritamente sequencial -- Promise.all colocaria N
+  // renderizadores a medir o mesmo servidor ao mesmo tempo e falsearia o TTFB.
+  await Array.from({ length: samplesRequested }).reduce(
+    (cadeia, _ignorado, indice) =>
+      cadeia.then(async () => {
+        const medicao = await medirAmostra(client, target, indice);
+        samples.push(medicao.amostra);
+        targetId = medicao.targetId;
+        sessionId = medicao.sessionId;
+        if (indice < samplesRequested - 1) {
+          await client.send("Target.closeTarget", { targetId: medicao.targetId });
+        }
+      }),
+    Promise.resolve(),
+  );
+
+  // O veredito usa a mediana das amostras; `samples` conserva TODOS os valores,
+  // inclusive o pico de aquecimento. Nada e descartado, nada e estimado.
+  const chaves = ["lcpMs", "cls", "eventLatencyMs", "ttfbMs", "longTaskBlockingMs", "maxHeapMb"];
+  const runtime = Object.fromEntries(
+    chaves.map((chave) => [chave, median(samples.map((amostra) => amostra[chave]))]),
+  );
 
   trace("run-axe");
   await runtimeValue(client, sessionId, axeSource);
@@ -330,7 +369,7 @@ try {
   })()`);
 
   trace("serialize-result");
-  result = { runtime, axe };
+  result = { runtime, axe, samples, sampleCount: samplesRequested };
 } catch (error) {
   result = { error: error instanceof Error ? error.message : String(error) };
   exitCode = 1;

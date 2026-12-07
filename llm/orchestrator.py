@@ -434,6 +434,11 @@ async def _dispatch_llm_provider(
     Abstrai o dispatch if/elif de providers (gemini/openrouter/anthropic/local)
     para manter call_llm_api dentro do teto de complexidade cognitiva SOTA GOLD.
     """
+    # _resolve_provider_keys devolve None para provider desconhecido, inclusive
+    # None. Tornar o narrowing explicito satisfaz o Pyrefly sem mudar o contrato:
+    # _try_provider exige str, e passar None nunca foi um caminho valido.
+    if provider is None:
+        return None
     keys = _resolve_provider_keys(provider, model, task)
     if keys is None:
         return None

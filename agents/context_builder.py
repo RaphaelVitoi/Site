@@ -174,7 +174,7 @@ async def _collect_referenced_task_docs(paths_to_check: list[Path], slug: str | 
         allowed_path = await _resolve_allowed_task_doc_path(p)
         if allowed_path is None:
             continue
-        if slug and allowed_path.parent == (WORKSPACE_ROOT / "docs" / "tasks" / str(slug)):
+        if slug and allowed_path.parent == (WORKSPACE_ROOT / "docs" / "tasks" / slug):
             continue
         content = await asyncio.to_thread(_read_file_with_cache, str(allowed_path))
         if content and content not in task_docs:
@@ -202,9 +202,10 @@ async def _collect_referenced_code(description: str, task_docs: str) -> str:
 
 async def _inject_task_docs(task: Task) -> str:
     task_docs = ""
-    slug = task.metadata.get("slug") if task.metadata else None
-    if isinstance(slug, str) and slug.strip():
-        task_docs += await _process_slug_docs(slug.strip())
+    slug_raw = task.metadata.get("slug") if task.metadata else None
+    slug: str | None = slug_raw.strip() if isinstance(slug_raw, str) and slug_raw.strip() else None
+    if slug:
+        task_docs += await _process_slug_docs(slug)
 
     paths_to_check = await _extract_task_file_mentions(task.description or "")
     task_docs = await _collect_referenced_task_docs(paths_to_check, slug, task_docs)
@@ -380,68 +381,76 @@ async def _query_collective_memory(task: Task, n_rag_results: int) -> tuple[str,
         return "", -1
 
 
+async def _compress_with_cache(
+    text: str,
+    cache_key: str,
+    rotulo: str,
+    prefixo: str,
+    agent: str,
+    manager: QueueManager,
+    prefer_local_fallback: bool,
+) -> tuple[str, float]:
+    """Comprime um bloco longo com cache; devolve (texto, tempo decorrido).
+
+    O tempo e medido desde a consulta ao bucket, como no codigo original -- o
+    cache hits tambem custam a consulta e entravam na contagem do primeiro bloco.
+    """
+    inicio = time.monotonic()
+    bucket = context_cache.get_or_create_bucket(cache_key, text, tier=CacheTier.CACHE_EPHEMERAL)
+    cached = bucket.payload.get("compressed")
+    if isinstance(cached, str) and cached:
+        return cached, time.monotonic() - inicio
+    logger.info(
+        "[[%s]%s[/]] %s (%d chars). Acionando compressao...",
+        te._c(agent),
+        agent,
+        rotulo,
+        len(text),  # pylint: disable=protected-access
+    )
+    comprimido = await _compress_context(
+        text,
+        agent,
+        manager,
+        prefer_local_fallback=prefer_local_fallback,
+    )
+    if len(comprimido) < len(text):
+        comprimido = f"{prefixo}\n{comprimido}"
+    bucket.payload["compressed"] = comprimido
+    return comprimido, time.monotonic() - inicio
+
+
 async def _apply_context_compression(
     project_context: str, agent_memory: str, task: Task, manager: QueueManager
 ) -> tuple[str, str, int]:
     total_compression_time = 0.0
-    t0_compress = time.monotonic()
 
     recent_failure = (time.time() - COMPRESSION_CIRCUIT_BREAKER["last_failure"]) < 900  # Ultimos 15 min
     frequent_failures = COMPRESSION_CIRCUIT_BREAKER["consecutive_failures"] >= 3
     prefer_local_fallback = recent_failure and frequent_failures
 
     if len(project_context) > 6000:
-        ctx_bucket = context_cache.get_or_create_bucket(
-            "ctx::project_context", project_context, tier=CacheTier.CACHE_EPHEMERAL
+        project_context, elapsed = await _compress_with_cache(
+            project_context,
+            "ctx::project_context",
+            "Contexto do projeto longo",
+            "[Contexto do Projeto (Comprimido por IA)]",
+            task.agent,
+            manager,
+            prefer_local_fallback,
         )
-        cached_ctx = ctx_bucket.payload.get("compressed")
-        if isinstance(cached_ctx, str) and cached_ctx:
-            project_context = cached_ctx
-        else:
-            logger.info(
-                "[[%s]%s[/]] Contexto do projeto longo (%d chars). Acionando compressao...",
-                te._c(task.agent),
-                task.agent,
-                len(project_context),  # pylint: disable=protected-access
-            )
-            original_ctx_len = len(project_context)
-            project_context = await _compress_context(
-                project_context,
-                task.agent,
-                manager,
-                prefer_local_fallback=prefer_local_fallback,
-            )
-            if len(project_context) < original_ctx_len:
-                project_context = f"[Contexto do Projeto (Comprimido por IA)]\n{project_context}"
-            ctx_bucket.payload["compressed"] = project_context
-            total_compression_time += time.monotonic() - t0_compress
-            t0_compress = time.monotonic()
+        total_compression_time += elapsed
 
     if len(agent_memory) > 4000:
-        mem_bucket = context_cache.get_or_create_bucket(
-            f"ctx::agent_memory::{task.agent}", agent_memory, tier=CacheTier.CACHE_EPHEMERAL
+        # Contrato original: o tempo da memoria NAO entrava em total_compression_time.
+        agent_memory, _ = await _compress_with_cache(
+            agent_memory,
+            f"ctx::agent_memory::{task.agent}",
+            "Memoria do agente longa",
+            "[Memoria do Agente (Comprimida por IA)]",
+            task.agent,
+            manager,
+            prefer_local_fallback,
         )
-        cached_mem = mem_bucket.payload.get("compressed")
-        if isinstance(cached_mem, str) and cached_mem:
-            agent_memory = cached_mem
-        else:
-            logger.info(
-                "[[%s]%s[/]] Memoria do agente longa (%d chars). Acionando compressao...",
-                te._c(task.agent),
-                task.agent,
-                len(agent_memory),  # pylint: disable=protected-access
-            )
-            original_mem_len = len(agent_memory)
-            agent_memory = await _compress_context(
-                agent_memory,
-                task.agent,
-                manager,
-                prefer_local_fallback=prefer_local_fallback,
-            )
-            if len(agent_memory) < original_mem_len:
-                agent_memory = f"[Memoria do Agente (Comprimida por IA)]\n{agent_memory}"
-            mem_bucket.payload["compressed"] = agent_memory
-            total_compression_time += time.monotonic() - t0_compress
 
     return project_context, agent_memory, int(total_compression_time * 1000)
 
@@ -588,7 +597,7 @@ def _inject_mcp_addons(task: Task) -> str:
 
 def _load_task_notepad(task: Task) -> tuple[str, str]:
     """Carrega o notepad efemero de trabalho por task_id (sem poluir MEMORY.md)."""
-    safe_id = "".join(c if c.isalnum() or c in "-_" else "_" for c in str(task.id or "TASK"))
+    safe_id = "".join(c if c.isalnum() or c in "-_" else "_" for c in (task.id or "TASK"))
     rel_path = f"temp/nexus_zone/notepads/{safe_id}.md"
     notepad_file = (WORKSPACE_ROOT / rel_path).resolve(strict=False)
     try:

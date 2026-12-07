@@ -28,6 +28,14 @@ logger = logging.getLogger(__name__)
 VALID_AUTONOMY_MODES = {"stop", "default", "partial", "full", "sandbox"}
 AUTONOMY_CONFIG_FILENAME = "autonomy.json"
 
+# S1192 (2026-12-07). Estes nomes aparecem na lista de kernel protegido e nos
+# adaptadores por especialista. Uma fonte por componente evita que as duas
+# politicas divijam calado -- divergencia ali e brecha de escrita, nao estetica.
+CLAUDE_DIR = ".claude"
+CONFTEST_FILENAME = "conftest.py"
+PYPROJECT_FILENAME = "pyproject.toml"
+REQUIREMENTS_FILENAME = "requirements.txt"
+
 # BK-02 (auditoria 2026-09-16). A lista anterior era comparada por SUBSTRING do
 # caminho absoluto e protegia `autonomy.py`, mas nao `autonomy.json` -- o arquivo
 # que define `god_mode_agents` e `sandbox_default`. Tambem deixava gravaveis as
@@ -39,7 +47,7 @@ AUTONOMY_CONFIG_FILENAME = "autonomy.json"
 # A comparacao agora e por COMPONENTE de caminho relativo a raiz, sem diferenciar
 # caixa: `scripts` protege o diretorio `scripts/`, e nao `frontend/src/scripts_x`.
 PROTECTED_DIR_COMPONENTS = frozenset(
-    {".git", ".venv", "scripts", ".husky", ".claude", ".vscode", ".github", ".secrets", "node_modules"}
+    {".git", ".venv", "scripts", ".husky", CLAUDE_DIR, ".vscode", ".github", ".secrets", "node_modules"}
 )
 PROTECTED_FILE_NAMES = frozenset(
     {
@@ -52,10 +60,10 @@ PROTECTED_FILE_NAMES = frozenset(
         "orchestrator.py",
         "routing.py",
         AUTONOMY_CONFIG_FILENAME,
-        "conftest.py",
+        CONFTEST_FILENAME,
         "package.json",
-        "pyproject.toml",
-        "requirements.txt",
+        PYPROJECT_FILENAME,
+        REQUIREMENTS_FILENAME,
         "setup.py",
         "setup.cfg",
         ".gitattributes",
@@ -150,8 +158,8 @@ _SCRIPT_SCOPE_ADAPTERS: dict[str, frozenset[str]] = {
 # Manifests de pacote continuam disponiveis apenas ao implementor/verifier:
 # sao os unicos especialistas cuja funcao inclui alterar dependencias.
 _MANIFEST_SCOPE_ADAPTERS: dict[str, frozenset[str]] = {
-    "implementor": frozenset({"conftest.py", "pyproject.toml", "requirements.txt", "setup.py", "setup.cfg"}),
-    "verifier": frozenset({"conftest.py", "pyproject.toml", "requirements.txt"}),
+    "implementor": frozenset({CONFTEST_FILENAME, PYPROJECT_FILENAME, REQUIREMENTS_FILENAME, "setup.py", "setup.cfg"}),
+    "verifier": frozenset({CONFTEST_FILENAME, PYPROJECT_FILENAME, REQUIREMENTS_FILENAME}),
 }
 # Manifests em subdiretorio de frontend: superficie BK-02 do implementor.
 _FRONTEND_MANIFEST_ADAPTERS: dict[str, frozenset[str]] = {
@@ -164,7 +172,7 @@ _DENIED_PATH_COMPONENTS = frozenset({".git", ".venv", ".secrets", "node_modules"
 def _is_own_agent_memory(parts: list[str], agent_name: str) -> bool:
     """Permite que o agente atualize exclusivamente seu proprio .claude/agent-memory/<agente>/MEMORY.md."""
     agent_slug = agent_name.lstrip("@").strip().lower()
-    return bool(agent_slug) and parts == [".claude", "agent-memory", agent_slug, "memory.md"]
+    return bool(agent_slug) and parts == [CLAUDE_DIR, "agent-memory", agent_slug, "memory.md"]
 
 
 def _agent_slug(agent_name: str) -> str:
@@ -202,7 +210,7 @@ def _is_scoped_work_path_allowed(target_path: Path, base_path: Path, effective_m
         return True
     if effective_mode != "full":
         return False
-    if parts[0] == ".claude" and len(parts) >= 3 and parts[1] in _CLAUDE_WORK_SUBDIRS:
+    if parts[0] == CLAUDE_DIR and len(parts) >= 3 and parts[1] in _CLAUDE_WORK_SUBDIRS:
         return True
     return _is_adapted_code_path(parts, _agent_slug(agent_name))
 
@@ -280,7 +288,7 @@ async def _write_forged_file(target_path: Path, content: str, filepath: str) -> 
         try:
             ast.parse(content)
         except SyntaxError as syn_err:
-            logger.error("[AST GUARD] Bloqueio de escrita Python invalida em %s: %s", filepath, syn_err)
+            logger.exception("[AST GUARD] Bloqueio de escrita Python invalida em %s: %s", filepath, syn_err)
             return False
     async with aiofiles.open(target_path, "w", encoding="utf-8") as f:
         await f.write(content)
@@ -447,10 +455,13 @@ async def _run_native_command(cmd: str) -> None:
         logger.error("[FAIL] %s", error_msg)
         raise RuntimeError(error_msg) from exc
 
-    if process.returncode == 0:
+    # `communicate()` normalmente preenche o codigo; None e estado indeterminado
+    # e e tratado como falha explicita, nunca como sucesso.
+    returncode = process.returncode if process.returncode is not None else -1
+    if returncode == 0:
         logger.info("[OK] Comando executado: %s", cmd)
         return
-    error_msg = _format_command_failure(process.returncode, stdout_bytes, stderr_bytes)
+    error_msg = _format_command_failure(returncode, stdout_bytes, stderr_bytes)
     logger.error("[FAIL] Falha no comando '%s': %s", cmd, error_msg)
     raise RuntimeError(f"O comando nativo falhou: {cmd}\nDetalhes: {error_msg}")
 
@@ -498,6 +509,41 @@ async def _run_sandboxed_command(cmd: str, agent_name: str) -> None:
         logger.exception("[SANDBOX FAIL] Erro critico ao executar na Casa de Maquinas: %s", e)
 
 
+_TAGS_SUFIXO = (
+    "</i>",
+    "<i>",
+    "</b>",
+    "<b>",
+    "</code>",
+    "<code>",
+    "</em>",
+    "<em>",
+    "</strong>",
+    "<strong>",
+    "</span>",
+    "<span>",
+)
+_CARACTERES_BBCODE = frozenset("abcdefghijklmnopqrstuvwxyz0123456789_ ")
+
+
+def _strip_trailing_markup(cmd: str) -> str:
+    """Remove o sufixo continuo de marcadores anexados ao comando."""
+    resultado = cmd.strip()
+    while resultado:
+        minusculo = resultado.lower()
+        tamanho = next((len(tag) for tag in _TAGS_SUFIXO if minusculo.endswith(tag)), 0)
+        if tamanho == 0 and resultado.endswith("]"):
+            inicio = resultado.rfind("[/")
+            if inicio != -1:
+                interior = resultado[inicio + 2 : -1]
+                if all(ch in _CARACTERES_BBCODE for ch in interior.lower()):
+                    tamanho = len(resultado) - inicio
+        if tamanho == 0:
+            break
+        resultado = resultado[:-tamanho]
+    return resultado.strip()
+
+
 async def _execute_commands(text: str, effective_mode: str, agent_name: str) -> None:
     """Isola a orquestracao segura de sub-processos do terminal."""
     if effective_mode in ["stop", "default"]:
@@ -511,8 +557,10 @@ async def _execute_commands(text: str, effective_mode: str, agent_name: str) -> 
 
     for match in re.finditer(cmd_pattern, text, re.DOTALL | re.IGNORECASE):
         cmd = match.group(1) if match.group(1) else match.group(2)
-        cmd = re.sub(r"(?:</?(?:i|b|code|em|strong|span)>|\[/[a-z0-9_ ]*\])+\s*$", "", cmd.strip(), flags=re.IGNORECASE)
-        cmd = cmd.strip()
+        # S8786: scanner deterministico substitui o regex de backtracking
+        # quadratico. Preserva a semantica medida: so remove o sufixo CONTINUO
+        # de marcadores, sem atravessar espacos entre eles.
+        cmd = _strip_trailing_markup(cmd)
 
         if effective_mode == "sandbox":
             await _run_sandboxed_command(cmd, agent_name)

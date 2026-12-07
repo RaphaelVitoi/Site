@@ -7,7 +7,7 @@ Versao: v7.0 GOLD (Typer, Async, Zero I/O Friccao)
 
 import asyncio
 from functools import wraps
-import http.client
+import http.client  # pyright: ignore[reportUnusedImport]  # Record-Id: registro-2026-10-19-saneamento-linters-markdown-e-conformidade-tipagem
 from pathlib import Path
 import re
 import shlex
@@ -107,7 +107,7 @@ TRI_STATE_SCRIPTS_BANNER = "[bold green] Tri-State Guard para Scripts:[/] [green
 _CMD_PREFIX_PYTHON = "python "
 _CMD_PREFIX_PWSH = "pwsh "
 _CMD_PREFIX_NODE = "node "
-_TECLADO_INDISPONIVEL = False
+_TECLADO_INDISPONIVEL: bool = False
 _VRAM_TOTAL_VULKAN: float | None = None
 _VRAM_PS_CACHE: tuple[float, float] | None = None
 _PISO_PREDITIVO_COMMIT_PCT = 75.0

@@ -185,6 +185,146 @@ class QueueManager:
             await self._memory_conn_async.close()
             self._memory_conn_async = None
 
+    async def _ensure_wal_mode(self, conn) -> None:
+        """Confirma WAL com retry e backoff; falha explicita se nao ativar.
+
+        `PRAGMA journal_mode=WAL` pode retornar 'delete' sob contencao sem
+        levantar excecao. Marcar a inicializacao nesse caso e falso verde: as
+        INSERTs concorrentes colidem com leitores e o sqlite responde
+        'attempt to write a readonly database'.
+        """
+        wal_mode = ""
+        for tentativa in range(3):
+            async with conn.execute("PRAGMA journal_mode=WAL;") as cursor:
+                wal_row = await cursor.fetchone()
+            wal_mode = str(wal_row[0]) if wal_row else ""
+            if wal_mode.lower() == "wal":
+                return
+            await asyncio.sleep(0.05 * (tentativa + 1))
+        raise RuntimeError(f"[DB] Nao foi possivel ativar WAL em {self.db_path}: modo retornado '{wal_mode}'.")
+
+    async def _prepare_schema(self, conn) -> None:
+        """DDL e migracoes leves. Extraido para manter _ensure_initialized no teto S3776."""
+        # SOTA PRAGMAs: Maximizacao de concorrencia e uso eficiente de memoria
+        async with conn.execute("PRAGMA journal_mode;") as cursor:
+            row = await cursor.fetchone()
+            current_mode = row[0] if row else ""
+        # Bancos em memoria nao tem journal WAL: `PRAGMA journal_mode=WAL`
+        # retorna 'memory' por definicao. Exigi-los seria falso positivo
+        # e quebraria toda a superficie de testes em memoria.
+        if not self._is_memory and current_mode.lower() != "wal":
+            await self._ensure_wal_mode(conn)
+        # synchronous, cache_size=256MB, temp_store, mmap_size=2GB e threads=8
+        # moravam aqui e nao tinham efeito: sao por conexao, e esta conexao
+        # fecha no fim do init. Removidos em vez de copiados para
+        # `_connect_raw` -- ver a medicao registrada ali.
+
+        await conn.execute("""
+        CREATE TABLE IF NOT EXISTS llm_cache (
+            model TEXT NOT NULL,
+            prompt TEXT NOT NULL,
+            response TEXT NOT NULL,
+            timestamp TEXT NOT NULL,
+            PRIMARY KEY (model, prompt)
+        )
+    """)
+        await conn.execute("CREATE INDEX IF NOT EXISTS idx_model_prompt ON llm_cache (model, prompt)")
+
+        await conn.execute("""
+        CREATE TABLE IF NOT EXISTS tasks (
+            id TEXT PRIMARY KEY,
+            description TEXT NOT NULL,
+            status TEXT NOT NULL,
+            timestamp TEXT NOT NULL,
+            agent TEXT NOT NULL,
+            priority TEXT DEFAULT 'normal',
+            metadata TEXT,
+            completedAt TEXT
+        )
+    """)
+        await conn.execute("CREATE INDEX IF NOT EXISTS idx_status_time ON tasks (status, timestamp)")
+
+        # BK-07/BK-11: posse e hora da reserva em colunas proprias. `claim_task`
+        # gravava em `timestamp` -- a hora de CRIACAO, que ordena a fila e da o
+        # bonus de espera -- e nada registrava QUAL worker detinha a tarefa.
+        async with conn.execute("PRAGMA table_info(tasks)") as cursor:
+            task_columns = {row[1] for row in await cursor.fetchall()}
+        if "claimed_by" not in task_columns:
+            await conn.execute("ALTER TABLE tasks ADD COLUMN claimed_by TEXT")
+        if "claimed_at" not in task_columns:
+            await conn.execute("ALTER TABLE tasks ADD COLUMN claimed_at TEXT")
+        if "model" not in task_columns:
+            await conn.execute("ALTER TABLE tasks ADD COLUMN model TEXT")
+
+        # SOTA: Partial Expression Index para Extracao O(1) na Fila DAG com 10.000+ Tarefas
+        await conn.execute("""
+        CREATE INDEX IF NOT EXISTS idx_sota_dag_extraction ON tasks (
+            status,
+            CASE priority WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 ELSE 3 END,
+            timestamp
+        ) WHERE status = 'pending';
+    """)
+
+        await conn.execute("""
+        CREATE TABLE IF NOT EXISTS api_usage (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id TEXT NOT NULL,
+            agent TEXT NOT NULL,
+            model TEXT NOT NULL,
+            provider TEXT NOT NULL,
+            prompt_tokens INTEGER,
+            completion_tokens INTEGER,
+            total_tokens INTEGER,
+            timestamp TEXT NOT NULL
+        )
+    """)
+
+        await conn.execute("""
+        CREATE TABLE IF NOT EXISTS key_usage_metrics (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            provider TEXT NOT NULL,
+            key_hash TEXT NOT NULL,
+            status TEXT NOT NULL,
+            latency_ms INTEGER,
+            error_class TEXT,
+            error_detail TEXT,
+            model TEXT,
+            agent TEXT,
+            task_id TEXT,
+            total_tokens INTEGER,
+            timestamp TEXT NOT NULL
+        )
+    """)
+        await conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_key_usage_provider_hash_time ON key_usage_metrics (provider, key_hash, timestamp)"
+        )
+
+        await conn.execute("""
+        CREATE TABLE IF NOT EXISTS daily_usage ( date TEXT PRIMARY KEY, call_count INTEGER NOT NULL )
+        """)
+        await conn.execute("CREATE TABLE IF NOT EXISTS system_state ( key TEXT PRIMARY KEY, value TEXT )")
+
+        # SOTA: SQL View consolidada para Prometheus & Realtime Dashboard
+        #
+        # BK-08: a janela comparava `timestamp >= datetime('now','-1 hour')`.
+        # O gravado e ISO com 'T'; datetime() devolve com espaco, e 'T' > ' '
+        # fazia a "ultima hora" valer desde 00:00 UTC. strftime com 'T' casa o
+        # formato. DROP antes do CREATE: `IF NOT EXISTS` manteria a view velha
+        # em todo banco ja existente.
+        await conn.execute("DROP VIEW IF EXISTS v_nexus_realtime_metrics")
+        await conn.execute("""
+        CREATE VIEW v_nexus_realtime_metrics AS
+        SELECT
+            (SELECT COUNT(*) FROM tasks WHERE status = 'pending') AS tasks_pending,
+            (SELECT COUNT(*) FROM tasks WHERE status = 'running') AS tasks_running,
+            (SELECT COUNT(*) FROM tasks WHERE status = 'completed') AS tasks_completed,
+            (SELECT COUNT(*) FROM tasks WHERE status = 'failed') AS tasks_failed,
+            (SELECT COUNT(*) FROM tasks) AS tasks_total,
+            (SELECT COUNT(*) FROM llm_cache) AS cached_prompts_total,
+            (SELECT IFNULL(SUM(total_tokens), 0) FROM api_usage) AS total_tokens_consumed,
+            (SELECT IFNULL(AVG(latency_ms), 0.0) FROM key_usage_metrics WHERE timestamp >= strftime('%Y-%m-%dT%H:%M:%S', 'now', '-1 hour')) AS avg_latency_ms_1h;
+        """)
+
     async def _ensure_initialized(self) -> None:
         """Inicializacao Lazy SOTA: DDL Assincrono e Ancora de Memoria sob demanda."""
         if self._is_initialized:
@@ -200,143 +340,7 @@ class QueueManager:
                 await self._memory_conn_async.execute(_PRAGMA_BUSY_TIMEOUT)
 
             async with self._get_async_db_context() as conn:
-                # SOTA PRAGMAs: Maximizacao de concorrencia e uso eficiente de memoria
-                async with conn.execute("PRAGMA journal_mode;") as cursor:
-                    row = await cursor.fetchone()
-                    current_mode = row[0] if row else ""
-                # Bancos em memoria nao tem journal WAL: `PRAGMA journal_mode=WAL`
-                # retorna 'memory' por definicao. Exigi-los seria falso positivo
-                # e quebraria toda a superficie de testes em memoria.
-                if not self._is_memory and current_mode.lower() != "wal":
-                    # `PRAGMA journal_mode=WAL` pode falhar sob contencao (retorna
-                    # 'delete' em vez de 'wal') sem levantar excecao. Sem WAL, as
-                    # INSERTs concorrentes colidem com leitores e o sqlite responde
-                    # 'attempt to write a readonly database'. Verificar o resultado
-                    # e obrigatorio: marcar _is_initialized sem WAL e falso verde.
-                    wal_mode = ""
-                    for tentativa in range(3):
-                        async with conn.execute("PRAGMA journal_mode=WAL;") as cursor:
-                            wal_row = await cursor.fetchone()
-                        wal_mode = str(wal_row[0]) if wal_row else ""
-                        if wal_mode.lower() == "wal":
-                            break
-                        # Contencao de schema: aguarda o lock externo e tenta de novo.
-                        await asyncio.sleep(0.05 * (tentativa + 1))
-                    if wal_mode.lower() != "wal":
-                        raise RuntimeError(
-                            f"[DB] Nao foi possivel ativar WAL em {self.db_path}: modo retornado '{wal_mode}'."
-                        )
-                # synchronous, cache_size=256MB, temp_store, mmap_size=2GB e threads=8
-                # moravam aqui e nao tinham efeito: sao por conexao, e esta conexao
-                # fecha no fim do init. Removidos em vez de copiados para
-                # `_connect_raw` -- ver a medicao registrada ali.
-
-                await conn.execute("""
-                CREATE TABLE IF NOT EXISTS llm_cache (
-                    model TEXT NOT NULL,
-                    prompt TEXT NOT NULL,
-                    response TEXT NOT NULL,
-                    timestamp TEXT NOT NULL,
-                    PRIMARY KEY (model, prompt)
-                )
-            """)
-                await conn.execute("CREATE INDEX IF NOT EXISTS idx_model_prompt ON llm_cache (model, prompt)")
-
-                await conn.execute("""
-                CREATE TABLE IF NOT EXISTS tasks (
-                    id TEXT PRIMARY KEY,
-                    description TEXT NOT NULL,
-                    status TEXT NOT NULL,
-                    timestamp TEXT NOT NULL,
-                    agent TEXT NOT NULL,
-                    priority TEXT DEFAULT 'normal',
-                    metadata TEXT,
-                    completedAt TEXT
-                )
-            """)
-                await conn.execute("CREATE INDEX IF NOT EXISTS idx_status_time ON tasks (status, timestamp)")
-
-                # BK-07/BK-11: posse e hora da reserva em colunas proprias. `claim_task`
-                # gravava em `timestamp` -- a hora de CRIACAO, que ordena a fila e da o
-                # bonus de espera -- e nada registrava QUAL worker detinha a tarefa.
-                async with conn.execute("PRAGMA table_info(tasks)") as cursor:
-                    task_columns = {row[1] for row in await cursor.fetchall()}
-                if "claimed_by" not in task_columns:
-                    await conn.execute("ALTER TABLE tasks ADD COLUMN claimed_by TEXT")
-                if "claimed_at" not in task_columns:
-                    await conn.execute("ALTER TABLE tasks ADD COLUMN claimed_at TEXT")
-                if "model" not in task_columns:
-                    await conn.execute("ALTER TABLE tasks ADD COLUMN model TEXT")
-
-                # SOTA: Partial Expression Index para Extracao O(1) na Fila DAG com 10.000+ Tarefas
-                await conn.execute("""
-                CREATE INDEX IF NOT EXISTS idx_sota_dag_extraction ON tasks (
-                    status,
-                    CASE priority WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 ELSE 3 END,
-                    timestamp
-                ) WHERE status = 'pending';
-            """)
-
-                await conn.execute("""
-                CREATE TABLE IF NOT EXISTS api_usage (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    task_id TEXT NOT NULL,
-                    agent TEXT NOT NULL,
-                    model TEXT NOT NULL,
-                    provider TEXT NOT NULL,
-                    prompt_tokens INTEGER,
-                    completion_tokens INTEGER,
-                    total_tokens INTEGER,
-                    timestamp TEXT NOT NULL
-                )
-            """)
-
-                await conn.execute("""
-                CREATE TABLE IF NOT EXISTS key_usage_metrics (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    provider TEXT NOT NULL,
-                    key_hash TEXT NOT NULL,
-                    status TEXT NOT NULL,
-                    latency_ms INTEGER,
-                    error_class TEXT,
-                    error_detail TEXT,
-                    model TEXT,
-                    agent TEXT,
-                    task_id TEXT,
-                    total_tokens INTEGER,
-                    timestamp TEXT NOT NULL
-                )
-            """)
-                await conn.execute(
-                    "CREATE INDEX IF NOT EXISTS idx_key_usage_provider_hash_time ON key_usage_metrics (provider, key_hash, timestamp)"
-                )
-
-                await conn.execute("""
-                CREATE TABLE IF NOT EXISTS daily_usage ( date TEXT PRIMARY KEY, call_count INTEGER NOT NULL )
-                """)
-                await conn.execute("CREATE TABLE IF NOT EXISTS system_state ( key TEXT PRIMARY KEY, value TEXT )")
-
-                # SOTA: SQL View consolidada para Prometheus & Realtime Dashboard
-                #
-                # BK-08: a janela comparava `timestamp >= datetime('now','-1 hour')`.
-                # O gravado e ISO com 'T'; datetime() devolve com espaco, e 'T' > ' '
-                # fazia a "ultima hora" valer desde 00:00 UTC. strftime com 'T' casa o
-                # formato. DROP antes do CREATE: `IF NOT EXISTS` manteria a view velha
-                # em todo banco ja existente.
-                await conn.execute("DROP VIEW IF EXISTS v_nexus_realtime_metrics")
-                await conn.execute("""
-                CREATE VIEW v_nexus_realtime_metrics AS
-                SELECT
-                    (SELECT COUNT(*) FROM tasks WHERE status = 'pending') AS tasks_pending,
-                    (SELECT COUNT(*) FROM tasks WHERE status = 'running') AS tasks_running,
-                    (SELECT COUNT(*) FROM tasks WHERE status = 'completed') AS tasks_completed,
-                    (SELECT COUNT(*) FROM tasks WHERE status = 'failed') AS tasks_failed,
-                    (SELECT COUNT(*) FROM tasks) AS tasks_total,
-                    (SELECT COUNT(*) FROM llm_cache) AS cached_prompts_total,
-                    (SELECT IFNULL(SUM(total_tokens), 0) FROM api_usage) AS total_tokens_consumed,
-                    (SELECT IFNULL(AVG(latency_ms), 0.0) FROM key_usage_metrics WHERE timestamp >= strftime('%Y-%m-%dT%H:%M:%S', 'now', '-1 hour')) AS avg_latency_ms_1h;
-                """)
-
+                await self._prepare_schema(conn)
                 await conn.commit()
             self._is_initialized = True
 
