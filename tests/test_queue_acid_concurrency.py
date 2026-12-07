@@ -11,7 +11,7 @@ import uuid
 import pytest
 
 from core.schemas import Task
-from database.queue_manager import QueueManager
+from database.queue_manager import MEMORY_DB_TARGET, QueueManager
 
 
 @pytest.fixture(autouse=True)
@@ -168,3 +168,21 @@ async def test_queue_anti_starvation_promotion(temp_queue_manager: QueueManager)
     updated = await qm.get_task(f"T-STARVED-{uid}")
     assert updated is not None
     assert updated.metadata.get("priority") == "medium"
+
+
+@pytest.mark.asyncio
+async def test_queue_memory_db_initializa_sem_exigir_wal():
+    """SQLite em memoria nao suporta WAL; a verificacao nao pode reprova-lo."""
+    qm = QueueManager(queue_path=MEMORY_DB_TARGET)
+    task = Task(
+        id=f"T-MEM-{uuid.uuid4().hex[:8]}",
+        description="Memory DB task",
+        status="pending",
+        agent="@verifier",
+        timestamp=datetime.now(UTC).isoformat(),
+    )
+    await qm.add_task(task)
+
+    counts = await qm.get_task_counts()
+    assert counts["pending"] == 1
+    await qm.close()

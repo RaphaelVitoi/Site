@@ -140,6 +140,25 @@ def test_bk02_caminho_relativo_resolve_na_raiz_e_nao_no_cwd(tmp_path, monkeypatc
     assert destino == Path(autonomy.__file__).resolve().parent.parent / "docs" / "nota.md"
 
 
+def test_bk02_agente_pode_editar_apenas_propria_memoria() -> None:
+    ok_own, _ = autonomy._validate_forged_path(
+        ".claude/agent-memory/implementor/MEMORY.md", "full", "@implementor", SAFE_PATH_RE
+    )
+    ok_other, _ = autonomy._validate_forged_path(
+        ".claude/agent-memory/chico/MEMORY.md", "full", "@implementor", SAFE_PATH_RE
+    )
+    ok_settings, _ = autonomy._validate_forged_path(".claude/settings.json", "full", "@implementor", SAFE_PATH_RE)
+    ok_scripts, _ = autonomy._validate_forged_path("scripts/cli/nexus.py", "full", "@implementor", SAFE_PATH_RE)
+    ok_pkg, _ = autonomy._validate_forged_path("frontend/package.json", "full", "@implementor", SAFE_PATH_RE)
+    ok_kernel, _ = autonomy._validate_forged_path("autonomy.json", "full", "@implementor", SAFE_PATH_RE)
+    assert ok_own is True
+    assert ok_other is False
+    assert ok_settings is False
+    assert ok_scripts is True
+    assert ok_pkg is True
+    assert ok_kernel is False
+
+
 # --- BK-03 --------------------------------------------------------------------
 
 

@@ -204,8 +204,28 @@ class QueueManager:
                 async with conn.execute("PRAGMA journal_mode;") as cursor:
                     row = await cursor.fetchone()
                     current_mode = row[0] if row else ""
-                if current_mode.lower() != "wal":
-                    await conn.execute("PRAGMA journal_mode=WAL;")
+                # Bancos em memoria nao tem journal WAL: `PRAGMA journal_mode=WAL`
+                # retorna 'memory' por definicao. Exigi-los seria falso positivo
+                # e quebraria toda a superficie de testes em memoria.
+                if not self._is_memory and current_mode.lower() != "wal":
+                    # `PRAGMA journal_mode=WAL` pode falhar sob contencao (retorna
+                    # 'delete' em vez de 'wal') sem levantar excecao. Sem WAL, as
+                    # INSERTs concorrentes colidem com leitores e o sqlite responde
+                    # 'attempt to write a readonly database'. Verificar o resultado
+                    # e obrigatorio: marcar _is_initialized sem WAL e falso verde.
+                    wal_mode = ""
+                    for tentativa in range(3):
+                        async with conn.execute("PRAGMA journal_mode=WAL;") as cursor:
+                            wal_row = await cursor.fetchone()
+                        wal_mode = str(wal_row[0]) if wal_row else ""
+                        if wal_mode.lower() == "wal":
+                            break
+                        # Contencao de schema: aguarda o lock externo e tenta de novo.
+                        await asyncio.sleep(0.05 * (tentativa + 1))
+                    if wal_mode.lower() != "wal":
+                        raise RuntimeError(
+                            f"[DB] Nao foi possivel ativar WAL em {self.db_path}: modo retornado '{wal_mode}'."
+                        )
                 # synchronous, cache_size=256MB, temp_store, mmap_size=2GB e threads=8
                 # moravam aqui e nao tinham efeito: sao por conexao, e esta conexao
                 # fecha no fim do init. Removidos em vez de copiados para

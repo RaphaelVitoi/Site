@@ -314,6 +314,7 @@ def _is_local_model(model_l: str) -> bool:
 
 
 def _infer_provider_for_model(model: str) -> str | None:
+    """Infere o provider por regras ordenadas; a ordem e contrato de roteamento."""
     model_l = model.lower()
     if "space-bunny" in model_l or model_l.startswith("hermes/"):
         return "hermes"
@@ -327,11 +328,13 @@ def _infer_provider_for_model(model: str) -> str | None:
         return "anthropic"
     if model_l.startswith("ollama/") or model_l == "glm-5.3-flash":
         return "ollama"
-    if "gpt" in model_l or "openai" in model_l:
-        return "openai"
-    if "/" in model_l:
-        return "openrouter"
-    return None
+    return _first_matching_value(
+        model_l,
+        (
+            (("gpt", "openai"), "openai"),
+            (("/",), "openrouter"),
+        ),
+    )
 
 
 def _first_matching_value[T](m: str, rules: tuple[tuple[tuple[str, ...], T], ...]) -> T | None:
@@ -469,6 +472,48 @@ def _ganho_de_especialidade(m: str, domain: str | None) -> float:
     return min(1.0, (-bruto) / 6.0)
 
 
+_RL_REWARDS: dict[tuple[str, str], float] = {}
+_RL_ALPHA = 0.2
+_RL_BOUND = 0.25
+
+
+def get_rl_bonus(domain: str | None, model: str) -> float:
+    """Retorna o bonus EMA limitado a [-0.25, +0.25] para desempate seguro de fallbacks."""
+    key = ((domain or "general").lower(), model.lower())
+    return _RL_REWARDS.get(key, 0.0)
+
+
+def record_rl_outcome(domain: str | None, model: str, success: bool, latency_ms: float = 0.0) -> float:
+    """Atualiza recompensa EMA (Aprendizado por Reforco seguro) sem violar Eixo 1 ou pisos."""
+    if not model:
+        return 0.0
+    key = ((domain or "general").lower(), model.lower())
+    speed_bonus = 0.2 if success and 0 < latency_ms < 15000 else 0.0
+    raw_reward = (1.0 + speed_bonus) if success else -1.0
+    prev = _RL_REWARDS.get(key, 0.0)
+    updated = (1.0 - _RL_ALPHA) * prev + _RL_ALPHA * (raw_reward * _RL_BOUND)
+    clamped = max(-_RL_BOUND, min(_RL_BOUND, updated))
+    if len(_RL_REWARDS) >= 500 and key not in _RL_REWARDS:
+        _RL_REWARDS.pop(next(iter(_RL_REWARDS)), None)
+    _RL_REWARDS[key] = clamped
+    return clamped
+
+
+def _score_specialty_axis(m: str, model: str, domain: str, prefer_local: bool, rl_bonus: float) -> float | None:
+    """Eixo 2: especialidade por dominio e preservacao de recurso escasso."""
+    esp = _especialidade(m, domain)
+    # Recurso potente de cloud (31b, 120b) e preservado quando a dimensao nao exige
+    # seu porte, impedindo que queime cota e aposente o flash-lite/coder local.
+    if _e_recurso_escasso(m) and esp > -_ESPECIALIDADE_MATERIAL:
+        return 50.0 + _custo_relativo(m, model) - rl_bonus
+    if esp >= 0:
+        return None
+    desempate = 0.05 * _custo_relativo(m, model) - 0.02 * _velocidade(m)
+    if prefer_local and ("local" in m or "coder" in m or FREE_TIER_MARKER in m):
+        desempate -= 0.5
+    return float(_FAIXA_ESPECIALIDADE + esp + desempate - rl_bonus)
+
+
 def _score_model(
     model: str,
     prefer_local: bool = False,
@@ -477,41 +522,24 @@ def _score_model(
 ) -> float:
     m = model.lower()
 
-    # Eixo 1 -- DESIGNACAO (Tier 1). Absoluta e inegociavel: e o Tier 1 nomeando o
-    # modelo do agente. Nenhuma troca economica sobrepoe uma decisao do Tier 1.
+    # Eixo 1 -- DESIGNACAO (Tier 1). Absoluta e inegociavel: nenhuma troca
+    # economica sobrepoe uma decisao do Tier 1.
     if designated_model and m == designated_model.lower():
         return float(_FAIXA_DESIGNACAO)
-
-    # Eixo 1b -- TIER 1 NAO E CANDIDATO A TAREFA COMUM.
-    # O Tier 1 orquestra e foca no topo da piramide. Tarefa comum que outro modelo
-    # resolve nao justifica Tier 1 na fila background.
+    # Eixo 1b -- Tier 1 nao e candidato a tarefa comum (orquestra o topo).
     if _e_tier1(m):
         return float(_FAIXA_TIER1_INDISPONIVEL)
 
-    # Eixo 2 -- ESPECIALIDADE & ALOCACAO POR DOMINIO (quando declarado)
+    rl_bonus = get_rl_bonus(domain, m)
     if domain is not None:
-        esp = _especialidade(m, domain)
+        specialty = _score_specialty_axis(m, model, domain, prefer_local, rl_bonus)
+        if specialty is not None:
+            return specialty
 
-        # Regra de Alocacao e Preservacao de Recursos Escassos:
-        # Se for recurso potente de cloud (31b, 120b) e esta dimensao NAO exigir seu porte
-        # (ex: TRIAGE, CODE), ele e PRESERVADO para Curadoria/Planejamento/Math,
-        # impedindo que queime cota de cloud e aposente o 3.5-flash-lite ou coder local.
-        if _e_recurso_escasso(m) and esp > -_ESPECIALIDADE_MATERIAL:
-            return 50.0 + _custo_relativo(m, model)
-
-        # Se o modelo e especialista para a dimensao (esp < 0):
-        if esp < 0:
-            # Desempate fino por custo e velocidade (sem quebrar a precedencia de degrau de especialidade)
-            desempate = 0.05 * _custo_relativo(m, model) - 0.02 * _velocidade(m)
-            if prefer_local and ("local" in m or "coder" in m or FREE_TIER_MARKER in m):
-                desempate -= 0.5
-            return float(_FAIXA_ESPECIALIDADE + esp + desempate)
-
-    # Eixo 3 -- ECONOMIA & MODO STANDARD (sem dominio ou modelo sem especialidade no dominio)
+    # Eixo 3 -- ECONOMIA & MODO STANDARD.
     if prefer_local:
-        return float(_score_local_preference(m, domain))
-
-    return float(_score_standard_preference(m, model, domain))
+        return float(_score_local_preference(m, domain) - rl_bonus)
+    return float(_score_standard_preference(m, model, domain) - rl_bonus)
 
 
 #: Fonte unica do dominio de trabalho de cada agente.

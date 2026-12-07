@@ -13,6 +13,7 @@ from agents.prompts import get_agent_system_prompt
 from core.mcp_routing import mcp_addon_prompt_data, resolve_mcp_addons
 import core.runtime as te
 from core.schemas import Task
+from core.sota_context_engine import CacheTier, context_cache
 from database.queue_manager import QueueManager
 from llm.budget import (
     _WEB_SEARCH_CACHE_MAX,
@@ -57,17 +58,37 @@ AGENT_GEMMA4 = "@gemma4"
 PUNCTUATION_STRIP = "()[]{},;\"'"
 
 
+def _expand_md_mention(mention: str) -> list[Path]:
+    """Expande uma mencao .md em candidatos (curinga -> ate 5, ordenados por mtime)."""
+    if "*" in mention or "?" in mention:
+        matched = sorted(
+            WORKSPACE_ROOT.glob(mention),
+            key=lambda p: p.stat().st_mtime if p.exists() else 0,
+            reverse=True,
+        )
+        return matched[:5]
+    return [Path(mention)]
+
+
+def _folder_md_paths(folder: str) -> list[Path]:
+    """Lista os .md de uma pasta citada, se o caminho for um diretorio valido."""
+    folder_path = Path(folder)
+    if folder_path.exists() and folder_path.is_dir():
+        return list(folder_path.glob("*.md"))
+    return []
+
+
 async def _extract_task_file_mentions(description: str) -> list[Path]:
     def sync_extract():
         tokens = description.split()
         md_mentions = [t.strip(PUNCTUATION_STRIP) for t in tokens if t.strip(PUNCTUATION_STRIP).lower().endswith(".md")]
         folder_mentions = [t.strip(PUNCTUATION_STRIP) for t in tokens if "docs/tasks/" in t.replace("\\", "/").lower()]
 
-        paths_to_check = [Path(p) for p in md_mentions]
+        paths_to_check: list[Path] = []
+        for mention in md_mentions:
+            paths_to_check.extend(_expand_md_mention(mention))
         for folder in folder_mentions:
-            folder_path = Path(folder)
-            if folder_path.exists() and folder_path.is_dir():
-                paths_to_check.extend(list(folder_path.glob("*.md")))
+            paths_to_check.extend(_folder_md_paths(folder))
         return paths_to_check
 
     return await asyncio.to_thread(sync_extract)
@@ -116,6 +137,69 @@ async def _process_slug_docs(slug: str) -> str:
     return docs
 
 
+_SAFE_CODE_ROOTS = ("agents", "core", "llm", "engine", "database", "scripts", "tests", "data", "frontend/src")
+_SAFE_CODE_EXTS = frozenset({".py", ".ts", ".tsx", ".ps1", ".json"})
+
+
+def _resolve_safe_code_mention(mention: str) -> Path | None:
+    """Resolve arquivos de codigo explicitamente citados na tarefa dentro de raizes seguras."""
+    clean = mention.strip(PUNCTUATION_STRIP).replace("\\", "/")
+    if not clean or "*" in clean or "?" in clean or ".." in clean:
+        return None
+    if Path(clean).suffix.lower() not in _SAFE_CODE_EXTS:
+        return None
+    if not any(clean == r or clean.startswith(f"{r}/") for r in _SAFE_CODE_ROOTS):
+        return None
+    try:
+        resolved = (WORKSPACE_ROOT / clean).resolve(strict=True)
+        resolved.relative_to(WORKSPACE_ROOT)
+    except (OSError, ValueError):
+        return None
+    if not resolved.is_file():
+        return None
+    parts_low = [p.lower() for p in resolved.relative_to(WORKSPACE_ROOT).parts]
+    if any(p in {".git", ".venv", ".secrets", "node_modules"} for p in parts_low):
+        return None
+    if parts_low[-1].startswith(".env") or parts_low[-1] in {"autonomy.json", "settings.json"}:
+        return None
+    return resolved
+
+
+def _artifact_block(rel_posix: str, content: str) -> str:
+    return f"\n=== ARTEFATO REFERENCIADO: {rel_posix} ===\n{content}\n"
+
+
+async def _collect_referenced_task_docs(paths_to_check: list[Path], slug: str | None, task_docs: str) -> str:
+    for p in paths_to_check:
+        allowed_path = await _resolve_allowed_task_doc_path(p)
+        if allowed_path is None:
+            continue
+        if slug and allowed_path.parent == (WORKSPACE_ROOT / "docs" / "tasks" / str(slug)):
+            continue
+        content = await asyncio.to_thread(_read_file_with_cache, str(allowed_path))
+        if content and content not in task_docs:
+            task_docs += _artifact_block(allowed_path.relative_to(WORKSPACE_ROOT).as_posix(), content)
+    return task_docs
+
+
+async def _collect_referenced_code(description: str, task_docs: str) -> str:
+    code_mentions_added = 0
+    for token in description.split():
+        if code_mentions_added >= 4:
+            break
+        code_path = await asyncio.to_thread(_resolve_safe_code_mention, token)
+        if code_path is None:
+            continue
+        rel_posix = code_path.relative_to(WORKSPACE_ROOT).as_posix()
+        if f"=== ARTEFATO REFERENCIADO: {rel_posix} ===" in task_docs:
+            continue
+        content = await asyncio.to_thread(_read_file_with_cache, str(code_path))
+        if content:
+            task_docs += _artifact_block(rel_posix, content[:10000])
+            code_mentions_added += 1
+    return task_docs
+
+
 async def _inject_task_docs(task: Task) -> str:
     task_docs = ""
     slug = task.metadata.get("slug") if task.metadata else None
@@ -123,16 +207,8 @@ async def _inject_task_docs(task: Task) -> str:
         task_docs += await _process_slug_docs(slug.strip())
 
     paths_to_check = await _extract_task_file_mentions(task.description or "")
-
-    for p in paths_to_check:
-        allowed_path = await _resolve_allowed_task_doc_path(p)
-        if allowed_path is not None:
-            if slug and allowed_path.parent == (WORKSPACE_ROOT / "docs" / "tasks" / str(slug)):
-                continue
-            content = await asyncio.to_thread(_read_file_with_cache, str(allowed_path))
-            if content and content not in task_docs:
-                task_docs += f"\n=== ARTEFATO REFERENCIADO: {allowed_path.relative_to(WORKSPACE_ROOT).as_posix()} ===\n{content}\n"
-    return task_docs
+    task_docs = await _collect_referenced_task_docs(paths_to_check, slug, task_docs)
+    return await _collect_referenced_code(task.description or "", task_docs)
 
 
 def _needs_web_search(agent: str, normalized_desc: str) -> bool:
@@ -315,41 +391,57 @@ async def _apply_context_compression(
     prefer_local_fallback = recent_failure and frequent_failures
 
     if len(project_context) > 6000:
-        logger.info(
-            "[[%s]%s[/]] Contexto do projeto longo (%d chars). Acionando compressao...",
-            te._c(task.agent),
-            task.agent,
-            len(project_context),  # pylint: disable=protected-access
+        ctx_bucket = context_cache.get_or_create_bucket(
+            "ctx::project_context", project_context, tier=CacheTier.CACHE_EPHEMERAL
         )
-        original_ctx_len = len(project_context)
-        project_context = await _compress_context(
-            project_context,
-            task.agent,
-            manager,
-            prefer_local_fallback=prefer_local_fallback,
-        )
-        if len(project_context) < original_ctx_len:
-            project_context = f"[Contexto do Projeto (Comprimido por IA)]\n{project_context}"
-        total_compression_time += time.monotonic() - t0_compress
-        t0_compress = time.monotonic()
+        cached_ctx = ctx_bucket.payload.get("compressed")
+        if isinstance(cached_ctx, str) and cached_ctx:
+            project_context = cached_ctx
+        else:
+            logger.info(
+                "[[%s]%s[/]] Contexto do projeto longo (%d chars). Acionando compressao...",
+                te._c(task.agent),
+                task.agent,
+                len(project_context),  # pylint: disable=protected-access
+            )
+            original_ctx_len = len(project_context)
+            project_context = await _compress_context(
+                project_context,
+                task.agent,
+                manager,
+                prefer_local_fallback=prefer_local_fallback,
+            )
+            if len(project_context) < original_ctx_len:
+                project_context = f"[Contexto do Projeto (Comprimido por IA)]\n{project_context}"
+            ctx_bucket.payload["compressed"] = project_context
+            total_compression_time += time.monotonic() - t0_compress
+            t0_compress = time.monotonic()
 
     if len(agent_memory) > 4000:
-        logger.info(
-            "[[%s]%s[/]] Memoria do agente longa (%d chars). Acionando compressao...",
-            te._c(task.agent),
-            task.agent,
-            len(agent_memory),  # pylint: disable=protected-access
+        mem_bucket = context_cache.get_or_create_bucket(
+            f"ctx::agent_memory::{task.agent}", agent_memory, tier=CacheTier.CACHE_EPHEMERAL
         )
-        original_mem_len = len(agent_memory)
-        agent_memory = await _compress_context(
-            agent_memory,
-            task.agent,
-            manager,
-            prefer_local_fallback=prefer_local_fallback,
-        )
-        if len(agent_memory) < original_mem_len:
-            agent_memory = f"[Memoria do Agente (Comprimida por IA)]\n{agent_memory}"
-        total_compression_time += time.monotonic() - t0_compress
+        cached_mem = mem_bucket.payload.get("compressed")
+        if isinstance(cached_mem, str) and cached_mem:
+            agent_memory = cached_mem
+        else:
+            logger.info(
+                "[[%s]%s[/]] Memoria do agente longa (%d chars). Acionando compressao...",
+                te._c(task.agent),
+                task.agent,
+                len(agent_memory),  # pylint: disable=protected-access
+            )
+            original_mem_len = len(agent_memory)
+            agent_memory = await _compress_context(
+                agent_memory,
+                task.agent,
+                manager,
+                prefer_local_fallback=prefer_local_fallback,
+            )
+            if len(agent_memory) < original_mem_len:
+                agent_memory = f"[Memoria do Agente (Comprimida por IA)]\n{agent_memory}"
+            mem_bucket.payload["compressed"] = agent_memory
+            total_compression_time += time.monotonic() - t0_compress
 
     return project_context, agent_memory, int(total_compression_time * 1000)
 
@@ -425,12 +517,14 @@ def _add_autonomy_and_guidelines(user_prompt: str, task: Task, agent_clean: str,
         derived = derived_map.get(autonomy_mode, "STOP")
         prompt_parts.append(
             f"\n[HONESTIDADE INTELECTUAL - RASTRO DE AUDITORIA]\nE OBRIGATORIO injetar o seguinte cabecalho de metadados "
-            f"como comentario no inicio de QUALQUER arquivo que voce alterar significativamente:\n"
-            f"// [VITOI-AUDIT] Level: {autonomy_mode.upper()} | Derived_From: {derived} | Trigger: Proactive_Optimization\n"
+            f"como comentario no inicio de arquivos de codigo que voce alterar significativamente "
+            f"(use `# [VITOI-AUDIT] ...` em `.py`/`.ps1`, `// [VITOI-AUDIT] ...` em `.ts`/`.js`, e NAO injete em Markdown/YAML/JSON):\n"
+            f"# [VITOI-AUDIT] Level: {autonomy_mode.upper()} | Derived_From: {derived} | Trigger: Proactive_Optimization\n"
         )
 
     prompt_parts.append(
-        f"\n\n[DIRETRIZ DE AUTOREFLEXAO E MEMORIA] Voce DEVE atualizar seu arquivo de inteligencia acumulada usando o God Mode (Arquivo: .claude/agent-memory/{agent_clean}/MEMORY.md). Adicione novas descobertas, avalie a Sinergia da sua interacao com a Pipeline, e faca Propostas Democraticas de melhoria para o ecossistema. A Autopoiese exige que voce expanda a mente coletiva."
+        f"\n\n[DIRETRIZ DE AUTOREFLEXAO E MEMORIA] Ao descobrir padroes relevantes, adicione apenas as novas entradas em "
+        f"(Arquivo: .claude/agent-memory/{agent_clean}/MEMORY.md) -- o sistema faz append automatico sem sobrescrever."
     )
 
     return _finalize_prompt(prompt_parts, agent_clean)
@@ -492,6 +586,21 @@ def _inject_mcp_addons(task: Task) -> str:
     return enforce_pure_ascii("".join(lines))
 
 
+def _load_task_notepad(task: Task) -> tuple[str, str]:
+    """Carrega o notepad efemero de trabalho por task_id (sem poluir MEMORY.md)."""
+    safe_id = "".join(c if c.isalnum() or c in "-_" else "_" for c in str(task.id or "TASK"))
+    rel_path = f"temp/nexus_zone/notepads/{safe_id}.md"
+    notepad_file = (WORKSPACE_ROOT / rel_path).resolve(strict=False)
+    try:
+        notepad_file.relative_to((WORKSPACE_ROOT / "temp" / "nexus_zone" / "notepads").resolve(strict=False))
+    except ValueError:
+        return rel_path, ""
+    if notepad_file.is_file():
+        content = _read_file_with_cache(str(notepad_file)) or ""
+        return rel_path, content[:6000]
+    return rel_path, ""
+
+
 async def _assemble_prompt(
     task: Task,
     project_context: str,
@@ -536,6 +645,15 @@ async def _assemble_prompt(
         ragflow_citations_count=collective_memory.count("[RF-"),
         neo4j_rows_count=collective_memory.count("[G-"),
     )
+
+    notepad_rel, notepad_content = _load_task_notepad(task)
+    if notepad_content:
+        user_prompt += f'\n\n<working_notepad path="{notepad_rel}">\n{notepad_content}\n</working_notepad>'
+    if autonomy_mode != "stop":
+        user_prompt += (
+            f"\n\n[NOTEPAD DE TRABALHO EFEMERO] Para rascunhos, checklists e estado intermediario desta tarefa "
+            f"(sem sobrescrever seu MEMORY.md), grave em `{notepad_rel}`."
+        )
 
     user_prompt = _add_autonomy_and_guidelines(user_prompt, task, agent_clean, autonomy_mode)
     return system_prompt, user_prompt

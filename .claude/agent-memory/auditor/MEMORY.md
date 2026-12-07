@@ -165,3 +165,6 @@ Recebo a SPEC do `@architect` e o prompt do `@prompter`. Valido a lA3gica e a se
 *A seguranAa e a base invisivel de toda excelencia.*
 
 <!-- MEMORIA-EPISODICA-CONSOLIDADA:FIM -->
+
+
+- [2026-12-07] #aprendizado #auditoria Executada auditoria avancada estrutural nos equivalentes canonicos (`engine/llm_api.py`, `core/sota_context_engine.py`, `database/queue_manager.py`, `llm/openrouter_pool.py`). Identificados pontos de atencao em concorrencia de pools em memoria e ausencia de token-budgeting dinamico no context engine. Relatorio gerado em `.claude/RELATORIOS/auditoria-avancada-context-orchestrator.md`.

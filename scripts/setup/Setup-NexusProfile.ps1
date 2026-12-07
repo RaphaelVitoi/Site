@@ -172,12 +172,22 @@ function nexus-cli {
 # --- Atalhos de Alto Nivel (Qualidade de Vida SOTA) ---
 
 # Gerenciamento do Worker
+function nexus-worker {
+    param(
+        [switch]$Force
+    )
+    if ($Force) {
+        & "$Global:NexusProjectRoot\nexus.ps1" ops worker --force
+    } else {
+        & "$Global:NexusProjectRoot\nexus.ps1" ops worker
+    }
+}
 function start-worker {
     param(
         [switch]$Force,
         [switch]$Background
     )
-    & "$Global:NexusProjectRoot\scripts\ops\start_worker.ps1" @PSBoundParameters
+    nexus-worker -Force:$Force
 }
 function stop-worker {
     Write-Host "[SOTA] Paralisando o Orquestrador Hibrido..." -ForegroundColor Yellow

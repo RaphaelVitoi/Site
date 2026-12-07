@@ -3,7 +3,9 @@ Governanca de Autonomia do Sistema -- Tetralogia VITOI 3.2.
 Controla o nivel de agencia do sistema: stop, default, partial, full.
 """
 
+import ast
 import asyncio
+import contextlib
 import json
 import logging
 import os
@@ -11,6 +13,7 @@ from pathlib import Path
 import re
 import shlex
 import shutil
+import sys
 import time
 
 import aiofiles
@@ -44,6 +47,10 @@ PROTECTED_FILE_NAMES = frozenset(
         "do.ps1",
         "_env.ps1",
         "autonomy.py",
+        "context_builder.py",
+        "execution.py",
+        "orchestrator.py",
+        "routing.py",
         AUTONOMY_CONFIG_FILENAME,
         "conftest.py",
         "package.json",
@@ -121,6 +128,85 @@ async def get_autonomy_mode(manager: QueueManager) -> str:
     return mode
 
 
+# Escopo operacional em God Mode (`full`): permite que agentes especializados
+# editem superficies de trabalho (codigo/scripts/manifestos de pacote/docs .claude)
+# sem abrir o kernel duro (.git, .env*, .secrets, autonomy.*, task_executor.py, .claude/settings/hooks).
+# Adaptadores de escopo por especialista (arbitracao do Tier 0 em 2026-12-07):
+# cada agente recebe apenas as superficies coerentes com sua funcao. Nenhum
+# adaptador amplia a superficie anterior -- todos sao subconjuntos nomeados.
+# A chave e o slug do agente sem '@'; o valor e o conjunto de subdiretorios de
+# `scripts/` que ele pode materializar em God Mode.
+_SCRIPT_SCOPE_ADAPTERS: dict[str, frozenset[str]] = {
+    "implementor": frozenset({"ops", "setup", "cli"}),
+    "verifier": frozenset({"ops", "tests"}),
+    "architect": frozenset({"ops"}),
+    "planner": frozenset({"ops"}),
+    "auditor": frozenset({"ops", "tests"}),
+    "validador": frozenset({"ops", "tests"}),
+    "organizador": frozenset({"ops"}),
+    "sequenciador": frozenset({"ops"}),
+    "maverick": frozenset({"ops", "tests"}),
+}
+# Manifests de pacote continuam disponiveis apenas ao implementor/verifier:
+# sao os unicos especialistas cuja funcao inclui alterar dependencias.
+_MANIFEST_SCOPE_ADAPTERS: dict[str, frozenset[str]] = {
+    "implementor": frozenset({"conftest.py", "pyproject.toml", "requirements.txt", "setup.py", "setup.cfg"}),
+    "verifier": frozenset({"conftest.py", "pyproject.toml", "requirements.txt"}),
+}
+# Manifests em subdiretorio de frontend: superficie BK-02 do implementor.
+_FRONTEND_MANIFEST_ADAPTERS: dict[str, frozenset[str]] = {
+    "implementor": frozenset({"frontend/package.json"}),
+}
+_CLAUDE_WORK_SUBDIRS = frozenset({"relatorios", "goldfish", "skills", "agents"})
+_DENIED_PATH_COMPONENTS = frozenset({".git", ".venv", ".secrets", "node_modules"})
+
+
+def _is_own_agent_memory(parts: list[str], agent_name: str) -> bool:
+    """Permite que o agente atualize exclusivamente seu proprio .claude/agent-memory/<agente>/MEMORY.md."""
+    agent_slug = agent_name.lstrip("@").strip().lower()
+    return bool(agent_slug) and parts == [".claude", "agent-memory", agent_slug, "memory.md"]
+
+
+def _agent_slug(agent_name: str) -> str:
+    return agent_name.lstrip("@").strip().lower()
+
+
+def _has_denied_component(parts: list[str]) -> bool:
+    return any(p in _DENIED_PATH_COMPONENTS for p in parts)
+
+
+def _is_notepad_path(parts: list[str]) -> bool:
+    return len(parts) == 4 and parts[:3] == ["temp", "nexus_zone", "notepads"] and parts[-1].endswith(".md")
+
+
+def _is_adapted_code_path(parts: list[str], slug: str) -> bool:
+    """Aplica o adaptador do especialista: scripts/<subdir> ou manifest raiz autorizado."""
+    if _has_denied_component(parts[:-1]):
+        return False
+    if len(parts) >= 3 and parts[0] == "scripts" and parts[1] in _SCRIPT_SCOPE_ADAPTERS.get(slug, ()):
+        return True
+    if len(parts) == 1 and parts[0] in _MANIFEST_SCOPE_ADAPTERS.get(slug, ()):
+        return True
+    return "/".join(parts) in _FRONTEND_MANIFEST_ADAPTERS.get(slug, ())
+
+
+def _is_scoped_work_path_allowed(target_path: Path, base_path: Path, effective_mode: str, agent_name: str) -> bool:
+    """Libera superficies de trabalho coerentes com o adaptador do especialista em God Mode."""
+    try:
+        parts = [p.rstrip(". ").lower() for p in target_path.relative_to(base_path).parts]
+    except ValueError:
+        return False
+    if not parts:
+        return False
+    if _is_own_agent_memory(parts, agent_name) or _is_notepad_path(parts):
+        return True
+    if effective_mode != "full":
+        return False
+    if parts[0] == ".claude" and len(parts) >= 3 and parts[1] in _CLAUDE_WORK_SUBDIRS:
+        return True
+    return _is_adapted_code_path(parts, _agent_slug(agent_name))
+
+
 def _validate_forged_path(
     filepath: str, effective_mode: str, agent_name: str, safe_path_re: re.Pattern
 ) -> tuple[bool, Path | None]:
@@ -147,7 +233,7 @@ def _validate_forged_path(
 
     is_protected = is_protected_kernel_path(target_path, base_path)
     privileged_agents = ["@chico", "@gemma4"]
-    if is_protected:
+    if is_protected and not _is_scoped_work_path_allowed(target_path, base_path, effective_mode, agent_name):
         if effective_mode == "full" and agent_name in privileged_agents:
             logger.warning(
                 "[GOD MODE W3] Override de Seguranca Absoluto (TIER 1). Re-escrevendo arquivo de Kernel: %s", filepath
@@ -163,6 +249,45 @@ def _validate_forged_path(
     return True, target_path
 
 
+_FORGE_PATTERN = r"(?:Arquivo|File|Caminho|Path):[ \t]*`?([^`\r\n\t ]+)`?[ \t]*\r?\n```[a-z0-9_\-]*\r?\n(.*?)```"
+# Allowlist de caracteres validos para caminhos: bloqueia whitespace injetado,
+# null bytes, unicode de controle e outros vetores de injecao.
+_SAFE_PATH_RE = re.compile(r"^[a-zA-Z0-9_/\\\-. :]+$")
+
+
+def _is_memory_target(target_path: Path) -> bool:
+    return target_path.name.lower() == "memory.md" and "agent-memory" in [p.lower() for p in target_path.parts]
+
+
+async def _append_memory_entry(target_path: Path, content: str, filepath: str) -> bool:
+    """Anexa snippet novo ao MEMORY.md sem sobrescrever. Retorna False se ja existia."""
+    async with aiofiles.open(target_path, encoding="utf-8") as f:
+        existing = await f.read()
+    snippet = content.strip()
+    if not snippet or snippet in existing:
+        logger.info("[MEMORIA] Entrada ja existente preservada: %s", filepath)
+        return False
+    async with aiofiles.open(target_path, "a", encoding="utf-8") as f:
+        sep = "\n\n" if existing and not existing.endswith("\n\n") else ""
+        await f.write(f"{sep}{snippet}\n")
+    logger.info("[MEMORIA] Entrada anexada (sem sobrescrever): %s", filepath)
+    return True
+
+
+async def _write_forged_file(target_path: Path, content: str, filepath: str) -> bool:
+    """Grava arquivo com AST guard para .py. Retorna False se a sintaxe for invalida."""
+    if target_path.suffix.lower() == ".py":
+        try:
+            ast.parse(content)
+        except SyntaxError as syn_err:
+            logger.error("[AST GUARD] Bloqueio de escrita Python invalida em %s: %s", filepath, syn_err)
+            return False
+    async with aiofiles.open(target_path, "w", encoding="utf-8") as f:
+        await f.write(content)
+    logger.info("[MATERIALIZACAO] Arquivo forjado: %s", filepath)
+    return True
+
+
 async def _forge_files(text: str, effective_mode: str, agent_name: str) -> list[str]:
     """Isola a materializacao em disco e blindagem contra Path Traversal."""
     # SOTA SEC: Sandbox mode nao permite materializacao em disco nativo.
@@ -175,27 +300,23 @@ async def _forge_files(text: str, effective_mode: str, agent_name: str) -> list[
         return []
 
     modified_files = []
-    # SOTA SEC: Regex deterministico sem backtracking catastrofico (ReDoS-safe)
-    pattern = r"(?:Arquivo|File|Caminho|Path):[ \t]*`?([^`\r\n\t ]+)`?[ \t]*\r?\n```[a-z0-9_\-]*\r?\n(.*?)```"
-
-    # SOTA SEC: Allowlist de caracteres validos para caminhos de arquivo.
-    # Bloqueia injecao de whitespace, null bytes, unicode de controle e outros vetores.
-    safe_path_re = re.compile(r"^[a-zA-Z0-9_/\\\-. :]+$")
-
-    for match in re.finditer(pattern, text, re.DOTALL | re.IGNORECASE):
+    for match in re.finditer(_FORGE_PATTERN, text, re.DOTALL | re.IGNORECASE):
         filepath = match.group(1).strip()
         content = match.group(2)
 
-        is_valid, target_path = _validate_forged_path(filepath, effective_mode, agent_name, safe_path_re)
+        is_valid, target_path = _validate_forged_path(filepath, effective_mode, agent_name, _SAFE_PATH_RE)
         if not is_valid or not target_path:
             continue
 
         try:
             target_path.parent.mkdir(parents=True, exist_ok=True)
-            async with aiofiles.open(target_path, "w", encoding="utf-8") as f:
-                await f.write(content)
-            logger.info("[MATERIALIZACAO] Arquivo forjado: %s", filepath)
-            modified_files.append(target_path.name)
+            written = (
+                await _append_memory_entry(target_path, content, filepath)
+                if _is_memory_target(target_path) and target_path.exists()
+                else await _write_forged_file(target_path, content, filepath)
+            )
+            if written:
+                modified_files.append(target_path.name)
         except Exception:  # pylint: disable=broad-exception-caught
             logger.exception("[FAIL] Falha ao forjar %s", filepath)
 
@@ -256,25 +377,59 @@ def _validate_command(cmd: str, effective_mode: str, agent_name: str) -> bool:
     return True
 
 
+def _resolve_posix_command_parts(cmd: str) -> list[str]:
+    """Resolve interpretador e injeta --no-sync em `uv run` (POSIX)."""
+    parts = shlex.split(cmd, posix=True)
+    if not parts:
+        return parts
+    if parts[0].lower() in {"python", "python3", "python.exe", "python3.exe"}:
+        parts[0] = sys.executable
+        return parts
+    executable = shutil.which(parts[0])
+    if executable:
+        parts[0] = executable
+    is_uv_run = Path(parts[0]).stem.lower() == "uv" and len(parts) >= 2 and parts[1] == "run"
+    if is_uv_run and "--no-sync" not in parts:
+        parts.insert(2, "--no-sync")
+    return parts
+
+
+def _build_native_command_parts(cmd: str) -> list[str]:
+    if os.name == "nt":
+        return ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", cmd]
+    return _resolve_posix_command_parts(cmd)
+
+
+async def _terminate_timed_out_process(process: asyncio.subprocess.Process) -> None:
+    """Mata a arvore de processos no Windows; no POSIX, apenas o processo raiz."""
+    if os.name == "nt" and process.pid:
+        killer = await asyncio.create_subprocess_exec(
+            "taskkill",
+            "/F",
+            "/T",
+            "/PID",
+            str(process.pid),
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        with contextlib.suppress(TimeoutError, ProcessLookupError, OSError):
+            await asyncio.wait_for(killer.communicate(), timeout=5)
+    else:
+        process.kill()
+    with contextlib.suppress(TimeoutError, ProcessLookupError, OSError):
+        await asyncio.wait_for(process.communicate(), timeout=5)
+
+
+def _format_command_failure(returncode: int, stdout_bytes: bytes | None, stderr_bytes: bytes | None) -> str:
+    stdout_str = (stdout_bytes or b"").decode(errors="replace").strip()
+    stderr_str = (stderr_bytes or b"").decode(errors="replace").strip()
+    combined = " | ".join(part for part in (stderr_str, stdout_str[-800:] if stdout_str else "") if part)
+    return f"Codigo {returncode} - {combined}"
+
+
 async def _run_native_command(cmd: str) -> None:
     logger.info("[EXECUCAO] Rodando comando nativo: %s", cmd)
-    if os.name == "nt":
-        cmd_parts = [
-            "powershell.exe",
-            "-NoProfile",
-            "-NonInteractive",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-Command",
-            cmd,
-        ]
-    else:
-        cmd_parts = shlex.split(cmd, posix=True)
-        if cmd_parts:
-            executable = shutil.which(cmd_parts[0])
-            if executable:
-                cmd_parts[0] = executable
-
+    cmd_parts = _build_native_command_parts(cmd)
     if not cmd_parts:
         return
 
@@ -285,21 +440,19 @@ async def _run_native_command(cmd: str) -> None:
     )
 
     try:
-        _, stderr_bytes = await asyncio.wait_for(process.communicate(), timeout=300)
+        stdout_bytes, stderr_bytes = await asyncio.wait_for(process.communicate(), timeout=300)
     except TimeoutError as exc:
-        process.kill()
-        await process.communicate()
+        await _terminate_timed_out_process(process)
         error_msg = f"O comando nativo excedeu o tempo limite (300s): {cmd}"
         logger.error("[FAIL] %s", error_msg)
         raise RuntimeError(error_msg) from exc
 
     if process.returncode == 0:
         logger.info("[OK] Comando executado: %s", cmd)
-    else:
-        stderr_str = stderr_bytes.decode(errors="replace").strip()
-        error_msg = f"Codigo {process.returncode} - {stderr_str}"
-        logger.error("[FAIL] Falha no comando '%s': %s", cmd, error_msg)
-        raise RuntimeError(f"O comando nativo falhou: {cmd}\nDetalhes: {error_msg}")
+        return
+    error_msg = _format_command_failure(process.returncode, stdout_bytes, stderr_bytes)
+    logger.error("[FAIL] Falha no comando '%s': %s", cmd, error_msg)
+    raise RuntimeError(f"O comando nativo falhou: {cmd}\nDetalhes: {error_msg}")
 
 
 async def _run_sandboxed_command(cmd: str, agent_name: str) -> None:
@@ -358,6 +511,7 @@ async def _execute_commands(text: str, effective_mode: str, agent_name: str) -> 
 
     for match in re.finditer(cmd_pattern, text, re.DOTALL | re.IGNORECASE):
         cmd = match.group(1) if match.group(1) else match.group(2)
+        cmd = re.sub(r"(?:</?(?:i|b|code|em|strong|span)>|\[/[a-z0-9_ ]*\])+\s*$", "", cmd.strip(), flags=re.IGNORECASE)
         cmd = cmd.strip()
 
         if effective_mode == "sandbox":

@@ -186,7 +186,8 @@ async def process_agent_task(task: Task, manager: QueueManager, timing_metrics: 
         _fetch_collective_memory(),
     )
 
-    timing_metrics = timing_metrics or {}
+    if timing_metrics is None:
+        timing_metrics = {}
 
     _record_positive_timing(timing_metrics, "web_search_ms", web_ms)
     _record_positive_timing(timing_metrics, "rag_query_ms", rag_ms)
@@ -214,7 +215,10 @@ async def process_agent_task(task: Task, manager: QueueManager, timing_metrics: 
         autonomy_mode,
     )
 
-    models_to_try, _, _ = await _prepare_routing_pipeline(task, manager)
+    prepared_routing = await _prepare_routing_pipeline(task, manager)
+    models_to_try, _, _ = prepared_routing
+    if models_to_try:
+        timing_metrics["routed_model"] = models_to_try[0]
     cached_response = await manager.get_first_cached_response(models_to_try, user_prompt)
     if cached_response:
         logger.info(f"[{te._c(task.agent)}]{task.agent}[/] [dim]Cache hit. Usando sabedoria armazenada.[/]")
@@ -227,7 +231,14 @@ async def process_agent_task(task: Task, manager: QueueManager, timing_metrics: 
 
     # Call LLM API
     require_json = task.agent == "@dispatcher"
-    return await call_llm_api(task, system_prompt, user_prompt, manager, require_json=require_json)
+    return await call_llm_api(
+        task,
+        system_prompt,
+        user_prompt,
+        manager,
+        require_json=require_json,
+        prepared_routing=prepared_routing,
+    )
 
 
 async def _process_dispatcher_output(task: Task, manager: QueueManager, response_text: str) -> None:
@@ -250,6 +261,32 @@ async def _process_dispatcher_output(task: Task, manager: QueueManager, response
             await _create_dispatcher_fallback_plan(task, manager)
 
 
+def _build_subtask_metadata(
+    task: Task,
+    st: DispatcherSubtask,
+    created_ids: list[str],
+    agents_list: list[str],
+    reason_code: str,
+) -> TaskMetadata:
+    meta: TaskMetadata = task.metadata.copy() if task.metadata else {}
+    meta["route_selected"] = agents_list
+
+    raw_reasons = meta.get("reason_codes", [])
+    reason_codes = [str(r) for r in raw_reasons] if isinstance(raw_reasons, list) else []
+    if reason_code not in reason_codes:
+        reason_codes.append(reason_code)
+    meta["reason_codes"] = reason_codes
+
+    if st.depends_on:
+        meta["depends_on"] = [created_ids[idx] for idx in st.depends_on if idx < len(created_ids)]
+    meta["domain"] = st.domain
+    if st.metadata:
+        meta.update(st.metadata)
+
+    # O plano MCP e contextual, nao uma heranca cega do pai.
+    return apply_mcp_addon_routing(st.description, meta)
+
+
 async def _enqueue_subtasks(
     task: Task,
     manager: QueueManager,
@@ -260,33 +297,10 @@ async def _enqueue_subtasks(
     agents_list = [sub.agent for sub in subtasks]
 
     tasks_to_insert = []
-
     for i, st in enumerate(subtasks):
-        sub_id = created_ids[i]
-        meta: TaskMetadata = task.metadata.copy() if task.metadata else {}
-        meta["route_selected"] = agents_list
-
-        raw_reasons = meta.get("reason_codes", [])
-        reason_codes = [str(r) for r in raw_reasons] if isinstance(raw_reasons, list) else []
-        if reason_code not in reason_codes:
-            reason_codes.append(reason_code)
-        meta["reason_codes"] = reason_codes
-
-        if st.depends_on:
-            meta["depends_on"] = [created_ids[idx] for idx in st.depends_on if idx < len(created_ids)]
-
-        meta["domain"] = st.domain
-
-        if st.metadata:
-            meta.update(st.metadata)
-
-        # O plano MCP e contextual, nao uma heranca cega do pai. Pedidos
-        # explicitos continuam validos; selecoes automaticas sao recalculadas
-        # para a descricao concreta da subtask.
-        meta = apply_mcp_addon_routing(st.description, meta)
-
+        meta = _build_subtask_metadata(task, st, created_ids, agents_list, reason_code)
         new_task = Task(
-            id=sub_id,
+            id=created_ids[i],
             description=st.description,
             agent=st.agent,
             timestamp=datetime.now(UTC).isoformat(),
@@ -607,6 +621,39 @@ def _is_subagent_task(task: Task) -> bool:
     return metadata_flag or agent_flag
 
 
+def _build_mission_request(task: Task, meta: dict, tier, request_cls) -> object:
+    """Monta SubagentMissionRequest a partir dos metadados da tarefa."""
+    raw_datasets = meta.get("ragflow_dataset_ids")
+    dataset_ids = [str(d) for d in raw_datasets] if isinstance(raw_datasets, (list, tuple)) else []
+    target_files = meta.get("target_files", [])
+    prompt_text = task.description if len(task.description) >= 10 else f"{task.description} (subagent execution)"
+    return request_cls(
+        mission_id=f"MISSION-{task.id}",
+        tier=tier,
+        prompt=prompt_text,
+        target_files=target_files if isinstance(target_files, list) else [],
+        use_ragflow=bool(meta.get("use_ragflow", False)),
+        ragflow_dataset_ids=dataset_ids,
+        use_neo4j=bool(meta.get("use_neo4j", False)),
+        thinking_depth=str(meta.get("thinking_depth") or "medium"),
+        n8n_webhook_path=str(meta["n8n_webhook_path"]) if meta.get("n8n_webhook_path") else None,
+        n8n_workflow_id=str(meta["n8n_workflow_id"]) if meta.get("n8n_workflow_id") else None,
+    )
+
+
+async def _finalize_subagent_mission(task: Task, manager: QueueManager, mission_res, start_time: float) -> None:
+    """Persiste resultado, telemetry e handoff de uma missao bem-sucedida."""
+    await asyncio.to_thread(_save_task_result_sync, task.id, task.agent, mission_res.report)
+    await manager.update_task_metadata(
+        task.id,
+        {"subagent_execution": mission_res.model_dump(), "workflow_status": "completed"},
+        merge=True,
+    )
+    await _finish_task_success(task, manager, start_time, mission_res.files_modified, {})
+    await _process_observers_and_handoff(task, manager)
+    gc.collect()
+
+
 async def _try_delegate_subagent_task(task: Task, manager: QueueManager) -> bool:
     """Tenta delegar para a malha de subagentes locais. Retorna True se tratado com sucesso."""
     if not _is_subagent_task(task):
@@ -624,39 +671,11 @@ async def _try_delegate_subagent_task(task: Task, manager: QueueManager) -> bool
     try:
         start_time = time.monotonic()
         meta = task.metadata if isinstance(task.metadata, dict) else {}
-        tier_val = meta.get("subagent_tier")
-        tier = resolve_subagent_tier(tier_val) or subagents_mesh.route_task_to_subagent(task)
-        target_files = meta.get("target_files", [])
-        raw_datasets = meta.get("ragflow_dataset_ids")
-        dataset_ids = [str(d) for d in raw_datasets] if isinstance(raw_datasets, (list, tuple)) else []
-        prompt_text = task.description if len(task.description) >= 10 else f"{task.description} (subagent execution)"
-        mission_req = SubagentMissionRequest(
-            mission_id=f"MISSION-{task.id}",
-            tier=tier,
-            prompt=prompt_text,
-            target_files=target_files if isinstance(target_files, list) else [],
-            use_ragflow=bool(meta.get("use_ragflow", False)),
-            ragflow_dataset_ids=dataset_ids,
-            use_neo4j=bool(meta.get("use_neo4j", False)),
-            thinking_depth=str(meta.get("thinking_depth") or "medium"),
-            n8n_webhook_path=str(meta["n8n_webhook_path"]) if meta.get("n8n_webhook_path") else None,
-            n8n_workflow_id=str(meta["n8n_workflow_id"]) if meta.get("n8n_workflow_id") else None,
-        )
+        tier = resolve_subagent_tier(meta.get("subagent_tier")) or subagents_mesh.route_task_to_subagent(task)
+        mission_req = _build_mission_request(task, meta, tier, SubagentMissionRequest)
         mission_res = await subagents_mesh.execute_subagent_pipeline(mission_req)
         if mission_res.status == "SUCCESS":
-            response_text = mission_res.report
-            await asyncio.to_thread(_save_task_result_sync, task.id, task.agent, response_text)
-            await manager.update_task_metadata(
-                task.id,
-                {
-                    "subagent_execution": mission_res.model_dump(),
-                    "workflow_status": "completed",
-                },
-                merge=True,
-            )
-            await _finish_task_success(task, manager, start_time, mission_res.files_modified, {})
-            await _process_observers_and_handoff(task, manager)
-            gc.collect()
+            await _finalize_subagent_mission(task, manager, mission_res, start_time)
             return True
     except Exception as e_sub:
         logger.warning(f"[SUBAGENTS MESH] Delegacao para {task.id} falhou ({e_sub}). Prosseguindo com workflow padrao.")
@@ -703,11 +722,29 @@ async def execute_task_workflow(task: Task, manager: QueueManager) -> None:
             await _process_dispatcher_output(task, manager, response_text)
 
         await _finish_task_success(task, manager, start_time, modified_files, timing_metrics)
+        from llm.routing import record_rl_outcome, resolver_dominio  # noqa: PLC0415
+
+        rl_score = record_rl_outcome(
+            resolver_dominio(task),
+            str(timing_metrics.get("routed_model") or ""),
+            success=True,
+            latency_ms=(time.monotonic() - start_time) * 1000,
+        )
+        logger.info("[RL BANDIT] %s +reward -> %.4f (%s)", task.agent, rl_score, timing_metrics.get("routed_model"))
         if not is_read_only:
             await _process_observers_and_handoff(task, manager)
         gc.collect()
 
     except Exception as e:  # noqa: BLE001
+        from llm.routing import record_rl_outcome, resolver_dominio  # noqa: PLC0415
+
+        rl_score = record_rl_outcome(
+            resolver_dominio(task),
+            str(timing_metrics.get("routed_model") or ""),
+            success=False,
+            latency_ms=(time.monotonic() - start_time) * 1000,
+        )
+        logger.info("[RL BANDIT] %s -reward -> %.4f (%s)", task.agent, rl_score, timing_metrics.get("routed_model"))
         await _handle_task_failure(e, task, manager, start_time, timing_metrics, response_text)
 
 

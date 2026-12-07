@@ -235,8 +235,8 @@ async def test_custom_agents_routing_hierarchy_in_runtime(monkeypatch):
         m_disp, _, _ = await _prepare_routing_pipeline(t_disp, MagicMock())
         assert m_disp[0] == "gemini-3.5-flash-lite"
 
-        # Fast operations / Codigo (@implementor / @verifier): coder local e free especializados na frente,
-        # seguido de gemini-3.5-flash-lite antes de gemini-3.8-flash
+        # Fast operations / Codigo (@implementor / @verifier): Tier 0 prioriza gemini-3.5-flash-lite
+        # na frente de gemini-3.8-flash e dos modelos locais
         for agent in ("@implementor", "@verifier"):
             t_code = Task(
                 id=f"T-{agent}",
@@ -246,7 +246,7 @@ async def test_custom_agents_routing_hierarchy_in_runtime(monkeypatch):
                 timestamp=datetime.now(UTC).isoformat(),
             )
             m_code, _, _ = await _prepare_routing_pipeline(t_code, MagicMock())
-            assert m_code[0] == "qwen2.5-coder:7b-instruct-q5_K_M"
+            assert m_code[0] == "gemini-3.5-flash-lite"
             assert m_code.index("gemini-3.5-flash-lite") < m_code.index("gemini-3.8-flash")
 
         # Deep thinking / Reasoning (@chico, @maverick, @architect, @auditor): gemini-3.8-flash primeiro,
