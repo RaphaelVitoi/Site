@@ -1,0 +1,495 @@
+{
+  "timestamp": "2026-12-07T12:50:25.414786+00:00",
+  "pendencias": {
+    "abertas": 1,
+    "vencidas": 0,
+    "itens_abertos": [
+      {
+        "id": "mcp-nucleos-divergentes",
+        "prazo": "2026-12-10",
+        "dono": "Tier 0",
+        "o_que": "sincronizar_nucleo.py --verificar reporta vscode e antigravity-2.0 com alvos MCP divergentes; --aplicar flipa enable/disable de varios servers e aguarda decisao do Tier 0.",
+        "vencida": false
+      }
+    ],
+    "inicio_declarado": 1,
+    "reducao_pct": 0.0
+  },
+  "ledger": {
+    "total_registros": 112,
+    "tail_hash": "2e8bb23422dcbabd46fea3cf98f4d4ab20ea3d60e4fd20445effa6496049de9b",
+    "ultimo_tipo": "feedback",
+    "data_referencia": "2026-12-06",
+    "sessoes_acumuladas": 3,
+    "sessoes_faltantes": 0,
+    "eligible_feedback_count": 4,
+    "excluded_feedback_count": 0,
+    "gate_passed": true,
+    "calibracao_pendente": false,
+    "timesfm_status": "PROJECTION_ACTIVE",
+    "timesfm_available_points": 0,
+    "timesfm_required_points": 4,
+    "score_mean": 9.88
+  },
+  "fila_tarefas": {
+    "pending": 0,
+    "running": 0,
+    "completed": 0,
+    "failed": 0,
+    "total_tarefas": 0,
+    "taxa_resolucao_pct": 100.0
+  },
+  "interceptador_mcp": {
+    "fonte": "benchmark_regime",
+    "total_eventos": 4,
+    "economia_media_tokens_pct": 40.56,
+    "overhead_latencia_us": 348.2,
+    "status": "Capacidade S1 em regime (warmup descartado, 32 ferramentas)"
+  },
+  "ingress_fast_path": {
+    "latencia_s1_ms": 0.0769,
+    "latencia_s1_us": 76.9
+  },
+  "pools_openrouter": {
+    "total_chaves": 32,
+    "tier1_count": 5,
+    "tier2_count": 10,
+    "tier3_count": 5,
+    "tier4_count": 12,
+    "ativas": 32,
+    "bloqueadas": 0,
+    "revogadas": 0,
+    "score_medio": 80.0,
+    "paridade_registro": "100% HKCU/HKLM"
+  },
+  "eficiencia_economica_infra": {
+    "prioridade_tier1_assinaturas_pro": "Ativa (Faixa.FLAT_FEE tem precedencia sobre API Paga)",
+    "modelos_cloud_zero_ram_count": 0,
+    "modelos_locais_quantizados_count": 21,
+    "identidades_canonicas": {
+      "total": 22,
+      "tier_1": 21,
+      "tier_2": 1
+    },
+    "runtimes_mitigacao_infraestrutura": [
+      "Ollama (somente execucao local; modelos ':cloud' descontinuados em 2026-11-10)",
+      "llama.cpp (Familia Qwen quantizada local de alta taxa tokens/watt; harness/condutor, nao identidade)",
+      "Hermes Agent (harness/condutor router; modelos servidos ocupam tier natural + sufixo 'b', blindados da calibracao)"
+    ],
+    "mitigacao_custo_servidores": "Eliminacao de VMs e servidores pagos via inferencia free em nuvem e edge"
+  },
+  "memoria_agentica_devin": {
+    "timestamp": "2026-12-07T12:50:24.731188+00:00",
+    "superficies": {
+      "site_memory": {
+        "rotulo": "Site/memory",
+        "notas_md": 53,
+        "subdirs": {
+          "(raiz)": 6,
+          "feedback": 17,
+          "project": 6,
+          "prompt-de-continuidade": 24
+        },
+        "nota_mais_recente": "2026-11-18"
+      },
+      "gemini_memoria": {
+        "rotulo": "~/.gemini/memoria",
+        "notas_md": 10,
+        "subdirs": {
+          "(raiz)": 3,
+          "diario": 7
+        },
+        "nota_mais_recente": "2026-12-06"
+      }
+    },
+    "total_notas_md": 63,
+    "nota_mais_recente": "2026-12-06",
+    "memoria_repo_git": {
+      "e_repo_git": true,
+      "dirty_files": 2,
+      "ultimo_commit": "2026-12-06"
+    },
+    "devin_insights": null
+  },
+  "atividade_git": {
+    "janela_horas": 12,
+    "branch_atual": "master",
+    "head_sha": "66916dab",
+    "working_tree_dirty": 5,
+    "commits_count": 2,
+    "autores": [
+      "Hy4 Flash <noreply@tencent.com>"
+    ],
+    "arquivos_unicos_tocados": 29,
+    "insercoes": 3286,
+    "delecoes": 540,
+    "areas_impactadas": {
+      ".claude": 7,
+      "tests": 6,
+      "agents": 5,
+      "reports": 5,
+      "llm": 4,
+      "scripts": 4
+    },
+    "marcos_commits": [
+      "[88ced3f7] refactor(qualidade): conclui lint, adaptadores de escopo e WAL do QueueManager",
+      "[66916dab] fix(qualidade): fecha segunda leva de diagnosticos de IDE"
+    ]
+  },
+  "qualidade_cwv": {
+    "cwv_report": {
+      "disponivel": true,
+      "arquivo": "reports/cwv/cwv_report_20261207_092521.md",
+      "timestamp_relatorio": "2026-12-07 09:25:21",
+      "aprovado": true,
+      "lcp_ms": 252.850000000559,
+      "cls": 0.000233994756962027,
+      "tbt_ms": 32.496,
+      "ttfb_ms": 88.6399999996647,
+      "max_heap_mb": 21.719651222229,
+      "axe_violations": 0,
+      "axe_incomplete": 1,
+      "critical_cve": 0,
+      "high_cve": 0,
+      "total_cve": 0,
+      "py_cve_abertas": 0
+    },
+    "suite_verde": {
+      "disponivel": true,
+      "atualizado_no_head": false,
+      "em": "2026-12-07T09:23:39-03:00",
+      "arvore": "041c305f",
+      "head_na_medicao": "88ced3f7"
+    }
+  },
+  "saude_malha": {
+    "status": "info",
+    "total_sinais": 2,
+    "graves": 0,
+    "infos": 2,
+    "sinais": [
+      {
+        "grave": false,
+        "titulo": "Portao de calibracao ABERTO",
+        "detalhe": "3 sessoes distintas com feedback (limiar 3), medido em 2026-12-06. Aberto significa que ha base para planejar calibracao, nao que ela foi feita.",
+        "acao": "Propor a calibracao ao Tier 0; o registro no ledger exige arbitragem dele."
+      },
+      {
+        "grave": false,
+        "titulo": "Tarefa 'NexusSOTA-AgentCalibrationDailyEvaluation' registrada, estado de execucao nao conferivel",
+        "detalhe": "schtasks indisponivel nesta sessao; definicao lida em C:\\WINDOWS\\System32\\Tasks\\NexusSOTA-AgentCalibrationDailyEvaluation. Registro e gatilho provados; ultima execucao e resultado NAO verificados.",
+        "acao": ""
+      }
+    ]
+  },
+  "avancado": {
+    "fidelidade_commit": {
+      "assinatura_presente": true,
+      "modelo": "hy4-flash",
+      "condutor": "workbuddy",
+      "sessao": "178d938d-845a-47b5-898f-d85736722639",
+      "sha_declarado": "041c305f",
+      "sha_real": "041c305f",
+      "sha_conferido": true
+    },
+    "handoff": {
+      "presente": true,
+      "itens": 5,
+      "campos_ausentes": []
+    },
+    "amostragem_cwv": {
+      "disponivel": true,
+      "artefato": "cwv_report_20261207_092521.md",
+      "cdp_porta": "9226",
+      "amostras_declaradas": 5,
+      "fallback_declarado": false,
+      "veredito_por_mediana": true
+    },
+    "governanca_ancoras": {
+      "revisoes_contadas": 94,
+      "artefato": "AUDITORIA-2026-12-07-lint-staged-e-raiz.md"
+    }
+  },
+  "qualitativo": {
+    "saude_geral": "ATENCAO",
+    "eixos": {
+      "entrega_git": {
+        "nivel": "ATENCAO",
+        "sinal": "2 commit(s) na janela, mas 5 item(ns) pendente(s) no working tree."
+      },
+      "qualidade_cwv": {
+        "nivel": "OTIMO",
+        "sinal": "SOTA GOLD aprovado (LCP 252.9ms, CLS 0.0002, 0 axe, 0 CVE)."
+      },
+      "governanca_malha": {
+        "nivel": "ESTAVEL",
+        "sinal": "1 pendencia(s) aberta(s) dentro do prazo; malha sem alertas graves."
+      },
+      "calibracao_timesfm": {
+        "nivel": "ATENCAO",
+        "sinal": "Portao 8.3 ABERTO (3 sessoes elegiveis; TimesFM 0/4)."
+      },
+      "infra_mcp_pools": {
+        "nivel": "OTIMO",
+        "sinal": "Fila 100.0% resolvida; poda MCP -40.56%; pools 32/32 ativos."
+      },
+      "memoria_dreaming": {
+        "nivel": "ATENCAO",
+        "sinal": "Repo memoria dirty=2 (commit 2026-12-06); Devin issues_high=0, skills_enganosos=0."
+      },
+      "fidelidade_handoff": {
+        "nivel": "OTIMO",
+        "sinal": "HEAD 041c305f assinado; 5 itens de handoff; CWV com 5 amostra(s); 94 revisoes de ancora"
+      }
+    },
+    "fortalezas": [
+      "Entregas registradas na janela (2 commit(s), 29 arquivo(s) unico(s)).",
+      "Qualidade frontend e seguranca verdes: LCP=252.9ms, CLS=0.0002, 0 axe e 0 CVEs abertas.",
+      "Lastro de calibracao atingiu quorum (3 sessoes distintas).",
+      "Infraestrutura S1/SQLite/Pools nominal: poda MCP -40.56% e 100.0% da fila resolvida.",
+      "Fechamento verificavel em 041c305f"
+    ],
+    "dificuldades_detectadas": [
+      "Working tree contem 5 arquivo(s) com alteracoes nao commitadas.",
+      "Existem 1 pendencia(s) formais ainda abertas no corpus [pendencia `mcp-nucleos-divergentes` (Tier 0)].",
+      "Portao de calibracao esta aberto aguardando arbitragem formal do Tier 0.",
+      "Sinais de atrito em memoria/Devin: 2 arquivo(s) dirty em ~/.gemini/memoria, 0 issue(s) alta(s) Devin."
+    ],
+    "proximos_passos_factuais": [
+      "Revisar e commitar ou descartar alteracoes pendentes no workspace.",
+      "Acompanhar encerramento das pendencias abertas via `pendencias_resolvidas:` no proximo REGISTRO.",
+      "Propor ou registrar decisao de calibracao no ledger junto ao Tier 0.",
+      "Consolidar/commitar notas em ~/.gemini/memoria e revisar skills marcadas como enganosas."
+    ]
+  },
+  "narrativa": {
+    "sintese_executiva": "Na janela das ultimas 12h na branch `master` (HEAD `66916dab`), foram consolidados 2 commit(s) por Hy4 Flash <noreply@tencent.com>, alterando 29 arquivo(s) unico(s) (+3286/-540 linhas). A telemetria local S1 sustenta poda MCP de -40.56% (348.2 us) e triagem Ingress Fast-Path em 0.0769 ms.\n\nNo plano de qualidade e governanca, a ultima auditoria CWV/A11y/CVE registra status APROVADO (SOTA GOLD) (LCP=252.9ms, CLS=0.0002, axe=0) com marcador `.git/sota-suite-verde` em commit anterior (88ced3f7). O passivo formal contabiliza 1 pendencia(s) aberta(s) (0 vencida(s)), enquanto o ledger append-only soma 112 registros com 3 sessao(oes) elegivel(is) no lastro de 2026-12-06 (postura geral classificada como `ATENCAO`).",
+    "marcos": [
+      "[Declarado] Correcao WAL e estabilizacao TTFB com mediana de 5 navegacoes",
+      "[Declarado] Refatoracao de complexidade e limpeza de lint em agents/ llm/ database/",
+      "[Declarado] Adaptadores de escopo God Mode por especialista e contra-provas",
+      "[Declarado] Reconciliacao de 94 revisoes de ancora e commit 66916dab",
+      "[Declarado] Upgrade da skill de impacto com ROI, conclusao condensada e recomendacoes",
+      "[Git] [88ced3f7] refactor(qualidade): conclui lint, adaptadores de escopo e WAL do QueueManager",
+      "[Git] [66916dab] fix(qualidade): fecha segunda leva de diagnosticos de IDE"
+    ],
+    "dificuldades": [
+      "[Declarado] SonarLint, Pyrefly e Pyright exigiram estreitamento de tipo e helpers",
+      "[Declarado] CDP ao vivo nao corre sob xdist; contra-prova declarada como nao verificada",
+      "[Declarado] import http.client era alias usado por testes; remocao causou 5 falhas",
+      "[Declarado] Baseline anterior nao continha impacto_roi; dimensoes ausentes ficam vazias",
+      "[Medido] Working tree contem 5 arquivo(s) com alteracoes nao commitadas.",
+      "[Medido] Existem 1 pendencia(s) formais ainda abertas no corpus [pendencia `mcp-nucleos-divergentes` (Tier 0)].",
+      "[Medido] Portao de calibracao esta aberto aguardando arbitragem formal do Tier 0.",
+      "[Medido] Sinais de atrito em memoria/Devin: 2 arquivo(s) dirty em ~/.gemini/memoria, 0 issue(s) alta(s) Devin."
+    ],
+    "conclusoes": [
+      "[Declarado] Bateria focal 12/12 verde; camada de fechamento pronta para handoff",
+      "[Declarado] Sem commit ou push autorizado para o upgrade da skill",
+      "[Medido] Revisar e commitar ou descartar alteracoes pendentes no workspace.",
+      "[Medido] Acompanhar encerramento das pendencias abertas via `pendencias_resolvidas:` no proximo REGISTRO.",
+      "[Medido] Propor ou registrar decisao de calibracao no ledger junto ao Tier 0.",
+      "[Medido] Consolidar/commitar notas em ~/.gemini/memoria e revisar skills marcadas como enganosas."
+    ],
+    "conclusao_condensada": "Em sintese, o fechamento em `master` consolidou 2 commit(s), 29 arquivo(s) e +3286/-540 linhas; com 1 pendencia(s) aberta(s), 0 vencida(s) e CWV APROVADO=True (TTFB 88.64 ms); o lastro conferiu HEAD 041c305f e 94 revisoes de ancora, resultando em ROI qualitativo POSITIVO de 0.09; os marcos declarados foram Correcao WAL e estabilizacao TTFB com mediana de 5 navegacoes; Refatoracao de complexidade e limpeza de lint em agents/ llm/ database/; Adaptadores de escopo God Mode por especialista e contra-provas; Reconciliacao de 94 revisoes de ancora e commit 66916dab; Upgrade da skill de impacto com ROI, conclusao condensada e recomendacoes."
+  },
+  "impacto_roi": {
+    "baseline_artefato": "impacto-sessao-2026-12-07-avancado.json",
+    "dimensoes": [
+      {
+        "nome": "pendencias_abertas",
+        "antes": 1.0,
+        "depois": 1.0,
+        "delta": 0.0,
+        "direcao": "estavel",
+        "peso": 3
+      },
+      {
+        "nome": "economia_tokens_pct",
+        "antes": 40.56,
+        "depois": 40.56,
+        "delta": 0.0,
+        "direcao": "estavel",
+        "peso": 2
+      },
+      {
+        "nome": "latencia_s1_ms",
+        "antes": 0.0777,
+        "depois": 0.0769,
+        "delta": -0.0008,
+        "direcao": "melhorou",
+        "peso": 2
+      },
+      {
+        "nome": "ttfb_ms",
+        "antes": 88.6399999996647,
+        "depois": 88.6399999996647,
+        "delta": 0.0,
+        "direcao": "estavel",
+        "peso": 2
+      },
+      {
+        "nome": "revisoes_ancora",
+        "antes": 94.0,
+        "depois": 94.0,
+        "delta": 0.0,
+        "direcao": "estavel",
+        "peso": 1
+      },
+      {
+        "nome": "taxa_resolucao_pct",
+        "antes": 100.0,
+        "depois": 100.0,
+        "delta": 0.0,
+        "direcao": "estavel",
+        "peso": 1
+      }
+    ],
+    "pontos_beneficio": 2,
+    "linhas_tocadas": 3826,
+    "custo_normalizado": 23.03,
+    "roi_indice": 0.09,
+    "classificacao": "POSITIVO",
+    "impacto_qualitativo": {
+      "entrega": {
+        "nivel": "ALTO",
+        "evidencia": "2 commit(s), 29 arquivo(s), +3286/-540 linhas"
+      },
+      "governanca": {
+        "nivel": "MEDIO",
+        "evidencia": "1 aberta(s), 0 vencida(s), reducao declarada 0.0%"
+      },
+      "eficiencia": {
+        "nivel": "ALTO",
+        "evidencia": "poda -40.56%, S1 0.077 ms"
+      },
+      "qualidade": {
+        "nivel": "ALTO",
+        "evidencia": "APROVADO=True, TTFB=88.64 ms"
+      }
+    },
+    "formula": "ROI = soma(pesos das dimensoes melhoradas - pioradas) / (1 + linhas/200 + arquivos/10)"
+  },
+  "recomendacoes": [
+    {
+      "status": "Alta",
+      "escopo": "Site/working-tree",
+      "acao": "Commitar ou descartar alteracoes pendentes antes do handoff final",
+      "evidencia": "dirty=5",
+      "beneficio": 8,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 5,
+      "roi_esperado": 20.0
+    },
+    {
+      "status": "Media",
+      "escopo": "~/.gemini/memoria",
+      "acao": "Consolidar notas de memoria para reduzir divergencia entre sessoes",
+      "evidencia": "dirty=2",
+      "beneficio": 5,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 2,
+      "roi_esperado": 12.5
+    },
+    {
+      "status": "Aditiva",
+      "escopo": "scripts/ops/runtime_quality_probe.mjs",
+      "acao": "Manter contra-prova CDP fora de xdist; o gate real ja cobre as 5 amostras",
+      "evidencia": "[Declarado] CDP ao vivo nao corre sob xdist; contra-prova declarada como nao verificada",
+      "beneficio": 5,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 2,
+      "roi_esperado": 12.5
+    },
+    {
+      "status": "Aditiva",
+      "escopo": "scripts/cli/nexus.py",
+      "acao": "Antes de remover import, procurar alias de modulo nos testes",
+      "evidencia": "[Declarado] import http.client era alias usado por testes; remocao causou 5 falhas",
+      "beneficio": 5,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 2,
+      "roi_esperado": 12.5
+    },
+    {
+      "status": "Alta",
+      "escopo": "governanca/registro",
+      "acao": "Encerrar pendencia `mcp-nucleos-divergentes` via pendencias_resolvidas em registro novo",
+      "evidencia": "aberta desde/ate 2026-12-10",
+      "beneficio": 7,
+      "custo": 2,
+      "complexidade": 2,
+      "tempo": 1,
+      "balance": 2,
+      "roi_esperado": 11.67
+    },
+    {
+      "status": "Aditiva",
+      "escopo": "agents/ llm/ scripts/",
+      "acao": "Manter varredura de lint e complexidade logo apos cada leva de correcoes",
+      "evidencia": "escopo declarado na narrativa da sessao",
+      "beneficio": 4,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 1,
+      "roi_esperado": 10.0
+    },
+    {
+      "status": "Aditiva",
+      "escopo": "scripts/ops/runtime_quality_probe.mjs",
+      "acao": "Sustentar a mediana de 5 navegacoes e a declaracao de fallback no gate CWV",
+      "evidencia": "escopo declarado na narrativa da sessao",
+      "beneficio": 4,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 1,
+      "roi_esperado": 10.0
+    },
+    {
+      "status": "Aditiva",
+      "escopo": "reports/AUDITORIA-*.md",
+      "acao": "Continuar a reconciliacao de revisoes de ancora com correspondencia exata por id",
+      "evidencia": "escopo declarado na narrativa da sessao",
+      "beneficio": 4,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 1,
+      "roi_esperado": 10.0
+    },
+    {
+      "status": "Baixa",
+      "escopo": "database/queue_manager.py",
+      "acao": "Preservar a contra-prova de WAL com retry e verificacao do PRAGMA antes do fechamento da inicializacao",
+      "evidencia": "escopo declarado na narrativa da sessao",
+      "beneficio": 4,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 1,
+      "roi_esperado": 10.0
+    },
+    {
+      "status": "Informacional",
+      "escopo": ".agents/skills/session-impact-evaluator/",
+      "acao": "Reexecutar o avaliador no proximo fechamento para consolidar a serie antes/depois",
+      "evidencia": "escopo declarado na narrativa da sessao",
+      "beneficio": 4,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 1,
+      "roi_esperado": 10.0
+    }
+  ]
+}

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import copy
 import json
+import os
 from pathlib import Path
 from unittest.mock import patch
 
@@ -307,3 +309,241 @@ def test_medir_atividade_git_usa_cutoff_iso_utc() -> None:
     since_arg = next(a for a in log_calls[0] if a.startswith("--since="))
     assert "hours ago" not in since_arg
     assert "+00:00" in since_arg or "Z" in since_arg
+
+
+def test_camada_avancada_conferes_sha_handoff_e_amostragem(tmp_path: Path) -> None:
+    """A camada avancada so valida o fechamento quando SHA, handoff e amostragem conferem."""
+    cwv_dir = tmp_path / "reports" / "cwv"
+    cwv_dir.mkdir(parents=True)
+    (cwv_dir / "cwv_report_20261207.md").write_text(
+        "**CDP:** porta 9226; veredito pela mediana de 5 navegacoes\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "reports" / "AUDITORIA-2026-12-07.md").write_text(
+        "revisoes_de_ancora:\n- registro: reg-a\n- registro: reg-b\nverificado: ok\n",
+        encoding="utf-8",
+    )
+    corpo_head = "\n".join(
+        [
+            "Handoff:",
+            "- Condutor: WorkBuddy / Hy4 Flash",
+            "- Verificado: suite verde",
+            "- Nao verificado: pyright ausente",
+            "- Proximo condutor: monitorar",
+            "",
+            "Assinatura: modelo=hy4-flash condutor=workbuddy sha=abcdef123456 sessao=sessao-01",
+        ]
+    )
+
+    def fake_git(*args: str, timeout: float = 10.0) -> str:
+        del timeout
+        if args and args[0] == "log":
+            return corpo_head
+        if args and args[0] == "rev-parse":
+            return "abcdef123456\n"
+        return ""
+
+    with (
+        patch.object(mod, "SITE_ROOT", tmp_path),
+        patch.object(mod, "_git_cmd", side_effect=fake_git),
+    ):
+        avancado = mod.medir_camada_avancada()
+
+    fidelidade = mod._como_dict(avancado["fidelidade_commit"])
+    handoff = mod._como_dict(avancado["handoff"])
+    amostragem = mod._como_dict(avancado["amostragem_cwv"])
+    ancoras = mod._como_dict(avancado["governanca_ancoras"])
+
+    assert fidelidade["sha_conferido"] is True
+    assert fidelidade["modelo"] == "hy4-flash"
+    assert handoff["campos_ausentes"] == []
+    assert handoff["itens"] == 4
+    assert amostragem["amostras_declaradas"] == 5
+    assert amostragem["veredito_por_mediana"] is True
+    assert ancoras["revisoes_contadas"] == 2
+
+
+def test_camada_avancada_escolhe_auditoria_por_mtime(tmp_path: Path) -> None:
+    """O artefato de ancora deve ser o mais recente por mtime, nao o maior por nome."""
+    reports_dir = tmp_path / "reports"
+    reports_dir.mkdir()
+    antiga = reports_dir / "AUDITORIA-2020-01-01.md"
+    recente = reports_dir / "AUDITORIA-ZZZ-2026-12-07.md"
+    antiga.write_text("revisoes_de_ancora:\n- registro: antiga\n", encoding="utf-8")
+    recente.write_text("revisoes_de_ancora:\n- registro: recente\n", encoding="utf-8")
+    os.utime(antiga, (1, 1))
+    os.utime(recente, (2, 2))
+
+    with (
+        patch.object(mod, "SITE_ROOT", tmp_path),
+        patch.object(mod, "_git_cmd", return_value=""),
+    ):
+        ancoras = mod._como_dict(mod.medir_camada_avancada()["governanca_ancoras"])
+
+    assert ancoras["artefato"] == recente.name
+    assert ancoras["revisoes_contadas"] == 1
+
+
+def test_avancado_adiciona_eixo_e_linhas_sem_mudar_modo_padrao(tmp_path: Path) -> None:
+    """O modo avancado acrescenta eixo e linhas, enquanto o payload base segue limpo."""
+    base = _payload_base_sintetico(tmp_path)
+    qual_padrao = mod.analisar_sinais_qualitativos(base)
+    assert "fidelidade_handoff" not in mod._como_dict(qual_padrao["eixos"])
+    assert "Camada Avancada" not in mod.gerar_tabela_markdown(base)
+
+    avancado = {
+        "fidelidade_commit": {
+            "assinatura_presente": True,
+            "sha_declarado": "abcdef12",
+            "sha_real": "abcdef12",
+            "sha_conferido": True,
+            "modelo": "hy4-flash",
+        },
+        "handoff": {"presente": True, "itens": 4, "campos_ausentes": []},
+        "amostragem_cwv": {
+            "disponivel": True,
+            "amostras_declaradas": 5,
+            "cdp_porta": "9226",
+            "fallback_declarado": False,
+            "veredito_por_mediana": True,
+            "artefato": "cwv_report.md",
+        },
+        "governanca_ancoras": {"revisoes_contadas": 94, "artefato": "AUDITORIA.md"},
+    }
+    r = dict(base)
+    r["avancado"] = avancado
+    qual = mod.analisar_sinais_qualitativos(r)
+    eixos = mod._como_dict(qual["eixos"])
+    assert "fidelidade_handoff" in eixos
+    assert mod._como_dict(eixos["fidelidade_handoff"])["nivel"] == "OTIMO"
+
+    md = mod.gerar_tabela_markdown(r)
+    assert "Camada Avancada - Fidelidade HEAD" in md
+    assert "Camada Avancada - CWV Amostrado" in md
+    assert "Camada Avancada - Ancoras" in md
+
+
+def test_baseline_explicito_e_automatico_por_mtime(tmp_path: Path) -> None:
+    """O baseline padrao e o artefato mais recente; o explicito prevalece."""
+    reports_dir = tmp_path / "reports"
+    reports_dir.mkdir()
+    antigo = reports_dir / "impacto-sessao-antigo.json"
+    recente = reports_dir / "impacto-sessao-recente.json"
+    antigo.write_text(
+        json.dumps({"timestamp": "old", "pendencias": {"abertas": 9}}),
+        encoding="utf-8",
+    )
+    recente.write_text(
+        json.dumps({"timestamp": "new", "pendencias": {"abertas": 4}}),
+        encoding="utf-8",
+    )
+    os.utime(antigo, (1, 1))
+    os.utime(recente, (2, 2))
+
+    with patch.object(mod, "SITE_ROOT", tmp_path):
+        automatico, artefato = mod._carregar_baseline(None)
+        explicito, nome = mod._carregar_baseline(str(antigo))
+
+    assert artefato == recente.name
+    assert automatico["timestamp"] == "new"
+    assert nome == antigo.name
+    assert mod._valor_aninhado(automatico, "pendencias", "abertas") == 4.0
+    assert mod._valor_aninhado(automatico, "pendencias", "ausente") is None
+    assert mod._valor_aninhado({"ativo": True}, "ativo") == 1.0
+    assert mod._carregar_baseline(str(tmp_path / "inexistente.json")) == ({}, "")
+
+
+def test_impacto_roi_compara_antes_depois_e_classifica_eixos(tmp_path: Path) -> None:
+    """Dimensoes melhoradas geram ROI positivo e custo normalizado declarado."""
+    atual = _payload_base_sintetico(tmp_path)
+    baseline = copy.deepcopy(atual)
+    baseline["pendencias"]["abertas"] = 4
+    baseline["interceptador_mcp"]["economia_media_tokens_pct"] = 40.0
+    baseline["qualidade_cwv"]["cwv_report"]["ttfb_ms"] = 500.0
+    baseline["avancado"] = {"governanca_ancoras": {"revisoes_contadas": 10}}
+    atual["avancado"] = {"governanca_ancoras": {"revisoes_contadas": 94}}
+
+    roi = mod.medir_impacto_e_roi(atual, baseline, "antes.json")
+
+    direcoes = {str(item["nome"]): item["direcao"] for item in roi["dimensoes"]}
+    assert direcoes["pendencias_abertas"] == "melhorou"
+    assert direcoes["economia_tokens_pct"] == "melhorou"
+    assert direcoes["ttfb_ms"] == "melhorou"
+    assert direcoes["revisoes_ancora"] == "melhorou"
+    assert roi["classificacao"] == "POSITIVO"
+    assert mod._float_ou_zero(roi["roi_indice"]) > 0
+    assert roi["custo_normalizado"] == round(1 + 138 / 200 + 4 / 10, 2)
+    assert set(mod._como_dict(roi["impacto_qualitativo"])) == {
+        "entrega",
+        "governanca",
+        "eficiencia",
+        "qualidade",
+    }
+
+
+def test_conclusao_e_recomendacoes_ranqueadas_por_roi_e_status(tmp_path: Path) -> None:
+    """CRITICO vem primeiro; o restante segue ROI, e o escopo declarado gera acoes."""
+    r = _payload_base_sintetico(tmp_path)
+    marcos = ["Correcao WAL e estabilizacao TTFB com 5 amostras"]
+    r["narrativa"] = mod.gerar_resumo_escrito_sessao(
+        r,
+        marcos_manuais=marcos,
+        dificuldades_manuais=[
+            "SonarLint apontou complexidade",
+            "CDP nao corre sob xdist",
+        ],
+        conclusoes_manuais=[],
+    )
+    r["impacto_roi"] = mod.medir_impacto_e_roi(r, {}, "")
+    r["pendencias"]["itens_abertos"][0]["vencida"] = True
+
+    conclusao = mod.gerar_conclusao_condensada(r, marcos)
+    assert conclusao.startswith("Em sintese")
+    assert "Correcao WAL" in conclusao
+    assert conclusao.endswith(".")
+
+    recomendacoes = mod.gerar_recomendacoes(r)
+    status_validos = {"CRITICO", "Alta", "Media", "Aditiva", "Baixa", "Informacional"}
+    assert recomendacoes
+    assert all(item["status"] in status_validos for item in recomendacoes)
+    assert recomendacoes[0]["status"] == "CRITICO"
+    assert all(mod._int_ou_zero(item["balance"]) > 0 for item in recomendacoes[1:])
+    rois = [mod._float_ou_zero(item["roi_esperado"]) for item in recomendacoes[1:]]
+    assert rois == sorted(rois, reverse=True)
+
+    escopos = {str(item["escopo"]) for item in recomendacoes}
+    assert "database/queue_manager.py" in escopos
+    assert "agents/ llm/ scripts/" in escopos
+    assert "scripts/ops/runtime_quality_probe.mjs" in escopos
+
+    r["recomendacoes"] = recomendacoes
+    md = mod.gerar_tabela_markdown(r, incluir_narrativa=True)
+    assert "### Impacto Qualitativo e ROI (antes versus depois)" in md
+    assert "#### Conclusao Condensada" in md
+    assert "### Recomendacoes Ranqueadas" in md
+    assert "| # | Status | ROI esperado | Balance | Escopo | Acao | Evidencia |" in md
+
+
+def test_cli_encaminha_baseline_e_flag_avancado() -> None:
+    """A CLI repassa --baseline e --avancado; sem flag o modo avancado permanece desligado."""
+    with (
+        patch.object(
+            mod.sys,
+            "argv",
+            ["avaliar_impacto_sessao.py", "--avancado", "--baseline", "antes.json", "--markdown"],
+        ),
+        patch.object(mod, "avaliar_impacto_sessao", return_value={}) as fake,
+    ):
+        assert mod.main() == 0
+    kwargs = fake.call_args.kwargs
+    assert kwargs["avancado"] is True
+    assert kwargs["baseline"] == "antes.json"
+    assert kwargs["saida_markdown"] is True
+
+    with (
+        patch.object(mod.sys, "argv", ["avaliar_impacto_sessao.py"]),
+        patch.object(mod, "avaliar_impacto_sessao", return_value={}) as fake_padrao,
+    ):
+        assert mod.main() == 0
+    assert fake_padrao.call_args.kwargs["avancado"] is False
+    assert fake_padrao.call_args.kwargs["baseline"] is None

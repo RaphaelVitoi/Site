@@ -787,6 +787,142 @@ def medir_saude_malha() -> dict[str, object]:
         }
 
 
+def _extrair_campo_assinatura(corpo: str, chave: str) -> str:
+    """Extrai um campo `chave=valor` da linha de assinatura canonica do HEAD."""
+    encontrado = re.search(rf"\b{re.escape(chave)}=([^\s]+)", corpo)
+    return encontrado.group(1) if encontrado else ""
+
+
+def _contar_revisoes_ancora(texto: str) -> int:
+    """Conta entradas de revisoes_de_ancora sem depender de parser YAML externo."""
+    dentro = False
+    total = 0
+    for linha in texto.splitlines():
+        if linha.startswith("revisoes_de_ancora:"):
+            dentro = True
+            continue
+        if dentro and re.match(r"^[a-z_]+:", linha):
+            break
+        if dentro and linha.startswith("- registro:"):
+            total += 1
+    return total
+
+
+def medir_camada_avancada() -> dict[str, object]:
+    """Mede fidelidade de handoff, amostragem CWV declarada e lastro de ancora."""
+    corpo_head = _git_cmd("log", "-1", "--format=%B")
+    assinatura = ""
+    for linha in corpo_head.splitlines():
+        if linha.startswith("Assinatura:"):
+            assinatura = linha
+            break
+
+    sha_declarado = _extrair_campo_assinatura(assinatura, "sha")
+    sha_real = _git_cmd("rev-parse", "HEAD^{tree}").strip()
+    fidelidade: dict[str, object] = {
+        "assinatura_presente": bool(assinatura),
+        "modelo": _extrair_campo_assinatura(assinatura, "modelo"),
+        "condutor": _extrair_campo_assinatura(assinatura, "condutor"),
+        "sessao": _extrair_campo_assinatura(assinatura, "sessao"),
+        "sha_declarado": sha_declarado[:8],
+        "sha_real": sha_real[:8],
+        "sha_conferido": bool(sha_declarado) and sha_declarado == sha_real,
+    }
+
+    campos_obrigatorios = ("Condutor", "Verificado", "Nao verificado", "Proximo condutor")
+    secao_handoff = ""
+    if "Handoff:" in corpo_head:
+        secao_handoff = corpo_head.split("Handoff:", 1)[1].split("Assinatura:", 1)[0]
+    handoff: dict[str, object] = {
+        "presente": bool(secao_handoff.strip()),
+        "itens": sum(1 for linha in secao_handoff.splitlines() if linha.strip().startswith("- ")),
+        "campos_ausentes": [campo for campo in campos_obrigatorios if campo not in secao_handoff],
+    }
+
+    relatorios_cwv = sorted(
+        SITE_ROOT.glob("reports/cwv/cwv_report_*.md"),
+        key=lambda caminho: caminho.stat().st_mtime,
+        reverse=True,
+    )
+    amostragem: dict[str, object] = {"disponivel": False}
+    if relatorios_cwv:
+        texto_cwv = relatorios_cwv[0].read_text(encoding="utf-8", errors="replace")
+        porta = re.search(r"porta\s+(\d+)", texto_cwv)
+        amostras = re.search(r"mediana de (\d+) navegacoes", texto_cwv)
+        amostragem = {
+            "disponivel": True,
+            "artefato": relatorios_cwv[0].name,
+            "cdp_porta": porta.group(1) if porta else "",
+            "amostras_declaradas": int(amostras.group(1)) if amostras else 0,
+            "fallback_declarado": "FALLBACK" in texto_cwv.upper(),
+            "veredito_por_mediana": bool(amostras),
+        }
+
+    auditorias = sorted(
+        SITE_ROOT.glob("reports/AUDITORIA-*.md"),
+        key=lambda caminho: caminho.stat().st_mtime,
+        reverse=True,
+    )
+    texto_auditoria = ""
+    if auditorias:
+        texto_auditoria = auditorias[0].read_text(encoding="utf-8-sig", errors="replace")
+    ancoras: dict[str, object] = {
+        "revisoes_contadas": _contar_revisoes_ancora(texto_auditoria),
+        "artefato": auditorias[0].name if auditorias else "",
+    }
+
+    return {
+        "fidelidade_commit": fidelidade,
+        "handoff": handoff,
+        "amostragem_cwv": amostragem,
+        "governanca_ancoras": ancoras,
+    }
+
+
+def _avaliar_eixo_avancado(
+    avancado: dict[str, object],
+) -> tuple[str, str, str | None, str | None, str | None]:
+    """Classifica a fidelidade do fechamento a partir da camada avancada medida."""
+    fidelidade = _como_dict(avancado.get("fidelidade_commit"))
+    handoff = _como_dict(avancado.get("handoff"))
+    amostragem = _como_dict(avancado.get("amostragem_cwv"))
+    ancoras = _como_dict(avancado.get("governanca_ancoras"))
+    ausentes = _como_lista_strs(handoff.get("campos_ausentes"))
+
+    if not fidelidade.get("assinatura_presente") or ausentes:
+        return (
+            "ATENCAO",
+            "assinatura ou handoff incompleto no HEAD",
+            None,
+            "Fechamento sem assinatura canonica ou campos de handoff obrigatorios",
+            "Restaurar assinatura e campos Condutor/Verificado/Nao verificado/Proximo condutor",
+        )
+    if not fidelidade.get("sha_conferido"):
+        return (
+            "ATENCAO",
+            "sha declarado diverge da arvore real do HEAD",
+            None,
+            "Assinatura nao confere com git rev-parse HEAD^{tree}",
+            "Recompor a assinatura com o SHA da arvore efetivamente commitada",
+        )
+    if amostragem.get("disponivel") and not amostragem.get("veredito_por_mediana"):
+        return (
+            "ATENCAO",
+            "amostragem CWV nao declarada no artefato",
+            None,
+            "Gate nao declara mediana nem numero de navegacoes",
+            "Declarar amostragem em console/JSON/Markdown no gate CWV",
+        )
+
+    sinal = (
+        f"HEAD {fidelidade.get('sha_declarado', '?')} assinado; "
+        f"{handoff.get('itens', 0)} itens de handoff; "
+        f"CWV com {amostragem.get('amostras_declaradas', 0)} amostra(s); "
+        f"{ancoras.get('revisoes_contadas', 0)} revisoes de ancora"
+    )
+    return ("OTIMO", sinal, f"Fechamento verificavel em {fidelidade.get('sha_declarado', '?')}", None, None)
+
+
 def _avaliar_eixo_git(git_info: dict[str, object]) -> tuple[str, str, str | None, str | None, str | None]:
     commits = _int_ou_zero(git_info.get("commits_count"))
     dirty = _int_ou_zero(git_info.get("working_tree_dirty"))
@@ -992,6 +1128,8 @@ def analisar_sinais_qualitativos(r: dict[str, object]) -> dict[str, object]:
         ),
         "memoria_dreaming": _avaliar_eixo_memoria(_como_dict(r.get("memoria_agentica_devin"))),
     }
+    if "avancado" in r:
+        avaliacoes["fidelidade_handoff"] = _avaliar_eixo_avancado(_como_dict(r.get("avancado")))
 
     eixos: dict[str, dict[str, str]] = {}
     fortalezas: list[str] = []
@@ -1116,6 +1254,405 @@ def gerar_resumo_escrito_sessao(
     }
 
 
+def _carregar_baseline(caminho: str | None) -> tuple[dict[str, object], str]:
+    """Carrega o payload anterior usado como baseline 'antes' da comparacao."""
+    if caminho:
+        alvo = Path(caminho)
+    else:
+        candidatos = sorted(
+            SITE_ROOT.glob("reports/impacto-sessao-*.json"),
+            key=lambda item: item.stat().st_mtime,
+            reverse=True,
+        )
+        if not candidatos:
+            return {}, ""
+        alvo = candidatos[0]
+    try:
+        carregado = json.loads(alvo.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}, ""
+    if not isinstance(carregado, dict):
+        return {}, ""
+    return carregado, alvo.name
+
+
+def _valor_aninhado(payload: dict[str, object], *chaves: str) -> float | None:
+    """Le um numero aninhado sem assumir que o payload anterior e confiavel."""
+    atual: object = payload
+    for chave in chaves:
+        if not isinstance(atual, dict):
+            return None
+        atual = atual.get(chave)
+    if isinstance(atual, bool):
+        return float(int(atual))
+    if isinstance(atual, int | float):
+        return float(atual)
+    return None
+
+
+def medir_impacto_e_roi(
+    atual: dict[str, object],
+    baseline: dict[str, object],
+    baseline_artefato: str,
+) -> dict[str, object]:
+    """Compara antes/depois e calcula ROI qualitativo com formula declarada."""
+    definicoes: list[tuple[str, tuple[str, ...], int, bool]] = [
+        ("pendencias_abertas", ("pendencias", "abertas"), 3, True),
+        ("economia_tokens_pct", ("interceptador_mcp", "economia_media_tokens_pct"), 2, False),
+        ("latencia_s1_ms", ("ingress_fast_path", "latencia_s1_ms"), 2, True),
+        ("ttfb_ms", ("qualidade_cwv", "cwv_report", "ttfb_ms"), 2, True),
+        ("revisoes_ancora", ("avancado", "governanca_ancoras", "revisoes_contadas"), 1, False),
+        ("taxa_resolucao_pct", ("fila_tarefas", "taxa_resolucao_pct"), 1, False),
+    ]
+    dimensoes: list[dict[str, object]] = []
+    pontos = 0
+    for nome, chaves, peso, menor_e_melhor in definicoes:
+        antes = _valor_aninhado(baseline, *chaves)
+        depois = _valor_aninhado(atual, *chaves)
+        if antes is None or depois is None:
+            continue
+        delta = round(depois - antes, 4)
+        if abs(delta) < 1e-9:
+            direcao = "estavel"
+        elif (delta < 0) == menor_e_melhor:
+            direcao = "melhorou"
+            pontos += peso
+        else:
+            direcao = "piorou"
+            pontos -= peso
+        dimensoes.append(
+            {
+                "nome": nome,
+                "antes": antes,
+                "depois": depois,
+                "delta": delta,
+                "direcao": direcao,
+                "peso": peso,
+            }
+        )
+
+    atividade = _como_dict(atual.get("atividade_git"))
+    linhas = _int_ou_zero(atividade.get("insercoes")) + _int_ou_zero(atividade.get("delecoes"))
+    arquivos = _int_ou_zero(atividade.get("arquivos_unicos_tocados"))
+    custo = round(1 + linhas / 200 + arquivos / 10, 2)
+    roi = round(pontos / custo, 2)
+    classificacao = "POSITIVO" if roi > 0 else "NEGATIVO" if roi < 0 else "NEUTRO"
+
+    pend = _como_dict(atual.get("pendencias"))
+    cwv = _como_dict(_como_dict(atual.get("qualidade_cwv")).get("cwv_report"))
+    impacto: dict[str, object] = {
+        "entrega": {
+            "nivel": "ALTO" if _int_ou_zero(atividade.get("commits_count")) >= 2 else "MEDIO",
+            "evidencia": (
+                f"{atividade.get('commits_count', 0)} commit(s), {arquivos} arquivo(s), "
+                f"+{atividade.get('insercoes', 0)}/-{atividade.get('delecoes', 0)} linhas"
+            ),
+        },
+        "governanca": {
+            "nivel": "CRITICO"
+            if _int_ou_zero(pend.get("vencidas"))
+            else "ALTO"
+            if not _int_ou_zero(pend.get("abertas"))
+            else "MEDIO",
+            "evidencia": (
+                f"{pend.get('abertas', 0)} aberta(s), {pend.get('vencidas', 0)} vencida(s), "
+                f"reducao declarada {pend.get('reducao_pct', 0.0)}%"
+            ),
+        },
+        "eficiencia": {
+            "nivel": "ALTO"
+            if _float_ou_zero(_como_dict(atual.get("interceptador_mcp")).get("economia_media_tokens_pct")) >= 30
+            else "MEDIO",
+            "evidencia": (
+                f"poda {-_float_ou_zero(_como_dict(atual.get('interceptador_mcp')).get('economia_media_tokens_pct')):.2f}%, "
+                f"S1 {_float_ou_zero(_como_dict(atual.get('ingress_fast_path')).get('latencia_s1_ms')):.3f} ms"
+            ),
+        },
+        "qualidade": {
+            "nivel": "ALTO" if cwv.get("aprovado") else "MEDIO",
+            "evidencia": (
+                f"APROVADO={cwv.get('aprovado', False)}, TTFB={_formatar_numero(cwv.get('ttfb_ms'), 2, ' ms')}"
+            ),
+        },
+    }
+
+    return {
+        "baseline_artefato": baseline_artefato,
+        "dimensoes": dimensoes,
+        "pontos_beneficio": pontos,
+        "linhas_tocadas": linhas,
+        "custo_normalizado": custo,
+        "roi_indice": roi,
+        "classificacao": classificacao,
+        "impacto_qualitativo": impacto,
+        "formula": "ROI = soma(pesos das dimensoes melhoradas - pioradas) / (1 + linhas/200 + arquivos/10)",
+    }
+
+
+def gerar_conclusao_condensada(
+    r: dict[str, object],
+    marcos_manuais: list[str] | None = None,
+) -> str:
+    """Sintetiza o fechamento em um paragrafo unico, sem inventar evidencia."""
+    git = _como_dict(r.get("atividade_git"))
+    pend = _como_dict(r.get("pendencias"))
+    cwv = _como_dict(_como_dict(r.get("qualidade_cwv")).get("cwv_report"))
+    roi = _como_dict(r.get("impacto_roi"))
+    fid = _como_dict(_como_dict(r.get("avancado")).get("fidelidade_commit"))
+    anc = _como_dict(_como_dict(r.get("avancado")).get("governanca_ancoras"))
+    ttfb = _formatar_numero(cwv.get("ttfb_ms"), 2, " ms")
+    roi_indice = _formatar_numero(roi.get("roi_indice"), 2)
+    partes = [
+        "Em sintese, o fechamento em "
+        f"`{git.get('branch_atual', 'N/A')}` consolidou {git.get('commits_count', 0)} commit(s), "
+        f"{git.get('arquivos_unicos_tocados', 0)} arquivo(s) e "
+        f"+{git.get('insercoes', 0)}/-{git.get('delecoes', 0)} linhas",
+        f"com {pend.get('abertas', 0)} pendencia(s) aberta(s), {pend.get('vencidas', 0)} vencida(s) "
+        f"e CWV APROVADO={cwv.get('aprovado', False)} (TTFB {ttfb})",
+        f"o lastro conferiu HEAD {fid.get('sha_declarado', 'N/A')} e "
+        f"{anc.get('revisoes_contadas', 0)} revisoes de ancora, resultando em ROI qualitativo "
+        f"{roi.get('classificacao', 'N/A')} de {roi_indice}",
+    ]
+    if marcos_manuais:
+        partes.append("os marcos declarados foram " + "; ".join(marcos_manuais))
+    return "; ".join(partes) + "."
+
+
+def gerar_recomendacoes(r: dict[str, object]) -> list[dict[str, object]]:
+    """Gera recomendacoes rastreaveis, filtradas e ranqueadas por ROI esperado."""
+    candidatos: list[dict[str, object]] = []
+    pend = _como_dict(r.get("pendencias"))
+    for item in _como_lista_dicts(pend.get("itens_abertos")):
+        vencida = bool(item.get("vencida"))
+        candidatos.append(
+            {
+                "status": "CRITICO" if vencida else "Alta",
+                "escopo": "governanca/registro",
+                "acao": f"Encerrar pendencia `{item.get('id', '?')}` via pendencias_resolvidas em registro novo",
+                "evidencia": f"aberta desde/ate {item.get('prazo', 'sem prazo')}",
+                "beneficio": 9 if vencida else 7,
+                "custo": 2,
+                "complexidade": 2,
+                "tempo": 1,
+            }
+        )
+
+    ledger = _como_dict(r.get("ledger"))
+    if ledger.get("calibracao_pendente") or not ledger.get("gate_passed"):
+        candidatos.append(
+            {
+                "status": "Alta",
+                "escopo": "calibracao/Tier 0",
+                "acao": "Propor calibracao ao Tier 0 com o lastro de sessoes elegiveis ja medido",
+                "evidencia": f"sessoes={ledger.get('sessoes_acumuladas', 0)}, gate={ledger.get('gate_passed', False)}",
+                "beneficio": 8,
+                "custo": 2,
+                "complexidade": 3,
+                "tempo": 2,
+            }
+        )
+
+    git = _como_dict(r.get("atividade_git"))
+    if _int_ou_zero(git.get("working_tree_dirty")) > 0:
+        candidatos.append(
+            {
+                "status": "Alta",
+                "escopo": "Site/working-tree",
+                "acao": "Commitar ou descartar alteracoes pendentes antes do handoff final",
+                "evidencia": f"dirty={git.get('working_tree_dirty', 0)}",
+                "beneficio": 8,
+                "custo": 1,
+                "complexidade": 1,
+                "tempo": 1,
+            }
+        )
+
+    memoria = _como_dict(_como_dict(r.get("memoria_agentica_devin")).get("memoria_repo_git"))
+    if _int_ou_zero(memoria.get("dirty_files")) > 0:
+        candidatos.append(
+            {
+                "status": "Media",
+                "escopo": "~/.gemini/memoria",
+                "acao": "Consolidar notas de memoria para reduzir divergencia entre sessoes",
+                "evidencia": f"dirty={memoria.get('dirty_files', 0)}",
+                "beneficio": 5,
+                "custo": 1,
+                "complexidade": 1,
+                "tempo": 1,
+            }
+        )
+
+    narr = _como_dict(r.get("narrativa"))
+    for texto in _como_lista_strs(narr.get("dificuldades")):
+        lower = texto.lower()
+        if "pyrefly" in lower or "pyright" in lower:
+            candidatos.append(
+                {
+                    "status": "Media",
+                    "escopo": "IDE/typecheck",
+                    "acao": "Instalar pyrefly/pyright e revalidar os estreitamentos de tipo declarados",
+                    "evidencia": texto,
+                    "beneficio": 6,
+                    "custo": 2,
+                    "complexidade": 2,
+                    "tempo": 2,
+                }
+            )
+        if "xdist" in lower or "cdp" in lower:
+            candidatos.append(
+                {
+                    "status": "Aditiva",
+                    "escopo": "scripts/ops/runtime_quality_probe.mjs",
+                    "acao": "Manter contra-prova CDP fora de xdist; o gate real ja cobre as 5 amostras",
+                    "evidencia": texto,
+                    "beneficio": 5,
+                    "custo": 1,
+                    "complexidade": 1,
+                    "tempo": 1,
+                }
+            )
+        if "alias" in lower or "import" in lower:
+            candidatos.append(
+                {
+                    "status": "Aditiva",
+                    "escopo": "scripts/cli/nexus.py",
+                    "acao": "Antes de remover import, procurar alias de modulo nos testes",
+                    "evidencia": texto,
+                    "beneficio": 5,
+                    "custo": 1,
+                    "complexidade": 1,
+                    "tempo": 1,
+                }
+            )
+
+    texto_escopo = " ".join(_como_lista_strs(narr.get("marcos")) + _como_lista_strs(narr.get("dificuldades"))).lower()
+    padroes_escopo = [
+        (
+            ("wal", "sqlite"),
+            "Baixa",
+            "database/queue_manager.py",
+            "Preservar a contra-prova de WAL com retry e verificacao do PRAGMA antes do fechamento da inicializacao",
+            4,
+            1,
+            1,
+            1,
+        ),
+        (
+            ("sonar", "lint"),
+            "Aditiva",
+            "agents/ llm/ scripts/",
+            "Manter varredura de lint e complexidade logo apos cada leva de correcoes",
+            4,
+            1,
+            1,
+            1,
+        ),
+        (
+            ("ttfb", "cwv", "amostragem"),
+            "Aditiva",
+            "scripts/ops/runtime_quality_probe.mjs",
+            "Sustentar a mediana de 5 navegacoes e a declaracao de fallback no gate CWV",
+            4,
+            1,
+            1,
+            1,
+        ),
+        (
+            ("ancora",),
+            "Aditiva",
+            "reports/AUDITORIA-*.md",
+            "Continuar a reconciliacao de revisoes de ancora com correspondencia exata por id",
+            4,
+            1,
+            1,
+            1,
+        ),
+        (
+            ("skill", "impacto"),
+            "Informacional",
+            ".agents/skills/session-impact-evaluator/",
+            "Reexecutar o avaliador no proximo fechamento para consolidar a serie antes/depois",
+            4,
+            1,
+            1,
+            1,
+        ),
+    ]
+    for chaves, status, escopo, acao, beneficio, custo, complexidade, tempo in padroes_escopo:
+        if any(chave in texto_escopo for chave in chaves):
+            candidatos.append(
+                {
+                    "status": status,
+                    "escopo": escopo,
+                    "acao": acao,
+                    "evidencia": "escopo declarado na narrativa da sessao",
+                    "beneficio": beneficio,
+                    "custo": custo,
+                    "complexidade": complexidade,
+                    "tempo": tempo,
+                }
+            )
+
+    amostragem = _como_dict(_como_dict(r.get("avancado")).get("amostragem_cwv"))
+    if amostragem.get("disponivel") and amostragem.get("fallback_declarado"):
+        candidatos.append(
+            {
+                "status": "Baixa",
+                "escopo": "scripts/ops/cwv_gate.ps1",
+                "acao": "Subir perfil Measure :9226 para eliminar o fallback declarado",
+                "evidencia": f"porta={amostragem.get('cdp_porta', 'N/A')}, fallback=True",
+                "beneficio": 3,
+                "custo": 1,
+                "complexidade": 1,
+                "tempo": 1,
+            }
+        )
+
+    hierarquia = {"CRITICO": 0, "Alta": 1, "Media": 2, "Aditiva": 3, "Baixa": 4, "Informacional": 5}
+    normalizados: list[dict[str, object]] = []
+    vistos: set[str] = set()
+    for item in candidatos:
+        acao = str(item.get("acao") or "")
+        if acao in vistos:
+            continue
+        vistos.add(acao)
+        beneficio = _int_ou_zero(item.get("beneficio"))
+        custo = _int_ou_zero(item.get("custo"))
+        complexidade = _int_ou_zero(item.get("complexidade"))
+        tempo = _int_ou_zero(item.get("tempo"))
+        balance = beneficio - (custo + complexidade + tempo)
+        status = str(item.get("status") or "Informacional")
+        if status not in hierarquia:
+            status = "Informacional"
+        if balance <= 0 and status != "CRITICO":
+            continue
+        roi_esperado = round((beneficio / (1 + custo + complexidade + tempo)) * 10, 2)
+        normalizados.append(
+            {
+                "status": status,
+                "escopo": item.get("escopo") or "geral",
+                "acao": acao,
+                "evidencia": item.get("evidencia") or "",
+                "beneficio": beneficio,
+                "custo": custo,
+                "complexidade": complexidade,
+                "tempo": tempo,
+                "balance": balance,
+                "roi_esperado": roi_esperado,
+            }
+        )
+
+    normalizados.sort(
+        key=lambda item: (
+            0 if item.get("status") == "CRITICO" else 1,
+            -_float_ou_zero(item.get("roi_esperado")),
+            hierarquia[str(item.get("status"))],
+            -_int_ou_zero(item.get("balance")),
+        )
+    )
+    return normalizados
+
+
 def avaliar_impacto_sessao(
     pendencias_inicio: int | None = None,
     saida_markdown: bool = False,
@@ -1129,8 +1666,11 @@ def avaliar_impacto_sessao(
     dificuldades: list[str] | None = None,
     conclusoes: list[str] | None = None,
     so_tabela: bool = False,
+    avancado: bool = False,
+    baseline: str | None = None,
 ) -> dict[str, object]:
     """Gera o diagnostico quantitativo, qualitativo e narrativo completo da sessao."""
+    baseline_payload, baseline_artefato = _carregar_baseline(baseline)
     pend = medir_pendencias()
     ledger = medir_ledger_calibracao()
     fila = medir_fila_tarefas()
@@ -1171,6 +1711,8 @@ def avaliar_impacto_sessao(
         "qualidade_cwv": qualidade_cwv,
         "saude_malha": saude_malha,
     }
+    if avancado:
+        resultado["avancado"] = medir_camada_avancada()
 
     resultado["qualitativo"] = analisar_sinais_qualitativos(resultado)
     resultado["narrativa"] = gerar_resumo_escrito_sessao(
@@ -1179,6 +1721,10 @@ def avaliar_impacto_sessao(
         dificuldades_manuais=dificuldades,
         conclusoes_manuais=conclusoes,
     )
+    resultado["impacto_roi"] = medir_impacto_e_roi(resultado, baseline_payload, baseline_artefato)
+    resultado["recomendacoes"] = gerar_recomendacoes(resultado)
+    narrativa = _como_dict(resultado.get("narrativa"))
+    narrativa["conclusao_condensada"] = gerar_conclusao_condensada(resultado, marcos)
 
     if saida_markdown:
         print(gerar_tabela_markdown(resultado, incluir_narrativa=not so_tabela))
@@ -1282,6 +1828,72 @@ def _anexar_linhas_devin_e_memoria(md: list[str], mem: dict[str, object]) -> Non
         md.append(f"| **Devin Session Insights** | **indisponivel** | {detalhe} |")
 
 
+def _anexar_roi_e_recomendacoes(md: list[str], r: dict[str, object]) -> None:
+    """Anexa impacto/ROI antes-depois, conclusao condensada e recomendacoes ranqueadas."""
+    roi = _como_dict(r.get("impacto_roi"))
+    narr = _como_dict(r.get("narrativa"))
+    if roi:
+        md.extend(
+            [
+                "### Impacto Qualitativo e ROI (antes versus depois)",
+                "",
+                f"- Baseline: `{roi.get('baseline_artefato', 'N/A')}`",
+                f"- Formula: {roi.get('formula', 'N/A')}",
+                "",
+                "| Dimensao | Antes | Depois | Delta | Direcao | Peso |",
+                "| :--- | ---: | ---: | ---: | :--- | ---: |",
+            ]
+        )
+        for dimensao in _como_lista_dicts(roi.get("dimensoes")):
+            md.append(
+                f"| `{dimensao.get('nome', '?')}` | {dimensao.get('antes', 'N/A')} | "
+                f"{dimensao.get('depois', 'N/A')} | {dimensao.get('delta', 0)} | "
+                f"{dimensao.get('direcao', '?')} | {dimensao.get('peso', 0)} |"
+            )
+        impacto = _como_dict(roi.get("impacto_qualitativo"))
+        md.extend(["", "| Eixo de Impacto | Nivel | Evidencia |", "| :--- | :--- | :--- |"])
+        for nome, raw_info in impacto.items():
+            info = _como_dict(raw_info)
+            md.append(f"| `{nome}` | **{info.get('nivel', '?')}** | {info.get('evidencia', '')} |")
+        md.extend(
+            [
+                "",
+                f"**Indice ROI qualitativo:** {roi.get('roi_indice', 0.0)} "
+                f"({roi.get('classificacao', 'N/A')}) -- beneficio {roi.get('pontos_beneficio', 0)} "
+                f"por custo normalizado {roi.get('custo_normalizado', 1)} "
+                f"({roi.get('linhas_tocadas', 0)} linhas tocadas).",
+                "",
+            ]
+        )
+
+    conclusao = str(narr.get("conclusao_condensada") or gerar_conclusao_condensada(r))
+    if conclusao:
+        md.extend(["#### Conclusao Condensada", conclusao, ""])
+
+    recomendacoes = _como_lista_dicts(r.get("recomendacoes"))
+    if recomendacoes:
+        md.extend(
+            [
+                "### Recomendacoes Ranqueadas",
+                "",
+                "ROI esperado = beneficio / (1 + custo + complexidade + tempo) x 10. "
+                "Filtro: balance positivo, exceto CRITICO. "
+                "Ordem: CRITICO primeiro, depois ROI, status (CRITICO > Alta > Media > Aditiva > Baixa > "
+                "Informacional) e balance.",
+                "",
+                "| # | Status | ROI esperado | Balance | Escopo | Acao | Evidencia |",
+                "| ---: | :--- | ---: | ---: | :--- | :--- | :--- |",
+            ]
+        )
+        for indice, item in enumerate(recomendacoes, 1):
+            md.append(
+                f"| {indice} | **{item.get('status', '?')}** | {item.get('roi_esperado', 0)} | "
+                f"{item.get('balance', 0)} | `{item.get('escopo', '?')}` | {item.get('acao', '')} | "
+                f"{item.get('evidencia', '')} |"
+            )
+        md.append("")
+
+
 def gerar_tabela_markdown(r: dict[str, object], incluir_narrativa: bool = True) -> str:
     """Gera tabela padrao-ouro Markdown, matriz qualitativa e prosa narrativa para o HANDOFF."""
     pend = _como_dict(r.get("pendencias"))
@@ -1342,9 +1954,35 @@ def gerar_tabela_markdown(r: dict[str, object], incluir_narrativa: bool = True) 
             f" Tier 1={idents.get('tier_1', 0)}, Tier 2={idents.get('tier_2', 0)}; Cotas Pro Tier 1 (Faixa.FLAT_FEE) prioritarias |"
         )
     _anexar_linhas_devin_e_memoria(md, _como_dict(r.get("memoria_agentica_devin")))
+    avancado = _como_dict(r.get("avancado"))
+    if avancado:
+        fidelidade = _como_dict(avancado.get("fidelidade_commit"))
+        handoff = _como_dict(avancado.get("handoff"))
+        amostragem = _como_dict(avancado.get("amostragem_cwv"))
+        ancoras = _como_dict(avancado.get("governanca_ancoras"))
+        ausentes = _como_lista_strs(handoff.get("campos_ausentes"))
+        md.extend(
+            [
+                (
+                    f"| **Camada Avancada - Fidelidade HEAD** | **{str(fidelidade.get('sha_declarado', 'N/A')).upper()}** |"
+                    f" modelo={fidelidade.get('modelo', 'N/A')}, sha_conferido={fidelidade.get('sha_conferido', False)}, "
+                    f"handoff_itens={handoff.get('itens', 0)}, campos_ausentes={ausentes or 'nenhum'} |"
+                ),
+                (
+                    f"| **Camada Avancada - CWV Amostrado** | **{amostragem.get('amostras_declaradas', 0)} amostras** |"
+                    f" porta={amostragem.get('cdp_porta', 'N/A')}, fallback={amostragem.get('fallback_declarado', False)}, "
+                    f"artefato={amostragem.get('artefato', 'N/A')} |"
+                ),
+                (
+                    f"| **Camada Avancada - Ancoras** | **{ancoras.get('revisoes_contadas', 0)} revisoes** |"
+                    f" artefato={ancoras.get('artefato', 'N/A')} |"
+                ),
+            ]
+        )
     md.append("")
     if incluir_narrativa:
         _anexar_secao_qualitativa_e_narrativa(md, r)
+        _anexar_roi_e_recomendacoes(md, r)
     return "\n".join(md)
 
 
@@ -1426,6 +2064,20 @@ def main() -> int:
         help="Forca execucao do benchmark em regime ignorando telemetria viva",
     )
     parser.add_argument(
+        "--avancado",
+        action="store_true",
+        help="Inclui camada avancada de fidelidade de handoff, amostragem CWV e lastro de ancora",
+    )
+    parser.add_argument(
+        "--baseline",
+        type=str,
+        default=None,
+        help=(
+            "JSON anterior usado como baseline 'antes' no calculo de ROI; "
+            "por default usa o impacto-sessao-*.json mais recente"
+        ),
+    )
+    parser.add_argument(
         "--devin-session",
         type=str,
         default=None,
@@ -1464,6 +2116,8 @@ def main() -> int:
         dificuldades=args.dificuldades,
         conclusoes=args.conclusoes,
         so_tabela=args.so_tabela,
+        avancado=args.avancado,
+        baseline=args.baseline,
     )
 
     if args.json:

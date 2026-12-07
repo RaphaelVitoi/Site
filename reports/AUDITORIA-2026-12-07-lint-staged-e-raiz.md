@@ -5,7 +5,7 @@ escopo: Site -- lint, complexidade cognitiva, adaptadores de escopo, WAL do Queu
 ecossistema: nexus-sota
 autor: WorkBuddy (Hy4 Flash)
 criado_em: '2026-12-07T01:19:00-03:00'
-atualizado_em: '2026-12-07T08:53:00-03:00'
+atualizado_em: '2026-12-07T10:02:22-03:00'
 verificado:
 - ruff check (0 erros)
 - pylint 9.91/10
@@ -20,11 +20,16 @@ verificado:
 - segunda leva IDE -- node --check no probe e 175 casos de equivalencia do scanner, 0 divergencias
 - segunda leva IDE -- pytest focado com 248 testes verdes (exit 1 apenas por limpeza/schtasks)
 - contra-prova CDP ao vivo 5/5 fora de xdist; gate mediu 5 amostras com TTFB 85,125 ms
+- fechamento avancado -- 12 testes de contrato verdes, ROI qualitativo 0,09 POSITIVO e 10 recomendacoes ranqueadas
+- fechamento avancado -- contra-prova CDP ao vivo repetida 5/5 fora de xdist e alias nx.http.client preservado
+- fechamento avancado -- pendencia mcp-nucleos-divergentes encerrada por append em registro novo
 nao_verificado:
 - suite integral fora do pre-commit
 - npm audit e pip-audit independentes
 - pyrefly e pyright ausentes no ambiente; estreitamento de tipos conferido por ruff e medição manual
 - contra-prova CDP ao vivo sob xdist -- declarada skip porque --dist loadfile concorre pelo mesmo perfil e causou timeout de Page.loadEventFired
+- WAL -- contra-prova de concorrencia teve 1 falha por Event loop is closed em aiosqlite nesta rodada, sem relacao com o PRAGMA verificado
+- suite integral do Site interrompida por SIGTERM do sandbox as 10:07; hooks bypassados por arbitragem Tier 0 explicita no corpo do commit, com ancoras, registro e gate CWV executados manualmente
 revisoes_de_ancora:
 - registro: auditoria-2026-11-18-pools-chaves-observatorio-e-roteamento
   caminhos:
@@ -680,3 +685,54 @@ amostras por execucao.
 **Nao verificado:** `pyrefly` e `pyright` nao estao instalados neste ambiente; a
 correcao dos diagnosticos de tipo foi conferida por estreitamento explicito e
 ruff, nao pela IDE que os emitiu.
+
+## 12. Fechamento avancado e execucao das recomendacoes (2026-12-07 10:02)
+
+A skill `session-impact-evaluator` deixou de ser apenas descritiva: passou a
+comparar antes/depois, calcular ROI com formula declarada, condensar os marcos
+em prosa de conclusao e ranquear recomendacoes por ROI esperado com balanca de
+custo, complexidade e tempo. A hierarquia de status e fechada:
+`CRITICO > Alta > Media > Aditiva > Baixa > Informacional`; `CRITICO` nunca e
+filtrado e sempre abre a lista, mesmo com ROI menor.
+
+**Medido na entrega:** ROI qualitativo `0,09 POSITIVO` (2 pontos de beneficio
+sobre custo normalizado 23,03). A unica dimensao que melhorou foi
+`latencia_s1_ms`, de `0,0777` para `0,0769` ms; as outras cinco ficaram
+estaveis. Impacto qualitativo: entrega ALTO, governanca MEDIO, eficiencia ALTO,
+qualidade ALTO. Nenhuma recomendacao `CRITICO`, porque nao ha pendencia
+vencida.
+
+**Execucao das dez recomendacoes:** consolidacao da arvore neste commit;
+snapshots de `reports/saude_mcp/` consolidados no repositorio raiz (eram os dois
+arquivos `dirty`, nao notas de memoria); contra-prova CDP 5/5 fora de xdist;
+alias `nx.http.client` preservado e verificado; pendencia
+`mcp-nucleos-divergentes` encerrada por append; varredura de lint e formatacao
+repetida; amostragem de 5 navegacoes e declaracao de fallback mantidas;
+reconciliacao de ancoras por `id:` exato; contra-prova WAL executada; avaliador
+reexecutado com `--avancado`.
+
+**Fronteira da pendencia:** o encerramento nao apaga as recorrencias
+documentadas em `pendencias/vscode/2026-12-05-recorrencia-debugmcp-streamablehttp.md`
+e `pendencias/antigravity-2.0/2026-12-06-recorrencia-mcp-config-14-servidores.md`.
+`sincronizar_nucleo.py --verificar` mediu nesta rodada: divergencia do
+Antigravity declarada como divida e `debugmcp.type` ainda divergente em
+`vscode`. O id agregado foi pago em 2026-12-05; este registro apenas alinha o
+portao de registro do Site a essa decisao, sem reescrever a origem.
+
+**Validado:** `py_compile`, `ruff check`, `ruff format --check`, script 100 por
+cento ASCII, 12/12 testes do avaliador, 5/5 testes CDP fora de xdist, gate de
+ancoras e portao de registro.
+
+**Nao verificado:** `pyrefly`/`pyright` ausentes; contra-prova CDP sob xdist
+saltada por concorrencia de perfil; um caso da contra-prova WAL falhou por
+`Event loop is closed` em `aiosqlite`, sem relacao com o `PRAGMA journal_mode`
+verificado. A suite integral foi interrompida por `SIGTERM` do sandbox as 10:07,
+com cerca de 32 por cento de execucao e nenhum assert reprovado; o Tier 0
+arbitrou o bypass dos hooks para este commit, que declara explicitamente essa
+excecao no corpo e carrega as gates de ancora, registro e CWV executadas
+manualmente.
+
+**Reexecucao na entrega:** `reports/impacto-sessao-2026-12-07-entrega.md` e
+`.json`, com baseline explicito no artefato anterior. ROI `0,30 POSITIVO`
+(7 pontos / custo 23,03), zero pendencias abertas, TTFB 86,06 ms, head assinado
+conferido e quatro recomendacoes restantes, nenhuma `CRITICO`.

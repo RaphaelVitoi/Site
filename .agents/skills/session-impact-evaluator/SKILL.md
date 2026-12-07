@@ -152,8 +152,96 @@ Outras flags úteis:
   `--devin-generate`: integra métricas de sessão Devin Cloud sem bloquear o
   fluxo local caso indisponível.
 
+## 7. Upgrade Avancado (modo opt-in)
+
+O flag `--avancado` acrescenta uma camada de fidelidade de fechamento sem alterar
+o payload padrao. Sao quatro medicoes adicionais, todas derivadas de artefatos
+locais e do proprio HEAD:
+
+1. `fidelidade_commit` -- extrai `Assinatura:` do corpo do HEAD e confere o
+   campo `sha=` contra `git rev-parse HEAD^{tree}`. Nao aceita assinatura sem
+   arvore conferida.
+2. `handoff` -- verifica presenca de `Condutor`, `Verificado`, `Nao verificado`
+   e `Proximo condutor` no corpo do commit, contando os itens declarados.
+3. `amostragem_cwv` -- le o ultimo `reports/cwv/cwv_report_*.md`, extrai a porta
+   CDP, o numero de navegacoes declaradas na mediana e se houve fallback.
+4. `governanca_ancoras` -- conta as entradas de `revisoes_de_ancora` no ultimo
+   `reports/AUDITORIA-*.md`.
+
+Quando ativado, o diagnostico qualitativo ganha o eixo `fidelidade_handoff` e o
+Markdown ganha tres linhas explicitas na tabela. O modo padrao permanece
+byte-equivalente: nenhum campo novo aparece sem `--avancado`.
+
+```powershell
+.venv/Scripts/python.exe scripts/ops/avaliar_impacto_sessao.py `
+  --avancado --json --markdown `
+  --pendencias-inicio 1 --horas 12 `
+  --marcos "Upgrade avancado da skill com camada de fidelidade de HEAD" `
+  --dificuldades "amostragem CDP nao corre sob xdist" `
+  --conclusoes "Camada avancada validada; modo padrao preservado"
+```
+
 ### Fechamento no Git
 
 Após revisar ou incorporar a saída ao `reports/HANDOFF-*.md`, rode o pre-flight
 `scripts/ops/record_gate.py` e finalize o commit com a assinatura canônica do
 modelo condutor.
+
+## 8. Camada de Fechamento Enriquecida (impacto, ROI, conclusão e recomendações)
+
+Além da camada avançada **opt-in** da Seção 7, todo fechamento passa a emitir
+quatro artefatos de síntese, derivados **somente** de medições locais e dos
+campos declarados na invocação:
+
+1. **Impacto qualitativo antes/depois.** O baseline "antes" é, por padrão, o
+   `reports/impacto-sessao-*.json` mais recente por `mtime`; `--baseline <json>`
+   força um artefato específico. Se não houver baseline, as dimensões ficam
+   vazias e o ROI é neutro — nunca se inventa o "antes".
+   - Dimensões comparadas: `pendencias_abertas` (peso 3, menor é melhor),
+     `economia_tokens_pct` (2, maior é melhor), `latencia_s1_ms` (2, menor é
+     melhor), `ttfb_ms` (2, menor é melhor), `revisoes_ancora` (1, maior é
+     melhor) e `taxa_resolucao_pct` (1, maior é melhor).
+   - Eixos qualitativos: `entrega`, `governanca`, `eficiencia` e `qualidade`,
+     cada um com `nivel` (`ALTO`, `MEDIO` ou `CRITICO`) e `evidencia` explícita.
+2. **ROI qualitativo.** Fórmula declarada no próprio payload:
+   `ROI = soma(pesos das dimensoes melhoradas - pioradas) / (1 + linhas/200 + arquivos/10)`.
+   O denominador é o custo normalizado; a classificação é `POSITIVO`, `NEGATIVO`
+   ou `NEUTRO`. A fórmula é pública e auditável — não é um escore opaco.
+3. **Conclusão condensada.** Um único parágrafo em registro de conclusão
+   ("Em síntese, ...") que costura branch, commits, arquivos, linhas,
+   pendências, CWV, fidelidade de HEAD, âncoras, ROI e os marcos declarados
+   via `--marcos`. Não introduz fato novo: tudo vem de `[Medido]`, `[Git]` ou
+   `[Declarado]`.
+4. **Recomendações ranqueadas.** Cada item traz `status`, `escopo`, `acao`,
+   `evidencia`, `beneficio`, `custo`, `complexidade`, `tempo`, `balance` e
+   `roi_esperado = beneficio / (1 + custo + complexidade + tempo) x 10`.
+   - **Filtro:** `balance > 0`; única exceção é `CRITICO`, que nunca é filtrado.
+   - **Ordem rigorosa:** `CRITICO` primeiro, depois maior ROI esperado, depois
+     hierarquia de status e, por fim, maior balance.
+   - **Hierarquia de importância (fechada):** `CRITICO`, `Alta`, `Media`,
+     `Aditiva`, `Baixa`, `Informacional`. `Media` é a grafia ASCII de **Média**,
+     exigida pelo padrão "Pure ASCII" do script.
+   - **Rastreabilidade:** as recomendações derivam de atritos medidos e das
+     palavras-chave dos marcos/dificuldades declarados (por exemplo `wal`,
+     `sonar`, `ttfb`, `ancora`, `skill`), de modo que cada linha aponta para o
+     escopo realmente tratado na sessão.
+
+A saída Markdown correspondente acrescenta as seções `### Impacto Qualitativo e
+ROI (antes versus depois)`, `#### Conclusao Condensada` e
+`### Recomendacoes Ranqueadas`. O payload JSON expõe `impacto_roi`,
+`recomendacoes` e `narrativa.conclusao_condensada`.
+
+```powershell
+.venv/Scripts/python.exe scripts/ops/avaliar_impacto_sessao.py `
+  --avancado --baseline reports/impacto-sessao-2026-12-07-avancado.json `
+  --pendencias-inicio 1 --horas 12 `
+  --marcos "Correcao WAL; estabilizacao TTFB; skill de impacto" `
+  --dificuldades "SonarLint e CDP sob xdist" `
+  --conclusoes "Validado; pronto para handoff" `
+  --markdown --json
+```
+
+> [!NOTE] **Contrato preservado:** `--avancado` continua opt-in e não altera o
+> payload padrão. Impacto/ROI, conclusão condensada e recomendações são emitidos
+> em todo fechamento, inclusive sem `--avancado`; nesse caso os eixos de
+> fidelidade de handoff simplesmente não aparecem.
