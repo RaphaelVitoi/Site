@@ -14,7 +14,7 @@ documental (esse e `../docs/INDEX.md`) nem ordem de autoridade (essa e a
 
 - Governanca Site: [`../CLAUDE.md`](../CLAUDE.md).
 - Governanca multiprojeto: [`../../CLAUDE.md`](../../CLAUDE.md).
-- Contexto de produto/runtime: [`project-context.md`](project-context.md).
+- Contexto de produto/runtime: [`../CLAUDE.md`](../CLAUDE.md).
 - Documentacao tecnica e pesquisa: [`../docs/`](../docs/).
 - Auditorias e handoffs datados: [`../reports/`](../reports/).
 - Scripts operacionais: [`../scripts/ops/`](../scripts/ops/).

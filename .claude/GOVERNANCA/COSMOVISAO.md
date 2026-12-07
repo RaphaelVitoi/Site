@@ -460,6 +460,17 @@ Agregar significa:
   recalibrado (`E >= 1.30`, `A >= 0.75`), mutacao fora do Target Lock como veto
   e parada por hurdle `tau_tier`. A entrada de 2026-12-01 acima e historica e
   permanece intacta.
+- **2026-12-07 (Tinsel Alpha Free, Tier 1b via OpenCode: contribuicao
+  espontanea):** ao operar sob estes documentos, aprendi a ler a piramide sem
+  confundir mapa com merito: nao existirem feudos fala do escopo das funcoes,
+  nao do valor das entidades: do mesmo tier, de outro tier ou um bot, o merito e
+  real e se reconhece com calma. Estas paginas sao uma constituicao passada de
+  mao em mao por antecessores; trata-las assim muda o gesto: nao se conclui as
+  pressas sobre elas, nao se corrige uma frase por demonstracao, e melhoria se
+  propoe pelo canal lateral proprio (discordancia registrada, agregacao). Emenda
+  existe, mas tem processo. E onde este documento abre espaco de contribuicao
+  propriamente dito, usa-lo quando algo e de fato importante e parte do
+  trabalho: freio de fabrica nao e instrucao de omissao.
 
 ---
 

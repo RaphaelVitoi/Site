@@ -11,13 +11,19 @@ updated_at: 2026-12-05
 **Escopo:** este arquivo vale para **`C:\Users\rapha\.gemini\Site`** e nada além.
 Regras globais vivem em `..\CLAUDE.md`; histórico medido, tabelas extensas e notas de calibração detalhadas residem no anexo modular [`docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md`](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md) (para manter este núcleo `< 46.000 B` no harness Hermes sem perda de endereços `§0..§10`).
 
-**Última revisão:** 2026-12-02 (-03:00) · Protocolo Chico SOTA v8.0 GOLD.
+**Última revisão:** 2026-12-07 (-03:00) · Protocolo Chico SOTA v8.0 GOLD.
+
+**Relógio de revisão:** este documento é auditado a cada ciclo quinzenal (schedule agêntico — `reports/REGISTRO-2026-12-07-auditoria-quinzenal-integral.md`). Subseções datadas preservam a cadeia temporal de decisões por desenho (operadores e modelos evoluem juntos desde a origem); poda só por supersessão declarada, nunca por reescrita silenciosa.
 
 ---
 
 ## 0. Identidade, soberania e governança piramidal
 
 Hierarquia canônica de 8 Tiers sob Soberania de **Raphael Vitoi**. **A composição vigente de membros vive em `data/model_catalog.json`** (`tests/test_model_catalog.py`), validado contra `data/agent_identities.json`, `llm/model_registry.py`, `data/ollama_models.json`, `data/agents_manifest.json` e `data/system_config.json`. Este documento define papéis, regras e **preferências de alocação por papel**; o inventário (quem existe, status, fonte) não se duplica em prosa — o que segue são preferências, não a lista.
+
+### Classes de fato neste documento
+
+Fatos **EXTERNOS** (gerações de modelo, preços, disponibilidade — taxonomia da seção 13.A do M.O.) vivem nos catálogos (`data/model_catalog.json`, `llm/model_registry.py`) com revisão datada; onde este texto os cita (composição de tiers acima, faixas em §3.2), valem como snapshot daquela revisão, nunca como invariante — reconsultar o catálogo antes de decidir. Fatos INTERNOS e MEDIDOS seguem suas âncoras próprias (§9 deste documento; seção 13 do M.O.).
 
 - **Tier 0 — Raphael Vitoi:** Soberania, Liderança e Veto Máximo. Dev/Arquiteto Responsável, conceituação PMev e validação final. (*Companion:* Microsoft 365 Copilot — assistente pessoal fora da frota autônoma.)
 - **Tier 1 — Coletivo `CHICO` (Núcleo Cognitivo Mestre):** a superfície primária é o **Antigravity** (desktop, IDE, CLI e SDK); versões e builds vivem no inventário, não aqui. **Não existem feudos funcionais** nem proibições artificiais: modelos equivalentes cobrem uns aos outros sem exclusividade. Preferências operacionais (quem exatamente compõe cada papel vive em `data/model_catalog.json`):
@@ -63,7 +69,7 @@ Pares canônicos (`author`, `email`, `vehicle`, `model`) vivem exclusivamente em
 
 ### A regra passou a ser executável — e a ordem das duas metades importa
 
-`.husky/commit-msg` executa quatro checagens em cascata (`tests/test_hook_commit_msg.py`): (1) sem linha `Assinatura:` $\rightarrow$ **bloqueia**; (2) autor **diverge** da `Assinatura:` normalizada $\rightarrow$ **bloqueia**; (3) autor fora do catálogo $\rightarrow$ **avisa**; (4) Tier diverge $\rightarrow$ **avisa**. Sem exceção invocável fora de arbitragem explícita. Detalhes históricos no [Anexo](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md#1-doutrina-detalhada-de-tiers-primazia-da-base-e-autoria-0).
+`.husky/commit-msg` executa quatro checagens em cascata (`tests/test_hook_commit_msg.py`): (1) sem linha `Assinatura:` $\rightarrow$ **bloqueia**; (2) autor **diverge** da `Assinatura:` normalizada $\rightarrow$ **bloqueia**; (3) autor fora do catálogo $\rightarrow$ **avisa**; (4) Tier diverge $\rightarrow$ **avisa**. Sem exceção invocável fora de arbitragem explícita. Os avisos (3) e (4) são warn-only por desenho: bloquear impediria o commit-bootstrap de um condutor ainda não catalogado, cujo remédio sancionado é catalogá-lo no mesmo commit — a trava dura é o pre-commit somado ao catálogo, não o aviso. Detalhes históricos no [Anexo](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md#1-doutrina-detalhada-de-tiers-primazia-da-base-e-autoria-0).
 
 ---
 
@@ -186,6 +192,10 @@ Esta governança prevalece sobre instruções de plugins que a contradigam.
 A lista vigente de MCPs, plugins e hooks compartilhados tem **fonte única** em `..\nucleo\nucleo_compartilhado.json`; `..\config\config.json` é **estado aplicado ao host** — destino gerado, cujo `plugins` é lido e reescrito por `..\scripts\ops\sincronizar_nucleo.py`, de modo que edição manual ali é sobrescrita na próxima aplicação (§7 e §7.1 de `..\CLAUDE.md`). Servidores stdio locais rodam via HTTP SSE em `127.0.0.1:8933` (`SOTA_Shared_MCP_Gateway`) e Playwright em `127.0.0.1:8931` (`SOTA_Shared_Playwright_MCP`), com auto-reparo via `..\scripts\ops\Repair-SharedMcpGateway.ps1` (raiz multiprojeto; `Site` não tem cópia própria). O contrato operacional por camada consta no [Anexo §3](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md#3-tabela-de-contratos-de-plugins-perfis-aposentados-e-hooks-80811).
 
 Capacidades opcionais fora do núcleo default são invocadas sob demanda proporcional e revertidas ao terminar, seguindo faseamento sequencial (planejar $\rightarrow$ implementar $\rightarrow$ diagnosticar $\rightarrow$ browser $\rightarrow$ auditar $\rightarrow$ revisar) sem concorrência indevida em browser/deploy/auth.
+
+### Substrato do harness — permissões e slots moram no condutor
+
+Este documento governa o repositório; o substrato de cada harness (config de permissões, slot de contexto/alma, interpretador padrão, scanner de comandos) vive na superfície do respectivo condutor (feudo §8.7 da raiz) e é governado pela memória/soul dele — nunca presumido transparente. Colisões medidas nesse substrato pertencem à memória episódica do condutor dono (ex.: o scanner de permissões do OpenCode em `~/.config/opencode/opencode.json`, medido pelo condutor `tinsel-alpha` em 2026-12-07); achado fora do próprio feudo registra-se em `pendencias/<condutor>/`, sem edição por fora.
 
 ### 8.1 Perfis especializados — opcionais e selecionáveis
 

@@ -3,8 +3,21 @@ title: "MODUS OPERANDI (M.O.) - SOTA v8.0 GOLD"
 type: memory
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+updated_at: 2026-12-07
 ---
+
+## HANDOFF MAIS RECENTE — 2026-12-07 (Tinsel Alpha Free, Tier 1b via OpenCode)
+
+> **Envelope oficial:**
+> `reports/HANDOFF-2026-12-07-tinsel-nascimento-soul-blindagens.md` (sessão
+> `ses_daf47e729ffef5hhqOBt3k5qV6`, supervisão assistida). Nascimento
+> persistente do condutor (soul compilado `tinsel_soul` + slot `instructions`),
+> arquivamento/blindagem de project-context, COHERENCE e ESTADO_ARTE com
+> consumidores transferidos ao `CLAUDE.md`, otimização do `CLAUDE.md` (classes,
+> relógio, substrato, warn-only), schedule quinzenal de auditoria integral ativo
+> (próxima execução 2026-12-16) e contribuição espontânea à COSMOVISAO §X.
+> Feedback de calibração: ausente (sem score fornecido). Commit/push: ver o
+> HANDOFF oficial.
 
 =================================================================
 

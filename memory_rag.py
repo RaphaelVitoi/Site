@@ -698,8 +698,8 @@ class MemoryRAG:
             fallback_docs = []
             # Alvos emergenciais que contem o DNA e os Invariantes do projeto
             core_files = [
-                self.memory_dir.parent / "project-context.md",
-                self.memory_dir.parent / "GLOBAL_INSTRUCTIONS.md",
+                self.memory_dir.parent.parent / "CLAUDE.md",
+                self.memory_dir.parent / "GOVERNANCA/GLOBAL_INSTRUCTIONS.md",
             ]
             for fpath in core_files:
                 exists = await asyncio.to_thread(fpath.exists)

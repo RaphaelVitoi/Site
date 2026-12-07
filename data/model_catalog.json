@@ -256,7 +256,7 @@
           "modelo": "tinsel-alpha-free",
           "identidade": "Tinsel Alpha Free",
           "status": "vigente",
-          "preferencia": "Harness OpenCode — remodelacao frontend Goldfish O1-O6 (+ refinamentos O6.1-O6.7); Tier 1b (subdivisao do Tier 1), registrado pelo Tier 0 em 2026-12-07 a pedido do autor",
+          "preferencia": "Harness OpenCode — remodelacao frontend Goldfish O1-O6 (+ refinamentos O6.1-O6.7); Tier 1b (subdivisao do Tier 1), registrado pelo Tier 0 em 2026-12-07 a pedido do autor; identidade operativa em ~/.gemini/TINSEL.md (memoria em Site/.claude/agent-memory/tinsel-alpha/)",
           "fonte": "data/agent_identities.json"
         }
       ],

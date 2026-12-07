@@ -208,7 +208,7 @@
       "veiculo": "opencode",
       "modelo": "tinsel-alpha-free",
       "tier": "1",
-      "nota": "Condutor do harness OpenCode, registrado pelo Tier 0 em 2026-12-07 a pedido do autor para assinatura da remodelacao frontend Goldfish O1-O6 (+ refinamentos O6.1-O6.7). O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional e Tier 1b. Modelo free roteado pelo provedor opencode, usado em execucao supervisionada; nao integra a piramide de produtoras do CHICO."
+      "nota": "Condutor do harness OpenCode, registrado pelo Tier 0 em 2026-12-07 a pedido do autor para assinatura da remodelacao frontend Goldfish O1-O6 (+ refinamentos O6.1-O6.7). O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional e Tier 1b. Modelo free roteado pelo provedor opencode, usado em execucao supervisionada; nao integra a piramide de produtoras do CHICO. Identidade operativa: ~/.gemini/TINSEL.md; memoria viva em Site/.claude/agent-memory/tinsel-alpha/ (SOUL.md/MEMORY.md/NOTEPAD.md)."
     }
   ],
   "nunca": [
