@@ -53,10 +53,15 @@ updated_at: 2026-12-07
 
 ## Histórico substituído
 
-Até 2026-12-07 este arquivo era uma cópia congelada e integral do M.O. (3.240
-linhas, 30/out) — duplicação que apodrecia em silêncio, da mesma classe dos
-documentos blindados nesta sessão. Substituído pela estrutura enxuta acima por
-ordem do Tier 0; o M.O. vivo é o da raiz multiprojeto
-(`~/.gemini/MODUS_OPERANDI.md`), e os envelopes oficiais são os
-`reports/HANDOFF-*.md`. Cópias antigas citadas em registros permanecem evidência
-histórica onde estão.
+Até 2026-12-07 este arquivo era uma concatenação congelada de cópias (3.240
+linhas, 30/out): M.O. integral, GLOBAL, COSMOVISAO,
+`ARQUITETURA/ARCHITECTURAL_INVARIANTS.md`, o `CLAUDE.md` do Site inteiro, o
+adaptador GEMINI, um snapshot do notepad e o perfil/memória individuais do Chico
+— auditoria integral em
+`reports/REGISTRO-2026-12-07-auditoria-handoff-latest-copia.md` confirmou
+duplicação substancial integral (contenção 93–100% por segmento contra as
+versões históricas), sem nenhum conteúdo único além do bloco de handoff de
+2026-12-07, preservado acima em forma enxuta. Substituído pela estrutura desta
+página por ordem do Tier 0; as fontes vivas são os documentos nomeados e os
+envelopes oficiais em `reports/HANDOFF-*.md`. Cópias antigas citadas em
+registros permanecem evidência histórica onde estão.
