@@ -125,7 +125,7 @@ function HudView({ radarData, topLeaks }: HudViewProps) {
             <div key={name} className="group/leak flex flex-col gap-2 transition-all duration-300 hover:translate-x-1">
               <div className="flex items-center justify-between px-1">
                 <span
-                  className={`text-[0.55rem] font-black tracking-widest uppercase transition-colors duration-300 ${idx === 0 ? 'text-accent-rose group-hover/leak:text-accent-rose-light' : 'text-text-muted group-hover/leak:text-white'}`}
+                  className={`text-[0.6rem] font-black tracking-widest uppercase transition-colors duration-300 ${idx === 0 ? 'text-accent-rose group-hover/leak:text-accent-rose-light' : 'text-text-muted group-hover/leak:text-white'}`}
                 >
                   {name}
                 </span>
@@ -168,7 +168,7 @@ function ExecutiveKpiSection({
       aria-label="KPIs Executivos de Telemetria"
     >
       <div className="glass-panel flex flex-col justify-between rounded-2xl border border-white/8 bg-slate-950/60 p-4 shadow-lg">
-        <span className="text-text-dim mb-1 block text-[0.55rem] font-black tracking-[0.2em] uppercase">
+        <span className="text-text-dim mb-1 block text-[0.6rem] font-black tracking-[0.2em] uppercase">
           Instabilidade
         </span>
         <div className="flex items-baseline gap-2">
@@ -178,11 +178,11 @@ function ExecutiveKpiSection({
             {marginInstability.toFixed(1)}%
           </span>
         </div>
-        <span className="text-text-darker mt-1 font-mono text-[0.52rem] tracking-wider uppercase">Margem &delta;</span>
+        <span className="text-text-darker mt-1 font-mono text-[0.6rem] tracking-wider uppercase">Margem &delta;</span>
       </div>
 
       <div className="glass-panel flex flex-col justify-between rounded-2xl border border-white/8 bg-slate-950/60 p-4 shadow-lg">
-        <span className="text-text-dim mb-1 block text-[0.55rem] font-black tracking-[0.2em] uppercase">
+        <span className="text-text-dim mb-1 block text-[0.6rem] font-black tracking-[0.2em] uppercase">
           Vantagem Risco
         </span>
         <div className="flex items-baseline gap-2">
@@ -193,35 +193,35 @@ function ExecutiveKpiSection({
             {riskAdvantage.toFixed(1)}%
           </span>
         </div>
-        <span className="text-text-darker mt-1 font-mono text-[0.52rem] tracking-wider uppercase">
+        <span className="text-text-darker mt-1 font-mono text-[0.6rem] tracking-wider uppercase">
           {riskAdvantage >= 0 ? 'IP Domina' : 'OOP Vulnerável'}
         </span>
       </div>
 
       <div className="glass-panel flex flex-col justify-between rounded-2xl border border-white/8 bg-slate-950/60 p-4 shadow-lg">
-        <span className="text-text-dim mb-1 block text-[0.55rem] font-black tracking-[0.2em] uppercase">
+        <span className="text-text-dim mb-1 block text-[0.6rem] font-black tracking-[0.2em] uppercase">
           Fator &Psi;
         </span>
         <div className="flex items-baseline gap-2">
           <span className="text-accent-indigo-light font-mono text-xl font-black">{aggFactor.toFixed(1)}x</span>
         </div>
-        <span className="text-text-darker mt-1 font-mono text-[0.52rem] tracking-wider uppercase">Agressão Real</span>
+        <span className="text-text-darker mt-1 font-mono text-[0.6rem] tracking-wider uppercase">Agressão Real</span>
       </div>
 
       <div className="glass-panel flex flex-col justify-between rounded-2xl border border-white/8 bg-slate-950/60 p-4 shadow-lg">
-        <span className="text-text-dim mb-1 block text-[0.55rem] font-black tracking-[0.2em] uppercase">
+        <span className="text-text-dim mb-1 block text-[0.6rem] font-black tracking-[0.2em] uppercase">
           Assimetria &Delta;RP
         </span>
         <div className="flex items-baseline gap-2">
           <span className="font-mono text-xl font-black text-white">{deltaRp.toFixed(1)}%</span>
         </div>
-        <span className="text-text-darker mt-1 font-mono text-[0.52rem] tracking-wider uppercase">
+        <span className="text-text-darker mt-1 font-mono text-[0.6rem] tracking-wider uppercase">
           Distorção de Preço
         </span>
       </div>
 
       <div className="glass-panel flex flex-col justify-between rounded-2xl border border-white/8 bg-slate-950/60 p-4 shadow-lg">
-        <span className="text-text-dim mb-1 block text-[0.55rem] font-black tracking-[0.2em] uppercase">
+        <span className="text-text-dim mb-1 block text-[0.6rem] font-black tracking-[0.2em] uppercase">
           Posterior Bayes
         </span>
         <div className="flex items-baseline gap-2">
@@ -229,13 +229,13 @@ function ExecutiveKpiSection({
             {bayesianWinProb !== null ? `${bayesianWinProb.toFixed(1)}%` : '--'}
           </span>
         </div>
-        <span className="text-text-darker mt-1 font-mono text-[0.52rem] tracking-wider uppercase">
+        <span className="text-text-darker mt-1 font-mono text-[0.6rem] tracking-wider uppercase">
           Win Prob Posterior
         </span>
       </div>
 
       <div className="glass-panel flex flex-col justify-between rounded-2xl border border-white/8 bg-slate-950/60 p-4 shadow-lg">
-        <span className="text-text-dim mb-1 block text-[0.55rem] font-black tracking-[0.2em] uppercase">Solvência</span>
+        <span className="text-text-dim mb-1 block text-[0.6rem] font-black tracking-[0.2em] uppercase">Solvência</span>
         <div className="flex items-center gap-2">
           <div
             className={`h-2.5 w-2.5 rounded-full ${isSolvent ? 'bg-accent-emerald shadow-[0_0_10px_var(--accent-emerald)]' : 'bg-accent-rose animate-pulse shadow-[0_0_10px_var(--accent-rose)]'}`}
@@ -246,7 +246,7 @@ function ExecutiveKpiSection({
             {isSolvent ? 'Solvente' : 'Insolvente'}
           </span>
         </div>
-        <span className="text-text-darker mt-1 font-mono text-[0.52rem] tracking-wider uppercase">
+        <span className="text-text-darker mt-1 font-mono text-[0.6rem] tracking-wider uppercase">
           Equilíbrio de Nash
         </span>
       </div>
@@ -480,7 +480,7 @@ export default function DashboardSOTA({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl border border-white/5 bg-black/30 p-3">
-                    <span className="text-text-dim mb-1 block text-[0.52rem] font-black tracking-wider uppercase">
+                    <span className="text-text-dim mb-1 block text-[0.6rem] font-black tracking-wider uppercase">
                       Pressão RIO MW
                     </span>
                     <span className="text-accent-rose font-mono text-base font-black">
@@ -490,7 +490,7 @@ export default function DashboardSOTA({
                   </div>
 
                   <div className="rounded-xl border border-white/5 bg-black/30 p-3">
-                    <span className="text-text-dim mb-1 block text-[0.52rem] font-black tracking-wider uppercase">
+                    <span className="text-text-dim mb-1 block text-[0.6rem] font-black tracking-wider uppercase">
                       Erosão no Fold
                     </span>
                     <span className="text-accent-indigo-light font-mono text-base font-black">
@@ -500,7 +500,7 @@ export default function DashboardSOTA({
                   </div>
 
                   <div className="rounded-xl border border-white/5 bg-black/30 p-3">
-                    <span className="text-text-dim mb-1 block text-[0.52rem] font-black tracking-wider uppercase">
+                    <span className="text-text-dim mb-1 block text-[0.6rem] font-black tracking-wider uppercase">
                       Desvantagem Risco
                     </span>
                     <span className="font-mono text-base font-black text-white">
@@ -510,7 +510,7 @@ export default function DashboardSOTA({
                   </div>
 
                   <div className="rounded-xl border border-white/5 bg-black/30 p-3">
-                    <span className="text-text-dim mb-1 block text-[0.52rem] font-black tracking-wider uppercase">
+                    <span className="text-text-dim mb-1 block text-[0.6rem] font-black tracking-wider uppercase">
                       Vulnerabilidade
                     </span>
                     <span className="text-accent-emerald font-mono text-base font-black">
@@ -661,7 +661,7 @@ export default function DashboardSOTA({
             </div>
             <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-white/5 px-4 py-1.5">
               <div className="bg-accent-emerald h-1.5 w-1.5 animate-ping rounded-full" />
-              <span className="text-text-muted text-[0.55rem] font-black tracking-[0.25em] uppercase">
+              <span className="text-text-muted text-[0.6rem] font-black tracking-[0.25em] uppercase">
                 Quantum Feed Live
               </span>
             </div>

@@ -12,6 +12,7 @@ interface ContentPageHeaderProps {
   title: string;
   subtitle?: string;
   category?: string;
+  categoryHref?: string;
   icon?: string;
 }
 
@@ -19,6 +20,7 @@ export function ContentPageHeader({
   title,
   subtitle,
   category,
+  categoryHref = '/biblioteca',
   icon = 'fa-book-open',
 }: Readonly<ContentPageHeaderProps>) {
   return (
@@ -43,7 +45,7 @@ export function ContentPageHeader({
             <i className="fa-solid fa-chevron-right text-[0.6rem] text-white/50" />
             {category && (
               <>
-                <Link href="/biblioteca" className="hover:text-accent-amber transition-colors">
+                <Link href={categoryHref} className="hover:text-accent-amber transition-colors">
                   {category}
                 </Link>
                 <i className="fa-solid fa-chevron-right text-[0.6rem] text-white/50" />

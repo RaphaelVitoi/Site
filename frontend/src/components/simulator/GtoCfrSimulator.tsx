@@ -163,7 +163,7 @@ export function GtoCfrSimulator() {
 							<div className="w-1.5 h-1.5 rounded-full bg-accent-indigo shadow-[0_0_8px_var(--accent-indigo)]" />
 							<span>Radar de A* (Quantum)</span>
 						</h3>
-						<span className="text-[0.55rem] font-black uppercase tracking-widest text-accent-indigo/50 bg-accent-indigo/5 px-2 py-1 rounded">
+						<span className="text-[0.6rem] font-black uppercase tracking-widest text-accent-indigo/50 bg-accent-indigo/5 px-2 py-1 rounded">
 							Optimal Sizing
 						</span>
 					</div>
@@ -251,7 +251,7 @@ export function GtoCfrSimulator() {
 								key={`path-${node.street}`}
 								className="bg-black/40 p-3 rounded-xl border border-white/5 text-center shadow-inner group-hover:border-accent-indigo/20 transition-colors duration-500"
 							>
-								<div className="text-[0.55rem] text-text-darker font-black uppercase tracking-[0.2em] mb-1">
+								<div className="text-[0.6rem] text-text-darker font-black uppercase tracking-[0.2em] mb-1">
 									{node.street}
 								</div>
 								<div className="text-sm font-mono text-accent-indigo-light font-black">
@@ -273,11 +273,11 @@ export function GtoCfrSimulator() {
 							<div className="w-1.5 h-1.5 rounded-full bg-accent-emerald shadow-[0_0_8px_var(--accent-emerald)]" />
 							<span>Bayes Update</span>
 						</h3>
-						<span className="text-[0.55rem] font-black uppercase tracking-widest text-accent-emerald/50 bg-accent-emerald/5 px-2 py-1 rounded">
+						<span className="text-[0.6rem] font-black uppercase tracking-widest text-accent-emerald/50 bg-accent-emerald/5 px-2 py-1 rounded">
 							{archetype}
 						</span>
 					</div>
-					<p className="text-[0.55rem] font-mono text-text-dim leading-relaxed relative z-10 -mt-3">
+					<p className="text-[0.6rem] font-mono text-text-dim leading-relaxed relative z-10 -mt-3">
 						Perfil ilustrativo (VPIP {villainStats.vpip} · PFR {villainStats.pfr} · AF {villainStats.agg}); não é dado medido de um vilão real.
 					</p>
 
@@ -292,7 +292,7 @@ export function GtoCfrSimulator() {
 
 					<div className="grid grid-cols-2 gap-6 mt-auto relative z-10">
 						<div className="space-y-1">
-							<div className="flex justify-between text-[0.55rem] font-black text-text-muted uppercase tracking-widest">
+							<div className="flex justify-between text-[0.6rem] font-black text-text-muted uppercase tracking-widest">
 								<span>Prior Belief</span>
 								<span className="font-mono text-accent-emerald-light">
 									{(priorBelief * 100).toFixed(0)}%
@@ -311,7 +311,7 @@ export function GtoCfrSimulator() {
 							/>
 						</div>
 						<div className="space-y-1">
-							<div className="flex justify-between text-[0.55rem] font-black text-text-muted uppercase tracking-widest">
+							<div className="flex justify-between text-[0.6rem] font-black text-text-muted uppercase tracking-widest">
 								<span>P(Bluff)</span>
 								<span className="font-mono text-accent-amber">
 									{(actionProb.blf * 100).toFixed(0)}%
@@ -352,7 +352,7 @@ export function GtoCfrSimulator() {
 							<div className="w-1.5 h-1.5 rounded-full bg-accent-amber shadow-[0_0_8px_var(--accent-amber)]" />
 							<span>CFR Convergence</span>
 						</h3>
-						<div className="text-[0.55rem] font-mono text-accent-amber font-black tracking-widest bg-accent-amber/5 px-3 py-1 rounded border border-accent-amber/20 uppercase">
+						<div className="text-[0.6rem] font-mono text-accent-amber font-black tracking-widest bg-accent-amber/5 px-3 py-1 rounded border border-accent-amber/20 uppercase">
 							{cfrStrategy === null ? 'Sem spot ativo' : 'Regret matching · EV do spot'}
 						</div>
 					</div>

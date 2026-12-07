@@ -24,7 +24,7 @@ export function carregarMermaid(): Promise<MermaidApi> {
       // SEGURANCA: 'strict' e nao 'loose'. O modo 'loose' habilita HTML arbitrario
       // dentro dos rotulos e diretivas `click` que executam JavaScript. O conteudo
       // deste componente nao e todo estatico: a rota /biblioteca/[slug] renderiza
-      // `content.body` vindo de /api/v1/content/{slug}, que tem caminho de
+      // `content.body` vindo do banco via loader server-side, com caminho de
       // ingestao no backend. Em 'strict' o mermaid sanitiza o SVG com DOMPurify,
       // o que torna seguro injetar a saida de `render` abaixo.
       securityLevel: 'strict',
@@ -41,6 +41,8 @@ const ReactPlayer = dynamic(() => import('react-player'), { ssr: false });
 interface SotaMarkdownProps {
   content: string;
   onRelativeLinkClick?: ((href: string) => void) | undefined;
+  /** O3 Goldfish: todo `h1` do Markdown vira `h2` — use sob um header que já emite o H1 da página. */
+  demoteHeadings?: boolean;
 }
 
 /**
@@ -245,10 +247,7 @@ const markdownComponents: Components = {
       cleanAlt = cleanAlt.replace(DIM_REGEX, '').trim();
     }
 
-    const aspectRatio =
-      resolvedWidth && resolvedHeight
-        ? `${resolvedWidth} / ${resolvedHeight}`
-        : undefined;
+    const aspectRatio = resolvedWidth && resolvedHeight ? `${resolvedWidth} / ${resolvedHeight}` : undefined;
 
     return (
       <img
@@ -259,14 +258,14 @@ const markdownComponents: Components = {
         loading="lazy"
         decoding="async"
         style={aspectRatio ? { aspectRatio } : undefined}
-        className="my-8 h-auto max-w-full rounded-3xl border border-white/10 shadow-2xl bg-white/5"
+        className="my-8 h-auto max-w-full rounded-3xl border border-white/10 bg-white/5 shadow-2xl"
       />
     );
   },
   td: ({ children, align }) => (
     <td
       align={align}
-      className="text-text-main min-w-28 max-w-md border-b border-white/5 p-4 align-top text-sm wrap-break-word opacity-90"
+      className="text-text-main max-w-md min-w-28 border-b border-white/5 p-4 align-top text-sm wrap-break-word opacity-90"
     >
       {children}
     </td>
@@ -280,49 +279,60 @@ function isRelativeDocLink(href: string | undefined): href is string {
   return !/^[a-z][a-z0-9+.-]*:/.test(href.toLowerCase());
 }
 
-function createMarkdownComponents(onRelativeLinkClick?: (href: string) => void): Components {
-  if (!onRelativeLinkClick) return markdownComponents;
+function createMarkdownComponents(onRelativeLinkClick?: (href: string) => void, demoteHeadings = false): Components {
+  const withLinkHandler: Components = onRelativeLinkClick
+    ? {
+        ...markdownComponents,
+        a: ({ children, href, title }) => {
+          if (isEmbeddableMediaUrl(href)) {
+            return (
+              <div className="group my-14 aspect-video overflow-hidden rounded-4xl border border-white/10 bg-black/40 shadow-[0_40px_80px_rgba(0,0,0,0.7)]">
+                <ReactPlayer src={href} width="100%" height="100%" controls />
+              </div>
+            );
+          }
+          if (isRelativeDocLink(href)) {
+            return (
+              <a
+                href={href}
+                title={title || `Abrir no explorador: ${href}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  onRelativeLinkClick(href);
+                }}
+                className="text-accent-indigo-light decoration-accent-indigo/40 hover:decoration-accent-indigo cursor-pointer font-bold underline underline-offset-4 transition-all hover:text-white"
+              >
+                {children}
+              </a>
+            );
+          }
+          return (
+            <a
+              href={href}
+              title={title}
+              className="text-accent-indigo-light decoration-accent-indigo/40 hover:decoration-accent-indigo font-bold underline underline-offset-4 transition-all hover:text-white"
+              target={isExternalHttpUrl(href) ? '_blank' : undefined}
+              rel={isExternalHttpUrl(href) ? 'noopener noreferrer' : undefined}
+            >
+              {children}
+            </a>
+          );
+        },
+      }
+    : markdownComponents;
+
+  if (!demoteHeadings) return withLinkHandler;
   return {
-    ...markdownComponents,
-    a: ({ children, href, title }) => {
-      if (isEmbeddableMediaUrl(href)) {
-        return (
-          <div className="group my-14 aspect-video overflow-hidden rounded-4xl border border-white/10 bg-black/40 shadow-[0_40px_80px_rgba(0,0,0,0.7)]">
-            <ReactPlayer src={href} width="100%" height="100%" controls />
-          </div>
-        );
-      }
-      if (isRelativeDocLink(href)) {
-        return (
-          <a
-            href={href}
-            title={title || `Abrir no explorador: ${href}`}
-            onClick={(event) => {
-              event.preventDefault();
-              onRelativeLinkClick(href);
-            }}
-            className="text-accent-indigo-light decoration-accent-indigo/40 hover:decoration-accent-indigo cursor-pointer font-bold underline underline-offset-4 transition-all hover:text-white"
-          >
-            {children}
-          </a>
-        );
-      }
-      return (
-        <a
-          href={href}
-          title={title}
-          className="text-accent-indigo-light decoration-accent-indigo/40 hover:decoration-accent-indigo font-bold underline underline-offset-4 transition-all hover:text-white"
-          target={isExternalHttpUrl(href) ? '_blank' : undefined}
-          rel={isExternalHttpUrl(href) ? 'noopener noreferrer' : undefined}
-        >
-          {children}
-        </a>
-      );
-    },
+    ...withLinkHandler,
+    h1: ({ children, id }: { children?: ReactNode; id?: string | undefined }) => (
+      <HeadingWithCopy level={2} id={id}>
+        {children}
+      </HeadingWithCopy>
+    ),
   };
 }
 
-export function SotaMarkdown({ content, onRelativeLinkClick }: Readonly<SotaMarkdownProps>) {
+export function SotaMarkdown({ content, onRelativeLinkClick, demoteHeadings }: Readonly<SotaMarkdownProps>) {
   useEffect(() => {
     // SOTA v8.0 GOLD: KaTeX CSS lazy-loaded via dynamic import para não inflar o bundle
     // de páginas que não renderizam matemática. A importação é idempotente e cacheada.
@@ -330,15 +340,13 @@ export function SotaMarkdown({ content, onRelativeLinkClick }: Readonly<SotaMark
   }, []);
 
   const resolvedComponents = useMemo(
-    () => createMarkdownComponents(onRelativeLinkClick),
-    [onRelativeLinkClick],
+    () => createMarkdownComponents(onRelativeLinkClick, demoteHeadings),
+    [onRelativeLinkClick, demoteHeadings],
   );
 
   if (!content) return null;
 
-  const normalizedContent = content
-    .replace(/<\/?(?:strong|b)>/gi, '**')
-    .replace(/<\/?(?:em|i)>/gi, '*');
+  const normalizedContent = content.replace(/<\/?(?:strong|b)>/gi, '**').replace(/<\/?(?:em|i)>/gi, '*');
 
   return (
     <div className="text-text-main sota-markdown-content animate-fade-in max-w-full font-sans leading-relaxed [&_.katex-display]:scrollbar-thin [&_.katex-display]:scrollbar-thumb-white/20 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-2">

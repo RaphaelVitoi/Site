@@ -108,7 +108,7 @@ const InsightBanner = ({ insights }: { readonly insights: InsightAlert[] }) => {
               <i className={`${ins.icon} mt-0.5 text-base`} />
               <div className="flex flex-col gap-1">
                 <span className="text-[0.65rem] font-black tracking-wider text-white uppercase">{ins.title}</span>
-                <p className="text-text-dim m-0 text-[0.55rem] leading-relaxed font-medium normal-case">
+                <p className="text-text-dim m-0 text-[0.6rem] leading-relaxed font-medium normal-case">
                   {ins.description}
                 </p>
               </div>
@@ -148,7 +148,7 @@ const InteractiveEquation = ({ s }: { readonly s: EquationData }) => {
       <div className="flex items-center justify-between w-full">
         <span className="text-text-muted flex items-center gap-1 text-[0.6rem] font-black tracking-[0.2em] uppercase transition-colors group-hover/eq:text-white">
           {hovered ? LABELS.dynamicEq : LABELS.perspective}
-          <i className="fa-solid fa-circle-question text-[0.55rem] opacity-40" />
+          <i className="fa-solid fa-circle-question text-[0.6rem] opacity-40" />
         </span>
         <span
           className={`font-mono text-2xl font-black tracking-tighter tabular-nums transition-all duration-300 ${s.loading ? 'text-text-darker' : getPmColorClass(s.PM)}`}
@@ -158,7 +158,7 @@ const InteractiveEquation = ({ s }: { readonly s: EquationData }) => {
       </div>
 
       {hovered ? (
-        <div className="text-text-dim animate-fade-in rounded-xl border border-white/10 bg-black/80 p-2.5 font-mono text-[0.42rem] leading-relaxed shadow-inner backdrop-blur-md w-full">
+        <div className="text-text-dim animate-fade-in rounded-xl border border-white/10 bg-black/80 p-2.5 font-mono text-[0.6rem] leading-relaxed shadow-inner backdrop-blur-md w-full">
           <div className="mb-1.5 flex justify-between border-b border-white/5 pb-1.5 font-bold tracking-wider text-white uppercase">
             <span>{LABELS.expectationPrefix}{expectationVal}%</span>
             <span>{LABELS.totalCostPrefix}{costVal}%</span>
@@ -170,7 +170,7 @@ const InteractiveEquation = ({ s }: { readonly s: EquationData }) => {
           </div>
         </div>
       ) : (
-        <p className="text-text-darker group-hover/eq:text-text-muted m-0 text-right text-[0.45rem] leading-tight font-black tracking-widest uppercase transition-colors w-full">
+        <p className="text-text-darker group-hover/eq:text-text-muted m-0 text-right text-[0.6rem] leading-tight font-black tracking-widest uppercase transition-colors w-full">
           {LABELS.formulaCollapsed}
         </p>
       )}
@@ -580,7 +580,7 @@ export default function PmLensPanel({
                 onChange={(e) => ecosystem?.setManualEquity?.(Number(e.target.value))}
                 className="accent-text-muted h-2 w-full cursor-pointer appearance-none rounded-full bg-white/5"
               />
-              <p className="text-text-darker m-0 text-[0.55rem] leading-tight font-black tracking-[0.2em] uppercase">
+              <p className="text-text-darker m-0 text-[0.6rem] leading-tight font-black tracking-[0.2em] uppercase">
                 {LABELS.inVacuum}
               </p>
             </div>
@@ -609,7 +609,7 @@ export default function PmLensPanel({
             <div className="flex flex-col gap-6 rounded-4xl border border-white/10 bg-black/40 p-8 shadow-inner">
               <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-3">
-                  <span className="text-text-darker pl-2 text-[0.55rem] font-black tracking-widest uppercase">
+                  <span className="text-text-darker pl-2 text-[0.6rem] font-black tracking-widest uppercase">
                     {LABELS.heroRange}
                   </span>
                   <input
@@ -622,7 +622,7 @@ export default function PmLensPanel({
                   />
                 </div>
                 <div className="space-y-3">
-                  <span className="text-text-darker pl-2 text-[0.55rem] font-black tracking-widest uppercase">
+                  <span className="text-text-darker pl-2 text-[0.6rem] font-black tracking-widest uppercase">
                     {LABELS.villainRange}
                   </span>
                   <input
@@ -638,7 +638,7 @@ export default function PmLensPanel({
 
               <div className="grid grid-cols-[1fr_130px] gap-6">
                 <div className="space-y-3">
-                  <span className="text-text-darker pl-2 text-[0.55rem] font-black tracking-widest uppercase">
+                  <span className="text-text-darker pl-2 text-[0.6rem] font-black tracking-widest uppercase">
                     {LABELS.boardStructural}
                   </span>
                   <input
@@ -651,7 +651,7 @@ export default function PmLensPanel({
                   />
                 </div>
                 <div className="space-y-3">
-                  <span className="text-text-darker block text-center text-[0.55rem] font-black tracking-widest uppercase">
+                  <span className="text-text-darker block text-center text-[0.6rem] font-black tracking-widest uppercase">
                     {LABELS.sizing}
                   </span>
                   <div className="relative">
@@ -679,7 +679,7 @@ export default function PmLensPanel({
                 >
                   {isCalculatingEq ? 'Calculando cenário...' : 'Calcular cenário'}
                 </button>
-                <p className="text-text-darker m-0 mt-4 text-center text-[0.55rem] leading-tight font-black tracking-widest uppercase">
+                <p className="text-text-darker m-0 mt-4 text-center text-[0.6rem] leading-tight font-black tracking-widest uppercase">
                   {LABELS.computeShaderDesc}
                 </p>
               </div>

@@ -12,7 +12,7 @@
    "target_url": "http://localhost:3000/",
    "source": {
     "path": "frontend/src/app/(public)/page.tsx",
-    "sha256": "f519e7cdf975fb9d8116899aa24f3d7c3773a27b4b43602d30f0fa845a5a37cb"
+    "sha256": "c0504d9929b72428bfc053974adeb1394a6d241c52d2582dda6706d2d64a10ab"
    },
    "targets": [
     "text[x=\"15\"]",

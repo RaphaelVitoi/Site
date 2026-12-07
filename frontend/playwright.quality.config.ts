@@ -14,6 +14,8 @@ export default defineConfig({
     browserName: 'chromium',
     deviceScaleFactor: 1,
     reducedMotion: 'reduce',
+    // O6: a injeção do axe-core (addScriptTag inline) é bloqueada pela CSP com nonce do app.
+    bypassCSP: true,
     trace: 'retain-on-failure',
   },
   projects: [

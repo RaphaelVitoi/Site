@@ -236,7 +236,7 @@ export default function ComparisonRadar({
 								<i className="fa-solid fa-atom animate-spin-slow" />
 								<span>Vetor de Tensão Sistêmica (Θ)</span>
 							</span>
-							<span className="text-[0.55rem] font-mono text-text-dim uppercase">
+							<span className="text-[0.6rem] font-mono text-text-dim uppercase">
 								{metricsA?.tensionIndex.toFixed(1)} / 100
 							</span>
 						</div>
@@ -350,7 +350,7 @@ export default function ComparisonRadar({
 								Cenário A · Ativo
 							</span>
 						</div>
-						<span className="text-[0.55rem] font-mono bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg text-text-muted uppercase">
+						<span className="text-[0.6rem] font-mono bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg text-text-muted uppercase">
 							{metricsA?.category === 'clinical' ? 'Estudo Clínico' : 'Referencial'}
 						</span>
 					</div>
@@ -377,7 +377,7 @@ export default function ComparisonRadar({
 
 					{metricsA?.exploitDirectives && metricsA.exploitDirectives.length > 0 && (
 						<div className="p-3.5 rounded-2xl bg-indigo-500/5 border border-indigo-500/15 space-y-1.5">
-							<span className="text-[0.55rem] font-black uppercase tracking-wider text-accent-indigo block">
+							<span className="text-[0.6rem] font-black uppercase tracking-wider text-accent-indigo block">
 								Diretriz Tática (Axioma Lipe Piv):
 							</span>
 							<p className="text-[0.68rem] text-text-main leading-relaxed m-0 italic">
@@ -400,7 +400,7 @@ export default function ComparisonRadar({
 										Cenário B · Overlay Injetado
 									</span>
 								</div>
-								<span className="text-[0.55rem] font-mono bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg text-text-muted uppercase">
+								<span className="text-[0.6rem] font-mono bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg text-text-muted uppercase">
 									{metricsB.category === 'clinical' ? 'Estudo Clínico' : 'Referencial'}
 								</span>
 							</div>
@@ -427,7 +427,7 @@ export default function ComparisonRadar({
 
 							{metricsB.exploitDirectives && metricsB.exploitDirectives.length > 0 && (
 								<div className="p-3.5 rounded-2xl bg-rose-500/5 border border-rose-500/15 space-y-1.5">
-									<span className="text-[0.55rem] font-black uppercase tracking-wider text-accent-rose block">
+									<span className="text-[0.6rem] font-black uppercase tracking-wider text-accent-rose block">
 										Diretriz Tática (Axioma Lipe Piv):
 									</span>
 									<p className="text-[0.68rem] text-text-main leading-relaxed m-0 italic">

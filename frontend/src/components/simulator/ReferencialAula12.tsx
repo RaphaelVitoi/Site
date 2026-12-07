@@ -216,7 +216,7 @@ function ActionRangeGrid({
                 </div>
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                   <span
-                    className={`font-mono text-[0.45rem] font-black drop-shadow-md transition-colors select-none lg:text-[0.55rem] ${isEmpty ? 'text-white/10 group-hover/cell:text-white/30' : 'text-white/50 group-hover/cell:text-white'}`}
+                    className={`font-mono text-[0.6rem] font-black drop-shadow-md transition-colors select-none lg:text-[0.6rem] ${isEmpty ? 'text-white/10 group-hover/cell:text-white/30' : 'text-white/50 group-hover/cell:text-white'}`}
                   >
                     {getHandLabel(r, c)}
                   </span>

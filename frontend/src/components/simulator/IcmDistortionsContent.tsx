@@ -128,7 +128,7 @@ export function IcmDistortionsContent() {
 
 					{/* Presets Rápidos de Confrontos */}
 					<div className="mt-6 pt-5 border-t border-white/5 flex flex-wrap items-center gap-2">
-						<span className="text-[0.55rem] font-black text-text-dim uppercase tracking-wider">
+						<span className="text-[0.6rem] font-black text-text-dim uppercase tracking-wider">
 							Confrontos Canônicos:
 						</span>
 						{CANONICAL_DISTORTION_PRESETS.map((p) => (

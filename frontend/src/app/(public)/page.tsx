@@ -88,8 +88,20 @@ export default function Home() {
         </p>
 
         {/* Tertiary line */}
-        <p className="mb-10 font-mono text-xs tracking-[0.14em] text-[#625f5a] uppercase sm:mb-14">
+        <p className="mb-4 font-mono text-xs tracking-[0.14em] text-[#625f5a] uppercase">
           ICM Pós-Flop · Downward Drift · Risk Premium
+        </p>
+
+        {/* Lastro visível da tese + glossário (O5 Goldfish) */}
+        <p className="mb-10 text-sm text-[#625f5a] sm:mb-14">
+          A matemática por trás:{' '}
+          <Link href="/biblioteca/geometria-do-risco" className="font-bold text-[#0D0C0A] underline underline-offset-4">
+            Geometria do Risco
+          </Link>{' '}
+          ·{' '}
+          <Link href="/aulas/conceitos-icm" className="font-bold text-[#0D0C0A] underline underline-offset-4">
+            O que é ICM? Glossário
+          </Link>
         </p>
 
         {/* CTAs */}
@@ -345,7 +357,7 @@ export default function Home() {
                 icon: 'fa-calculator',
                 tag: 'Motor Principal · 9-Max',
                 title: 'Topologia Visual da Mesa',
-                desc: 'Mesa interativa em feltro com cálculo quântico de equidade, fichas 3D dinâmicas, sizing tático e comparação direta de linhas ICMev vs ChipEV.',
+                desc: 'Mesa interativa em feltro com cálculo de equidade, fichas 3D dinâmicas, sizing tático e comparação direta de linhas ICMev vs ChipEV.',
                 href: '/simulador',
                 btnText: 'Acessar Laboratório Mestre',
               },

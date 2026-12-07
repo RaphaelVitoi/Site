@@ -1,8 +1,8 @@
 const path = require('node:path');
 
-const withBundleAnalyzer = require('@next/bundle-analyzer')({
-  enabled: process.env.ANALYZE === 'true',
-});
+// Lazy (O1 Goldfish 2026-12-07): o pacote não é devDep permanente; só carrega sob ANALYZE=true.
+const withBundleAnalyzer =
+  process.env.ANALYZE === 'true' ? require('@next/bundle-analyzer')({ enabled: true }) : (config) => config;
 
 const allowedDevOrigins = [
   'localhost',
@@ -76,6 +76,32 @@ const nextConfig = {
         destination: '/biblioteca/insolvencia-das-pot-odds',
         permanent: true,
       },
+      // O1 Goldfish 2026-12-07: URLs antigas documentadas em ROUTES.md que estavam sem redirect (404).
+      {
+        source: '/aula-icm',
+        destination: '/aulas/icm-masterclass',
+        permanent: true,
+      },
+      {
+        source: '/aula-1-2',
+        destination: '/aulas/icm-pos-flop',
+        permanent: true,
+      },
+      {
+        source: '/conceitos-icm',
+        destination: '/aulas/conceitos-icm',
+        permanent: true,
+      },
+      {
+        source: '/leitura-icm',
+        destination: '/aulas/leitura-icm',
+        permanent: true,
+      },
+      {
+        source: '/tools/simulador',
+        destination: '/simulador',
+        permanent: true,
+      },
     ];
   },
   async headers() {
@@ -83,30 +109,8 @@ const nextConfig = {
       {
         source: '/(.*)',
         headers: [
-          {
-            key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              // Next injeta <script> inline sem nonce; 'unsafe-eval' so o React de dev exige.
-              `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"} blob:`,
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "font-src 'self' https://fonts.gstatic.com data:",
-              "img-src 'self' data: blob: https:",
-              // Sem `http://[::1]:*`: IPv6 literal entre colchetes nao existe na gramatica de host-source da CSP;
-              // o navegador o descartava e registrava erro de console em toda pagina. `localhost` ja cobre o loopback.
-              // Sem `https:`/`ws:`/`wss:` irrestritos: em producao todos os fetches passam pelos route handlers BFF `'self'`.
-              // Em dev, loopback/ws liberam HMR e portas locais do ecossistema.
-              process.env.NODE_ENV === 'production'
-                ? "connect-src 'self'"
-                : "connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*",
-              "worker-src 'self' blob:",
-              "frame-src 'self' blob: data: chrome-extension:",
-              "object-src 'self' data: blob:",
-              "base-uri 'self'",
-              "form-action 'self'",
-              "frame-ancestors 'self'",
-            ].join('; '),
-          },
+          // CSP inteira é emitida pelo proxy com nonce por requisição (O6) — duas políticas
+          // somadas se intersectam e o default-src daqui bloquearia os scripts do Next.
           {
             key: 'X-Content-Type-Options',
             value: 'nosniff',

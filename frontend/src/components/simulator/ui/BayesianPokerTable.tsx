@@ -156,11 +156,11 @@ export function BayesianPokerTable({
 					<h4 className="text-[0.75rem] font-black text-white uppercase tracking-[0.2em] m-0">
 						Mesa Interativa &middot; Topologia do Spot
 					</h4>
-					<span className="text-[0.55rem] font-mono px-2 py-0.5 rounded-full bg-accent-emerald/10 border border-accent-emerald/30 text-accent-emerald uppercase font-bold">
+					<span className="text-[0.6rem] font-mono px-2 py-0.5 rounded-full bg-accent-emerald/10 border border-accent-emerald/30 text-accent-emerald uppercase font-bold">
 						{streetLabel} Ativo
 					</span>
 					{boardTexture === 'aula1_2' && (
-						<span className="text-[0.52rem] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 uppercase">
+						<span className="text-[0.6rem] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 uppercase">
 							Risk Advantage: +8.5% (BU 21.4% vs BB 12.9%)
 						</span>
 					)}
@@ -176,7 +176,7 @@ export function BayesianPokerTable({
 					<button
 						type="button"
 						onClick={() => setShowHeroCards((prev) => !prev)}
-						className="px-2 py-1 rounded-xl bg-white/5 hover:bg-white/10 text-text-dim hover:text-white border border-white/10 text-[0.55rem] font-bold uppercase transition-all"
+						className="px-2 py-1 rounded-xl bg-white/5 hover:bg-white/10 text-text-dim hover:text-white border border-white/10 text-[0.6rem] font-bold uppercase transition-all"
 					>
 						<i className={`fa-solid ${showHeroCards ? 'fa-eye' : 'fa-eye-slash'} mr-1`} />
 						{showHeroCards ? 'Cartas Hero: On' : 'Ocultas'}
@@ -201,7 +201,7 @@ export function BayesianPokerTable({
 							<div className="relative w-full h-full rounded-[2.5rem] bg-linear-to-b from-[#081e18] via-[#041410] to-[#020b08] border border-emerald-500/30 shadow-[inset_0_0_60px_rgba(0,0,0,0.9)] flex flex-col items-center justify-center p-4 overflow-hidden">
 								{/* Marca d'água no feltro */}
 								<div className="absolute top-4 text-center pointer-events-none">
-									<span className="text-[0.55rem] sm:text-[0.65rem] font-black tracking-[0.5em] uppercase text-emerald-400/15 font-mono">
+									<span className="text-[0.6rem] sm:text-[0.65rem] font-black tracking-[0.5em] uppercase text-emerald-400/15 font-mono">
 										POKER RACIONAL &middot; GTO CFR SOTA
 									</span>
 								</div>
@@ -241,7 +241,7 @@ export function BayesianPokerTable({
 															(streetStep === 2 && isRiverCard)
 														}
 													/>
-													<span className="text-[0.45rem] font-mono text-text-dim uppercase tracking-wider font-bold">
+													<span className="text-[0.6rem] font-mono text-text-dim uppercase tracking-wider font-bold">
 														{streetInitial}
 													</span>
 												</div>
@@ -310,28 +310,28 @@ export function BayesianPokerTable({
 												>
 													{/* DEALER BUTTON CHIP */}
 													{isDealer && (
-														<span className="w-4 h-4 rounded-full bg-amber-400 text-slate-950 font-black font-mono text-[0.55rem] flex items-center justify-center shadow-md border border-amber-300">
+														<span className="w-4 h-4 rounded-full bg-amber-400 text-slate-950 font-black font-mono text-[0.6rem] flex items-center justify-center shadow-md border border-amber-300">
 															D
 														</span>
 													)}
 
 													<div className="flex flex-col items-start leading-tight">
 														<div className="flex items-center gap-1">
-															<span className="text-[0.55rem] sm:text-[0.65rem] font-black font-mono">
+															<span className="text-[0.6rem] sm:text-[0.65rem] font-black font-mono">
 																{seat.pos}
 															</span>
 															{isHero && (
-																<span className="text-[0.45rem] font-bold text-emerald-300 uppercase tracking-tight">
+																<span className="text-[0.6rem] font-bold text-emerald-300 uppercase tracking-tight">
 																	(Hero)
 																</span>
 															)}
 															{isVillain && (
-																<span className="text-[0.45rem] font-bold text-rose-300 uppercase tracking-tight">
+																<span className="text-[0.6rem] font-bold text-rose-300 uppercase tracking-tight">
 																	(Vilão)
 																</span>
 															)}
 														</div>
-														<div className="flex items-center gap-1 text-[0.45rem] text-text-dim">
+														<div className="flex items-center gap-1 text-[0.6rem] text-text-dim">
 															<span>{seat.isIpByDefault ? 'IP' : 'OOP'}</span>
 															{boardTexture === 'aula1_2' && seat.ftStack && (
 																<>
@@ -361,7 +361,7 @@ export function BayesianPokerTable({
 
 												{/* BADGE DE RANGE TÁTICO DO VILÃO */}
 												{isVillain && (
-													<span className="text-[0.45rem] font-mono text-rose-300 bg-rose-950/80 px-1.5 py-0.5 rounded border border-rose-500/30 whitespace-nowrap">
+													<span className="text-[0.6rem] font-mono text-rose-300 bg-rose-950/80 px-1.5 py-0.5 rounded border border-rose-500/30 whitespace-nowrap">
 														Defesa PBS
 													</span>
 												)}

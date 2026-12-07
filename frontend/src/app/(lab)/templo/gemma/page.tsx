@@ -891,7 +891,7 @@ export default function GemmaPortal() {
                           <div className="text-accent-emerald-light flex items-center gap-2 text-[0.6rem] font-black tracking-widest uppercase">
                             <span>ORÁCULO</span>
                             {msg.modelUsed && (
-                              <span className="py-0.2 rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 text-[0.55rem] text-emerald-400">
+                              <span className="py-0.2 rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 text-[0.6rem] text-emerald-400">
                                 {msg.modelUsed}
                               </span>
                             )}
@@ -1022,7 +1022,7 @@ export default function GemmaPortal() {
                       <span className="max-w-35 truncate font-mono text-[0.7rem] font-medium text-white">
                         {att.name}
                       </span>
-                      <span className="text-text-dim font-mono text-[0.55rem] uppercase">
+                      <span className="text-text-dim font-mono text-[0.6rem] uppercase">
                         {att.type.toUpperCase()} • {att.size}
                       </span>
                     </div>

@@ -210,11 +210,13 @@
 
 @layer base {
   :root {
-    /* Header inicial: logo de 40px + 2 × py-6 (48px) + borda. */
-    --header-height: 89px;
-    /* Variante operacional do simulador: logo de 40px + 2 × py-3 + borda. */
-    --simulator-header-height: 65px;
+    /* Header inicial: conteúdo 44px (alvo mínimo da navegação) + 2 × py-6 (48px) + borda. */
+    --header-height: 93px;
+    /* Variante operacional do simulador: conteúdo 44px + 2 × py-3 + borda. */
+    --simulator-header-height: 69px;
     --container-width: 1600px;
+    /* Largura de leitura de artigos (O3 Goldfish) — substitui max-w-4xl/5xl avulsos nos templates. */
+    --reading-width: 64rem;
 
     /* SOTA Aliases: Retrocompatibilidade de Tokens Tailwind v4 para SVG, Recharts e inline styles */
     --accent-indigo: var(--color-accent-indigo);
@@ -318,10 +320,29 @@
   }
 }
 
-/* Em /simulador, o header global permanece navegável no modo compacto (40 + 24 + 1px). */
-body:has(.simulator-immersive) main.grow {
-  padding-top: var(--simulator-header-height);
+/* Em /simulador, o header global permanece navegável no modo compacto (40 + 24 + 1px).
+   O2 Goldfish: sem :has — o bloco immersive puxa a si mesmo sobre a reserva do
+   main (que usa --header-height) até a altura compacta. */
+.simulator-immersive {
+  margin-top: calc(var(--simulator-header-height) - var(--header-height));
 }
+
+/* Coluna de leitura tokenizada (O3 Goldfish). */
+.reading-col {
+  width: 100%;
+  max-width: var(--reading-width);
+}
+
+/* Card tonal de dados (O5 Goldfish): superfície sólida sem blur empilhado. */
+.sota-card {
+  border-radius: 1rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: var(--color-bg-panel);
+  padding: 1.5rem;
+}
+
+/* Barras de rolagem: ocultas por padrão global (preferência do autor, O6.1);
+   exceção pré-existente só no hub de arquivos (.files-hub). */
 
 @layer components {
   /* O Vidro Perfeito (Abstração SOTA - Padrão Ouro) */
@@ -450,15 +471,7 @@ body:has(.simulator-immersive) main.grow {
     @apply flex flex-col gap-12 lg:gap-20;
   }
 
-  /* O Botão Primário SOTA */
-  .btn-primary {
-    @apply bg-accent-indigo-surface hover:bg-accent-indigo-surface-active flex items-center justify-center border border-white/10 text-white transition-colors duration-200;
-  }
-
-  /* O Botão Ouro SOTA (Design System v8.0 GOLD) */
-  .btn-gold {
-    @apply inline-flex items-center justify-center rounded-xl border border-amber-400/40 bg-linear-to-r from-amber-500 to-amber-600 px-6 py-3 text-sm font-bold text-slate-950 shadow-md shadow-amber-500/20 transition-all duration-200 hover:from-amber-400 hover:to-amber-500 hover:shadow-lg hover:shadow-amber-500/30 active:scale-95;
-  }
+  /* Sistema de botões: SotaButton (O5 Goldfish) — classes .btn-* aposentadas. */
 
   /* Icone Central de Cards do Hub */
   .hub-icon {
@@ -543,6 +556,9 @@ body:has(.simulator-immersive) main.grow {
   .pulse-glow,
   html body .pulse-glow {
     animation: none;
+  }
+  html.scroll-smooth {
+    scroll-behavior: auto;
   }
   .glass-panel {
     transition: none;
@@ -651,6 +667,10 @@ body:has(.simulator-immersive) main.grow {
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 0 50px rgba(99, 102, 241, 0.08),
     0 40px 85px -20px rgba(0, 0, 0, 0.85);
+}
+
+/* Levantamento só em painel interativo (O5 Goldfish) — leitura não levanta. */
+.glass-panel[data-interactive='true']:hover {
   transform: translateY(-2px);
 }
 

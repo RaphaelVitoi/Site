@@ -260,7 +260,7 @@ export default function ResurrectionRiskSimulator() {
 								>
 									Axioma Psicológico
 								</span>
-								<span className="text-[0.55rem] font-bold text-text-darker uppercase tracking-widest mt-0.5">
+								<span className="text-[0.6rem] font-bold text-text-darker uppercase tracking-widest mt-0.5">
 									Penalidade de RIO (20%)
 								</span>
 							</div>
@@ -277,7 +277,7 @@ export default function ResurrectionRiskSimulator() {
 
 				<div className="flex flex-col gap-4">
 					<div className="bg-bg-deep border border-white/5 p-5 rounded-2xl flex flex-col items-center justify-center text-center">
-						<span className="text-[0.55rem] text-text-darker font-black uppercase tracking-widest mb-1">
+						<span className="text-[0.6rem] text-text-darker font-black uppercase tracking-widest mb-1">
 							Break-Even SOTA
 						</span>
 						<span className="text-3xl font-black text-accent-amber font-heading">

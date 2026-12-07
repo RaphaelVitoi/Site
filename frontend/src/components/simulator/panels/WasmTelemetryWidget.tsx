@@ -78,7 +78,7 @@ export function WasmTelemetryWidget({ wasmLogs, resultCi, riskAdvantage = 0 }: R
 
 			<div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-8 relative z-10">
 				<div className="bg-black/50 p-4 sm:p-5 rounded-2xl border border-white/5 hover:border-accent-emerald/30 transition-all duration-300 shadow-inner group/card">
-					<div className="text-[0.5rem] sm:text-[0.55rem] text-text-darker group-hover/card:text-accent-emerald/60 font-black uppercase tracking-[0.25em] mb-2 transition-colors">
+					<div className="text-[0.5rem] sm:text-[0.6rem] text-text-darker group-hover/card:text-accent-emerald/60 font-black uppercase tracking-[0.25em] mb-2 transition-colors">
 						Latency
 					</div>
 					<div className="font-mono text-accent-emerald text-lg sm:text-xl font-black tabular-nums tracking-tight">
@@ -87,7 +87,7 @@ export function WasmTelemetryWidget({ wasmLogs, resultCi, riskAdvantage = 0 }: R
 				</div>
 				
 				<div className="bg-black/50 p-4 sm:p-5 rounded-2xl border border-white/5 hover:border-accent-sky/30 transition-all duration-300 shadow-inner group/card">
-					<div className="text-[0.5rem] sm:text-[0.55rem] text-text-darker group-hover/card:text-accent-sky/60 font-black uppercase tracking-[0.25em] mb-2 transition-colors">
+					<div className="text-[0.5rem] sm:text-[0.6rem] text-text-darker group-hover/card:text-accent-sky/60 font-black uppercase tracking-[0.25em] mb-2 transition-colors">
 						Nodes
 					</div>
 					<div className="font-mono text-accent-sky text-lg sm:text-xl font-black tabular-nums tracking-tight">
@@ -96,7 +96,7 @@ export function WasmTelemetryWidget({ wasmLogs, resultCi, riskAdvantage = 0 }: R
 				</div>
 
 				<div className="bg-black/50 p-4 sm:p-5 rounded-2xl border border-white/5 hover:border-accent-violet/30 transition-all duration-300 shadow-inner group/card">
-					<div className="text-[0.5rem] sm:text-[0.55rem] text-text-darker group-hover/card:text-accent-violet/60 font-black uppercase tracking-[0.25em] mb-2 transition-colors">
+					<div className="text-[0.5rem] sm:text-[0.6rem] text-text-darker group-hover/card:text-accent-violet/60 font-black uppercase tracking-[0.25em] mb-2 transition-colors">
 						Nash Conv.
 					</div>
 					<div className="font-mono text-accent-violet text-lg sm:text-xl font-black tabular-nums tracking-tight">
@@ -105,7 +105,7 @@ export function WasmTelemetryWidget({ wasmLogs, resultCi, riskAdvantage = 0 }: R
 				</div>
 
 				<div className="bg-black/50 p-4 sm:p-5 rounded-2xl border border-white/5 hover:border-accent-rose/30 transition-all duration-300 shadow-inner group/card">
-					<div className="text-[0.5rem] sm:text-[0.55rem] text-text-darker group-hover/card:text-accent-rose/60 font-black uppercase tracking-[0.25em] mb-2 transition-colors">
+					<div className="text-[0.5rem] sm:text-[0.6rem] text-text-darker group-hover/card:text-accent-rose/60 font-black uppercase tracking-[0.25em] mb-2 transition-colors">
 						Risk Adv.
 					</div>
 					<div className="font-mono text-accent-rose text-lg sm:text-xl font-black tabular-nums tracking-tight">
@@ -114,7 +114,7 @@ export function WasmTelemetryWidget({ wasmLogs, resultCi, riskAdvantage = 0 }: R
 				</div>
 
 				<div className="bg-black/50 p-4 sm:p-5 rounded-2xl border border-white/5 hover:border-accent-amber/30 transition-all duration-300 shadow-inner group/card col-span-2 sm:col-span-1">
-					<div className="text-[0.5rem] sm:text-[0.55rem] text-text-darker group-hover/card:text-accent-amber/60 font-black uppercase tracking-[0.25em] mb-2 transition-colors">
+					<div className="text-[0.5rem] sm:text-[0.6rem] text-text-darker group-hover/card:text-accent-amber/60 font-black uppercase tracking-[0.25em] mb-2 transition-colors">
 						Insolvency
 					</div>
 					<div className={`font-mono text-lg sm:text-xl font-black tabular-nums tracking-tight ${resultCi < 1 ? 'text-accent-rose' : 'text-accent-emerald'}`}>

@@ -3,7 +3,8 @@
 import { ROUTES } from '@/constants/routes';
 import BrandMark from '@/components/ui/layout/BrandMark';
 import { ReadingProgressBar } from '@/components/ui/layout/ReadingProgressBar';
-import { isLightPage as checkIsLightPage, isReadingContentPage } from '@/lib/surface';
+import { isReadingContentPage } from '@/lib/surface';
+import { useSurface } from '@/components/ui/layout/SurfaceContext';
 import { fetchJson } from '@/lib/client-fetch';
 import { signOut, useSession } from 'next-auth/react';
 import { HeaderAuthAction } from '@/components/ui/layout/HeaderAuthAction';
@@ -193,7 +194,7 @@ function useHeaderState() {
   const pathname = usePathname();
   const { data: session } = useSession();
 
-  const isLightPage = checkIsLightPage(pathname);
+  const isLightPage = useSurface() === 'editorial';
   const isContentPage = isReadingContentPage(pathname);
 
   // /api/v1/gemma exige sessao: sem ela a sonda so produz 401 a cada 30 s.
@@ -335,7 +336,7 @@ const HeaderBrand: React.FC<{ isLightPage: boolean; gemmaOnline: boolean }> = ({
           />
         </div>
         <span
-          className={`text-[0.5rem] font-black tracking-[0.25em] uppercase xl:text-[0.55rem] xl:tracking-[0.4em] ${
+          className={`text-[0.65rem] font-black tracking-[0.2em] uppercase xl:text-[0.7rem] xl:tracking-[0.35em] ${
             isLightPage ? 'text-light-text-accent' : 'text-accent-indigo-light'
           } mt-1.5 leading-none transition-all duration-500 xl:mt-2`}
         >
@@ -378,8 +379,7 @@ const HeaderDesktopNav: React.FC<{
               <Link
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
-                aria-haspopup={item.submenu ? 'true' : undefined}
-                aria-expanded={item.submenu ? activeSubmenu === item.label : undefined}
+
                 onFocus={() => {
                   if (activeSubmenu && activeSubmenu !== item.label) {
                     setActiveSubmenu(null);
@@ -397,7 +397,7 @@ const HeaderDesktopNav: React.FC<{
                     }
                   }
                 }}
-                className={`relative z-10 flex items-center gap-1.5 px-2.5 py-2 text-[0.58rem] font-black tracking-[0.12em] whitespace-nowrap uppercase transition-all duration-300 xl:gap-2 xl:px-4 xl:py-2.5 xl:text-[0.62rem] xl:tracking-[0.16em] ${getNavLinkClass(isLightPage, isActive)}`}
+                className={`relative z-10 flex min-h-[44px] items-center gap-1.5 px-2.5 py-2 text-[0.65rem] font-black tracking-[0.12em] whitespace-nowrap uppercase transition-all duration-300 xl:gap-2 xl:px-4 xl:py-2.5 xl:text-[0.7rem] xl:tracking-[0.16em] ${getNavLinkClass(isLightPage, isActive)}`}
               >
                 {item.label}
                 {item.submenu && (
@@ -405,7 +405,7 @@ const HeaderDesktopNav: React.FC<{
                 )}
               </Link>
 
-              {isActive && !item.submenu && <div aria-hidden="true" className={activeIndicatorBg} />}
+              {isActive && <div aria-hidden="true" className={activeIndicatorBg} />}
 
               {item.submenu && (
                 <div
@@ -483,9 +483,7 @@ function getMobileDirectLinkClass(isActive: boolean, isLightPage: boolean): stri
       ? 'text-light-text-main border-l-2 border-[#B09460] pl-2.5'
       : 'border-accent-indigo border-l-2 pl-2.5 text-white';
   }
-  return isLightPage
-    ? 'text-light-text-muted hover:text-light-text-main'
-    : 'text-text-main hover:text-white';
+  return isLightPage ? 'text-light-text-muted hover:text-light-text-main' : 'text-text-main hover:text-white';
 }
 
 function MobileNavItemRow({
@@ -525,15 +523,13 @@ function MobileNavItemRow({
                 href={sub.href}
                 aria-current={isSubActive ? 'page' : undefined}
                 onClick={onClose}
-                className={`flex items-center gap-4 py-1.5 text-sm font-bold transition-colors ${
+                className={`flex min-h-[44px] items-center gap-4 py-3 text-sm font-bold transition-colors ${
                   isSubActive ? activeBorder : inactiveColor
                 }`}
               >
                 <i
                   aria-hidden="true"
-                  className={`fa-solid ${sub.icon} ${
-                    isLightPage ? 'text-light-text-muted' : 'text-text-darker'
-                  } w-5`}
+                  className={`fa-solid ${sub.icon} ${isLightPage ? 'text-light-text-muted' : 'text-text-darker'} w-5`}
                 />
                 {sub.label}
               </Link>
@@ -634,7 +630,7 @@ const HeaderMobileDrawer: React.FC<{
       <button
         type="button"
         autoFocus
-        className={`focus-visible:ring-accent-indigo absolute top-6 right-6 flex h-10 w-10 items-center justify-center rounded-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+        className={`focus-visible:ring-accent-indigo absolute top-6 right-6 flex h-11 w-11 items-center justify-center rounded-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
           isLightPage
             ? 'text-light-text-muted hover:text-light-text-main border border-black/10 bg-black/5 hover:bg-black/10'
             : 'text-text-muted border border-white/10 bg-white/5 hover:bg-white/10 hover:text-white'

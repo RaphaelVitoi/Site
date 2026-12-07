@@ -2,14 +2,15 @@ import type { MetadataRoute } from 'next';
 import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
 import { ENCYCLOPEDIA_CATALOG } from '@/lib/encyclopedia-catalog';
+import { EDITORIAL_ARTICLES, articlePath } from '@/lib/editorial-catalog';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = SITE_CONFIG.baseUrl;
   const now = new Date();
 
-  // Mapeia todas as rotas estáticas da biblioteca para o sitemap
-  const libraryRoutes = Object.values(ROUTES.LIBRARY).map((route) => ({
-    url: `${base}${route}`,
+  // Deriva do catálogo SSOT (O3): só artigos com página física entram no sitemap.
+  const libraryRoutes = EDITORIAL_ARTICLES.filter((article) => article.physical).map((article) => ({
+    url: `${base}${articlePath(article.slug)}`,
     lastModified: now,
     changeFrequency: 'monthly' as const,
     priority: 0.8,

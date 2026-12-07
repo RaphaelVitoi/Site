@@ -352,7 +352,7 @@ export default function PerspectivePanel({
           <div className="flex items-center justify-between px-1">
             <label
               htmlFor="perspective-opponents"
-              className="text-text-muted text-[0.55rem] font-black tracking-[0.25em] uppercase"
+              className="text-text-muted text-[0.6rem] font-black tracking-[0.25em] uppercase"
             >
               {LABELS.opponents}
             </label>
@@ -406,7 +406,7 @@ export default function PerspectivePanel({
           <div className="flex items-center justify-between px-1">
             <label
               htmlFor="perspective-kappa"
-              className="text-text-muted text-[0.55rem] font-black tracking-[0.25em] uppercase"
+              className="text-text-muted text-[0.6rem] font-black tracking-[0.25em] uppercase"
             >
               {LABELS.kappaCredibility}
             </label>
@@ -428,7 +428,7 @@ export default function PerspectivePanel({
 
         <div className="group/sunk relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/5 bg-black/60 p-5 shadow-2xl transition-all duration-300 hover:border-white/10">
           <div className="from-accent-amber/5 pointer-events-none absolute inset-0 bg-linear-to-b to-transparent" />
-          <span className="text-text-darker group-hover/sunk:text-text-dim relative z-10 mb-1.5 text-[0.55rem] font-black tracking-[0.3em] uppercase transition-colors">
+          <span className="text-text-darker group-hover/sunk:text-text-dim relative z-10 mb-1.5 text-[0.6rem] font-black tracking-[0.3em] uppercase transition-colors">
             {LABELS.sunkCostPot}
           </span>
           <div className="text-accent-amber relative z-10 font-mono text-lg font-black tracking-tighter tabular-nums">
@@ -440,7 +440,7 @@ export default function PerspectivePanel({
           <div className="flex items-center justify-between px-1">
             <label
               htmlFor="perspective-equity"
-              className="text-text-muted text-[0.55rem] font-black tracking-[0.25em] uppercase"
+              className="text-text-muted text-[0.6rem] font-black tracking-[0.25em] uppercase"
             >
               {LABELS.estimatedEquity}
             </label>
@@ -464,7 +464,7 @@ export default function PerspectivePanel({
           <div className="flex items-center justify-between px-1">
             <label
               htmlFor="perspective-human-noise"
-              className="text-text-muted text-[0.55rem] font-black tracking-[0.25em] uppercase"
+              className="text-text-muted text-[0.6rem] font-black tracking-[0.25em] uppercase"
             >
               {LABELS.psiEntropyFactor}
             </label>
@@ -488,7 +488,7 @@ export default function PerspectivePanel({
           <div className="flex items-center justify-between px-1">
             <label
               htmlFor="perspective-realization"
-              className="text-text-muted text-[0.55rem] font-black tracking-[0.25em] uppercase"
+              className="text-text-muted text-[0.6rem] font-black tracking-[0.25em] uppercase"
             >
               {LABELS.realizationFactor}
             </label>
@@ -564,7 +564,7 @@ export default function PerspectivePanel({
               </span>
               <div className="flex flex-wrap items-center gap-6">
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-text-darker text-[0.55rem] font-black tracking-[0.3em] uppercase">
+                  <span className="text-text-darker text-[0.6rem] font-black tracking-[0.3em] uppercase">
                     {LABELS.valuationFactor}
                   </span>
                   <strong className="text-accent-amber bg-accent-amber-surface/10 border-accent-amber/20 rounded-xl border px-3.5 py-1 font-mono text-lg font-black tabular-nums shadow-inner">
@@ -573,7 +573,7 @@ export default function PerspectivePanel({
                 </div>
                 <div className="h-10 w-px bg-white/5" />
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-text-darker text-[0.55rem] font-black tracking-[0.3em] uppercase">
+                  <span className="text-text-darker text-[0.6rem] font-black tracking-[0.3em] uppercase">
                     {LABELS.rioLiability}
                   </span>
                   <strong className="text-accent-amber bg-accent-amber-surface/10 border-accent-amber/20 rounded-xl border px-3.5 py-1 font-mono text-lg font-black tabular-nums shadow-inner">
@@ -605,7 +605,7 @@ export default function PerspectivePanel({
               </span>
               <div className="flex flex-wrap items-center gap-6">
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-text-darker text-[0.55rem] font-black tracking-[0.3em] uppercase">
+                  <span className="text-text-darker text-[0.6rem] font-black tracking-[0.3em] uppercase">
                     {LABELS.floorEvFold}
                   </span>
                   <strong className="text-accent-emerald bg-accent-emerald-surface/10 border-accent-emerald/20 rounded-xl border px-3.5 py-1 font-mono text-lg font-black tabular-nums shadow-inner">
@@ -614,7 +614,7 @@ export default function PerspectivePanel({
                 </div>
                 <div className="h-10 w-px bg-white/5" />
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-text-darker text-[0.55rem] font-black tracking-[0.3em] uppercase">
+                  <span className="text-text-darker text-[0.6rem] font-black tracking-[0.3em] uppercase">
                     {LABELS.fgsHealth}
                   </span>
                   <strong className="text-accent-emerald bg-accent-emerald-surface/10 border-accent-emerald/20 rounded-xl border px-3.5 py-1 font-mono text-lg font-black tabular-nums shadow-inner">
@@ -649,7 +649,7 @@ export default function PerspectivePanel({
                 </span>
                 <div className="flex flex-wrap items-center gap-6">
                   <div className="flex flex-col gap-1">
-                    <span className="text-text-darker text-[0.55rem] font-black tracking-widest uppercase">
+                    <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">
                       {LABELS.amortizedEdge}
                     </span>
                     <strong className="rounded-xl border border-white/10 bg-white/5 px-3 py-1 font-mono text-lg font-black text-white tabular-nums shadow-inner">
@@ -657,7 +657,7 @@ export default function PerspectivePanel({
                     </strong>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <span className="text-text-darker text-[0.55rem] font-black tracking-widest uppercase">
+                    <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">
                       {LABELS.riskAdvantage}
                     </span>
                     <strong className="rounded-xl border border-white/10 bg-white/5 px-3 py-1 font-mono text-lg font-black text-accent-indigo-light tabular-nums shadow-inner">
@@ -666,7 +666,7 @@ export default function PerspectivePanel({
                     </strong>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <span className="text-text-darker text-[0.55rem] font-black tracking-widest uppercase">
+                    <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">
                       {LABELS.insolvencyCi}
                     </span>
                     <strong className="rounded-xl border border-white/10 bg-white/5 px-3 py-1 font-mono text-lg font-black text-white tabular-nums shadow-inner">
@@ -674,7 +674,7 @@ export default function PerspectivePanel({
                     </strong>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <span className="text-text-darker text-[0.55rem] font-black tracking-widest uppercase">
+                    <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">
                       {LABELS.rpCeiling}
                     </span>
                     <strong className="rounded-xl border border-white/10 bg-white/5 px-3 py-1 font-mono text-lg font-black text-white tabular-nums shadow-inner">
@@ -736,13 +736,13 @@ export default function PerspectivePanel({
         <p className="relative z-10 m-0 max-w-5xl leading-loose font-medium">{result.diagnostico}</p>
         <div className="relative z-10 mt-6 flex flex-wrap gap-x-10 gap-y-3 border-t border-white/5 pt-6">
           <div className="flex items-center gap-2.5">
-            <span className="text-text-darker text-[0.55rem] font-black tracking-widest uppercase">{LABELS.sotaProtocol}</span>
+            <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">{LABELS.sotaProtocol}</span>
             <span className="rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-[0.65rem] font-black tracking-widest text-white uppercase shadow-lg">
               {statusDisplay.protocoloLabel}
             </span>
           </div>
           <div className="flex items-center gap-2.5">
-            <span className="text-text-darker text-[0.55rem] font-black tracking-widest uppercase">{LABELS.guideline}</span>
+            <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">{LABELS.guideline}</span>
             <span className="text-text-muted text-[0.75rem] font-bold italic">
               {statusDisplay.diretrizLabel}
             </span>

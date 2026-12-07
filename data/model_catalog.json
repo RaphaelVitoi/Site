@@ -249,6 +249,15 @@
           "status": "vigente",
           "preferencia": "Harness WorkBuddy (compartilhado com DeepSeek V4.1 Flash) — auditoria de governanca, contexto e memoria; Tier 1b, acrescentado pelo Tier 0 em 2026-12-05; assina noreply@tencent.com",
           "fonte": "data/agent_identities.json"
+        },
+        {
+          "nome": "Tinsel Alpha Free",
+          "tipo": "condutor",
+          "modelo": "tinsel-alpha-free",
+          "identidade": "Tinsel Alpha Free",
+          "status": "vigente",
+          "preferencia": "Harness OpenCode — remodelacao frontend Goldfish O1-O6 (+ refinamentos O6.1-O6.7); Tier 1b (subdivisao do Tier 1), registrado pelo Tier 0 em 2026-12-07 a pedido do autor",
+          "fonte": "data/agent_identities.json"
         }
       ],
       "preferencias_mandatorias": {
@@ -453,10 +462,7 @@
       "Devin SWE-1.6 Slow (linha de assinatura; substituido por Devin Next SWE 1.7 Slow em 2026-11-25 — mantido apenas como referencia historica de atribuicao, fora de rota)",
       "Todos os modelos Ollama :cloud (descontinuados em 2026-11-10)"
     ],
-    "fallbacks_de_resiliencia": [
-      "Claude Opus 5",
-      "Claude Sonnet 5"
-    ],
+    "fallbacks_de_resiliencia": ["Claude Opus 5", "Claude Sonnet 5"],
     "fonte": "llm/model_registry.py"
   }
 }

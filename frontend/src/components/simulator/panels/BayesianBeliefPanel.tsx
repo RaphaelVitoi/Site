@@ -132,7 +132,7 @@ export default function BayesianBeliefPanel({
 						<h4 className="text-[0.75rem] font-black text-accent-indigo-light uppercase tracking-[0.2em] m-0">
 							Public Belief State (PBS &middot; ReBeL)
 						</h4>
-						<span className="text-[0.55rem] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-text-muted uppercase">
+						<span className="text-[0.6rem] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-text-muted uppercase">
 							{streetName} Ativo
 						</span>
 					</div>
@@ -168,7 +168,7 @@ export default function BayesianBeliefPanel({
 						<i className="fa-solid fa-wave-square" />
 					</div>
 					<div>
-						<div className="text-[0.55rem] font-mono text-text-dim uppercase tracking-wider">
+						<div className="text-[0.6rem] font-mono text-text-dim uppercase tracking-wider">
 							Entropia de Shannon
 						</div>
 						<div className="text-sm font-black font-mono text-white">
@@ -183,7 +183,7 @@ export default function BayesianBeliefPanel({
 						<i className="fa-solid fa-crosshairs" />
 					</div>
 					<div>
-						<div className="text-[0.55rem] font-mono text-text-dim uppercase tracking-wider">
+						<div className="text-[0.6rem] font-mono text-text-dim uppercase tracking-wider">
 							Polarização do Range
 						</div>
 						<div className="text-sm font-black font-mono text-white">
@@ -197,7 +197,7 @@ export default function BayesianBeliefPanel({
 						<i className="fa-solid fa-layer-group" />
 					</div>
 					<div>
-						<div className="text-[0.55rem] font-mono text-text-dim uppercase tracking-wider">
+						<div className="text-[0.6rem] font-mono text-text-dim uppercase tracking-wider">
 							Combos Ativos
 						</div>
 						<div className="text-sm font-black font-mono text-white">
@@ -234,7 +234,7 @@ export default function BayesianBeliefPanel({
 							Árvores Idênticas
 						</span>
 					</div>
-					<p className="text-[0.58rem] text-text-dim m-0 leading-relaxed font-medium">
+					<p className="text-[0.6rem] text-text-dim m-0 leading-relaxed font-medium">
 						&ldquo;ChipEV e ICM são iguais e foram construídos sob os mesmos critérios; a única diferença é que ChipEV não tem Risk Premium e nem premiação.&rdquo;
 					</p>
 				</div>
@@ -255,7 +255,7 @@ export default function BayesianBeliefPanel({
 								ICMev (HRC &middot; Aula 1.2)
 							</span>
 						</div>
-						<span className="text-[0.48rem] font-mono text-emerald-300/80">
+						<span className="text-[0.6rem] font-mono text-emerald-300/80">
 							BU RP 21.4% vs BB 12.9% &middot; TT-66 Check 100%
 						</span>
 					</button>
@@ -275,7 +275,7 @@ export default function BayesianBeliefPanel({
 								ChipEV (GTO Wizard)
 							</span>
 						</div>
-						<span className="text-[0.48rem] font-mono text-accent-indigo-light/80">
+						<span className="text-[0.6rem] font-mono text-accent-indigo-light/80">
 							Sem RP &middot; C-Bet 97.7% (50% Pot)
 						</span>
 					</button>
@@ -294,7 +294,7 @@ export default function BayesianBeliefPanel({
 									{' '}
 									Evidência Tática do Vilão
 								</h5>
-								<p className="text-[0.55rem] text-text-dim mt-1 m-0">
+								<p className="text-[0.6rem] text-text-dim mt-1 m-0">
 									Injeção de Ações &middot; Colapso Bayesiano de Range
 								</p>
 							</div>
@@ -333,26 +333,26 @@ export default function BayesianBeliefPanel({
 													<span className="text-[0.68rem] font-black text-white uppercase tracking-wider group-hover:text-accent-indigo-light transition-colors">
 														{action.name}
 													</span>
-													<span className="text-[0.45rem] font-mono text-text-dim px-1.5 py-0.2 rounded bg-black/40 border border-white/5 uppercase font-bold">
+													<span className="text-[0.6rem] font-mono text-text-dim px-1.5 py-0.2 rounded bg-black/40 border border-white/5 uppercase font-bold">
 														{streetDaAcao(action.id)}
 													</span>
 												</div>
 											</div>
 											{isActive ? (
-												<span className="flex items-center gap-1.5 text-[0.48rem] font-mono font-black px-2.5 py-0.5 rounded-full bg-white/20 text-white border border-white/40 shadow-sm">
+												<span className="flex items-center gap-1.5 text-[0.6rem] font-mono font-black px-2.5 py-0.5 rounded-full bg-white/20 text-white border border-white/40 shadow-sm">
 													<span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
 													{' '}
 													ATIVO
 												</span>
 											) : (
 												<span
-													className={`text-[0.48rem] font-mono font-bold px-2 py-0.5 rounded-full border ${action.badgeColor}`}
+													className={`text-[0.6rem] font-mono font-bold px-2 py-0.5 rounded-full border ${action.badgeColor}`}
 												>
 													{action.badge}
 												</span>
 											)}
 										</div>
-										<div className="text-[0.58rem] text-text-muted leading-relaxed font-medium pl-8.5">
+										<div className="text-[0.6rem] text-text-muted leading-relaxed font-medium pl-8.5">
 											{action.desc}
 										</div>
 									</button>
@@ -408,10 +408,10 @@ export default function BayesianBeliefPanel({
 									</span>
 								</div>
 								<div className="flex items-center gap-2">
-									<span className="text-[0.52rem] font-mono font-bold px-2 py-0.5 rounded-full bg-accent-indigo/15 text-accent-indigo-light border border-accent-indigo/30 uppercase">
+									<span className="text-[0.6rem] font-mono font-bold px-2 py-0.5 rounded-full bg-accent-indigo/15 text-accent-indigo-light border border-accent-indigo/30 uppercase">
 										Freq: {tacticalExplanation.frequencyEstimate}
 									</span>
-									<span className="text-[0.52rem] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+									<span className="text-[0.6rem] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
 										Pico: {(maxBelief * 100).toFixed(2)}%
 									</span>
 								</div>
@@ -437,7 +437,7 @@ export default function BayesianBeliefPanel({
 											))}
 										</div>
 									</div>
-									<div className="flex items-center gap-1.5 text-[0.55rem] text-text-dim">
+									<div className="flex items-center gap-1.5 text-[0.6rem] text-text-dim">
 										<span>Combos Ativos:</span>
 										<span className="font-bold text-accent-emerald-light font-mono px-1.5 py-0.5 rounded bg-white/5 border border-white/10">
 											~{solverNodeData.activeCombosCount}
@@ -549,7 +549,7 @@ export default function BayesianBeliefPanel({
 
 						{/* LEITURA DIDÁTICA E EXPLICAÇÃO TÁTICA DO RANGE */}
 						<div className="mt-3.5 p-3.5 rounded-2xl bg-black/40 border border-white/5 flex flex-col gap-2.5">
-							<div className="flex items-center justify-between flex-wrap gap-2 text-[0.55rem] font-mono text-text-dim">
+							<div className="flex items-center justify-between flex-wrap gap-2 text-[0.6rem] font-mono text-text-dim">
 								<span className="font-bold text-white uppercase flex items-center gap-1.5">
 									<i className="fa-solid fa-crosshairs text-accent-indigo" />
 									{' '}
@@ -567,7 +567,7 @@ export default function BayesianBeliefPanel({
 							</p>
 
 							{/* DOUTRINA: PRINCÍPIO DA INDIFERENÇA DE NASH */}
-							<div className="pt-2 border-t border-white/5 flex items-start gap-2 text-[0.55rem] font-mono text-amber-300/80">
+							<div className="pt-2 border-t border-white/5 flex items-start gap-2 text-[0.6rem] font-mono text-amber-300/80">
 								<i className="fa-solid fa-scale-unbalanced text-amber-400 text-xs mt-0.5 shrink-0" />
 								<span>
 									<strong>Princípio da Indiferença de Nash:</strong> Quadrados bicolores/multicolores

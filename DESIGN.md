@@ -1,7 +1,9 @@
 ---
 version: alpha
 name: PokerRacional SOTA GOLD
-description: Cockpit técnico de poker em navy profundo, acentos precisos e superfície editorial clara para leitura longa.
+description:
+  Cockpit técnico de poker em navy profundo, acentos precisos e superfície
+  editorial clara para leitura longa.
 colors:
   primary: "hsl(222, 47%, 11%)"
   white: "#FFFFFF"
@@ -121,119 +123,196 @@ components:
 
 **Creative North Star: "Cockpit Analítico SOTA GOLD"**
 
-A interface trata o estudo de poker como um cockpit analítico: navy profundo organiza a informação, acentos semânticos codificam estados e tipografia compacta mantém métricas comparáveis sem sacrificar hierarquia. A superfície editorial clara oferece um modo distinto para leitura longa, sem dissolver a identidade principal.
+A interface trata o estudo de poker como um cockpit analítico: navy profundo
+organiza a informação, acentos semânticos codificam estados e tipografia
+compacta mantém métricas comparáveis sem sacrificar hierarquia. A superfície
+editorial clara oferece um modo distinto para leitura longa, sem dissolver a
+identidade principal.
 
-**The Cockpit Clarity Rule.** Densidade profissional é organizada por prioridade e revelação progressiva; não se resolve removendo ferramentas nem reduzindo texto essencial.
+**The Cockpit Clarity Rule.** Densidade profissional é organizada por prioridade
+e revelação progressiva; não se resolve removendo ferramentas nem reduzindo
+texto essencial.
 
-Os tokens normativos vêm de `frontend/src/app/globals.css`; atualize esta especificação no mesmo patch quando a fonte mudar. A leitura de acessibilidade deve ser confirmada no DOM renderizado: valores de token, isoladamente, não certificam contraste em PENDENTE estado ou combinação.
+Os tokens normativos vêm de `frontend/src/app/globals.css`; atualize esta
+especificação no mesmo patch quando a fonte mudar. A leitura de acessibilidade
+deve ser confirmada no DOM renderizado: valores de token, isoladamente, não
+certificam contraste em nenhum estado ou combinação (repouso, hover, foco,
+ativo).
+
+**Freeze O1 (2026-12-07, plano Goldfish).** `globals.css` é a SSOT dos valores;
+o frontmatter deste arquivo é espelho declarativo deles — em divergência, vale o
+CSS até o patch de reconciliação. `spacing` e os raios
+`button`/`control`/`panel` do frontmatter descrevem a escala efetiva (defaults
+do Tailwind + `--radius-4xl`/`--radius-5xl`), não tokens `@theme` próprios:
+trate-os como aliases de escala, não como variáveis consumíveis por nome, até
+promoção explícita.
 
 **Key Characteristics:**
 
-- Navy em camadas, com indigo como acento primário e cores semânticas complementares.
-- Tipografia operacional Inter/Montserrat/JetBrains Mono; Playfair Display/EB Garamond na superfície editorial.
+- Navy em camadas, com indigo como acento primário e cores semânticas
+  complementares.
+- Tipografia operacional Inter/Montserrat/JetBrains Mono; Playfair Display/EB
+  Garamond na superfície editorial.
 - Controles com estado ativo explícito, foco visível e alvos de toque generosos.
-- Densidade resolvida com agrupamento e revelação progressiva, mantendo as 12 situações do Atlas.
+- Densidade resolvida com agrupamento e revelação progressiva, mantendo as 12
+  situações do Atlas.
 
 ## Colors
 
-A paleta é escura por padrão e funcional: superfícies estáveis carregam conteúdo, enquanto os acentos preservam a identidade sem virar fundos de texto por conveniência.
+A paleta é escura por padrão e funcional: superfícies estáveis carregam
+conteúdo, enquanto os acentos preservam a identidade sem virar fundos de texto
+por conveniência.
 
 ### Primary
 
-- `primary` é o canvas padrão; `deep`, `panel` e `elevated` criam profundidade tonal.
-- Indigo é o acento primário da interface; emerald, rose, danger, amber, gold, violet, sky, cyan e pink permanecem disponíveis para os contextos semânticos já estabelecidos.
+- `primary` é o canvas padrão; `deep`, `panel` e `elevated` criam profundidade
+  tonal.
+- Indigo é o acento primário da interface; emerald, rose, danger, amber, gold,
+  violet, sky, cyan e pink permanecem disponíveis para os contextos semânticos
+  já estabelecidos.
 
 ### Neutral
 
-- `text-main` e `text-bright` carregam conteúdo; `text-muted`, `text-dim` e `text-darker` marcam hierarquia, não permissão para ilegibilidade.
+- `text-main` e `text-bright` carregam conteúdo; `text-muted`, `text-dim` e
+  `text-darker` marcam hierarquia, não permissão para ilegibilidade.
 
 ### Editorial
 
-- `light-canvas`, `light-surface`, os tokens de texto claro e `light-border` formam um tema separado para leitura, sem opacidade como mecanismo de contraste.
+- `light-canvas`, `light-surface`, os tokens de texto claro e `light-border`
+  formam um tema separado para leitura, sem opacidade como mecanismo de
+  contraste.
 
 ### Named Rules
 
-**The Accent Is Not a Surface Rule.** Acentos puros são para texto, ícones, bordas, glow e gradientes; fundos que carregam texto usam o token `*-surface`.
+**The Accent Is Not a Surface Rule.** Acentos puros são para texto, ícones,
+bordas, glow e gradientes; fundos que carregam texto usam o token `*-surface`.
 
-**The Surface Contrast Rule.** Combine `*-surface` e `*-surface-active` com o token `white`, não com `text-bright`; em indigo, a medição é **4,663:1** com branco e **4,456:1** com o off-white. O estado ativo escurece em vez de clarear.
+**The Surface Contrast Rule.** Combine `*-surface` e `*-surface-active` com o
+token `white`, não com `text-bright`; em indigo, a medição é **4,663:1** com
+branco e **4,456:1** com o off-white. O estado ativo escurece em vez de clarear.
 
-O CSS declara piso de **4,5:1** para texto normal nas combinações do tema escuro. A confirmação deve ocorrer no DOM renderizado, incluindo fundos reais; axe não avalia automaticamente pseudoclasses inativas como `:hover`.
+O CSS declara piso de **4,5:1** para texto normal nas combinações do tema
+escuro. A confirmação deve ocorrer no DOM renderizado, incluindo fundos reais;
+axe não avalia automaticamente pseudoclasses inativas como `:hover`.
 
 ## Typography
 
-**Fontes operacionais:** Inter no corpo, Montserrat nos títulos do cockpit e JetBrains Mono nas métricas.
-**Fontes editoriais:** Playfair Display nos títulos e EB Garamond na leitura longa.
+**Fontes operacionais:** Inter no corpo, Montserrat nos títulos do cockpit e
+JetBrains Mono nas métricas. **Fontes editoriais:** Playfair Display nos títulos
+e EB Garamond na leitura longa.
 
-**Caráter:** O par operacional prioriza leitura rápida e comparação numérica; o editorial favorece leitura sustentada sem trocar a identidade cromática.
+**Caráter:** O par operacional prioriza leitura rápida e comparação numérica; o
+editorial favorece leitura sustentada sem trocar a identidade cromática.
+
+**Estado tipográfico editorial (medido 2026-12-07):** não existem tokens
+`@theme` `--font-display`/`--font-serif`; a serifada editorial renderiza via
+`.light-page h*` com `var(--font-playfair)`/`var(--font-garamond)` (fontes
+next/font do grupo `(public)`). As classes `font-display`/`font-serif` hoje não
+entregam Playfair/EB Garamond por si — a promoção a tokens `@theme` é a Onda O2
+do plano Goldfish.
 
 ### Hierarchy
 
-- **Corpo** (400, 1rem, line-height 1.625): explicações e texto padrão da interface.
-- **Título** (Montserrat, peso 900, letter spacing -0.05em): seções do cockpit e rótulos de alta prioridade; os tamanhos variam por componente.
+- **Corpo** (400, 1rem, line-height 1.625): explicações e texto padrão da
+  interface.
+- **Título** (Montserrat, peso 900, letter spacing -0.05em): seções do cockpit e
+  rótulos de alta prioridade; os tamanhos variam por componente.
 - **Dados** (JetBrains Mono): índices, medidas e valores alinhados.
-- **Editorial** (Playfair Display 700 / EB Garamond): títulos e texto longo sobre a superfície clara.
+- **Editorial** (Playfair Display 700 / EB Garamond): títulos e texto longo
+  sobre a superfície clara.
 
-**The Instrument Readability Rule.** Use monoespaçada onde o alinhamento numérico importa; não use uma fonte de display para dados que precisem ser comparados rapidamente.
+**The Instrument Readability Rule.** Use monoespaçada onde o alinhamento
+numérico importa; não use uma fonte de display para dados que precisem ser
+comparados rapidamente.
 
 ## Layout
 
-- Mobile-first: reorganizar colunas antes de reduzir tipografia essencial e impedir rolagem horizontal.
-- `.sota-container` centraliza o conteúdo com largura máxima de **1600px** e gutters de **24px / 40px / 64px** em base / `sm` / `lg`.
-- Agrupar escolhas por família estratégica e revelar conjuntos secundários sob demanda; manter ferramentas avançadas no fluxo.
-- Alvos interativos devem ter pelo menos **44 × 44px** quando o layout permitir; validar o simulador em viewport de **390px**.
-- Separar navegação, configuração, estado ativo e resultado analítico por espaçamento, não apenas por bordas decorativas.
+- Mobile-first: reorganizar colunas antes de reduzir tipografia essencial e
+  impedir rolagem horizontal.
+- `.sota-container` centraliza o conteúdo com largura máxima de **1600px** e
+  gutters de **24px / 40px / 64px** em base / `sm` / `lg`.
+- Agrupar escolhas por família estratégica e revelar conjuntos secundários sob
+  demanda; manter ferramentas avançadas no fluxo.
+- Alvos interativos devem ter pelo menos **44 × 44px** quando o layout permitir;
+  validar o simulador em viewport de **390px**.
+- Separar navegação, configuração, estado ativo e resultado analítico por
+  espaçamento, não apenas por bordas decorativas.
 
-**The Progressive Disclosure Rule.** Reduza a carga inicial de escolhas agrupando opções; nunca remova uma ferramenta profissional apenas para simplificar visualmente a tela.
+**The Progressive Disclosure Rule.** Reduza a carga inicial de escolhas
+agrupando opções; nunca remova uma ferramenta profissional apenas para
+simplificar visualmente a tela.
 
 ## Elevation & Depth
 
-O sistema combina superfícies tonais e vidro; `.glass-panel` é estrutural, com gradiente vertical, blur forte, borda clara discreta e sombra em duas camadas (`inset 0 1px 0 rgba(255,255,255,.05)` e `0 40px 80px -20px rgba(0,0,0,.7)`). Não substitua essa composição por uma sombra genérica.
+O sistema combina superfícies tonais e vidro; `.glass-panel` é estrutural, com
+gradiente vertical, blur forte, borda clara discreta e sombra em duas camadas
+(`inset 0 1px 0 rgba(255,255,255,.05)` e `0 40px 80px -20px rgba(0,0,0,.7)`).
+Não substitua essa composição por uma sombra genérica.
 
-**The Glass Is Structural Rule.** Reserve blur e sombra ampla para painéis que organizam conteúdo; não empilhe glow, gradiente e elevação em cada card.
+**The Glass Is Structural Rule.** Reserve blur e sombra ampla para painéis que
+organizam conteúdo; não empilhe glow, gradiente e elevação em cada card.
 
 ## Shapes
 
 - `control` (12px): famílias do Atlas, cards compactos e chips.
 - `button` (16px): CTA primário que compõe `rounded-2xl`.
 - `panel` (24px): superfícies de conteúdo.
-- `glass` (32px) e `pill` (48px): painéis estruturais e navegação cápsula, pelos tokens `--radius-4xl` e `--radius-5xl`.
+- `glass` (32px) e `pill` (48px): painéis estruturais e navegação cápsula, pelos
+  tokens `--radius-4xl` e `--radius-5xl`.
 - Preferir bordas suaves a contornos luminosos contínuos.
 
 ## Components
 
 ### Buttons
 
-- `.btn-primary` combina a superfície indigo com texto branco e escurece no hover; a composição da chamada define raio e padding.
-- `.btn-gold` é o CTA de destaque com gradiente amber, texto slate escuro, raio de 12px e padding 24px × 12px.
+- O sistema de botões é o componente `SotaButton` (O5 Goldfish; as classes
+  utilitárias de botão anteriores foram aposentadas e deletadas). A variante
+  `primary` (alias `indigo`) combina a superfície indigo com texto branco e
+  escurece no hover (`*-surface-active`); `gold` é o CTA de destaque com
+  gradiente amber e texto slate escuro. Alvo mínimo de 44px em todos os
+  tamanhos, inclusive `sm`.
 
 ### Cards / Containers
 
-- `.glass-panel` usa raio de **32px**, padding de **32px** (48px em `lg`), gradiente vertical, borda fina e blur forte.
-- Cards de dados mantêm fundos escuros discretos e não recebem a elevação ampla do painel estrutural.
+- `.glass-panel` usa raio de **32px**, padding de **32px** (48px em `lg`),
+  gradiente vertical, borda fina e blur forte.
+- Cards de dados mantêm fundos escuros discretos e não recebem a elevação ampla
+  do painel estrutural.
 
 ### Scenario Atlas
 
-- As 12 situações ficam em `Referenciais`, `Casos clínicos` e `Toy games`; a família ativa abre por padrão e expansões manuais persistem em rerenders.
-- O resumo da família tem alvo mínimo de **44px**, rótulo de **12px** e foco visível; o grid passa de 2 para 3 colunas em `sm` e 4 em `lg`.
-- O cenário selecionado combina `aria-pressed`, fundo, borda e indicador; famílias secundárias são reveladas sob demanda.
+- As 12 situações ficam em `Referenciais`, `Casos clínicos` e `Toy games`; a
+  família ativa abre por padrão e expansões manuais persistem em rerenders.
+- O resumo da família tem alvo mínimo de **44px**, rótulo de **12px** e foco
+  visível; o grid passa de 2 para 3 colunas em `sm` e 4 em `lg`.
+- O cenário selecionado combina `aria-pressed`, fundo, borda e indicador;
+  famílias secundárias são reveladas sob demanda.
 - Indicadores animados devem desligar com `prefers-reduced-motion: reduce`.
 
-**The Active-State Redundancy Rule.** Estado selecionado comunica-se por semântica, forma e cor; nunca dependa só de uma tonalidade.
+**The Active-State Redundancy Rule.** Estado selecionado comunica-se por
+semântica, forma e cor; nunca dependa só de uma tonalidade.
 
-**The Keyboard Parity Rule.** Resumos e cards precisam continuar operáveis por teclado, com foco visível equivalente ao estado de ponteiro.
+**The Keyboard Parity Rule.** Resumos e cards precisam continuar operáveis por
+teclado, com foco visível equivalente ao estado de ponteiro.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** consumir os tokens de `frontend/src/app/globals.css` como fonte de verdade.
-- **Do** usar `white` sobre fundos `*-surface` e testar contraste no estado renderizado.
-- **Do** preservar foco visível, alvos táteis e hierarquia de dados nas três larguras do Atlas.
-- **Do** agrupar opções profissionais antes de considerar ocultar ou remover uma ferramenta.
+- **Do** consumir os tokens de `frontend/src/app/globals.css` como fonte de
+  verdade.
+- **Do** usar `white` sobre fundos `*-surface` e testar contraste no estado
+  renderizado.
+- **Do** preservar foco visível, alvos táteis e hierarquia de dados nas três
+  larguras do Atlas.
+- **Do** agrupar opções profissionais antes de considerar ocultar ou remover uma
+  ferramenta.
 
 ### Don't:
 
 - **Don't** usar acento puro como superfície que carrega texto.
-- **Don't** usar `text-bright` sobre `accent-indigo-surface` nem clarear o hover.
+- **Don't** usar `text-bright` sobre `accent-indigo-surface` nem clarear o
+  hover.
 - **Don't** tornar animação necessária para compreender o estado ou os dados.
-- **Don't** substituir a paleta SOTA GOLD por cores genéricas de dashboard ou reescrever tons aprovados sem medição.
+- **Don't** substituir a paleta SOTA GOLD por cores genéricas de dashboard ou
+  reescrever tons aprovados sem medição.

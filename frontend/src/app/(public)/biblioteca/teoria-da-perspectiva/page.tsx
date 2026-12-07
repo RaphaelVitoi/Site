@@ -124,7 +124,7 @@ export default function TeoriaPerspectivaPage() {
         />
         <div className="mx-auto mb-16 max-w-5xl">
           <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
-            <SotaMarkdown content={content} />
+            <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
         </div>
 

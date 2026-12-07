@@ -64,10 +64,14 @@ export interface ToolContentProps {
   readonly onExportHrc: HandlersResult['handleExportHRC'];
 }
 
-export function LoadingFallback() {
+export function LoadingFallback({ label = 'Carregando ferramenta…' }: { label?: string }) {
   return (
-    <div className="text-text-darker flex animate-pulse items-center justify-center p-16 text-[0.65rem] font-black tracking-[0.3em] uppercase">
-      Sincronizando Mente Coletiva...
+    <div
+      role="status"
+      aria-live="polite"
+      className="text-text-darker flex animate-pulse items-center justify-center p-16 text-[0.65rem] font-black tracking-[0.3em] uppercase"
+    >
+      {label}
     </div>
   );
 }
@@ -155,7 +159,7 @@ function ScenarioCockpit({
   const { apiQuantumMetrics } = calculations;
 
   return (
-    <Suspense fallback={<LoadingFallback />}>
+    <Suspense fallback={<LoadingFallback label="Carregando cenário e mesa…" />}>
       {/* Cockpit 2-Colunas · Proporção Equilibrada (6:6) */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* ═══ COLUNA PRINCIPAL (6/12) · Mesa + Controles + Lentes Modulares ═══ */}
@@ -204,13 +208,13 @@ function ScenarioCockpit({
                   key={sub.id}
                   type="button"
                   onClick={() => onSpotSubViewChange(sub.id as SpotSubView)}
-                  className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold tracking-wide whitespace-nowrap uppercase transition-all duration-200 ${
+                  className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold tracking-wide whitespace-nowrap uppercase transition-all duration-200 ${
                     isSubActive
                       ? 'bg-accent-indigo-surface/20 border-accent-indigo/40 border text-white shadow-md shadow-indigo-500/10'
                       : 'text-text-dim hover:text-text-muted border border-transparent hover:bg-white/5'
                   }`}
                 >
-                  <i className={`fa-solid ${sub.icon} text-[0.55rem] ${isSubActive ? 'text-accent-indigo' : ''}`} />
+                  <i className={`fa-solid ${sub.icon} text-[0.6rem] ${isSubActive ? 'text-accent-indigo' : ''}`} />
                   <span>{sub.label}</span>
                 </button>
               );
@@ -310,11 +314,11 @@ function ScenarioCockpit({
                     Laboratório Didático ICM · {scenario.name}
                   </h4>
                 </div>
-                <span className="text-accent-indigo-light bg-accent-indigo-surface/10 border-accent-indigo/30 rounded border px-2 py-0.5 font-mono text-[0.52rem] tracking-widest uppercase">
+                <span className="text-accent-indigo-light bg-accent-indigo-surface/10 border-accent-indigo/30 rounded border px-2 py-0.5 font-mono text-[0.6rem] tracking-widest uppercase">
                   Quiz Dinâmico SOTA
                 </span>
               </div>
-              <Suspense fallback={<LoadingFallback />}>
+              <Suspense fallback={<LoadingFallback label="Carregando quiz do cenário…" />}>
                 <QuizEngine key={scenario.id} questions={dynamicQuizQuestions} />
               </Suspense>
             </div>
@@ -398,23 +402,23 @@ export function ToolContent({
       return <ScenarioCockpit {...cockpitProps} />;
     case 'calculator':
       return (
-        <Suspense fallback={<LoadingFallback />}>
-          <div className="overflow-hidden rounded-2xl border border-white/8 bg-slate-950/50 p-5 shadow-lg">
+        <Suspense fallback={<LoadingFallback label="Carregando calculadora de equidade…" />}>
+          <div className="sota-card overflow-hidden p-5 shadow-lg">
             <EquityCalculator key={`calc-${scenario.id}`} />
           </div>
         </Suspense>
       );
     case 'matchup':
       return (
-        <Suspense fallback={<LoadingFallback />}>
-          <div className="overflow-hidden rounded-2xl border border-white/8 bg-slate-950/50 p-5 shadow-lg">
+        <Suspense fallback={<LoadingFallback label="Carregando seletor de matchups…" />}>
+          <div className="sota-card overflow-hidden p-5 shadow-lg">
             <MatchupSelector key={`match-${scenario.id}`} />
           </div>
         </Suspense>
       );
     case 'comparar':
       return (
-        <Suspense fallback={<LoadingFallback />}>
+        <Suspense fallback={<LoadingFallback label="Carregando radar de comparação…" />}>
           <div className="w-full">
             {scenarios && scenarios.length > 0 ? (
               <ComparisonRadar
@@ -424,15 +428,15 @@ export function ToolContent({
                 nashFlop={quantum.nashFlop ?? undefined}
               />
             ) : (
-              <LoadingFallback />
+              <LoadingFallback label="Nenhum cenário disponível para comparar." />
             )}
           </div>
         </Suspense>
       );
     case 'perspectiva':
       return (
-        <Suspense fallback={<LoadingFallback />}>
-          <div className="overflow-hidden rounded-2xl border border-white/8 bg-slate-950/50 p-5 shadow-lg">
+        <Suspense fallback={<LoadingFallback label="Carregando lente de perspectiva…" />}>
+          <div className="sota-card overflow-hidden p-5 shadow-lg">
             <PerspectivePanel
               key={`persp-${scenario.id}`}
               initialStacks={scenario.stacks}
@@ -449,8 +453,8 @@ export function ToolContent({
       );
     case 'posflop':
       return (
-        <Suspense fallback={<LoadingFallback />}>
-          <div className="overflow-hidden rounded-2xl border border-white/8 bg-slate-950/50 p-5 shadow-lg">
+        <Suspense fallback={<LoadingFallback label="Carregando painel pós-flop…" />}>
+          <div className="sota-card overflow-hidden p-5 shadow-lg">
             <PostFlopPanel
               key={`pf-${scenario.id}`}
               anteSize={anteSize}
@@ -467,8 +471,8 @@ export function ToolContent({
       );
     case 'cfr':
       return (
-        <Suspense fallback={<LoadingFallback />}>
-          <div className="min-h-140 overflow-hidden rounded-2xl border border-white/8 bg-slate-950/50 p-5 shadow-lg">
+        <Suspense fallback={<LoadingFallback label="Carregando regressão CFR…" />}>
+          <div className="sota-card min-h-140 overflow-hidden p-5 shadow-lg">
             <CfrRegretPanel
               key={`cfr-${scenario.id}`}
               initialPot={safeCurrentPot}

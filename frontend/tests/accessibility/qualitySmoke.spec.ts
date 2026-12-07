@@ -21,6 +21,8 @@ declare global {
 const auditedRoutes = [
   { path: '/', name: 'home' },
   { path: '/simulador', name: 'simulator' },
+  { path: '/biblioteca', name: 'library' },
+  { path: '/login', name: 'login' },
 ] as const;
 
 for (const route of auditedRoutes) {
@@ -107,11 +109,9 @@ test('scenario atlas preserves mobile targets, category behavior, and viewport b
       return { left: rect.left, right: rect.right, height: rect.height };
     }),
   );
-  expect(
-    cardBounds.every(
-      ({ left, right, height }) => left >= 0 && right <= viewportWidth + 1 && height >= 44,
-    ),
-  ).toBe(true);
+  expect(cardBounds.every(({ left, right, height }) => left >= 0 && right <= viewportWidth + 1 && height >= 44)).toBe(
+    true,
+  );
 
   const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(documentWidth).toBeLessThanOrEqual(viewportWidth);
@@ -147,3 +147,56 @@ test('simulator activates Quiz ICM lens, renders interactive quiz, and preserves
   expect(results.violations).toEqual([]);
 });
 
+async function runAxe(page: import('@playwright/test').Page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  await page.addScriptTag({ path: require.resolve('axe-core') });
+  return page.evaluate(async () => {
+    if (!window.axe) throw new Error('axe-core failed to load');
+    return window.axe.run(document, {
+      runOnly: {
+        type: 'tag',
+        values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+      },
+    });
+  });
+}
+
+test('home primary CTA hover state remains accessible', async ({ page }) => {
+  const response = await page.goto('/', { waitUntil: 'load' });
+  expect(response?.status()).toBe(200);
+  await page.waitForLoadState('networkidle');
+
+  const cta = page.getByRole('link', { name: /Simulador Mestre/i }).first();
+  await cta.hover();
+
+  const results = await runAxe(page);
+  expect(results.violations).toEqual([]);
+});
+
+test('home keyboard focus reaches header navigation with visible ring and no violations', async ({ page }) => {
+  const response = await page.goto('/', { waitUntil: 'load' });
+  expect(response?.status()).toBe(200);
+  await page.waitForLoadState('networkidle');
+
+  let inHeader = false;
+  for (let i = 0; i < 20 && !inHeader; i++) {
+    await page.keyboard.press('Tab');
+    inHeader = await page.evaluate(() => document.activeElement?.closest('header') !== null);
+  }
+  expect(inHeader).toBe(true);
+
+  const ring = await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    if (!el) return 'none|none';
+    const cs = getComputedStyle(el);
+    return `${cs.outlineStyle}|${cs.boxShadow}`;
+  });
+  // O anel do DESIGN é box-shadow (utilitário ring), não outline.
+  expect(ring).not.toBe('none|none');
+  expect(ring.endsWith('|none')).toBe(false);
+
+  const results = await runAxe(page);
+  expect(results.violations).toEqual([]);
+});

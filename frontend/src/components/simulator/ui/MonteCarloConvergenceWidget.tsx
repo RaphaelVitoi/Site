@@ -126,12 +126,12 @@ export function MonteCarloConvergenceWidget({
 					<h4 className="text-[0.7rem] font-black text-white uppercase tracking-[0.2em] m-0">
 						Convergência Monte Carlo Paralela (WASM)
 					</h4>
-					<p className="m-0 mt-1 text-[0.55rem] text-text-dim font-medium uppercase tracking-wider">
+					<p className="m-0 mt-1 text-[0.6rem] text-text-dim font-medium uppercase tracking-wider">
 						50.000 Iterações • Multi-Thread Pool • Intervalo de Confiança 95%
 					</p>
 				</div>
 				<div className="flex items-center gap-2">
-					<span className="px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-accent-emerald text-[0.55rem] font-mono font-bold uppercase tracking-wider">
+					<span className="px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-accent-emerald text-[0.6rem] font-mono font-bold uppercase tracking-wider">
 						{result?.concurrency || 4} Threads • {modeLabel}
 					</span>
 				</div>
@@ -139,7 +139,7 @@ export function MonteCarloConvergenceWidget({
 
 			{/* Presets Rápidos de Confrontos Teóricos */}
 			<div className="flex flex-col gap-2">
-				<span className="text-[0.55rem] font-black text-text-darker uppercase tracking-wider">
+				<span className="text-[0.6rem] font-black text-text-darker uppercase tracking-wider">
 					Confrontos Teóricos Canônicos:
 				</span>
 				<div className="flex flex-wrap gap-2">
@@ -154,7 +154,7 @@ export function MonteCarloConvergenceWidget({
 									setBoard(preset.board);
 								}
 							}}
-							className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[0.55rem] font-medium text-text-muted hover:text-white transition-all active:scale-95 cursor-pointer"
+							className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[0.6rem] font-medium text-text-muted hover:text-white transition-all active:scale-95 cursor-pointer"
 						>
 							{preset.label}
 						</button>
@@ -164,7 +164,7 @@ export function MonteCarloConvergenceWidget({
 
 			<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 				<div className="flex flex-col gap-1.5">
-					<label htmlFor="mc-hero-range" className="text-[0.55rem] font-black text-text-darker uppercase tracking-wider">
+					<label htmlFor="mc-hero-range" className="text-[0.6rem] font-black text-text-darker uppercase tracking-wider">
 						Hero Range
 					</label>
 					<input
@@ -177,7 +177,7 @@ export function MonteCarloConvergenceWidget({
 					/>
 				</div>
 				<div className="flex flex-col gap-1.5">
-					<label htmlFor="mc-villain-range" className="text-[0.55rem] font-black text-text-darker uppercase tracking-wider">
+					<label htmlFor="mc-villain-range" className="text-[0.6rem] font-black text-text-darker uppercase tracking-wider">
 						Villain Range
 					</label>
 					<input
@@ -190,7 +190,7 @@ export function MonteCarloConvergenceWidget({
 					/>
 				</div>
 				<div className="flex flex-col gap-1.5">
-					<label htmlFor="mc-board-input" className="text-[0.55rem] font-black text-text-darker uppercase tracking-wider">
+					<label htmlFor="mc-board-input" className="text-[0.6rem] font-black text-text-darker uppercase tracking-wider">
 						Board (Cartas Mortas)
 					</label>
 					<div className="flex gap-2">
@@ -221,7 +221,7 @@ export function MonteCarloConvergenceWidget({
 
 			{/* Presets de Texturas de Bordo */}
 			<div className="flex flex-wrap items-center gap-2">
-				<span className="text-[0.55rem] font-black text-text-darker uppercase tracking-wider">
+				<span className="text-[0.6rem] font-black text-text-darker uppercase tracking-wider">
 					Textura de Bordo:
 				</span>
 				{BOARD_PRESETS.map((bp) => (
@@ -229,7 +229,7 @@ export function MonteCarloConvergenceWidget({
 						key={bp.label}
 						type="button"
 						onClick={() => setBoard(bp.board)}
-						className={`px-2.5 py-1 rounded-lg text-[0.55rem] font-mono font-medium transition-all border ${
+						className={`px-2.5 py-1 rounded-lg text-[0.6rem] font-mono font-medium transition-all border ${
 							board === bp.board
 								? 'bg-accent-emerald-surface text-accent-emerald border-emerald-500/30'
 								: 'bg-white/5 border-white/5 text-text-muted hover:text-white hover:bg-white/10'
@@ -242,7 +242,7 @@ export function MonteCarloConvergenceWidget({
 
 			{/* Painel Combinatório de Dead Cards & Blockers */}
 			{blockerSummary.deadCards.length > 0 && (
-				<div className="bg-black/40 border border-white/5 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-[0.55rem] font-mono">
+				<div className="bg-black/40 border border-white/5 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-[0.6rem] font-mono">
 					<div className="flex items-center gap-2">
 						<span className="font-bold text-text-darker uppercase tracking-wider">
 							Cartas no Board:
@@ -284,7 +284,7 @@ export function MonteCarloConvergenceWidget({
 			)}
 
 			<div className="flex items-center gap-2">
-				<span className="text-[0.55rem] font-black text-text-darker uppercase tracking-wider">
+				<span className="text-[0.6rem] font-black text-text-darker uppercase tracking-wider">
 					Iterações:
 				</span>
 				{[10000, 25000, 50000].map((it) => (
@@ -292,7 +292,7 @@ export function MonteCarloConvergenceWidget({
 						key={it}
 						type="button"
 						onClick={() => setIterations(it)}
-						className={`px-3 py-1 rounded-lg text-[0.55rem] font-mono font-bold transition-all border ${
+						className={`px-3 py-1 rounded-lg text-[0.6rem] font-mono font-bold transition-all border ${
 							iterations === it
 								? 'bg-accent-indigo-surface text-white border-accent-indigo shadow-md'
 								: 'bg-black/40 text-text-muted border-white/5 hover:text-white'
@@ -345,7 +345,7 @@ export function MonteCarloConvergenceWidget({
 
 			{result && (
 				<div className="space-y-1.5">
-					<div className="flex justify-between text-[0.55rem] font-mono text-text-dim">
+					<div className="flex justify-between text-[0.6rem] font-mono text-text-dim">
 						<span>{result.mode === 'DEMO_FALLBACK' ? 'Molde ativo • nenhuma mão simulada' : `Convergência Estocástica (${result.iterations.toLocaleString('pt-BR')} mãos simuladas)`}</span>
 						<span className="text-accent-emerald font-bold">{result.equityPercentage.toFixed(2)}% Equidade</span>
 					</div>

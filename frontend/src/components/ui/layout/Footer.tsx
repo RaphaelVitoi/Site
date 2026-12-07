@@ -1,8 +1,7 @@
 'use client';
 
-import { isLightPage as checkIsLightPage } from '@/lib/surface';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useSurface } from '@/components/ui/layout/SurfaceContext';
 import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
 import BrandMark from '@/components/ui/layout/BrandMark';
@@ -129,14 +128,12 @@ const FOOTER_NAV_LINKS: readonly NavLinkItem[] = [
 ];
 
 function FooterBackground({ isLightPage }: Readonly<{ isLightPage: boolean }>) {
-  if (isLightPage) {
-    return <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.03] mix-blend-multiply" />;
-  }
+  // Fundo uniforme de ponta a ponta (O6.7): só o grão — nenhum gradiente radial,
+  // para as laterais acompanharem a cor do footer sem costura de dois tons.
   return (
-    <>
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(99,102,241,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(99,102,241,0.02)_1px,transparent_1px)] mask-[radial-gradient(ellipse_at_bottom,black_40%,transparent_100%)] bg-size-[40px_40px] opacity-60" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(99,102,241,0.12),transparent_70%)] transition-all duration-1000 group-hover/footer:bg-[radial-gradient(ellipse_at_bottom,rgba(99,102,241,0.18),transparent_70%)]" />
-    </>
+    <div
+      className={`bg-grain pointer-events-none absolute inset-0 opacity-[0.03] ${isLightPage ? 'mix-blend-multiply' : 'mix-blend-overlay'}`}
+    />
   );
 }
 
@@ -168,7 +165,7 @@ function FooterBranding({ isLightPage }: Readonly<{ isLightPage: boolean }>) {
       <p className={`mt-4 max-w-lg text-[0.8rem] leading-loose font-medium ${mutedClass}`}>
         Inteligência SOTA, ICM Pós-Flop e o Paradigma da Perspectiva Matemática.
         <br />
-        <span className={`mt-2 inline-block text-[0.6rem] font-black tracking-widest uppercase ${edgeClass}`}>
+        <span className={`mt-2 inline-block text-[0.7rem] font-black tracking-widest uppercase ${edgeClass}`}>
           O Edge Mudou de Lugar.
         </span>
       </p>
@@ -208,7 +205,7 @@ function FooterLegal({ isLightPage, currentYear }: Readonly<{ isLightPage: boole
 
   return (
     <div
-      className={`relative flex w-full flex-col items-center justify-between gap-6 border-t pt-10 text-[0.6rem] font-black tracking-[0.4em] uppercase sm:flex-row ${wrapperClass}`}
+      className={`relative flex w-full flex-col items-center justify-between gap-6 border-t pt-10 text-[0.7rem] font-black tracking-[0.4em] uppercase sm:flex-row ${wrapperClass}`}
     >
       <p className="m-0">
         &copy; {currentYear} {SITE_CONFIG.author} &middot; <span className={axiomClass}>{SITE_CONFIG.axiom}</span>
@@ -222,8 +219,7 @@ function FooterLegal({ isLightPage, currentYear }: Readonly<{ isLightPage: boole
 }
 
 export default function Footer() {
-  const pathname = usePathname();
-  const isLightPage = checkIsLightPage(pathname);
+  const isLightPage = useSurface() === 'editorial';
   const currentYear = new Date().getFullYear();
 
   const footerClass = isLightPage

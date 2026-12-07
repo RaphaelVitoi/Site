@@ -148,7 +148,7 @@ function PotControl({
         />
       </div>
       <div className="flex flex-col gap-1">
-        <div className="text-text-darker flex justify-between text-[0.55rem] font-black tracking-tighter uppercase">
+        <div className="text-text-darker flex justify-between text-[0.6rem] font-black tracking-tighter uppercase">
           <span>EV_fold Estático</span>
           <span className="text-accent-danger/80">-{(safeVal + safeAnte / 100).toFixed(2)} bb</span>
         </div>
@@ -355,7 +355,7 @@ export default function PostFlopPanel({
       <div className="relative z-10 flex flex-col items-start justify-between gap-6 xl:flex-row xl:items-center">
         <div className="max-w-2xl">
           <div className="mb-2 flex items-center gap-3">
-            <span className="text-accent-indigo-light bg-accent-indigo/10 border-accent-indigo/30 rounded-md border px-2 py-0.5 text-[0.55rem] font-black tracking-[0.3em] uppercase shadow-inner">
+            <span className="text-accent-indigo-light bg-accent-indigo/10 border-accent-indigo/30 rounded-md border px-2 py-0.5 text-[0.6rem] font-black tracking-[0.3em] uppercase shadow-inner">
               Post-Flop Analyzer
             </span>
             <h3 className="group-hover/pfp:text-glow-indigo m-0 text-base font-black tracking-[0.3em] text-white uppercase transition-all duration-500 sm:text-lg">
@@ -374,7 +374,7 @@ export default function PostFlopPanel({
             type="button"
             onClick={() => setIsLocked(!isLocked)}
             aria-pressed={isLocked}
-            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-[0.55rem] font-black tracking-[0.2em] uppercase transition-all ${isLocked ? 'bg-accent-indigo-surface text-white shadow-[0_0_15px_rgba(99,102,241,0.4)]' : 'text-text-dim bg-transparent hover:text-white'}`}
+            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-[0.6rem] font-black tracking-[0.2em] uppercase transition-all ${isLocked ? 'bg-accent-indigo-surface text-white shadow-[0_0_15px_rgba(99,102,241,0.4)]' : 'text-text-dim bg-transparent hover:text-white'}`}
           >
             <i className={`fa-solid ${isLocked ? 'fa-link' : 'fa-link-slash'} text-[0.6rem]`} />
             {isLocked ? 'Sincronizado' : 'Manual (Lab)'}
@@ -383,7 +383,7 @@ export default function PostFlopPanel({
             type="button"
             onClick={addPhantom}
             aria-label="Adicionar Phantom Stack"
-            className="text-text-dim flex items-center gap-2 rounded-lg border border-white/5 bg-white/5 px-4 py-2 text-[0.55rem] font-black tracking-[0.2em] uppercase transition-all hover:bg-white/10 hover:text-white"
+            className="text-text-dim flex items-center gap-2 rounded-lg border border-white/5 bg-white/5 px-4 py-2 text-[0.6rem] font-black tracking-[0.2em] uppercase transition-all hover:bg-white/10 hover:text-white"
           >
             <i className="fa-solid fa-plus text-[0.6rem]" /> Phantom
           </button>
@@ -400,7 +400,7 @@ export default function PostFlopPanel({
       <div className="relative z-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="flex flex-col gap-6 lg:col-span-4">
           <div className="space-y-3">
-            <span className="text-text-darker flex items-center gap-2 px-1 text-[0.55rem] font-black tracking-[0.3em] uppercase">
+            <span className="text-text-darker flex items-center gap-2 px-1 text-[0.6rem] font-black tracking-[0.3em] uppercase">
               <i className="fa-solid fa-flask-vial text-accent-indigo" /> Presets de Laboratório
             </span>
             <div className="flex flex-wrap gap-2">
@@ -410,7 +410,7 @@ export default function PostFlopPanel({
                   key={p.label}
                   onClick={() => handlePresetChange(i)}
                   aria-pressed={presetIdx === i}
-					className={`rounded-xl border px-4 py-2.5 text-[0.55rem] font-black transition-all duration-500 ${presetIdx === i ? 'bg-indigo-600 border-accent-indigo-light text-white shadow-lg' : 'text-text-muted border-white/5 bg-slate-800/40 hover:border-white/10 hover:text-white'}`}
+					className={`rounded-xl border px-4 py-2.5 text-[0.6rem] font-black transition-all duration-500 ${presetIdx === i ? 'bg-indigo-600 border-accent-indigo-light text-white shadow-lg' : 'text-text-muted border-white/5 bg-slate-800/40 hover:border-white/10 hover:text-white'}`}
                 >
                   {p.label}
                 </button>
@@ -419,7 +419,7 @@ export default function PostFlopPanel({
           </div>
 
           <div className="space-y-3">
-            <span className="text-text-darker flex items-center gap-2 px-1 text-[0.55rem] font-black tracking-[0.3em] uppercase">
+            <span className="text-text-darker flex items-center gap-2 px-1 text-[0.6rem] font-black tracking-[0.3em] uppercase">
               <i className="fa-solid fa-arrows-left-right text-accent-sky" /> Posicionamento Hero
             </span>
             <div className="flex gap-2 rounded-2xl border border-white/5 bg-black/40 p-1.5 shadow-inner">
@@ -432,7 +432,7 @@ export default function PostFlopPanel({
                     setIsLocked(false);
                   }}
                   aria-pressed={heroIsIp === isIp}
-                  className={`flex-1 rounded-xl border px-4 py-2.5 text-[0.55rem] font-black transition-all duration-500 ${heroIsIp === isIp ? 'from-accent-sky border-accent-sky-light bg-linear-to-r to-sky-700 text-white shadow-md' : 'text-text-dim border-transparent bg-transparent hover:text-white'}`}
+                  className={`flex-1 rounded-xl border px-4 py-2.5 text-[0.6rem] font-black transition-all duration-500 ${heroIsIp === isIp ? 'from-accent-sky border-accent-sky-light bg-linear-to-r to-sky-700 text-white shadow-md' : 'text-text-dim border-transparent bg-transparent hover:text-white'}`}
                 >
                   {isIp ? 'IP (Hero)' : 'OOP (Hero)'}
                 </button>
@@ -441,7 +441,7 @@ export default function PostFlopPanel({
           </div>
 
           <div className="space-y-3">
-            <span className="text-text-darker flex items-center gap-2 px-1 text-[0.55rem] font-black tracking-[0.3em] uppercase">
+            <span className="text-text-darker flex items-center gap-2 px-1 text-[0.6rem] font-black tracking-[0.3em] uppercase">
               <i className="fa-solid fa-users-viewfinder text-accent-violet" /> Entropia Multiway
             </span>
             <div className="flex gap-2 rounded-2xl border border-white/5 bg-black/40 p-1.5 shadow-inner">
@@ -542,7 +542,7 @@ export default function PostFlopPanel({
               <span className="text-text-muted">{POSTFLOP_LABELS.wasmLens}</span>
             </strong>
             <span
-              className={`rounded-lg border px-3 py-1 font-mono text-[0.55rem] font-black tabular-nums ${isLocked ? 'bg-accent-indigo-surface/10 border-accent-indigo/30 text-accent-indigo-light' : 'text-text-muted border-white/10 bg-white/5'}`}
+              className={`rounded-lg border px-3 py-1 font-mono text-[0.6rem] font-black tabular-nums ${isLocked ? 'bg-accent-indigo-surface/10 border-accent-indigo/30 text-accent-indigo-light' : 'text-text-muted border-white/10 bg-white/5'}`}
             >
               {isLocked ? 'SINCRONIZADO' : 'VÁCUO (LAB)'}
             </span>
@@ -608,7 +608,7 @@ export default function PostFlopPanel({
               <button
                 type="button"
                 onClick={() => setIsLocked(true)}
-                className="bg-accent-emerald/10 text-accent-emerald-light border-accent-emerald/30 hover:bg-accent-emerald/20 mt-6 self-start rounded-xl border px-5 py-2.5 text-[0.55rem] font-black tracking-[0.3em] uppercase transition-all hover:shadow-[0_0_20px_rgba(16,185,129,0.3)] active:scale-95"
+                className="bg-accent-emerald/10 text-accent-emerald-light border-accent-emerald/30 hover:bg-accent-emerald/20 mt-6 self-start rounded-xl border px-5 py-2.5 text-[0.6rem] font-black tracking-[0.3em] uppercase transition-all hover:shadow-[0_0_20px_rgba(16,185,129,0.3)] active:scale-95"
               >
                 <i className="fa-solid fa-link mr-2" /> Reacoplar
               </button>

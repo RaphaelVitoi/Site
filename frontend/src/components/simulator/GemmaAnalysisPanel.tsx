@@ -93,7 +93,7 @@ Direto ao ponto, com rigor axiomático e sem preâmbulos.
 						<h3 className="text-xs sm:text-sm font-black text-white uppercase tracking-[0.2em] m-0">
 							Oráculo <span className="text-accent-emerald font-extrabold">Gemma</span>
 						</h3>
-						<p className="text-text-dim text-[0.52rem] font-mono uppercase tracking-wider mt-0.5 m-0">
+						<p className="text-text-dim text-[0.6rem] font-mono uppercase tracking-wider mt-0.5 m-0">
 							Inteligência Preditiva · SOTA v8.0 GOLD
 						</p>
 					</div>
@@ -105,7 +105,7 @@ Direto ao ponto, com rigor axiomático e sem preâmbulos.
 						type="button"
 						onClick={() => setSelectedModel('auto')}
 						disabled={isStreaming}
-						className={`px-2.5 py-1 text-[0.56rem] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
+						className={`px-2.5 py-1 text-[0.6rem] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
 							selectedModel === 'auto'
 								? 'bg-accent-emerald/20 text-accent-emerald border border-accent-emerald/30 shadow-sm'
 								: 'text-text-dim hover:text-text-muted border border-transparent'
@@ -117,7 +117,7 @@ Direto ao ponto, com rigor axiomático e sem preâmbulos.
 						type="button"
 						onClick={() => setSelectedModel('gemma4:4b')}
 						disabled={isStreaming}
-						className={`px-2.5 py-1 text-[0.56rem] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
+						className={`px-2.5 py-1 text-[0.6rem] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
 							selectedModel === 'gemma4:4b'
 								? 'bg-accent-sky/20 text-accent-sky border border-accent-sky/30 shadow-sm'
 								: 'text-text-dim hover:text-text-muted border border-transparent'
@@ -130,7 +130,7 @@ Direto ao ponto, com rigor axiomático e sem preâmbulos.
 						type="button"
 						onClick={() => setSelectedModel('gemma4:31b')}
 						disabled={isStreaming}
-						className={`px-2.5 py-1 text-[0.56rem] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
+						className={`px-2.5 py-1 text-[0.6rem] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
 							selectedModel === 'gemma4:31b'
 								? 'bg-accent-violet/20 text-accent-violet border border-accent-violet/30 shadow-sm'
 								: 'text-text-dim hover:text-text-muted border border-transparent'

@@ -39,11 +39,11 @@ export function ArticleVoiceNarration({ title, content }: ArticleVoiceNarrationP
           aria-label={isPlaying ? 'Pausar narração' : 'Ouvir artigo'}
           className={`flex h-11 w-11 items-center justify-center rounded-xl text-sm shadow-lg transition-all active:scale-95 ${
             isPlaying
-              ? 'bg-accent-amber text-black hover:bg-amber-400'
-              : 'bg-accent-indigo shadow-accent-indigo/25 text-white hover:bg-indigo-500'
+              ? 'bg-accent-amber-surface hover:bg-accent-amber-surface-active text-white'
+              : 'bg-accent-indigo-surface hover:bg-accent-indigo-surface-active shadow-accent-indigo/25 text-white'
           }`}
         >
-          <i className={`fa-solid ${isPlaying ? 'fa-pause' : 'fa-play'}`} />
+          <i className={`fa-solid ${isPlaying ? 'fa-pause' : 'fa-play'}`} aria-hidden="true" />
         </button>
 
         <div>

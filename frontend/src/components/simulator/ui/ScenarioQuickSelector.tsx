@@ -23,11 +23,7 @@ interface ScenarioQuickSelectorProps {
   onSelect: (id: string) => void;
 }
 
-export function ScenarioQuickSelector({
-  scenarios,
-  activeId,
-  onSelect,
-}: Readonly<ScenarioQuickSelectorProps>) {
+export function ScenarioQuickSelector({ scenarios, activeId, onSelect }: Readonly<ScenarioQuickSelectorProps>) {
   const activeScenario = scenarios.find((scenario) => scenario.id === activeId);
   const [expandedCategories, setExpandedCategories] = useState<Set<ScenarioCategory>>(() => new Set());
   const openCategories = new Set(expandedCategories);
@@ -41,16 +37,16 @@ export function ScenarioQuickSelector({
 
   return (
     <div className="w-full">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-white/5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-2.5">
         <div className="flex items-center gap-2">
-          <div className="flex h-5 w-5 items-center justify-center rounded-md bg-accent-indigo/10 border border-accent-indigo/20 text-accent-indigo text-[0.55rem]">
+          <div className="bg-accent-indigo/10 border-accent-indigo/20 text-accent-indigo flex h-5 w-5 items-center justify-center rounded-md border text-[0.6rem]">
             <i className="fa-solid fa-layer-group" />
           </div>
-          <span className="font-mono text-[0.6rem] font-black uppercase tracking-[0.2em] text-white">
+          <span className="font-mono text-[0.6rem] font-black tracking-[0.2em] text-white uppercase">
             Atlas · {scenarios.length} Cenários
           </span>
         </div>
-        <span className="text-[0.5rem] font-mono text-text-dim uppercase tracking-wider bg-black/25 px-2 py-0.5 rounded-md border border-white/5">
+        <span className="text-text-dim rounded-md border border-white/5 bg-black/25 px-2 py-0.5 font-mono text-[0.5rem] tracking-wider uppercase">
           Mesa Final 9P · 126 Players
         </span>
       </div>
@@ -78,32 +74,34 @@ export function ScenarioQuickSelector({
                     return next;
                   });
                 }}
-                className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 py-3 transition-colors hover:bg-white/3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-indigo"
+                className="focus-visible:ring-accent-indigo flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 py-3 transition-colors hover:bg-white/3 focus:outline-none focus-visible:ring-2"
               >
-                <span className="min-w-0 flex-1 text-xs font-black uppercase tracking-[0.14em] text-white">
+                <span className="min-w-0 flex-1 text-xs font-black tracking-[0.14em] text-white uppercase">
                   {CATEGORY_LABELS[category]}
                 </span>
                 {isActiveCategory && activeScenario && (
                   <span
-                    className="hidden max-w-56 truncate text-[0.55rem] font-mono text-accent-indigo-light sm:inline"
+                    className="text-accent-indigo-light hidden max-w-56 truncate font-mono text-[0.6rem] sm:inline"
                     title={activeScenario.name}
                   >
                     Ativo: {activeScenario.name}
                   </span>
                 )}
-                <span className="shrink-0 rounded-md border border-white/5 bg-black/20 px-2 py-0.5 text-[0.6rem] font-mono text-text-dim">
+                <span className="text-text-dim shrink-0 rounded-md border border-white/5 bg-black/20 px-2 py-0.5 font-mono text-[0.6rem]">
                   {categoryScenarios.length} cenários
                 </span>
                 <i
-                  className="fa-solid fa-chevron-down shrink-0 text-[0.55rem] text-text-dim transition-transform group-open/atlas:rotate-180"
+                  className="fa-solid fa-chevron-down text-text-dim shrink-0 text-[0.6rem] transition-transform group-open/atlas:rotate-180"
                   aria-hidden="true"
                 />
               </summary>
-              <div className="grid grid-cols-2 gap-2 px-2 pb-2 sm:grid-cols-3 lg:grid-cols-4">
+              <div className="flex flex-wrap gap-2 px-2 pb-2">
                 {categoryScenarios.map(({ scenario: s, index }) => {
                   const isActive = s.id === activeId;
                   const isB20 = s.name?.includes('B20') || s.id?.includes('b20');
-                  const displayName = isB20 ? 'Block Bet 20%' : s.name.replace(' (Baseline)', '').replace(' (A Fotografia)', '');
+                  const displayName = isB20
+                    ? 'Block Bet 20%'
+                    : s.name.replace(' (Baseline)', '').replace(' (A Fotografia)', '');
                   const subtitle = s.narrativeSubtitle || 'ICM Spot';
 
                   return (
@@ -112,30 +110,32 @@ export function ScenarioQuickSelector({
                       key={s.id}
                       aria-pressed={isActive}
                       onClick={() => onSelect(s.id)}
-                      className={`p-3 rounded-xl border text-left transition-all duration-200 relative flex flex-col justify-between group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-indigo ${
+                      className={`group focus-visible:ring-accent-indigo relative flex min-w-40 flex-1 cursor-pointer flex-col justify-between rounded-xl border p-3 text-left transition-all duration-200 focus:outline-none focus-visible:ring-2 ${
                         isActive
-                          ? 'bg-accent-indigo/15 border-accent-indigo/50 shadow-md ring-1 ring-accent-indigo/30'
-                          : 'bg-black/25 border-white/5 hover:border-white/15 hover:bg-black/40'
+                          ? 'bg-accent-indigo/15 border-accent-indigo/50 ring-accent-indigo/30 shadow-md ring-1'
+                          : 'border-white/5 bg-black/25 hover:border-white/15 hover:bg-black/40'
                       }`}
                     >
-                      <div className="flex items-center justify-between w-full mb-1.5">
-                        <span className={`text-[0.48rem] font-mono font-black ${isActive ? 'text-accent-indigo-light' : 'text-text-darker'}`}>
+                      <div className="mb-1.5 flex w-full items-center justify-between">
+                        <span
+                          className={`font-mono text-[0.6rem] font-black ${isActive ? 'text-accent-indigo-light' : 'text-text-darker'}`}
+                        >
                           {String(index + 1).padStart(2, '0')}
                         </span>
                         {isActive ? (
-                          <span className="w-1.5 h-1.5 rounded-full bg-accent-indigo animate-pulse motion-reduce:animate-none shadow-[0_0_6px_rgba(99,102,241,1)]" />
+                          <span className="bg-accent-indigo h-1.5 w-1.5 animate-pulse rounded-full shadow-[0_0_6px_rgba(99,102,241,1)] motion-reduce:animate-none" />
                         ) : (
-                          <span className="text-[0.42rem] font-mono text-text-dim">
-                            RP {s.ipRp}%
-                          </span>
+                          <span className="text-text-dim font-mono text-[0.6rem] font-semibold">RP {s.ipRp}%</span>
                         )}
                       </div>
 
                       <div className="space-y-0.5">
-                        <span className={`text-[0.62rem] font-black tracking-tight leading-tight line-clamp-1 ${isActive ? 'text-white' : 'text-text-muted group-hover:text-white'}`}>
+                        <span
+                          className={`line-clamp-1 text-[0.72rem] leading-tight font-black tracking-tight ${isActive ? 'text-white' : 'text-text-muted group-hover:text-white'}`}
+                        >
                           {displayName}
                         </span>
-                        <span className="text-[0.46rem] font-mono text-text-dim line-clamp-1 uppercase tracking-wider block">
+                        <span className="text-text-dim line-clamp-1 block font-mono text-[0.6rem] tracking-wider uppercase">
                           {subtitle}
                         </span>
                       </div>

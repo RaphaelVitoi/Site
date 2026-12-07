@@ -201,6 +201,14 @@
       "modelo": "hy4-flash",
       "tier": "1",
       "nota": "Tencent Hunyuan Hy. Condutor do harness WorkBuddy, acrescentado ao catalogo por ordem do Tier 0 em 2026-12-05. WorkBuddy e COMPARTILHADO com DeepSeek V4.1 Flash <noreply@deepseek.com>: dois condutores, um veiculo, duas assinaturas distintas -- a paridade veiculo@modelo e estrita, entao workbuddy@hy4-flash nao se confunde com workbuddy@deepseek-v4.1-flash. O campo 'tier' guarda o numero do Tier (1); subdivisao operacional Tier 1b. A sessao que ate 2026-12-05 assinou como DeepSeek passa a assinar como Hy4 Flash. Nao integra a piramide de produtoras do CHICO."
+    },
+    {
+      "nome": "Tinsel Alpha Free",
+      "email": "noreply@opencode.ai",
+      "veiculo": "opencode",
+      "modelo": "tinsel-alpha-free",
+      "tier": "1",
+      "nota": "Condutor do harness OpenCode, registrado pelo Tier 0 em 2026-12-07 a pedido do autor para assinatura da remodelacao frontend Goldfish O1-O6 (+ refinamentos O6.1-O6.7). O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional e Tier 1b. Modelo free roteado pelo provedor opencode, usado em execucao supervisionada; nao integra a piramide de produtoras do CHICO."
     }
   ],
   "nunca": [
@@ -215,16 +223,8 @@
   ],
   "regras_autoria": {
     "regra": "No modo bifasico Orchestrator, a Assinatura primaria e o -c user.name pertencem ao EXECUTOR; o Orquestrador entra como Co-authored-by. Em solo permitido, o condutor assina individualmente.",
-    "executores": [
-      "Gemini 4 Hydrogen",
-      "Claude Sonnet 5.5"
-    ],
-    "orquestradores": [
-      "Gemini 4 Argon",
-      "Gemini 4 Carbon",
-      "Gemini 4 Neon",
-      "Claude Opus 5.5"
-    ],
+    "executores": ["Gemini 4 Hydrogen", "Claude Sonnet 5.5"],
+    "orquestradores": ["Gemini 4 Argon", "Gemini 4 Carbon", "Gemini 4 Neon", "Claude Opus 5.5"],
     "fonte": "Site/CLAUDE.md §0 e Site/data/agent_identities.json (decisao Tier 0, 2026-11-25)",
     "validacao": "commit-msg: se ha Co-authored-by, o autor primario deve ser executor e o co-autor orquestrador; as duas identidades devem existir no catalogo"
   }

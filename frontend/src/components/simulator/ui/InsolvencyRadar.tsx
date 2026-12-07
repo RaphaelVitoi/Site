@@ -46,7 +46,7 @@ function InsolvencyRadar({ data, showComparison = false }: Readonly<InsolvencyRa
 		<div className="relative w-full h-full flex flex-col justify-between">
 			{/* BADGE DE VETOR CRÍTICO DOMINANTE */}
 			{maxThreat && (
-				<div className="absolute top-1 left-2 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/90 border border-rose-500/30 text-[0.55rem] font-mono font-bold uppercase shadow-lg">
+				<div className="absolute top-1 left-2 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/90 border border-rose-500/30 text-[0.6rem] font-mono font-bold uppercase shadow-lg">
 					<span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
 					<span className="text-text-muted">Vetor Crítico:</span>
 					<span className="text-rose-400 font-black">{maxThreat.subject} ({maxThreat.Ameaça.toFixed(0)}%)</span>

@@ -203,7 +203,7 @@ export function DownwardDriftSimulator() {
 
 			{/* Presets Rápidos de Entrapment */}
 			<div className="flex flex-col gap-2 relative z-10">
-				<span className="text-[0.55rem] font-black text-text-muted uppercase tracking-wider">
+				<span className="text-[0.6rem] font-black text-text-muted uppercase tracking-wider">
 					Cenários Táticos de Pós-Flop:
 				</span>
 				<div className="flex flex-wrap gap-2">

@@ -9,7 +9,7 @@ const MasterSimulatorDynamic = dynamic(() => import('@/components/simulator/Mast
 
 function SimulatorSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-7xl animate-pulse px-4 py-6 sm:px-6">
+    <div className="sota-container animate-pulse py-6">
       <div className="mb-5 h-11 w-full rounded-2xl border border-white/8 bg-slate-950/50" />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="flex flex-col gap-5 lg:col-span-6">

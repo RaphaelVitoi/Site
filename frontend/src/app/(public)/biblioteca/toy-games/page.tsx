@@ -81,7 +81,7 @@ export default function ToyGamesPage() {
       <div className="sota-container py-12 md:py-24">
         <div className="mx-auto flex max-w-5xl flex-col gap-16">
           <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
-            <SotaMarkdown content={content} />
+            <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
 
           <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">

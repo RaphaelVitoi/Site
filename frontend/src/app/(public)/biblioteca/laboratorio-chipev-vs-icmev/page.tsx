@@ -64,7 +64,7 @@ export default function ChipEvVsIcmEvPage() {
 			<div className="sota-container py-12 md:py-24">
 				<div className="max-w-5xl mx-auto flex flex-col gap-16">
 					<GlassPanel className="p-8 lg:p-12 border-l-4 border-l-accent-indigo shadow-2xl group transition-colors hover:border-l-accent-emerald">
-						<SotaMarkdown content={content} />
+						<SotaMarkdown content={content} demoteHeadings />
 					</GlassPanel>
 
 					<div className="w-full relative z-10">

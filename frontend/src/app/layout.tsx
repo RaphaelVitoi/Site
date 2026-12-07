@@ -4,13 +4,7 @@
  * ROLE: Prover a estrutura HTML unificada, injetar o globals.css, fontes e prover o contexto Dark/Cyber.
  * BINDING: [src/app/page.tsx, globals.css]
  */
-import { AuthProvider } from '@/AuthProvider';
-import { SotaGlobalSyncProvider } from '@/components/simulator/hooks/useSotaSync';
-import ScrollToTop from '@/components/ui/layout/ScrollToTop';
-import Footer from '@/components/ui/layout/Footer';
-import Header from '@/components/ui/layout/Header';
 import JsonLd from '@/components/seo/JsonLd';
-import SotaBackground from '@/components/ui/layout/SotaBackground';
 // Subconjunto gerado por scripts/fontawesome-subset.py: so os icones citados em src (19 KB de fonte contra 247 KB).
 import '@/styles/fontawesome/fontawesome-subset.css';
 import type { Metadata } from 'next';
@@ -103,20 +97,11 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body
-        data-surface="laboratory"
         className={`${inter.variable} ${jetbrainsMono.variable} ${montserrat.variable} font-body bg-bg-base text-text-main selection:bg-accent-indigo-surface/30 selection:text-text-bright flex min-h-screen w-full max-w-full flex-col overflow-x-hidden antialiased`}
         suppressHydrationWarning
       >
-        <AuthProvider>
-          <SotaGlobalSyncProvider>
-            <SotaBackground />
-            <JsonLd data={rootSchema} />
-            <Header />
-            <main className="relative flex grow flex-col pt-(--header-height)">{children}</main>
-            <Footer />
-            <ScrollToTop />
-          </SotaGlobalSyncProvider>
-        </AuthProvider>
+        <JsonLd data={rootSchema} />
+        {children}
       </body>
     </html>
   );

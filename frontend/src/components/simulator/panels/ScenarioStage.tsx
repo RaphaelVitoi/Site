@@ -46,13 +46,13 @@ export default function ScenarioStage({
               {isNodelockB20 ? 'Block Bet (20%)' : scenario.narrativeTitle}
             </h2>
           </div>
-          <div className="text-text-muted inline-flex items-center gap-1.5 rounded-md border border-white/8 bg-white/5 px-2 py-0.5 font-mono text-[0.55rem]">
+          <div className="text-text-muted inline-flex items-center gap-1.5 rounded-md border border-white/8 bg-white/5 px-2 py-0.5 font-mono text-[0.6rem]">
             <i className="fa-solid fa-layer-group text-accent-indigo text-[0.6rem]" />
             <span>{scenario.narrativeSubtitle}</span>
           </div>
         </div>
 
-        <div className="bg-accent-rose/10 border-accent-rose/20 text-accent-rose-light flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[0.58rem] font-black tracking-[0.15em] uppercase">
+        <div className="bg-accent-rose/10 border-accent-rose/20 text-accent-rose-light flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[0.6rem] font-black tracking-[0.15em] uppercase">
           <div className="bg-accent-rose h-1.5 w-1.5 animate-pulse rounded-full" />
           <span>{scenario.verdict}</span>
         </div>

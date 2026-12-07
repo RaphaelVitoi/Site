@@ -62,7 +62,7 @@ export default function GeometriaRiscoPage() {
       <div className="sota-container py-12 md:py-24">
         <div className="mx-auto max-w-4xl">
           <GlassPanel className="border-t-accent-indigo border-t-8 p-8 lg:p-12">
-            <SotaMarkdown content={content} />
+            <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
         </div>
       </div>

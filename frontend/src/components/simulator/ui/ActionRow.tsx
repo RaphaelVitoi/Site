@@ -105,7 +105,7 @@ export const ActionRow = ({
             <span className="font-mono text-base font-bold tracking-tight whitespace-nowrap text-white tabular-nums">
               <AnimatedNumber value={result.center} suffix="%" />
             </span>
-            <span className="text-text-muted font-mono text-xs whitespace-nowrap tabular-nums">
+            <span className="text-text-main font-mono text-sm font-semibold whitespace-nowrap tabular-nums">
               ±{result.spread.toFixed(1)}%
             </span>
           </div>

@@ -19,10 +19,13 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.audit.json --pretty false",
     "typecheck:audit": "tsc -p tsconfig.audit.json --pretty false",
+    "check:routes": "node scripts/check-routes-parity.mjs",
+    "check:bundle": "node scripts/check-bundle-budget.mjs",
     "test": "jest",
     "test:visual": "playwright test --config=playwright.config.ts",
     "test:quality": "playwright test --config=playwright.quality.config.ts",
     "test:visual:report": "playwright show-report --config=playwright.config.ts",
+    "test:visual:mobile": "playwright test --config=playwright.visual.mobile.config.ts",
     "seed": "ts-node prisma/seed.ts"
   },
   "dependencies": {

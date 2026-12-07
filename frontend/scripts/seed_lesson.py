@@ -124,7 +124,7 @@ def main() -> None:
     if len(sys.argv) < 4:
         print("Uso: python seed_lesson.py <slug> <titulo_entre_aspas> <caminho_do_arquivo_de_texto>")
         print(
-            'Exemplo: python seed_lesson.py amortizacao-da-edge "A Amortizacao da Edge" "../../../research/icm-materials/icmteoriaadicionalpt1.txt"'
+            'Exemplo (a partir de frontend/): python scripts/seed_lesson.py amortizacao-da-edge "A Amortizacao da Edge" <arquivo_de_texto>'
         )
         sys.exit(1)
 

@@ -107,7 +107,7 @@ export default function ManifestoAxiomasPage() {
       <div className="sota-container py-12 md:py-24">
         <div className="mx-auto max-w-4xl">
           <GlassPanel className="border-t-accent-indigo border-t-8 p-10 lg:p-16">
-            <SotaMarkdown content={content} />
+            <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
         </div>
       </div>

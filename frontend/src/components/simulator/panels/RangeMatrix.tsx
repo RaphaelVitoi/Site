@@ -182,7 +182,7 @@ export default function RangeMatrix({
 									key={p}
 									type="button"
 									onClick={() => setPerspective(p)}
-									className={`px-3 py-1.5 text-[0.58rem] font-mono font-black uppercase tracking-wider cursor-pointer transition-colors duration-150 rounded-lg ${getPerspectiveButtonClass(
+									className={`px-3 py-1.5 text-[0.6rem] font-mono font-black uppercase tracking-wider cursor-pointer transition-colors duration-150 rounded-lg ${getPerspectiveButtonClass(
 										isActive,
 										p,
 									)}`}
@@ -202,7 +202,7 @@ export default function RangeMatrix({
 									key={mode}
 									type="button"
 									onClick={() => setDisplayMode(mode)}
-									className={`px-2.5 py-1.5 text-[0.56rem] font-black uppercase tracking-wider cursor-pointer transition-colors duration-150 rounded-lg ${
+									className={`px-2.5 py-1.5 text-[0.6rem] font-black uppercase tracking-wider cursor-pointer transition-colors duration-150 rounded-lg ${
 										isActive
 											? 'bg-white/10 text-white border border-white/20 shadow-sm'
 											: 'text-text-dim hover:text-text-muted'
@@ -229,7 +229,7 @@ export default function RangeMatrix({
 								key={key}
 								type="button"
 								onClick={() => setShoveProfile(key as ShoveProfile)}
-								className={`px-2.5 py-1 rounded-lg text-[0.58rem] font-bold uppercase tracking-wider transition-colors duration-150 cursor-pointer ${
+								className={`px-2.5 py-1 rounded-lg text-[0.6rem] font-bold uppercase tracking-wider transition-colors duration-150 cursor-pointer ${
 									isActive
 										? 'bg-accent-amber/20 text-accent-amber border border-accent-amber/40 shadow-[0_0_8px_rgba(245,158,11,0.2)]'
 										: 'bg-white/5 text-text-dim hover:text-white border border-transparent'
@@ -245,7 +245,7 @@ export default function RangeMatrix({
 			{/* ═══ ESTATÍSTICAS SUMÁRIAS DE DEFESA (4 CARDS) ═══ */}
 			<div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
 				<div className="bg-emerald-950/25 border border-emerald-500/20 p-3 rounded-2xl flex flex-col justify-center min-h-14.5">
-					<span className="text-[0.52rem] font-mono font-black uppercase tracking-wider text-emerald-400 mb-0.5">
+					<span className="text-[0.6rem] font-mono font-black uppercase tracking-wider text-emerald-400 mb-0.5">
 						Defesa Total (Call)
 					</span>
 					<div className="flex items-baseline gap-1.5">
@@ -256,13 +256,13 @@ export default function RangeMatrix({
 							({summary.callPercentage}%)
 						</span>
 					</div>
-					<span className="text-[0.46rem] text-text-muted mt-1 font-mono leading-none">
+					<span className="text-[0.6rem] text-text-muted mt-1 font-mono leading-none">
 						{summary.coreCallCombos} core + {summary.marginalCallCombos} marginais
 					</span>
 				</div>
 
 				<div className="bg-rose-950/25 border border-rose-500/20 p-3 rounded-2xl flex flex-col justify-center min-h-14.5">
-					<span className="text-[0.52rem] font-mono font-black uppercase tracking-wider text-rose-400 mb-0.5">
+					<span className="text-[0.6rem] font-mono font-black uppercase tracking-wider text-rose-400 mb-0.5">
 						Descarte (Fold)
 					</span>
 					<div className="flex items-baseline gap-1.5">
@@ -273,31 +273,31 @@ export default function RangeMatrix({
 							({summary.foldPercentage}%)
 						</span>
 					</div>
-					<span className="text-[0.46rem] text-text-muted mt-1 font-mono leading-none">
+					<span className="text-[0.6rem] text-text-muted mt-1 font-mono leading-none">
 						{summary.deathFoldCombos} death + {summary.riskyFoldCombos} risco ICM
 					</span>
 				</div>
 
 				<div className="bg-slate-900/40 border border-white/5 p-3 rounded-2xl flex flex-col justify-center min-h-14.5">
-					<span className="text-[0.52rem] font-mono font-black uppercase tracking-wider text-text-dim mb-0.5">
+					<span className="text-[0.6rem] font-mono font-black uppercase tracking-wider text-text-dim mb-0.5">
 						Equidade Requerida
 					</span>
 					<span className="font-mono text-base font-black text-accent-amber leading-none">
 						{summary.requiredEquity}%
 					</span>
-					<span className="text-[0.46rem] text-text-dim mt-1 font-mono leading-none">
+					<span className="text-[0.6rem] text-text-dim mt-1 font-mono leading-none">
 						Threshold de Break-Even
 					</span>
 				</div>
 
 				<div className="bg-slate-900/40 border border-white/5 p-3 rounded-2xl flex flex-col justify-center min-h-14.5">
-					<span className="text-[0.52rem] font-mono font-black uppercase tracking-wider text-text-dim mb-0.5">
+					<span className="text-[0.6rem] font-mono font-black uppercase tracking-wider text-text-dim mb-0.5">
 						Bubble Factor
 					</span>
 					<span className="font-mono text-base font-black text-accent-indigo leading-none">
 						{summary.bubbleFactor}&times;
 					</span>
-					<span className="text-[0.46rem] text-text-dim mt-1 font-mono leading-none">
+					<span className="text-[0.6rem] text-text-dim mt-1 font-mono leading-none">
 						Assimetria Ganho / Perda
 					</span>
 				</div>
@@ -329,10 +329,10 @@ export default function RangeMatrix({
 								className={`relative aspect-square flex flex-col items-center justify-center font-mono font-black transition-colors duration-75 cursor-pointer rounded-md sm:rounded-lg border outline-none ${cellStyle} ${stateRingStyle}`}
 								title={`${hand}: Eq ${detail.equity}% | Req ${detail.requiredEquity}% | FE_req ${(feReqCell * 100).toFixed(0)}%`}
 							>
-								<span className="text-[0.52rem] sm:text-[0.68rem] md:text-[0.74rem] leading-none">{hand}</span>
+								<span className="text-[0.6rem] sm:text-[0.68rem] md:text-[0.74rem] leading-none">{hand}</span>
 								{displayMode === 'MARGIN' && (
 									<span
-										className={`text-[0.38rem] sm:text-[0.48rem] md:text-[0.52rem] font-bold mt-0.5 leading-none ${
+										className={`text-[0.6rem] sm:text-[0.6rem] md:text-[0.6rem] font-bold mt-0.5 leading-none ${
 											detail.margin >= 0
 												? 'text-emerald-300'
 												: 'text-rose-400/80'
@@ -343,18 +343,18 @@ export default function RangeMatrix({
 									</span>
 								)}
 								{displayMode === 'EQUITY' && (
-									<span className="text-[0.38rem] sm:text-[0.48rem] md:text-[0.52rem] font-bold mt-0.5 leading-none text-text-main">
+									<span className="text-[0.6rem] sm:text-[0.6rem] md:text-[0.6rem] font-bold mt-0.5 leading-none text-text-main">
 										{detail.equity.toFixed(0)}%
 									</span>
 								)}
 								{displayMode === 'STATUS' && (
-									<span className="text-[0.34rem] sm:text-[0.44rem] md:text-[0.48rem] font-bold mt-0.5 leading-none opacity-80">
+									<span className="text-[0.6rem] sm:text-[0.6rem] md:text-[0.6rem] font-bold mt-0.5 leading-none opacity-80">
 										{detail.margin >= 0 ? 'CALL' : 'FOLD'}
 									</span>
 								)}
 								{displayMode === 'FE_REQ' && (
 									<span
-										className={`text-[0.34rem] sm:text-[0.44rem] md:text-[0.48rem] font-mono font-bold mt-0.5 leading-none ${
+										className={`text-[0.6rem] sm:text-[0.6rem] md:text-[0.6rem] font-mono font-bold mt-0.5 leading-none ${
 											feReqCell === 0
 												? 'text-emerald-300'
 												: 'text-cyan-300'
@@ -380,11 +380,11 @@ export default function RangeMatrix({
 						</div>
 						<div className="h-9 flex flex-col justify-center">
 							<div className="flex items-center gap-2 h-4">
-								<span className="text-[0.58rem] font-mono font-black uppercase tracking-wider text-text-dim block leading-none">
+								<span className="text-[0.6rem] font-mono font-black uppercase tracking-wider text-text-dim block leading-none">
 									{getHandTypeDescription(inspectedDetail.isPair, inspectedDetail.isSuited)}
 								</span>
 								<span
-									className={`text-[0.46rem] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/5 text-text-muted border border-white/10 transition-opacity duration-75 leading-none ${
+									className={`text-[0.6rem] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/5 text-text-muted border border-white/10 transition-opacity duration-75 leading-none ${
 										hoveredHand && hoveredHand !== selectedHand ? 'opacity-100' : 'opacity-0 pointer-events-none'
 									}`}
 								>
@@ -410,7 +410,7 @@ export default function RangeMatrix({
 				{/* Grade de 4 Métricas Chave */}
 				<div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 font-mono">
 					<div className="flex flex-col justify-center bg-black/40 p-2.5 rounded-xl border border-white/5 min-h-13">
-						<span className="text-[0.48rem] text-text-dim uppercase tracking-wider mb-0.5">
+						<span className="text-[0.6rem] text-text-dim uppercase tracking-wider mb-0.5">
 							Equidade vs Shove
 						</span>
 						<span className="text-xs font-black text-white leading-none">
@@ -419,7 +419,7 @@ export default function RangeMatrix({
 					</div>
 
 					<div className="flex flex-col justify-center bg-black/40 p-2.5 rounded-xl border border-white/5 min-h-13">
-						<span className="text-[0.48rem] text-text-dim uppercase tracking-wider mb-0.5">
+						<span className="text-[0.6rem] text-text-dim uppercase tracking-wider mb-0.5">
 							Equidade Requerida
 						</span>
 						<span className="text-xs font-black text-accent-amber leading-none">
@@ -428,7 +428,7 @@ export default function RangeMatrix({
 					</div>
 
 					<div className="flex flex-col justify-center bg-black/40 p-2.5 rounded-xl border border-white/5 min-h-13">
-						<span className="text-[0.48rem] text-text-dim uppercase tracking-wider mb-0.5">
+						<span className="text-[0.6rem] text-text-dim uppercase tracking-wider mb-0.5">
 							Margem de Lucro (&Delta;)
 						</span>
 						<span
@@ -444,7 +444,7 @@ export default function RangeMatrix({
 					</div>
 
 					<div className="flex flex-col justify-center bg-black/40 p-2.5 rounded-xl border border-white/5 min-h-13">
-						<span className="text-[0.48rem] text-text-dim uppercase tracking-wider mb-0.5">
+						<span className="text-[0.6rem] text-text-dim uppercase tracking-wider mb-0.5">
 							Fold Equity Reversa ($FE_{'{req}'}$)
 						</span>
 						<span className="text-xs font-black text-accent-sky leading-none">

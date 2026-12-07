@@ -117,7 +117,7 @@ export default function GenealogiaSolversPage() {
 			<div className="sota-container py-12 md:py-24">
 				<div className="max-w-5xl mx-auto flex flex-col gap-12">
 					<GlassPanel className="p-8 lg:p-14 border-l-4 border-l-accent-indigo shadow-2xl">
-						<SotaMarkdown content={content} />
+						<SotaMarkdown content={content} demoteHeadings />
 					</GlassPanel>
 
 					{/* Call to Action Integrado ao Simulador Multiway */}

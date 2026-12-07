@@ -74,7 +74,7 @@ export default async function EncyclopediaSlugPage({ params }: EncyclopediaSlugP
       />
 
       <div className="sota-container flex flex-col gap-10 py-10 md:py-16">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+        <div className="reading-col mx-auto flex flex-col gap-8">
           {/* Breadcrumb + Telemetry */}
           <div className="flex flex-col gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-center sm:justify-between">
             <nav aria-label="Trilha de navegação" className="text-text-muted flex flex-wrap items-center gap-2 text-xs">
@@ -112,7 +112,7 @@ export default async function EncyclopediaSlugPage({ params }: EncyclopediaSlugP
           <GlassPanel className="border-l-accent-indigo border-l-4 border-white/10 p-6 sm:p-10">
             <TableOfContents toc={[...toc]} />
             <div className="prose prose-invert max-w-none">
-              <SotaMarkdown content={content} />
+              <SotaMarkdown content={content} demoteHeadings />
             </div>
           </GlassPanel>
 

@@ -187,7 +187,7 @@ export function ProspectRiskCorridorWidget({
             <span className="text-[0.65rem] font-black tracking-[0.3em] text-accent-indigo-light uppercase">
               Motor Experimental · Corredor Estocástico
             </span>
-            <span className="rounded-md border border-accent-indigo/30 bg-accent-indigo/15 px-2 py-0.5 font-mono text-[0.55rem] font-bold text-accent-indigo-light uppercase">
+            <span className="rounded-md border border-accent-indigo/30 bg-accent-indigo/15 px-2 py-0.5 font-mono text-[0.6rem] font-bold text-accent-indigo-light uppercase">
               Ψ × R ± σ
             </span>
           </div>
@@ -211,7 +211,7 @@ export function ProspectRiskCorridorWidget({
           <span className="text-[0.6rem] font-black tracking-[0.25em] text-text-muted uppercase">
             Âncoras Canônicas Ativáveis (Pontos de Referência)
           </span>
-          <span className="text-[0.55rem] font-bold text-text-darker tracking-wider uppercase">
+          <span className="text-[0.6rem] font-bold text-text-darker tracking-wider uppercase">
             Selecione para Ativar &middot; Calibração Instantânea
           </span>
         </div>
@@ -232,11 +232,11 @@ export function ProspectRiskCorridorWidget({
                 }`}
               >
                 <div className="flex w-full items-center justify-between gap-1">
-                  <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[0.55rem] font-black uppercase text-white">
+                  <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[0.6rem] font-black uppercase text-white">
                     {anchor.tag}
                   </span>
                   {isSelected && (
-                    <span className="flex items-center gap-1.5 font-mono text-[0.55rem] font-black tracking-widest text-accent-indigo-light uppercase">
+                    <span className="flex items-center gap-1.5 font-mono text-[0.6rem] font-black tracking-widest text-accent-indigo-light uppercase">
                       <span className="h-1.5 w-1.5 rounded-full bg-accent-indigo shadow-[0_0_8px_var(--accent-indigo)]" />
                       <span>ATIVA</span>
                     </span>
@@ -247,12 +247,12 @@ export function ProspectRiskCorridorWidget({
                   <strong className="block text-[0.68rem] font-black tracking-wide text-white">
                     {anchor.name}
                   </strong>
-                  <span className="block text-[0.58rem] font-medium text-text-dim">
+                  <span className="block text-[0.6rem] font-medium text-text-dim">
                     {anchor.subtitle}
                   </span>
                 </div>
 
-                <div className="mt-3 flex w-full items-center justify-between border-t border-white/5 pt-2 font-mono text-[0.55rem] text-text-muted">
+                <div className="mt-3 flex w-full items-center justify-between border-t border-white/5 pt-2 font-mono text-[0.6rem] text-text-muted">
                   <span>Ψ {anchor.defaults.psiFactor.toFixed(2)}x</span>
                   <span>R {anchor.defaults.realizationFactor.toFixed(2)}x</span>
                 </div>
@@ -271,7 +271,7 @@ export function ProspectRiskCorridorWidget({
                 <span className="text-[0.6rem] font-black tracking-[0.25em] text-accent-indigo-light uppercase">
                   Critério Lógico Explícito:
                 </span>
-                <span className="text-[0.55rem] font-mono font-bold text-text-darker uppercase">
+                <span className="text-[0.6rem] font-mono font-bold text-text-darker uppercase">
                   {currentAnchor.teoremaRef}
                 </span>
               </div>
@@ -501,7 +501,7 @@ export function ProspectRiskCorridorWidget({
         </div>
 
         {/* RÉGUA DE LEGENDA DO CORREDOR */}
-        <div className="mt-3 flex items-center justify-between font-mono text-[0.55rem] text-text-darker">
+        <div className="mt-3 flex items-center justify-between font-mono text-[0.6rem] text-text-darker">
           <span>Worst-Case (VaR -2σ): {corridor.band2sLower}%</span>
           <span className="text-text-muted">Piso Breakeven: 0.0%</span>
           <span>Upside (+2σ): +{corridor.band2sUpper}%</span>
@@ -511,7 +511,7 @@ export function ProspectRiskCorridorWidget({
       {/* METRICAS CHAVE CONSOLIDADAS */}
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-white/5 bg-black/40 p-3.5">
-          <span className="block text-[0.52rem] font-black tracking-widest text-text-muted uppercase">
+          <span className="block text-[0.6rem] font-black tracking-widest text-text-muted uppercase">
             Tendência Central (μ)
           </span>
           <strong
@@ -521,37 +521,37 @@ export function ProspectRiskCorridorWidget({
           >
             {corridor.mu >= 0 ? `+${corridor.mu.toFixed(1)}%` : `${corridor.mu.toFixed(1)}%`}
           </strong>
-          <span className="text-[0.55rem] text-text-dim">Margem sobre equilíbrio</span>
+          <span className="text-[0.6rem] text-text-dim">Margem sobre equilíbrio</span>
         </div>
 
         <div className="rounded-2xl border border-white/5 bg-black/40 p-3.5">
-          <span className="block text-[0.52rem] font-black tracking-widest text-text-muted uppercase">
+          <span className="block text-[0.6rem] font-black tracking-widest text-text-muted uppercase">
             Dispersão (σ)
           </span>
           <strong className="mt-1 block font-mono text-xl font-black text-white tabular-nums">
             ±{corridor.sigma.toFixed(1)}%
           </strong>
-          <span className="text-[0.55rem] text-text-dim">Volatilidade estocástica</span>
+          <span className="text-[0.6rem] text-text-dim">Volatilidade estocástica</span>
         </div>
 
         <div className="rounded-2xl border border-white/5 bg-black/40 p-3.5">
-          <span className="block text-[0.52rem] font-black tracking-widest text-text-muted uppercase">
+          <span className="block text-[0.6rem] font-black tracking-widest text-text-muted uppercase">
             Prob. de Solvência
           </span>
           <strong className="mt-1 block font-mono text-xl font-black text-accent-indigo-light tabular-nums">
             {(corridor.solvencyProbability * 100).toFixed(1)}%
           </strong>
-          <span className="text-[0.55rem] text-text-dim">P(PMev &gt; Baseline)</span>
+          <span className="text-[0.6rem] text-text-dim">P(PMev &gt; Baseline)</span>
         </div>
 
         <div className="rounded-2xl border border-white/5 bg-black/40 p-3.5">
-          <span className="block text-[0.52rem] font-black tracking-widest text-text-muted uppercase">
+          <span className="block text-[0.6rem] font-black tracking-widest text-text-muted uppercase">
             Equidade Efetiva (E × R)
           </span>
           <strong className="mt-1 block font-mono text-xl font-black text-accent-amber tabular-nums">
             {corridor.effectiveEquityPct.toFixed(1)}%
           </strong>
-          <span className="text-[0.55rem] text-text-dim">
+          <span className="text-[0.6rem] text-text-dim">
             Necessária: {corridor.requiredEquityPct.toFixed(1)}%
           </span>
         </div>

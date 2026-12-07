@@ -58,7 +58,7 @@ export default function FatorPsiPage() {
       <div className="sota-container py-12 md:py-24">
         <div className="mx-auto flex max-w-5xl flex-col gap-16">
           <GlassPanel className="border-l-accent-rose group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
-            <SotaMarkdown content={content} />
+            <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
 
           <div className="relative z-10 w-full">

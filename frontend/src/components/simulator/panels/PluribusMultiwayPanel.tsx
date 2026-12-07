@@ -128,7 +128,7 @@ export default function PluribusMultiwayPanel() {
 						<h4 className="text-[0.75rem] font-black text-accent-emerald uppercase tracking-[0.2em] m-0">
 							Aproximação multiway de horizonte finito
 						</h4>
-						<span className="text-[0.55rem] font-mono px-2 py-0.5 rounded-full bg-accent-emerald/10 border border-accent-emerald/20 text-accent-emerald-light uppercase">
+						<span className="text-[0.6rem] font-mono px-2 py-0.5 rounded-full bg-accent-emerald/10 border border-accent-emerald/20 text-accent-emerald-light uppercase">
 							Runtime: {execution.runtimeUsed}
 							{execution.fallbackUsed ? ' fallback' : ''}
 						</span>
@@ -164,7 +164,7 @@ export default function PluribusMultiwayPanel() {
 			{/* MÉTRICAS CHAVE EM DESTAQUE */}
 			<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 				<div className="bg-black/40 p-4 rounded-3xl border border-white/5">
-					<div className="text-[0.55rem] font-mono text-text-dim uppercase tracking-wider mb-1">
+					<div className="text-[0.6rem] font-mono text-text-dim uppercase tracking-wider mb-1">
 						Passivo Multiway ($\Lambda$)
 					</div>
 					<div className="text-xl font-black font-mono text-accent-rose">
@@ -177,7 +177,7 @@ export default function PluribusMultiwayPanel() {
 				</div>
 
 				<div className="bg-black/40 p-4 rounded-3xl border border-white/5">
-					<div className="text-[0.55rem] font-mono text-text-dim uppercase tracking-wider mb-1">
+					<div className="text-[0.6rem] font-mono text-text-dim uppercase tracking-wider mb-1">
 						Equidade Efetiva
 					</div>
 					<div className="text-xl font-black font-mono text-white">
@@ -189,7 +189,7 @@ export default function PluribusMultiwayPanel() {
 				</div>
 
 				<div className="bg-black/40 p-4 rounded-3xl border border-white/5">
-					<div className="text-[0.55rem] font-mono text-text-dim uppercase tracking-wider mb-1">
+					<div className="text-[0.6rem] font-mono text-text-dim uppercase tracking-wider mb-1">
 						Ação preferida pelo molde atual
 					</div>
 					<div
@@ -206,7 +206,7 @@ export default function PluribusMultiwayPanel() {
 				</div>
 
 				<div className="bg-black/40 p-4 rounded-3xl border border-white/5">
-					<div className="text-[0.55rem] font-mono text-text-dim uppercase tracking-wider mb-1">
+					<div className="text-[0.6rem] font-mono text-text-dim uppercase tracking-wider mb-1">
 						Stack efetivo / SPR
 					</div>
 					<div className="text-xl font-black font-mono text-accent-indigo-light">
@@ -267,13 +267,13 @@ export default function PluribusMultiwayPanel() {
 										{action}
 									</span>
 									{isOptimal && (
-										<span className="text-[0.45rem] font-mono uppercase px-1.5 py-0.5 rounded-full bg-white/10 text-white">
+										<span className="text-[0.6rem] font-mono uppercase px-1.5 py-0.5 rounded-full bg-white/10 text-white">
 											Preferida
 										</span>
 									)}
 								</div>
 								<div className="text-lg font-black font-mono text-white">{freq}%</div>
-								<div className="text-[0.55rem] font-mono text-text-dim">
+								<div className="text-[0.6rem] font-mono text-text-dim">
 									EV: {ev > 0 ? `+${ev}` : ev} bb
 								</div>
 							</div>

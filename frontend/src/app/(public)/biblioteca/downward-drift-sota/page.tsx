@@ -74,7 +74,7 @@ export default function DownwardDriftPage() {
       <div className="sota-container py-12 md:py-24">
         <div className="mx-auto max-w-4xl">
           <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
-            <SotaMarkdown content={content} />
+            <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
           <div className="mt-16">
             <DownwardDriftSimulator />
