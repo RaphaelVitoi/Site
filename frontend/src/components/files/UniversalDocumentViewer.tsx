@@ -13,17 +13,12 @@ import {
 import {
   computeCsvChartData,
   computeViewerFileFlags,
-  formatFileSize,
   type ChartDataPoint,
-  type DocxBlock,
-  type FileCategory,
   type FileContent,
   type FileItem,
   type MarkdownTabMode,
   type PdfTabMode,
-  type PptxSlide,
   type ReaderFontSize,
-  type StructuredDocument,
   type UniversalDocumentViewerProps,
 } from './viewer/types';
 import {
@@ -35,7 +30,7 @@ import {
   ViewerLoadingState,
 } from './viewer/ViewerChromeAndHooks';
 
-export { formatFileSize };
+export { formatFileSize } from './viewer/types';
 export type {
   ChartDataPoint,
   DocxBlock,
@@ -48,7 +43,7 @@ export type {
   ReaderFontSize,
   StructuredDocument,
   UniversalDocumentViewerProps,
-};
+} from './viewer/types';
 
 interface ViewerContentPanelProps {
   readonly isEditing: boolean;

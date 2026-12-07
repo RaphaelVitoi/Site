@@ -194,11 +194,11 @@ export function BenchmarkPmevContent({ data }: Readonly<{ data: BenchmarkHubPayl
     [data.sensitivityRows],
   );
   const uniquePositions = useMemo(
-    () => Array.from(new Set(data.sensitivityRows.map((r) => r.position))).sort(),
+    () => Array.from(new Set(data.sensitivityRows.map((r) => r.position))).sort((a, b) => a.localeCompare(b)),
     [data.sensitivityRows],
   );
   const uniqueRegimes = useMemo(
-    () => Array.from(new Set(data.sensitivityRows.map((r) => r.regime))).sort(),
+    () => Array.from(new Set(data.sensitivityRows.map((r) => r.regime))).sort((a, b) => a.localeCompare(b)),
     [data.sensitivityRows],
   );
 
@@ -442,7 +442,7 @@ export function BenchmarkPmevContent({ data }: Readonly<{ data: BenchmarkHubPayl
                   const deltaPct = (row.delta_equity * 100).toFixed(2);
                   const deltaClass = row.delta_equity < 0 ? 'text-emerald-300' : 'text-amber-200';
                   return (
-                    <tr key={rowKey} className="hover:bg-white/[0.02]">
+                    <tr key={rowKey} className="hover:bg-white/2">
                       <td className="py-2 pr-3 font-bold text-white">{row.stack_bb} BB</td>
                       <td className="text-text-muted py-2 pr-3">{row.bubble_factor.toFixed(1)}x</td>
                       <td className="py-2 pr-3 font-bold text-cyan-200">{row.position}</td>

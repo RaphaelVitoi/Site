@@ -47,20 +47,26 @@ _KNOWN_SQLITE_DBS: dict[str, Path] = {
 }
 
 
+def _extract_sse_json_rpc_frame(raw: str) -> dict[str, Any]:
+    for line in reversed(raw.splitlines()):
+        stripped = line.strip()
+        if not stripped.startswith("data:"):
+            continue
+        candidate = stripped[5:].strip()
+        if not candidate or candidate == "[DONE]":
+            continue
+        parsed = json.loads(candidate)
+        if isinstance(parsed, dict):
+            return parsed
+    raise ValueError("No JSON-RPC data frame found in SSE response")
+
+
 def _parse_mcp_http_payload(resp: httpx.Response) -> dict[str, Any]:
     """Parse Streamable HTTP JSON or SSE response frames from mcp-proxy."""
     content_type = resp.headers.get("content-type", "").lower()
     raw = resp.text.strip()
     if "text/event-stream" in content_type or raw.startswith(("event:", "data:")):
-        for line in reversed(raw.splitlines()):
-            stripped = line.strip()
-            if stripped.startswith("data:"):
-                candidate = stripped[5:].strip()
-                if candidate and candidate != "[DONE]":
-                    parsed = json.loads(candidate)
-                    if isinstance(parsed, dict):
-                        return parsed
-        raise ValueError("No JSON-RPC data frame found in SSE response")
+        return _extract_sse_json_rpc_frame(raw)
     parsed = resp.json()
     return parsed if isinstance(parsed, dict) else {"result": parsed}
 
@@ -107,12 +113,7 @@ def _mcp_rpc_over_gateway(
         return _parse_mcp_http_payload(rpc_resp)
 
 
-def build_default_registry(config: CodeModeConfig | None = None) -> ToolRegistry:
-    """Build the canonical ToolRegistry wiring ecosystem services into Code Mode."""
-    cfg = config or CodeModeConfig()
-    registry = ToolRegistry()
-
-    # ── Domain: mcp_* (Shared Gateway :8933 bridge) ─────────────────────
+def _register_mcp_tools(registry: ToolRegistry, cfg: CodeModeConfig) -> None:
     def mcp_list_gateway_servers() -> dict[str, Any]:
         with httpx.Client(timeout=3.0) as client:
             resp = client.get(f"{cfg.gateway_base_url.rstrip('/')}/status")
@@ -232,7 +233,8 @@ def build_default_registry(config: CodeModeConfig | None = None) -> ToolRegistry
         )
     )
 
-    # ── Domain: icm_* (Skills & +ROI Decision Engine) ────────────────────
+
+def _register_icm_tools(registry: ToolRegistry) -> None:
     def icm_list_domains() -> dict[str, Any]:
         from core.skill_router import get_skill_router  # noqa: PLC0415
 
@@ -301,7 +303,8 @@ def build_default_registry(config: CodeModeConfig | None = None) -> ToolRegistry
         )
     )
 
-    # ── Domain: ok_* (NEXUS-OMNIKERNEL Control Plane) ───────────────────
+
+def _register_ok_tools(registry: ToolRegistry) -> None:
     def ok_list_buckets() -> list[str]:
         from control_plane.mcp_tools import get_control_plane_service  # noqa: PLC0415
 
@@ -358,7 +361,8 @@ def build_default_registry(config: CodeModeConfig | None = None) -> ToolRegistry
         )
     )
 
-    # ── Domain: doc_* (Selective File Slicing) ──────────────────────────
+
+def _register_doc_tools(registry: ToolRegistry, cfg: CodeModeConfig) -> None:
     def doc_slice(
         path: str,
         mode: str = "toc",
@@ -411,7 +415,8 @@ def build_default_registry(config: CodeModeConfig | None = None) -> ToolRegistry
         )
     )
 
-    # ── Domain: db_* (Read-only SQLite analytics) ───────────────────────
+
+def _register_db_tools(registry: ToolRegistry) -> None:
     def db_list_known() -> list[dict[str, Any]]:
         return [
             {
@@ -481,7 +486,35 @@ def build_default_registry(config: CodeModeConfig | None = None) -> ToolRegistry
         )
     )
 
-    # ── Domain: telemetry_* (Pruning & Code Mode savings) ───────────────
+
+def _summarize_code_mode_telemetry(path: Path, hours: float) -> dict[str, Any]:
+    if not path.is_file():
+        return {"runs": 0, "total_tool_calls": 0, "estimated_tokens_saved": 0}
+    now = datetime.now(UTC)
+    runs = 0
+    calls = 0
+    saved = 0
+    with path.open("r", encoding="utf-8") as fh:
+        for line in fh:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            try:
+                item = json.loads(stripped)
+                ts_raw = str(item.get("timestamp", ""))
+                if ts_raw:
+                    ts = datetime.fromisoformat(ts_raw.replace("Z", "+00:00"))
+                    if (now - ts).total_seconds() / 3600.0 > hours:
+                        continue
+                runs += 1
+                calls += int(item.get("tool_calls_count", 0))
+                saved += int(item.get("estimated_tokens_saved", 0))
+            except (ValueError, TypeError):
+                continue
+    return {"runs": runs, "total_tool_calls": calls, "estimated_tokens_saved": saved}
+
+
+def _register_telemetry_tools(registry: ToolRegistry, cfg: CodeModeConfig) -> None:
     def telemetry_mcp_pruning(hours: float = 24.0) -> dict[str, Any]:
         from llm.mcp_tool_interceptor import obter_telemetria_sessao  # noqa: PLC0415
 
@@ -490,31 +523,7 @@ def build_default_registry(config: CodeModeConfig | None = None) -> ToolRegistry
         return {"records": len(records), "avg_bytes_saved_pct": round(avg_saved, 2)}
 
     def telemetry_code_mode_summary(hours: float = 24.0) -> dict[str, Any]:
-        path = cfg.telemetry_path
-        if not path.is_file():
-            return {"runs": 0, "total_tool_calls": 0, "estimated_tokens_saved": 0}
-        now = datetime.now(UTC)
-        runs = 0
-        calls = 0
-        saved = 0
-        with path.open("r", encoding="utf-8") as fh:
-            for line in fh:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    item = json.loads(line)
-                    ts_raw = str(item.get("timestamp", ""))
-                    if ts_raw:
-                        ts = datetime.fromisoformat(ts_raw.replace("Z", "+00:00"))
-                        if (now - ts).total_seconds() / 3600.0 > hours:
-                            continue
-                    runs += 1
-                    calls += int(item.get("tool_calls_count", 0))
-                    saved += int(item.get("estimated_tokens_saved", 0))
-                except (ValueError, TypeError):
-                    continue
-        return {"runs": runs, "total_tool_calls": calls, "estimated_tokens_saved": saved}
+        return _summarize_code_mode_telemetry(cfg.telemetry_path, hours)
 
     registry.register(
         ToolSpec(
@@ -541,4 +550,15 @@ def build_default_registry(config: CodeModeConfig | None = None) -> ToolRegistry
         )
     )
 
+
+def build_default_registry(config: CodeModeConfig | None = None) -> ToolRegistry:
+    """Build the canonical ToolRegistry wiring ecosystem services into Code Mode."""
+    cfg = config or CodeModeConfig()
+    registry = ToolRegistry()
+    _register_mcp_tools(registry, cfg)
+    _register_icm_tools(registry)
+    _register_ok_tools(registry)
+    _register_doc_tools(registry, cfg)
+    _register_db_tools(registry)
+    _register_telemetry_tools(registry, cfg)
     return registry

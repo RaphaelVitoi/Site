@@ -654,34 +654,43 @@ class MemoryRAG:
         metadatas: Any = [{"agent": source_name, "source": str(file_path)} for _ in chunks]
 
         if chunks:
-            if self.collection is not None:
-                BATCH_SIZE = 500
-                for i in range(0, len(chunks), BATCH_SIZE):
-                    await asyncio.to_thread(
-                        self.collection.upsert,
-                        documents=chunks[i : i + BATCH_SIZE],
-                        metadatas=metadatas[i : i + BATCH_SIZE],
-                        ids=ids[i : i + BATCH_SIZE],
-                    )
-                    # SOTA: Flush do Event Loop para permitir ao Garbage Collector coletar as matrizes WASM
-                    await asyncio.sleep(0.01)
-
-            # SOTA: Ingestao Sincronizada no LanceDB (se ativo)
-            if self.lance_backend:
-                try:
-                    vectors = await asyncio.to_thread(self.emb_fn, chunks)
-                    await asyncio.to_thread(
-                        self.lance_backend.upsert_records,
-                        ids=ids,
-                        texts=chunks,
-                        vectors=vectors,
-                        metadatas=metadatas,
-                    )
-                except Exception as e:
-                    logger.debug("[RAG] Falha na ingestao secundaria LanceDB: %s", e)
-
-            logger.info(f"[OK] {len(chunks):02d} fragmentos de '{source_name}' vetorizados (Lote Seguro SOTA).")
+            await self._upsert_chunks_to_stores(chunks, metadatas, ids, source_name)
         return ids
+
+    async def _upsert_chunks_to_stores(
+        self,
+        chunks: list[str],
+        metadatas: Any,
+        ids: list[str],
+        source_name: str,
+    ) -> None:
+        if self.collection is not None:
+            BATCH_SIZE = 500
+            for i in range(0, len(chunks), BATCH_SIZE):
+                await asyncio.to_thread(
+                    self.collection.upsert,
+                    documents=chunks[i : i + BATCH_SIZE],
+                    metadatas=metadatas[i : i + BATCH_SIZE],
+                    ids=ids[i : i + BATCH_SIZE],
+                )
+                # SOTA: Flush do Event Loop para permitir ao Garbage Collector coletar as matrizes WASM
+                await asyncio.sleep(0.01)
+
+        # SOTA: Ingestao Sincronizada no LanceDB (se ativo)
+        if self.lance_backend:
+            try:
+                vectors = await asyncio.to_thread(self.emb_fn, chunks)
+                await asyncio.to_thread(
+                    self.lance_backend.upsert_records,
+                    ids=ids,
+                    texts=chunks,
+                    vectors=vectors,
+                    metadatas=metadatas,
+                )
+            except Exception as e:
+                logger.debug("[RAG] Falha na ingestao secundaria LanceDB: %s", e)
+
+        logger.info(f"[OK] {len(chunks):02d} fragmentos de '{source_name}' vetorizados (Lote Seguro SOTA).")
 
     async def _zero_latency_lexical_fallback(self) -> str:
         """SOTA: Extracao direta de macro-contexto via I/O se o motor ONNX/Chroma colapsar."""

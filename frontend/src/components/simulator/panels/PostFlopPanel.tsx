@@ -164,16 +164,16 @@ function PotControl({
 }
 
 interface PostFlopPanelProps {
-  anteSize?: number | undefined;
-  scenarioId?: string | undefined;
-  initialStacks?: number[] | undefined;
-  initialPrizes?: number[] | undefined;
-  heroIsIp?: boolean | undefined;
-  activePlayers?: number | undefined;
-  effectiveSprData?: SprStage[] | undefined;
-  pkoValue?: number | undefined;
-  ipLabel?: string | undefined;
-  oopLabel?: string | undefined;
+  anteSize?: number;
+  scenarioId?: string;
+  initialStacks?: number[];
+  initialPrizes?: number[];
+  heroIsIp?: boolean;
+  activePlayers?: number;
+  effectiveSprData?: SprStage[];
+  pkoValue?: number;
+  ipLabel?: string;
+  oopLabel?: string;
 }
 
 export default function PostFlopPanel({

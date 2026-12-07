@@ -85,7 +85,7 @@ export function EngineCapabilitiesPanel() {
     for (const cap of capabilities) {
       if (cap.family) uniq.add(cap.family);
     }
-    return ['all', ...Array.from(uniq).sort()];
+    return ['all', ...Array.from(uniq).sort((a, b) => a.localeCompare(b))];
   }, [capabilities]);
 
   const filtered = useMemo(() => {
@@ -179,7 +179,7 @@ export function EngineCapabilitiesPanel() {
                 const badgeTone =
                   AVAILABILITY_BADGE_MAP[cap.runtime_availability] ?? 'border-white/10 bg-white/5 text-text-muted';
                 return (
-                  <tr key={cap.engine_id} className="align-top hover:bg-white/[0.02]">
+                  <tr key={cap.engine_id} className="align-top hover:bg-white/2">
                     <td className="py-2.5 pr-4">
                       <div className="font-bold text-white">{cap.display_name}</div>
                       <div className="text-text-muted text-[10px]">{cap.engine_id}</div>

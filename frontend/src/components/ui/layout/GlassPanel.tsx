@@ -2,14 +2,14 @@ import React from 'react';
 
 interface GlassPanelProps {
 	children: React.ReactNode;
-	className?: string | undefined;
-	id?: string | undefined;
-	style?: React.CSSProperties | undefined;
-	role?: string | undefined;
-	'aria-label'?: string | undefined;
-	onClick?: React.MouseEventHandler<HTMLDivElement> | undefined;
-	onKeyDown?: React.KeyboardEventHandler<HTMLDivElement> | undefined;
-	tabIndex?: number | undefined;
+	className?: string;
+	id?: string;
+	style?: React.CSSProperties;
+	role?: string;
+	'aria-label'?: string;
+	onClick?: React.MouseEventHandler<HTMLDivElement>;
+	onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+	tabIndex?: number;
 }
 
 export function GlassPanel({

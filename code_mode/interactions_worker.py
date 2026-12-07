@@ -159,6 +159,38 @@ class InteractionsCodeModeWorker:
         self.client_factory = client_factory or _create_default_genai_client
         self.model = model
 
+    def _process_outputs(
+        self, outputs: Any, turns: int
+    ) -> tuple[list[str], list[dict[str, Any]], list[dict[str, Any]]]:
+        pending_results: list[dict[str, Any]] = []
+        text_parts: list[str] = []
+        events: list[dict[str, Any]] = []
+        for item in outputs:
+            item_type = str(_extract_attr(item, "type", ""))
+            if item_type == "text":
+                txt = str(_extract_attr(item, "text", ""))
+                if txt:
+                    text_parts.append(txt)
+                continue
+            if item_type not in {"function_call", "tool_search_call"}:
+                continue
+            call_id = str(_extract_attr(item, "id", f"call_{turns}"))
+            fn_name = str(_extract_attr(item, "name", "cm_client_tool_search"))
+            args = _extract_attr(item, "arguments", {}) or {}
+            if isinstance(args, str):
+                args = json.loads(args)
+            res_payload = self._dispatch_call(item_type, fn_name, args)
+            events.append({"turn": turns, "name": fn_name, "type": item_type})
+            pending_results.append(
+                {
+                    "type": "function_result",
+                    "call_id": call_id,
+                    "name": fn_name,
+                    "result": json.dumps(res_payload, ensure_ascii=True, default=str),
+                }
+            )
+        return text_parts, pending_results, events
+
     def run(
         self,
         task: str,
@@ -199,33 +231,8 @@ class InteractionsCodeModeWorker:
             if outputs is None:
                 outputs = _extract_attr(interaction, "steps", []) or []
 
-            pending_results: list[dict[str, Any]] = []
-            text_parts: list[str] = []
-
-            for item in outputs:
-                item_type = str(_extract_attr(item, "type", ""))
-                if item_type == "text":
-                    txt = str(_extract_attr(item, "text", ""))
-                    if txt:
-                        text_parts.append(txt)
-                    continue
-                if item_type in {"function_call", "tool_search_call"}:
-                    call_id = str(_extract_attr(item, "id", f"call_{turns}"))
-                    fn_name = str(_extract_attr(item, "name", "cm_client_tool_search"))
-                    args = _extract_attr(item, "arguments", {}) or {}
-                    if isinstance(args, str):
-                        args = json.loads(args)
-                    res_payload = self._dispatch_call(item_type, fn_name, args)
-                    tool_events.append({"turn": turns, "name": fn_name, "type": item_type})
-                    pending_results.append(
-                        {
-                            "type": "function_result",
-                            "call_id": call_id,
-                            "name": fn_name,
-                            "result": json.dumps(res_payload, ensure_ascii=True, default=str),
-                        }
-                    )
-
+            text_parts, pending_results, turn_events = self._process_outputs(outputs, turns)
+            tool_events.extend(turn_events)
             if text_parts:
                 final_text = "\n".join(text_parts)
 

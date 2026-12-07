@@ -415,6 +415,31 @@ def compute_range_entropy_bits(range_matrix: Sequence[Sequence[float]]) -> float
     return max(0.0, float(entropy))
 
 
+def _validate_likelihood_partition(
+    norm_prior: list[list[float]],
+    validated_likelihoods: Mapping[str, list[list[float]]],
+) -> None:
+    for r in range(13):
+        for c in range(13):
+            if norm_prior[r][c] <= 0.0:
+                continue
+            total_resp = sum(mat[r][c] for mat in validated_likelihoods.values())
+            if abs(total_resp - 1.0) > 1e-6:
+                raise ValueError(
+                    f"response_likelihoods partition at cell ({r}, {c}) must sum to 1.0 (got {total_resp:.6f})"
+                )
+
+
+def _compute_cell_kl_bits(posterior: list[list[float]], norm_prior: list[list[float]]) -> float:
+    kl_bits = 0.0
+    for r in range(13):
+        for c in range(13):
+            post_p = posterior[r][c]
+            if post_p > 0.0 and norm_prior[r][c] > 0.0:
+                kl_bits += post_p * math.log2(post_p / norm_prior[r][c])
+    return max(0.0, kl_bits)
+
+
 def compute_epistemic_value_bits(
     prior_matrix: Sequence[Sequence[float]],
     response_likelihoods: Mapping[str, Sequence[Sequence[float]]],
@@ -433,15 +458,7 @@ def compute_epistemic_value_bits(
         label: _validate_and_extract_13x13(mat, f"response_likelihoods[{label!r}]")
         for label, mat in response_likelihoods.items()
     }
-
-    for r in range(13):
-        for c in range(13):
-            if norm_prior[r][c] > 0.0:
-                total_resp = sum(mat[r][c] for mat in validated_likelihoods.values())
-                if abs(total_resp - 1.0) > 1e-6:
-                    raise ValueError(
-                        f"response_likelihoods partition at cell ({r}, {c}) must sum to 1.0 (got {total_resp:.6f})"
-                    )
+    _validate_likelihood_partition(norm_prior, validated_likelihoods)
 
     prior_entropy = compute_range_entropy_bits(norm_prior)
     expected_post_entropy = 0.0
@@ -449,25 +466,17 @@ def compute_epistemic_value_bits(
     response_probs: dict[str, float] = {}
 
     for label, likelihood in validated_likelihoods.items():
-        marginal = 0.0
-        for r in range(13):
-            for c in range(13):
-                marginal += likelihood[r][c] * norm_prior[r][c]
+        marginal = sum(likelihood[r][c] * norm_prior[r][c] for r in range(13) for c in range(13))
         response_probs[label] = float(marginal)
         if marginal <= 1e-15:
             continue
 
         posterior = update_posterior(norm_prior, likelihood)
         post_entropy = compute_range_entropy_bits(posterior)
-        kl_bits = 0.0
-        for r in range(13):
-            for c in range(13):
-                post_p = posterior[r][c]
-                if post_p > 0.0 and norm_prior[r][c] > 0.0:
-                    kl_bits += post_p * math.log2(post_p / norm_prior[r][c])
+        kl_bits = _compute_cell_kl_bits(posterior, norm_prior)
 
         expected_post_entropy += marginal * post_entropy
-        expected_kl += marginal * max(0.0, kl_bits)
+        expected_kl += marginal * kl_bits
 
     epistemic_gain = max(0.0, prior_entropy - expected_post_entropy)
     return (

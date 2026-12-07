@@ -71,6 +71,17 @@ export interface EquilibriumExecutionEnvelope {
   readonly result: EquilibriumSolveResult;
 }
 
+export interface SparsePdhgWasmParams {
+  readonly rowPtr: Uint32Array;
+  readonly colIdx: Uint32Array;
+  readonly values: Float64Array;
+  readonly rows: number;
+  readonly cols: number;
+  readonly maxIters: number;
+  readonly tol: number;
+  readonly theta: number;
+}
+
 export interface EquilibriumWasmExecutor {
   readonly solveOgda: (
     payoffs: Float64Array,
@@ -88,16 +99,7 @@ export interface EquilibriumWasmExecutor {
     tol: number,
     theta: number,
   ) => Float64Array;
-  readonly solveSparsePdhg: (
-    rowPtr: Uint32Array,
-    colIdx: Uint32Array,
-    values: Float64Array,
-    rows: number,
-    cols: number,
-    maxIters: number,
-    tol: number,
-    theta: number,
-  ) => Float64Array;
+  readonly solveSparsePdhg: (params: SparsePdhgWasmParams) => Float64Array;
 }
 
 export interface EquilibriumGatewayOptions {
@@ -152,8 +154,7 @@ export function projectSimplex(values: Float64Array): void {
 
 function l2Norm(v: Float64Array): number {
   let acc = 0;
-  for (let i = 0; i < v.length; i++) {
-    const x = v[i] ?? 0;
+  for (const x of v) {
     acc += x * x;
   }
   return Math.sqrt(acc);
@@ -261,9 +262,9 @@ function makeDenseOp(payoffs: readonly number[], rows: number, cols: number): Pa
   if (payoffs.length !== rows * cols) {
     throw new Error('payoffs length must equal rows * cols');
   }
-  for (let i = 0; i < payoffs.length; i++) {
-    if (!Number.isFinite(payoffs[i])) {
-      throw new Error('payoffs must contain only finite numbers');
+  for (const payoff of payoffs) {
+    if (!Number.isFinite(payoff)) {
+      throw new TypeError('payoffs must contain only finite numbers');
     }
   }
   return {
@@ -292,8 +293,7 @@ function makeDenseOp(payoffs: readonly number[], rows: number, cols: number): Pa
     },
     frobeniusNorm: () => {
       let acc = 0;
-      for (let i = 0; i < payoffs.length; i++) {
-        const v = payoffs[i] ?? 0;
+      for (const v of payoffs) {
         acc += v * v;
       }
       return Math.sqrt(acc);
@@ -325,15 +325,14 @@ function makeCsrOp(input: SparseMatrixGameInput): PayoffOperator {
   if ((rowPtr[rows] ?? -1) !== values.length) {
     throw new Error('row_ptr[rows] must equal values length');
   }
-  for (let k = 0; k < colIdx.length; k++) {
-    const c = colIdx[k] ?? -1;
+  for (const c of colIdx) {
     if (!Number.isInteger(c) || c < 0 || c >= cols) {
       throw new Error('col_idx out of bounds');
     }
   }
-  for (let k = 0; k < values.length; k++) {
-    if (!Number.isFinite(values[k])) {
-      throw new Error('values must contain only finite numbers');
+  for (const v of values) {
+    if (!Number.isFinite(v)) {
+      throw new TypeError('values must contain only finite numbers');
     }
   }
   return {
@@ -365,8 +364,7 @@ function makeCsrOp(input: SparseMatrixGameInput): PayoffOperator {
     },
     frobeniusNorm: () => {
       let acc = 0;
-      for (let k = 0; k < values.length; k++) {
-        const v = values[k] ?? 0;
+      for (const v of values) {
         acc += v * v;
       }
       return Math.sqrt(acc);
@@ -620,6 +618,42 @@ function buildEquilibriumEnvelope(
   };
 }
 
+function tryExecuteWasmRuntime(
+  wasm: EquilibriumWasmExecutor | null | undefined,
+  executeWasm: (wasm: EquilibriumWasmExecutor) => EquilibriumSolveResult,
+  attempts: EquilibriumExecutionAttempt[],
+): { envelope?: EquilibriumExecutionEnvelope; error?: Error } {
+  if (!wasm) {
+    const msg = 'WASM executor unavailable in current environment';
+    attempts.push({ runtime: 'wasm', status: 'failed', reason: msg });
+    return { error: new Error(msg) };
+  }
+  try {
+    const result = executeWasm(wasm);
+    attempts.push({ runtime: 'wasm', status: 'succeeded' });
+    return { envelope: buildEquilibriumEnvelope('wasm', attempts, result) };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    attempts.push({ runtime: 'wasm', status: 'failed', reason: msg });
+    return { error: new Error(msg) };
+  }
+}
+
+function tryExecuteTsRuntime(
+  executeTs: () => EquilibriumSolveResult,
+  attempts: EquilibriumExecutionAttempt[],
+): { envelope?: EquilibriumExecutionEnvelope; error?: Error } {
+  try {
+    const result = executeTs();
+    attempts.push({ runtime: 'typescript', status: 'succeeded' });
+    return { envelope: buildEquilibriumEnvelope('typescript', attempts, result) };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    attempts.push({ runtime: 'typescript', status: 'failed', reason: msg });
+    return { error: new Error(msg) };
+  }
+}
+
 function runEquilibriumGateway(
   options: EquilibriumGatewayOptions,
   executeWasm: (wasm: EquilibriumWasmExecutor) => EquilibriumSolveResult,
@@ -630,34 +664,14 @@ function runEquilibriumGateway(
   let lastError: Error | undefined;
 
   for (const runtime of order) {
-    if (runtime === 'wasm') {
-      if (!options.wasm) {
-        const msg = 'WASM executor unavailable in current environment';
-        attempts.push({ runtime: 'wasm', status: 'failed', reason: msg });
-        lastError = new Error(msg);
-        continue;
-      }
-      try {
-        const result = executeWasm(options.wasm);
-        attempts.push({ runtime: 'wasm', status: 'succeeded' });
-        return buildEquilibriumEnvelope('wasm', attempts, result);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        attempts.push({ runtime: 'wasm', status: 'failed', reason: msg });
-        lastError = new Error(msg);
-        continue;
-      }
+    const outcome =
+      runtime === 'wasm'
+        ? tryExecuteWasmRuntime(options.wasm, executeWasm, attempts)
+        : tryExecuteTsRuntime(executeTs, attempts);
+    if (outcome.envelope) {
+      return outcome.envelope;
     }
-
-    try {
-      const result = executeTs();
-      attempts.push({ runtime: 'typescript', status: 'succeeded' });
-      return buildEquilibriumEnvelope('typescript', attempts, result);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      attempts.push({ runtime: 'typescript', status: 'failed', reason: msg });
-      lastError = new Error(msg);
-    }
+    lastError = outcome.error;
   }
 
   throw Object.assign(lastError ?? new Error('No equilibrium runtime succeeded'), { attempts });
@@ -714,16 +728,16 @@ export function executeSparseMatrixFreeEquilibrium(
   return runEquilibriumGateway(
     options,
     (wasm) => {
-      const raw = wasm.solveSparsePdhg(
-        new Uint32Array(input.rowPtr),
-        new Uint32Array(input.colIdx),
-        new Float64Array(input.values),
-        input.rows,
-        input.cols,
+      const raw = wasm.solveSparsePdhg({
+        rowPtr: new Uint32Array(input.rowPtr),
+        colIdx: new Uint32Array(input.colIdx),
+        values: new Float64Array(input.values),
+        rows: input.rows,
+        cols: input.cols,
         maxIters,
         tol,
         theta,
-      );
+      });
       return unpackEquilibriumWasmOutput(raw, input.rows, input.cols, 'pdhg', tol);
     },
     () => solveSparseGamePdhg({ ...input, maxIters, tol, theta }),

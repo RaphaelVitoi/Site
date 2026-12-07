@@ -9,7 +9,7 @@ from pathlib import Path
 import socket
 import sqlite3
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Literal
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
@@ -33,7 +33,7 @@ from worker.routines import (
 def _make_task(
     task_id: str = "T-1",
     agent: str = "@implementor",
-    status: str = "pending",
+    status: Literal["pending", "running", "completed", "failed", "cancelled"] = "pending",
     metadata: dict[str, Any] | None = None,
     description: str = "tarefa teste",
 ) -> Task:
@@ -209,7 +209,7 @@ async def test_worker_loop_recover_zombies_and_hibernation(tmp_path: Path, monke
 
 
 def test_worker_loop_update_terminal_status(monkeypatch: pytest.MonkeyPatch) -> None:
-    wl._LAST_STATUS_UPDATE = 0.0
+    monkeypatch.setattr(wl, "_LAST_STATUS_UPDATE", 0.0)
     status_line = MagicMock()
     monkeypatch.setattr(wl, "_SET_CONSOLE_TITLE_W", MagicMock())
     wl._update_terminal_status({"pending": 1, "completed": 2, "failed": 0}, 1, status_line)
@@ -422,7 +422,7 @@ async def test_queue_manager_statuses_claims_cache_and_purge(tmp_path: Path) -> 
         cached = await qm.get_first_cached_response(["other", "gemini-test"], "hello")
         assert cached == "world"
 
-        await qm.record_key_usage_metric("k1", "gemini", True, latency_ms=12.5)
+        await qm.record_key_usage_metric("k1", "gemini", "success", latency_ms=12)
         batch = await qm.get_keys_recent_stats_batch("gemini", ["k1", "k2"])
         assert "k1" in batch
 

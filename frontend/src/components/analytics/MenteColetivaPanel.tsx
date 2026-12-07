@@ -75,7 +75,7 @@ export function MenteColetivaPanel() {
   const [predictResult, setPredictResult] = useState<LayaPredictResult | null>(null);
   const [predictError, setPredictError] = useState<string | null>(null);
 
-  const handleRagSubmit = async (e: React.FormEvent) => {
+  const handleRagSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const cleanPrompt = prompt.trim();
     if (!cleanPrompt) {
@@ -140,7 +140,7 @@ export function MenteColetivaPanel() {
     }
   };
 
-  const handlePredictSubmit = async (e: React.FormEvent) => {
+  const handlePredictSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setPredictLoading(true);
     setPredictError(null);

@@ -19,8 +19,8 @@ from math import isfinite
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.linalg import solve_banded
-from scipy.stats import spearmanr
+from scipy.linalg import solve_banded  # type: ignore[import-untyped]
+from scipy.stats import spearmanr  # type: ignore[import-untyped]
 
 from engine.icm_matrix import calculate_malmuth_harville_icm
 from engine.pmev_spec import Provenance
@@ -69,7 +69,10 @@ class Mfg1DConfig:
             raise ValueError("grid_size must be in [16, 512]")
         if self.time_steps < 5 or self.time_steps > 500:
             raise ValueError("time_steps must be in [5, 500]")
+        self._validate_numeric_fields()
+        self._validate_bounds()
 
+    def _validate_numeric_fields(self) -> None:
         numeric_fields = (
             self.s_max,
             self.horizon,
@@ -88,6 +91,8 @@ class Mfg1DConfig:
         )
         if not all(isfinite(v) for v in numeric_fields):
             raise ValueError("Mfg1DConfig parameters must contain only finite numbers")
+
+    def _validate_bounds(self) -> None:
         if self.s_max <= 0.0 or self.horizon <= 0.0 or self.sigma <= 0.0:
             raise ValueError("s_max, horizon, and sigma must be positive")
         if self.edge_drift < 0.0 or self.blind_drift < 0.0:
@@ -322,7 +327,6 @@ def solve_pmev_mfg_1d(
     mu_surface = np.repeat(mu0[np.newaxis, :], cfg.time_steps + 1, axis=0)
     bust_curve = np.zeros(cfg.time_steps + 1, dtype=np.float64)
     u_surface = np.zeros((cfg.time_steps + 1, cfg.grid_size), dtype=np.float64)
-    alpha_surface = np.zeros((cfg.time_steps + 1, cfg.grid_size), dtype=np.float64)
 
     residual = float("inf")
     converged = False
@@ -345,7 +349,6 @@ def solve_pmev_mfg_1d(
         mu_surface = (1.0 - omega) * mu_surface + omega * mu_new
         bust_curve = (1.0 - omega) * bust_curve + omega * bust_new
         u_surface = u_new
-        alpha_surface = alpha_new
 
         if it >= 2 and residual <= cfg.tol:
             converged = True

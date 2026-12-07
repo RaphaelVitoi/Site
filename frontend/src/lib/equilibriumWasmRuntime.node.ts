@@ -46,7 +46,7 @@ export async function createEquilibriumNodeWasmExecutor(): Promise<EquilibriumWa
       solve_matrix_game_ogda_wasm(payoffs, rows, cols, maxIters, tol, stepScale),
     solvePdhg: (payoffs, rows, cols, maxIters, tol, theta) =>
       solve_matrix_game_pdhg_wasm(payoffs, rows, cols, maxIters, tol, theta),
-    solveSparsePdhg: (rowPtr, colIdx, values, rows, cols, maxIters, tol, theta) =>
+    solveSparsePdhg: ({ rowPtr, colIdx, values, rows, cols, maxIters, tol, theta }) =>
       solve_sparse_game_pdhg_wasm(rowPtr, colIdx, values, rows, cols, maxIters, tol, theta),
   };
 }

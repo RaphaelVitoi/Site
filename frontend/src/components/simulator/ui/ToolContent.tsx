@@ -460,8 +460,7 @@ export function ToolContent({
               heroIsIp={isIp}
               activePlayers={safeActivePlayers}
               effectiveSprData={quantum.effectiveSprData}
-              ipLabel={isIp ? heroPosition : undefined}
-              oopLabel={!isIp ? heroPosition : undefined}
+              {...(isIp ? { ipLabel: heroPosition } : { oopLabel: heroPosition })}
             />
           </div>
         </Suspense>

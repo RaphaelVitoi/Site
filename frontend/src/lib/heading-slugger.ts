@@ -12,7 +12,7 @@ export function createHeadingSlugger() {
       .replaceAll(' ', '-');
 
     let result = base;
-    while (Object.prototype.hasOwnProperty.call(occurrences, result)) {
+    while (Object.hasOwn(occurrences, result)) {
       occurrences[base] = (occurrences[base] ?? 0) + 1;
       result = `${base}-${occurrences[base]}`;
     }

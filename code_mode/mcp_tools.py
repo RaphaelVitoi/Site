@@ -29,7 +29,7 @@ def _safe_json(fn: Callable[[], dict[str, Any]]) -> str:
     try:
         return json.dumps(fn(), indent=2, ensure_ascii=True, default=str)
     except Exception as exc:  # noqa: BLE001
-        logger.error("Code Mode MCP tool error: %s", exc)
+        logger.exception("Code Mode MCP tool error: %s", exc)
         return json.dumps({"status": "ERROR", "message": str(exc)}, indent=2, ensure_ascii=True)
 
 

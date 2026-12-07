@@ -265,58 +265,65 @@ async def handle_pmev_egraph_optimize(request: web.Request) -> web.Response:
         return _internal_error(exc, "handle_pmev_egraph_optimize", status="ERROR")
 
 
-async def handle_solver_portfolio_probe(request: web.Request) -> web.Response:
-    """Sonda disponibilidade real dos resolvedores matematicos e executa crosscheck HiGHS opcional."""
+async def _parse_portfolio_probe_payload(request: web.Request) -> tuple[dict[str, Any] | None, web.Response | None]:
     if request.method == "GET":
         raw_data: dict[str, Any] = {}
         problem_class = request.query.get("problem_class")
         if problem_class is not None:
             raw_data["problem_class"] = problem_class
-    else:
-        raw_bytes = await request.read()
-        if not raw_bytes.strip():
-            raw_data = {}
-        else:
-            parsed, err_resp = await read_json_object(request, error_envelope=True)
-            if err_resp is not None or parsed is None:
-                return err_resp or web.json_response({"status": "ERROR", "error": INVALID_JSON_BODY}, status=400)
-            raw_data = parsed
+        return raw_data, None
+
+    raw_bytes = await request.read()
+    if not raw_bytes.strip():
+        return {}, None
+    parsed, err_resp = await read_json_object(request, error_envelope=True)
+    if err_resp is not None or parsed is None:
+        return None, err_resp or web.json_response({"status": "ERROR", "error": INVALID_JSON_BODY}, status=400)
+    return parsed, None
+
+
+def _build_solver_portfolio_response(req: SolverPortfolioProbeRequest) -> SolverPortfolioProbeResponse:
+    probed = probe_solver_portfolio()
+    sel = select_solver_for_problem(req.problem_class)
+    solvers_list = [
+        {
+            "solver_id": entry.solver_id,
+            "package": entry.package,
+            "problem_classes": list(entry.problem_classes),
+            "available": entry.available,
+            "version": entry.version,
+            "notes": entry.notes,
+        }
+        for entry in probed.values()
+    ]
+    crosscheck = solve_zero_sum_game_lp_highs(req.crosscheck_payoff) if req.crosscheck_payoff is not None else None
+    return SolverPortfolioProbeResponse(
+        status="SUCCESS",
+        problem_class=sel.problem_class,
+        selected_solver=sel.selected_solver,
+        selected_version=sel.version,
+        fallback_chain=list(sel.fallback_chain),
+        unavailable_candidates=list(sel.unavailable_candidates),
+        solvers=solvers_list,
+        highs_crosscheck=crosscheck,
+        assumptions=list(PORTFOLIO_ASSUMPTIONS),
+        limitations=list(PORTFOLIO_LIMITATIONS),
+    )
+
+
+async def handle_solver_portfolio_probe(request: web.Request) -> web.Response:
+    """Sonda disponibilidade real dos resolvedores matematicos e executa crosscheck HiGHS opcional."""
+    raw_data, err_resp = await _parse_portfolio_probe_payload(request)
+    if err_resp is not None or raw_data is None:
+        return err_resp or web.json_response({"status": "ERROR", "error": INVALID_JSON_BODY}, status=400)
 
     try:
         req = SolverPortfolioProbeRequest.model_validate(raw_data)
     except ValidationError as ve:
         return web.json_response({"status": "ERROR", "error": str(ve)}, status=400)
 
-    def _run() -> SolverPortfolioProbeResponse:
-        probed = probe_solver_portfolio()
-        sel = select_solver_for_problem(req.problem_class)
-        solvers_list = [
-            {
-                "solver_id": entry.solver_id,
-                "package": entry.package,
-                "problem_classes": list(entry.problem_classes),
-                "available": entry.available,
-                "version": entry.version,
-                "notes": entry.notes,
-            }
-            for entry in probed.values()
-        ]
-        crosscheck = solve_zero_sum_game_lp_highs(req.crosscheck_payoff) if req.crosscheck_payoff is not None else None
-        return SolverPortfolioProbeResponse(
-            status="SUCCESS",
-            problem_class=sel.problem_class,
-            selected_solver=sel.selected_solver,
-            selected_version=sel.version,
-            fallback_chain=list(sel.fallback_chain),
-            unavailable_candidates=list(sel.unavailable_candidates),
-            solvers=solvers_list,
-            highs_crosscheck=crosscheck,
-            assumptions=list(PORTFOLIO_ASSUMPTIONS),
-            limitations=list(PORTFOLIO_LIMITATIONS),
-        )
-
     try:
-        resp = await asyncio.to_thread(_run)
+        resp = await asyncio.to_thread(_build_solver_portfolio_response, req)
         return web.json_response(_with_execution_provenance(resp.model_dump(), "solver-portfolio-router"))
     except ValueError as ve:
         return web.json_response({"status": "ERROR", "error": str(ve)}, status=400)

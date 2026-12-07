@@ -165,14 +165,15 @@ class ToolRegistry:
         return [item[2] for item in scored[:capped_limit]]
 
     @staticmethod
-    def _score_match(spec: ToolSpec, q_clean: str, q_tokens: list[str]) -> int:
+    def _score_phrase_fields(
+        q_clean: str,
+        name_l: str,
+        service_l: str,
+        short_l: str,
+        desc_l: str,
+        tags_l: str,
+    ) -> int:
         score = 0
-        name_l = spec.name.lower()
-        service_l = spec.service.lower()
-        short_l = spec.short_description.lower()
-        desc_l = spec.description.lower()
-        tags_l = " ".join(spec.tags).lower()
-
         if q_clean == name_l:
             score += 100
         elif q_clean == service_l:
@@ -188,10 +189,17 @@ class ToolRegistry:
             score += 20
         elif q_clean in desc_l:
             score += 10
+        return score
 
-        name_tokens = set(_normalize_tokens(name_l))
-        tag_tokens = set(_normalize_tokens(tags_l))
-        text_tokens = set(_normalize_tokens(f"{short_l} {desc_l}"))
+    @staticmethod
+    def _score_token_fields(
+        q_tokens: list[str],
+        service_l: str,
+        name_tokens: set[str],
+        tag_tokens: set[str],
+        text_tokens: set[str],
+    ) -> int:
+        score = 0
         for tok in q_tokens:
             if tok == service_l:
                 score += 18
@@ -203,6 +211,24 @@ class ToolRegistry:
                 score += 12
             if tok in text_tokens:
                 score += 5
+        return score
+
+    @staticmethod
+    def _score_match(spec: ToolSpec, q_clean: str, q_tokens: list[str]) -> int:
+        name_l = spec.name.lower()
+        service_l = spec.service.lower()
+        short_l = spec.short_description.lower()
+        desc_l = spec.description.lower()
+        tags_l = " ".join(spec.tags).lower()
+
+        score = ToolRegistry._score_phrase_fields(q_clean, name_l, service_l, short_l, desc_l, tags_l)
+        score += ToolRegistry._score_token_fields(
+            q_tokens,
+            service_l,
+            set(_normalize_tokens(name_l)),
+            set(_normalize_tokens(tags_l)),
+            set(_normalize_tokens(f"{short_l} {desc_l}")),
+        )
         return score
 
     def describe(self, names: list[str]) -> dict[str, Any]:

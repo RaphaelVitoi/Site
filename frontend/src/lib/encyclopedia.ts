@@ -39,7 +39,11 @@ export function normalizeEncyclopediaMarkdown(raw: string): string {
   let body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
 
   // 2. Strip duplicate top-level "# Title" when ContentPageHeader renders the page H1
-  body = body.replace(/^\s*#\s+[^\r\n]+\r?\n+/, '');
+  const firstNewline = body.indexOf('\n');
+  const firstLine = firstNewline === -1 ? body : body.slice(0, firstNewline);
+  if (/^[ \t]*#[ \t]+\S/.test(firstLine)) {
+    body = firstNewline === -1 ? '' : body.slice(firstNewline + 1).replace(/^[\r\n]+/, '');
+  }
 
   // 3. Escape malformed KaTeX delimiters & unescaped text-mode underscores / stripped stars
   body = body
@@ -52,7 +56,14 @@ export function normalizeEncyclopediaMarkdown(raw: string): string {
     });
 
   // 4. Split inline "VOLUME I: ... 1.1 Da ..." style prose paragraphs into clean markdown headings
-  body = body.replace(/^(VOLUME\s+[IVX]+:\s+[^\r\n]+?)(?=\s+1\.1\s+)/gm, '\n## $1\n\n');
+  body = body
+    .split('\n')
+    .map((line) => {
+      const m = /^(VOLUME\s+[IVX]+:\s+)/.exec(line);
+      const idx = m ? line.indexOf(' 1.1 ', m[0].length) : -1;
+      return idx > 0 ? `\n## ${line.slice(0, idx)}\n\n${line.slice(idx).trimStart()}` : line;
+    })
+    .join('\n');
 
   // 5. Promote standalone section dividers & plain uppercase headers
   const lines = body.replaceAll('\r\n', '\n').split('\n');
@@ -85,7 +96,7 @@ export function normalizeEncyclopediaMarkdown(raw: string): string {
 export function extractMarkdownToc(markdown: string): TocHeading[] {
   const toc: TocHeading[] = [];
   const nextSlug = createHeadingSlugger();
-  const headingRegex = /^(#{2,3})[ \t]+([^\r\n]+)$/gm;
+  const headingRegex = /^(#{2,3})[ \t]+(\S[^\r\n]*)$/gm;
 
   let match = headingRegex.exec(markdown);
   while (match !== null) {

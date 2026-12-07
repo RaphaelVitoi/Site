@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from math import isfinite
+from math import isclose, isfinite
 
 from engine.pmev_spec import Provenance
 
@@ -62,7 +62,7 @@ def const(v: float) -> Expr:
     fv = float(v)
     if not isfinite(fv):
         raise ValueError("Constant expression value must be finite")
-    if fv == 0.0:
+    if isclose(fv, 0.0, abs_tol=0.0):
         fv = 0.0
     return Expr(op="const", args=(), value=fv)
 
@@ -106,50 +106,61 @@ def mix(p: Expr, u_term: Expr, v_cont: Expr) -> Expr:
 def expr_cost(expr: Expr, cost_table: Mapping[str, int] | None = None) -> int:
     """Calcula custo computacional aditivo da AST (arvore sintatica)."""
     table = cost_table if cost_table is not None else DEFAULT_COST_TABLE
-    base = int(table.get(expr.op, 1))
+    base = table.get(expr.op, 1)
     return base + sum(expr_cost(child, table) for child in expr.args)
+
+
+def _eval_const(expr: Expr) -> float:
+    if not isinstance(expr.value, int | float):
+        raise ValueError("const node requires numeric value")
+    val = float(expr.value)
+    if not isfinite(val):
+        raise ValueError("Constant value is non-finite")
+    return val
+
+
+def _eval_var(expr: Expr, env: Mapping[str, float]) -> float:
+    if not isinstance(expr.value, str) or expr.value not in env:
+        raise KeyError(f"Missing variable in evaluation environment: {expr.value!r}")
+    val = float(env[expr.value])
+    if not isfinite(val):
+        raise ValueError(f"Variable {expr.value!r} has non-finite value")
+    return val
+
+
+def _eval_binary(op: str, lhs: float, rhs: float) -> float:
+    if op == "add":
+        return lhs + rhs
+    if op == "sub":
+        return lhs - rhs
+    if op == "mul":
+        return lhs * rhs
+    if op == "div":
+        if abs(rhs) <= 1e-15:
+            raise ZeroDivisionError("Division by zero during AST evaluation")
+        return lhs / rhs
+    if op == "pow":
+        return float(lhs**rhs)
+    raise ValueError(f"Unknown expression operator: {op!r}")
 
 
 def evaluate_expr(expr: Expr, env: Mapping[str, float]) -> float:
     """Avalia numericamente uma AST contra ambiente de variaveis com validacao estrita."""
     if expr.op == "const":
-        if not isinstance(expr.value, int | float):
-            raise ValueError("const node requires numeric value")
-        val = float(expr.value)
-        if not isfinite(val):
-            raise ValueError("Constant value is non-finite")
-        return val
+        return _eval_const(expr)
     if expr.op == "var":
-        if not isinstance(expr.value, str) or expr.value not in env:
-            raise KeyError(f"Missing variable in evaluation environment: {expr.value!r}")
-        val = float(env[expr.value])
-        if not isfinite(val):
-            raise ValueError(f"Variable {expr.value!r} has non-finite value")
-        return val
+        return _eval_var(expr, env)
     if expr.op == "neg":
         return -evaluate_expr(expr.args[0], env)
-    if expr.op == "add":
-        res = evaluate_expr(expr.args[0], env) + evaluate_expr(expr.args[1], env)
-    elif expr.op == "sub":
-        res = evaluate_expr(expr.args[0], env) - evaluate_expr(expr.args[1], env)
-    elif expr.op == "mul":
-        res = evaluate_expr(expr.args[0], env) * evaluate_expr(expr.args[1], env)
-    elif expr.op == "div":
-        rhs = evaluate_expr(expr.args[1], env)
-        if abs(rhs) <= 1e-15:
-            raise ZeroDivisionError("Division by zero during AST evaluation")
-        res = evaluate_expr(expr.args[0], env) / rhs
-    elif expr.op == "pow":
-        base_v = evaluate_expr(expr.args[0], env)
-        exp_v = evaluate_expr(expr.args[1], env)
-        res = float(base_v**exp_v)
-    elif expr.op == "mix":
+    if expr.op == "mix":
         p_v = evaluate_expr(expr.args[0], env)
         u_v = evaluate_expr(expr.args[1], env)
         v_v = evaluate_expr(expr.args[2], env)
         res = p_v * u_v + (1.0 - p_v) * v_v
     else:
-        raise ValueError(f"Unknown expression operator: {expr.op!r}")
+        lhs = evaluate_expr(expr.args[0], env)
+        rhs = evaluate_expr(expr.args[1], env)
+        res = _eval_binary(expr.op, lhs, rhs)
 
     if not isfinite(res):
         raise ValueError(f"Non-finite result evaluating {expr.op!r}")
@@ -267,6 +278,38 @@ class EGraph:
         self._dirty.append(ra)
         return ra
 
+    def _rebuild_class_nodes(self, root: int) -> None:
+        new_nodes: set[ENode] = set()
+        for node in tuple(self._classes[root]):
+            self._memo.pop(node, None)
+            canon = self.canonicalize(node)
+            new_nodes.add(canon)
+            prev = self._memo.get(canon)
+            if prev is not None and self.find(prev) != self.find(root):
+                self.union(prev, root)
+            self._memo[canon] = self.find(root)
+        final_root = self.find(root)
+        if final_root in self._classes:
+            self._classes[final_root].update(new_nodes)
+
+    def _rebuild_class_parents(self, final_root: int) -> None:
+        parents = tuple(self._parents_of.get(final_root, ()))
+        new_parents: set[tuple[ENode, int]] = set()
+        for p_node, p_cls in parents:
+            self._memo.pop(p_node, None)
+            c_node = self.canonicalize(p_node)
+            c_cls = self.find(p_cls)
+            prev = self._memo.get(c_node)
+            if prev is not None and self.find(prev) != c_cls:
+                c_cls = self.union(prev, c_cls)
+            self._memo[c_node] = c_cls
+            if c_cls in self._classes:
+                self._classes[c_cls].discard(p_node)
+                self._classes[c_cls].add(c_node)
+            new_parents.add((c_node, c_cls))
+        if final_root in self._parents_of:
+            self._parents_of[final_root] = new_parents
+
     def rebuild(self) -> None:
         while self._dirty:
             todo = {self.find(cid) for cid in self._dirty}
@@ -274,35 +317,8 @@ class EGraph:
             for root in todo:
                 if root not in self._classes:
                     continue
-                new_nodes: set[ENode] = set()
-                for node in list(self._classes[root]):
-                    self._memo.pop(node, None)
-                    canon = self.canonicalize(node)
-                    new_nodes.add(canon)
-                    prev = self._memo.get(canon)
-                    if prev is not None and self.find(prev) != self.find(root):
-                        self.union(prev, root)
-                    self._memo[canon] = self.find(root)
-                final_root = self.find(root)
-                if final_root in self._classes:
-                    self._classes[final_root].update(new_nodes)
-
-                parents = list(self._parents_of.get(final_root, ()))
-                new_parents: set[tuple[ENode, int]] = set()
-                for p_node, p_cls in parents:
-                    self._memo.pop(p_node, None)
-                    c_node = self.canonicalize(p_node)
-                    c_cls = self.find(p_cls)
-                    prev = self._memo.get(c_node)
-                    if prev is not None and self.find(prev) != c_cls:
-                        c_cls = self.union(prev, c_cls)
-                    self._memo[c_node] = c_cls
-                    if c_cls in self._classes:
-                        self._classes[c_cls].discard(p_node)
-                        self._classes[c_cls].add(c_node)
-                    new_parents.add((c_node, c_cls))
-                if final_root in self._parents_of:
-                    self._parents_of[final_root] = new_parents
+                self._rebuild_class_nodes(root)
+                self._rebuild_class_parents(self.find(root))
 
     def _const_of(self, cid: int) -> float | None:
         root = self.find(cid)
@@ -311,157 +327,249 @@ class EGraph:
                 return float(node.value)
         return None
 
+    def _extract_negated_vars(self, cid: int) -> list[int]:
+        neg_root = self.find(cid)
+        return [
+            self.find(n_node.children[0])
+            for n_node in self._classes.get(neg_root, ())
+            if n_node.op == "neg" and len(n_node.children) == 1
+        ]
+
     def _matches_one_minus_var(self, cid: int) -> list[int]:
         """Retorna lista de e-classes `p` tais que `cid` representa `1 - p`."""
         matches: list[int] = []
         root = self.find(cid)
         for node in self._classes.get(root, ()):
-            if node.op == "sub" and len(node.children) == 2:
-                c0 = self._const_of(node.children[0])
-                if c0 is not None and abs(c0 - 1.0) <= 1e-12:
-                    matches.append(self.find(node.children[1]))
-            elif node.op == "add" and len(node.children) == 2:
-                c0 = self._const_of(node.children[0])
-                if c0 is not None and abs(c0 - 1.0) <= 1e-12:
-                    neg_root = self.find(node.children[1])
-                    for n_node in self._classes.get(neg_root, ()):
-                        if n_node.op == "neg" and len(n_node.children) == 1:
-                            matches.append(self.find(n_node.children[0]))
+            if len(node.children) != 2:
+                continue
+            c0 = self._const_of(node.children[0])
+            if c0 is None or abs(c0 - 1.0) > 1e-12:
+                continue
+            if node.op == "sub":
+                matches.append(self.find(node.children[1]))
+            elif node.op == "add":
+                matches.extend(self._extract_negated_vars(node.children[1]))
         return matches
+
+    def _try_add_node_and_link(
+        self,
+        target_cid: int,
+        new_node: ENode,
+        max_nodes: int,
+        unions: list[tuple[int, int]],
+    ) -> None:
+        if self.total_enodes >= max_nodes and self.canonicalize(new_node) not in self._memo:
+            return
+        cid = self.add_enode(new_node)
+        if self.find(cid) != self.find(target_cid):
+            unions.append((target_cid, cid))
+
+    def _make_const_and_link(
+        self,
+        target_cid: int,
+        value: float,
+        max_nodes: int,
+        unions: list[tuple[int, int]],
+    ) -> None:
+        if not isfinite(value):
+            return
+        v = 0.0 if isclose(value, 0.0, abs_tol=0.0) else float(value)
+        self._try_add_node_and_link(target_cid, ENode(op="const", value=v), max_nodes, unions)
+
+    def _rewrite_neg(
+        self,
+        root: int,
+        ch: tuple[int, ...],
+        max_nodes: int,
+        unions: list[tuple[int, int]],
+    ) -> None:
+        x = self.find(ch[0])
+        cx = self._const_of(x)
+        if cx is not None:
+            self._make_const_and_link(root, -cx, max_nodes, unions)
+        for inner in tuple(self._classes.get(x, ())):
+            if inner.op == "neg" and len(inner.children) == 1:
+                unions.append((root, self.find(inner.children[0])))
+
+    def _rewrite_add_associativity(
+        self,
+        root: int,
+        a: int,
+        b: int,
+        max_nodes: int,
+        unions: list[tuple[int, int]],
+    ) -> None:
+        for left_n in tuple(self._classes.get(a, ())):
+            if left_n.op != "add" or len(left_n.children) != 2:
+                continue
+            if self.total_enodes >= max_nodes:
+                break
+            x, y = self.find(left_n.children[0]), self.find(left_n.children[1])
+            yz = self.add_enode(ENode(op="add", children=(y, b)))
+            self._try_add_node_and_link(root, ENode(op="add", children=(x, yz)), max_nodes, unions)
+
+    def _rewrite_add_factoring(
+        self,
+        root: int,
+        a: int,
+        b: int,
+        max_nodes: int,
+        unions: list[tuple[int, int]],
+    ) -> None:
+        mul_a = [n for n in self._classes.get(a, ()) if n.op == "mul" and len(n.children) == 2]
+        mul_b = [n for n in self._classes.get(b, ()) if n.op == "mul" and len(n.children) == 2]
+        for ma in mul_a:
+            ma0, ma1 = self.find(ma.children[0]), self.find(ma.children[1])
+            for mb in mul_b:
+                mb0, mb1 = self.find(mb.children[0]), self.find(mb.children[1])
+                if ma0 == mb0 and self.total_enodes < max_nodes:
+                    rhs = self.add_enode(ENode(op="add", children=(ma1, mb1)))
+                    self._try_add_node_and_link(root, ENode(op="mul", children=(ma0, rhs)), max_nodes, unions)
+                elif ma1 == mb1 and self.total_enodes < max_nodes:
+                    lhs = self.add_enode(ENode(op="add", children=(ma0, mb0)))
+                    self._try_add_node_and_link(root, ENode(op="mul", children=(lhs, ma1)), max_nodes, unions)
+                self._rewrite_bellman_mix(root, ma0, ma1, mb0, mb1, max_nodes, unions)
+
+    def _rewrite_bellman_mix(
+        self,
+        root: int,
+        ma0: int,
+        ma1: int,
+        mb0: int,
+        mb1: int,
+        max_nodes: int,
+        unions: list[tuple[int, int]],
+    ) -> None:
+        if ma0 in self._matches_one_minus_var(mb0):
+            self._try_add_node_and_link(root, ENode(op="mix", children=(ma0, ma1, mb1)), max_nodes, unions)
+        if ma0 in self._matches_one_minus_var(mb1):
+            self._try_add_node_and_link(root, ENode(op="mix", children=(ma0, ma1, mb0)), max_nodes, unions)
+
+    def _rewrite_add(
+        self,
+        root: int,
+        ch: tuple[int, ...],
+        max_nodes: int,
+        unions: list[tuple[int, int]],
+    ) -> None:
+        a, b = self.find(ch[0]), self.find(ch[1])
+        ca, cb = self._const_of(a), self._const_of(b)
+        if ca is not None and cb is not None:
+            self._make_const_and_link(root, ca + cb, max_nodes, unions)
+        if ca is not None and isclose(ca, 0.0, abs_tol=0.0):
+            unions.append((root, b))
+        if cb is not None and isclose(cb, 0.0, abs_tol=0.0):
+            unions.append((root, a))
+        self._try_add_node_and_link(root, ENode(op="add", children=(b, a)), max_nodes, unions)
+        self._rewrite_add_associativity(root, a, b, max_nodes, unions)
+        self._rewrite_add_factoring(root, a, b, max_nodes, unions)
+
+    def _rewrite_sub(
+        self,
+        root: int,
+        ch: tuple[int, ...],
+        max_nodes: int,
+        unions: list[tuple[int, int]],
+    ) -> None:
+        a, b = self.find(ch[0]), self.find(ch[1])
+        ca, cb = self._const_of(a), self._const_of(b)
+        if ca is not None and cb is not None:
+            self._make_const_and_link(root, ca - cb, max_nodes, unions)
+        if cb is not None and isclose(cb, 0.0, abs_tol=0.0):
+            unions.append((root, a))
+        if a == b:
+            self._make_const_and_link(root, 0.0, max_nodes, unions)
+
+    def _rewrite_mul(
+        self,
+        root: int,
+        ch: tuple[int, ...],
+        max_nodes: int,
+        unions: list[tuple[int, int]],
+    ) -> None:
+        a, b = self.find(ch[0]), self.find(ch[1])
+        ca, cb = self._const_of(a), self._const_of(b)
+        if ca is not None and cb is not None:
+            self._make_const_and_link(root, ca * cb, max_nodes, unions)
+        if (ca is not None and isclose(ca, 0.0, abs_tol=0.0)) or (cb is not None and isclose(cb, 0.0, abs_tol=0.0)):
+            self._make_const_and_link(root, 0.0, max_nodes, unions)
+        if ca is not None and isclose(ca, 1.0, abs_tol=1e-12):
+            unions.append((root, b))
+        if cb is not None and isclose(cb, 1.0, abs_tol=1e-12):
+            unions.append((root, a))
+        self._try_add_node_and_link(root, ENode(op="mul", children=(b, a)), max_nodes, unions)
+
+    def _rewrite_div(
+        self,
+        root: int,
+        ch: tuple[int, ...],
+        max_nodes: int,
+        unions: list[tuple[int, int]],
+    ) -> None:
+        a, b = self.find(ch[0]), self.find(ch[1])
+        ca, cb = self._const_of(a), self._const_of(b)
+        if ca is not None and cb is not None and abs(cb) > 1e-15:
+            self._make_const_and_link(root, ca / cb, max_nodes, unions)
+        if cb is not None and isclose(cb, 1.0, abs_tol=1e-12):
+            unions.append((root, a))
+        if ca is not None and isclose(ca, 0.0, abs_tol=0.0) and cb is not None and abs(cb) > 1e-15:
+            self._make_const_and_link(root, 0.0, max_nodes, unions)
+
+    def _rewrite_pow(
+        self,
+        root: int,
+        ch: tuple[int, ...],
+        max_nodes: int,
+        unions: list[tuple[int, int]],
+    ) -> None:
+        a, b = self.find(ch[0]), self.find(ch[1])
+        cb = self._const_of(b)
+        if cb is None:
+            return
+        if isclose(cb, 0.0, abs_tol=0.0):
+            self._make_const_and_link(root, 1.0, max_nodes, unions)
+        elif isclose(cb, 1.0, abs_tol=1e-12):
+            unions.append((root, a))
+        elif isclose(cb, 2.0, abs_tol=1e-12):
+            self._try_add_node_and_link(root, ENode(op="mul", children=(a, a)), max_nodes, unions)
+
+    def _rewrite_mix(
+        self,
+        root: int,
+        ch: tuple[int, ...],
+        max_nodes: int,
+        unions: list[tuple[int, int]],
+    ) -> None:
+        p, u, v = self.find(ch[0]), self.find(ch[1]), self.find(ch[2])
+        cp, cu, cv = self._const_of(p), self._const_of(u), self._const_of(v)
+        if cp is not None and isclose(cp, 0.0, abs_tol=0.0):
+            unions.append((root, v))
+        elif cp is not None and isclose(cp, 1.0, abs_tol=1e-12):
+            unions.append((root, u))
+        elif cp is not None and cu is not None and cv is not None:
+            self._make_const_and_link(root, cp * cu + (1.0 - cp) * cv, max_nodes, unions)
+        if u == v:
+            unions.append((root, u))
 
     def _collect_rewrites(self, max_nodes: int) -> list[tuple[int, int]]:
         unions: list[tuple[int, int]] = []
-        node_budget = self.total_enodes
-
-        def _add_and_link(target_cid: int, new_node: ENode) -> None:
-            nonlocal node_budget
-            if node_budget >= max_nodes and self.canonicalize(new_node) not in self._memo:
-                return
-            cid = self.add_enode(new_node)
-            node_budget = self.total_enodes
-            if self.find(cid) != self.find(target_cid):
-                unions.append((target_cid, cid))
-
-        def _make_const(target_cid: int, value: float) -> None:
-            if not isfinite(value):
-                return
-            v = 0.0 if abs(value) == 0.0 else float(value)
-            _add_and_link(target_cid, ENode(op="const", value=v))
-
-        for cls_id in list(self._classes):
+        handlers = {
+            "neg": (1, self._rewrite_neg),
+            "add": (2, self._rewrite_add),
+            "sub": (2, self._rewrite_sub),
+            "mul": (2, self._rewrite_mul),
+            "div": (2, self._rewrite_div),
+            "pow": (2, self._rewrite_pow),
+            "mix": (3, self._rewrite_mix),
+        }
+        for cls_id in tuple(self._classes):
             root = self.find(cls_id)
             if root not in self._classes:
                 continue
-            nodes = list(self._classes[root])
-            for node in nodes:
-                op = node.op
-                ch = node.children
-                if op == "neg" and len(ch) == 1:
-                    x = self.find(ch[0])
-                    cx = self._const_of(x)
-                    if cx is not None:
-                        _make_const(root, -cx)
-                    for inner in list(self._classes.get(x, ())):
-                        if inner.op == "neg" and len(inner.children) == 1:
-                            unions.append((root, self.find(inner.children[0])))
-
-                elif op == "add" and len(ch) == 2:
-                    a, b = self.find(ch[0]), self.find(ch[1])
-                    ca, cb = self._const_of(a), self._const_of(b)
-                    if ca is not None and cb is not None:
-                        _make_const(root, ca + cb)
-                    if ca == 0.0:
-                        unions.append((root, b))
-                    if cb == 0.0:
-                        unions.append((root, a))
-                    _add_and_link(root, ENode(op="add", children=(b, a)))
-
-                    # Associativity: (x + y) + z <-> x + (y + z)
-                    for left_n in list(self._classes.get(a, ())):
-                        if left_n.op == "add" and len(left_n.children) == 2:
-                            x, y = self.find(left_n.children[0]), self.find(left_n.children[1])
-                            if node_budget < max_nodes:
-                                yz = self.add_enode(ENode(op="add", children=(y, b)))
-                                _add_and_link(root, ENode(op="add", children=(x, yz)))
-                                node_budget = self.total_enodes
-
-                    # Factoring: (f * x) + (f * y) -> f * (x + y)
-                    mul_a = [n for n in self._classes.get(a, ()) if n.op == "mul" and len(n.children) == 2]
-                    mul_b = [n for n in self._classes.get(b, ()) if n.op == "mul" and len(n.children) == 2]
-                    for ma in mul_a:
-                        ma0, ma1 = self.find(ma.children[0]), self.find(ma.children[1])
-                        for mb in mul_b:
-                            mb0, mb1 = self.find(mb.children[0]), self.find(mb.children[1])
-                            if ma0 == mb0 and node_budget < max_nodes:
-                                rhs = self.add_enode(ENode(op="add", children=(ma1, mb1)))
-                                _add_and_link(root, ENode(op="mul", children=(ma0, rhs)))
-                            elif ma1 == mb1 and node_budget < max_nodes:
-                                lhs = self.add_enode(ENode(op="add", children=(ma0, mb0)))
-                                _add_and_link(root, ENode(op="mul", children=(lhs, ma1)))
-
-                            # PMev Bellman Absorption: (p * u) + ((1 - p) * v) -> mix(p, u, v)
-                            for p_cand in self._matches_one_minus_var(mb0):
-                                if p_cand == ma0:
-                                    _add_and_link(root, ENode(op="mix", children=(ma0, ma1, mb1)))
-                            for p_cand in self._matches_one_minus_var(mb1):
-                                if p_cand == ma0:
-                                    _add_and_link(root, ENode(op="mix", children=(ma0, ma1, mb0)))
-
-                elif op == "sub" and len(ch) == 2:
-                    a, b = self.find(ch[0]), self.find(ch[1])
-                    ca, cb = self._const_of(a), self._const_of(b)
-                    if ca is not None and cb is not None:
-                        _make_const(root, ca - cb)
-                    if cb == 0.0:
-                        unions.append((root, a))
-                    if a == b:
-                        _make_const(root, 0.0)
-
-                elif op == "mul" and len(ch) == 2:
-                    a, b = self.find(ch[0]), self.find(ch[1])
-                    ca, cb = self._const_of(a), self._const_of(b)
-                    if ca is not None and cb is not None:
-                        _make_const(root, ca * cb)
-                    if ca == 0.0 or cb == 0.0:
-                        _make_const(root, 0.0)
-                    if ca == 1.0:
-                        unions.append((root, b))
-                    if cb == 1.0:
-                        unions.append((root, a))
-                    _add_and_link(root, ENode(op="mul", children=(b, a)))
-
-                elif op == "div" and len(ch) == 2:
-                    a, b = self.find(ch[0]), self.find(ch[1])
-                    ca, cb = self._const_of(a), self._const_of(b)
-                    if ca is not None and cb is not None and abs(cb) > 1e-15:
-                        _make_const(root, ca / cb)
-                    if cb == 1.0:
-                        unions.append((root, a))
-                    if ca == 0.0 and cb is not None and abs(cb) > 1e-15:
-                        _make_const(root, 0.0)
-
-                elif op == "pow" and len(ch) == 2:
-                    a, b = self.find(ch[0]), self.find(ch[1])
-                    cb = self._const_of(b)
-                    if cb == 0.0:
-                        _make_const(root, 1.0)
-                    elif cb == 1.0:
-                        unions.append((root, a))
-                    elif cb == 2.0:
-                        _add_and_link(root, ENode(op="mul", children=(a, a)))
-
-                elif op == "mix" and len(ch) == 3:
-                    p, u, v = self.find(ch[0]), self.find(ch[1]), self.find(ch[2])
-                    cp, cu, cv = self._const_of(p), self._const_of(u), self._const_of(v)
-                    if cp == 0.0:
-                        unions.append((root, v))
-                    elif cp == 1.0:
-                        unions.append((root, u))
-                    elif cp is not None and cu is not None and cv is not None:
-                        _make_const(root, cp * cu + (1.0 - cp) * cv)
-                    if u == v:
-                        unions.append((root, u))
-
+            for node in tuple(self._classes[root]):
+                spec = handlers.get(node.op)
+                if spec is not None and len(node.children) == spec[0]:
+                    spec[1](root, node.children, max_nodes, unions)
         return unions
 
     def saturate(self, max_iters: int = 12, max_nodes: int = 2000) -> SaturationStats:
@@ -497,6 +605,49 @@ class EGraph:
             enodes=self.total_enodes,
         )
 
+    def _candidate_cost_expr(
+        self,
+        node: ENode,
+        best: dict[int, tuple[int, Expr]],
+        table: Mapping[str, int],
+    ) -> tuple[int, Expr] | None:
+        child_results: list[tuple[int, Expr]] = []
+        for child_id in node.children:
+            res = best.get(self.find(child_id))
+            if res is None:
+                return None
+            child_results.append(res)
+        op_cost = table.get(node.op, 1)
+        total_cost = op_cost + sum(c for c, _ in child_results)
+        candidate_expr = Expr(
+            op=node.op,
+            args=tuple(e for _, e in child_results),
+            value=node.value,
+        )
+        return total_cost, candidate_expr
+
+    def _relax_eclasses(
+        self,
+        best: dict[int, tuple[int, Expr]],
+        table: Mapping[str, int],
+    ) -> bool:
+        changed = False
+        for cls_id in tuple(self._classes):
+            root = self.find(cls_id)
+            for node in self._classes.get(root, ()):
+                candidate = self._candidate_cost_expr(node, best, table)
+                if candidate is None:
+                    continue
+                current = best.get(root)
+                if (
+                    current is None
+                    or candidate[0] < current[0]
+                    or (candidate[0] == current[0] and repr(candidate[1]) < repr(current[1]))
+                ):
+                    best[root] = candidate
+                    changed = True
+        return changed
+
     def extract_best(
         self,
         root_id: int,
@@ -508,37 +659,7 @@ class EGraph:
 
         changed = True
         while changed:
-            changed = False
-            for cls_id in list(self._classes):
-                root = self.find(cls_id)
-                for node in self._classes.get(root, ()):
-                    child_results: list[tuple[int, Expr]] = []
-                    ready = True
-                    for child_id in node.children:
-                        child_root = self.find(child_id)
-                        res = best.get(child_root)
-                        if res is None:
-                            ready = False
-                            break
-                        child_results.append(res)
-                    if not ready:
-                        continue
-
-                    op_cost = int(table.get(node.op, 1))
-                    total_cost = op_cost + sum(c for c, _ in child_results)
-                    candidate_expr = Expr(
-                        op=node.op,
-                        args=tuple(e for _, e in child_results),
-                        value=node.value,
-                    )
-                    current = best.get(root)
-                    if (
-                        current is None
-                        or total_cost < current[0]
-                        or (total_cost == current[0] and repr(candidate_expr) < repr(current[1]))
-                    ):
-                        best[root] = (total_cost, candidate_expr)
-                        changed = True
+            changed = self._relax_eclasses(best, table)
 
         target = self.find(root_id)
         found = best.get(target)

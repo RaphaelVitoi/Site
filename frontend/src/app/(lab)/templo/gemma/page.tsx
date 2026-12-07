@@ -264,6 +264,35 @@ async function fetchWebSearchRag(query: string): Promise<{ sources: WebSearchSou
   return { sources: [], formattedText: '' };
 }
 
+function captureVideoFrame(video: HTMLVideoElement, targetTime: number): Promise<VideoKeyframe> {
+  return new Promise((resolve) => {
+    video.onseeked = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.min(video.videoWidth || 480, 480);
+      canvas.height = Math.round((canvas.width / (video.videoWidth || 1)) * (video.videoHeight || 270));
+      const ctx = canvas.getContext('2d');
+      ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const frameBase64 = canvas.toDataURL('image/jpeg', 0.85);
+
+      const mins = Math.floor(targetTime / 60);
+      const secs = Math.floor(targetTime % 60);
+      const timeLabel = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      resolve({ previewUrl: frameBase64, timeLabel, base64: frameBase64 });
+    };
+    video.currentTime = targetTime;
+  });
+}
+
+async function extractVideoKeyframes(video: HTMLVideoElement): Promise<VideoKeyframe[]> {
+  const duration = video.duration || 1;
+  const fractions = [0.15, 0.5, 0.85];
+  return fractions.reduce<Promise<VideoKeyframe[]>>(
+    (accPromise, frac) =>
+      accPromise.then((acc) => captureVideoFrame(video, duration * frac).then((kf) => [...acc, kf])),
+    Promise.resolve([]),
+  );
+}
+
 export default function GemmaPortal() {
   const [prompt, setPrompt] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
@@ -519,30 +548,7 @@ export default function GemmaPortal() {
         video.playsInline = true;
 
         video.onloadeddata = async () => {
-          const duration = video.duration || 1;
-          const fractions = [0.15, 0.5, 0.85];
-          const keyframes: VideoKeyframe[] = [];
-
-          for (const frac of fractions) {
-            const targetTime = duration * frac;
-            video.currentTime = targetTime;
-            // NOSONAR typescript:S9382 -- seeks de keyframe sao sequenciais: um unico <video> so resolve um currentTime por vez
-            await new Promise<void>((resolve) => {
-              // NOSONAR
-              video.onseeked = () => resolve();
-            });
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.min(video.videoWidth || 480, 480);
-            canvas.height = Math.round((canvas.width / (video.videoWidth || 1)) * (video.videoHeight || 270));
-            const ctx = canvas.getContext('2d');
-            ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
-            const frameBase64 = canvas.toDataURL('image/jpeg', 0.85);
-
-            const mins = Math.floor(targetTime / 60);
-            const secs = Math.floor(targetTime % 60);
-            const timeLabel = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-            keyframes.push({ previewUrl: frameBase64, timeLabel, base64: frameBase64 });
-          }
+          const keyframes = await extractVideoKeyframes(video);
 
           setAttachments((prev) => [
             ...prev,

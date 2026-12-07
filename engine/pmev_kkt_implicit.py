@@ -23,8 +23,8 @@ from typing import Literal
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.linalg import solve as dense_solve
-from scipy.optimize import minimize
+from scipy.linalg import solve as dense_solve  # type: ignore[import-untyped]
+from scipy.optimize import minimize  # type: ignore[import-untyped]
 
 from engine.pmev_spec import InsufficientDataCalibrationError, Provenance
 
@@ -185,15 +185,12 @@ def _max_positive_step(vec: NDArray[np.float64], delta: NDArray[np.float64]) -> 
     return step
 
 
-def solve_regularized_equilibrium(
-    payoff_matrix: NDArray[np.float64],
-    *,
-    tau: float = 0.1,
-    tol: float = 1e-12,
-    max_iters: int = 80,
-) -> RegularizedEquilibrium:
-    """Resolve equilibrio KKT regularizado via warm-start logit + Newton-Raphson com line search."""
-    payoff = np.asarray(payoff_matrix, dtype=np.float64)
+def _validate_kkt_inputs(
+    payoff: NDArray[np.float64],
+    tau: float,
+    tol: float,
+    max_iters: int,
+) -> None:
     if payoff.ndim != 2 or payoff.shape[0] < 1 or payoff.shape[1] < 1:
         raise ValueError("payoff_matrix must be a non-empty 2D array")
     if not bool(np.all(np.isfinite(payoff))):
@@ -205,11 +202,14 @@ def solve_regularized_equilibrium(
     if max_iters < 1:
         raise ValueError("max_iters must be >= 1")
 
+
+def _warm_start_quantal(
+    payoff: NDArray[np.float64],
+    tau: float,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     m, n = payoff.shape
     x = np.full(m, 1.0 / m, dtype=np.float64)
     y = np.full(n, 1.0 / n, dtype=np.float64)
-
-    # Warm-start via damped quantal best-response fixed point
     for _ in range(30):
         x_br = _stable_softmax((payoff @ y) / tau)
         y_br = _stable_softmax(-(payoff.T @ x) / tau)
@@ -217,7 +217,54 @@ def solve_regularized_equilibrium(
         y = np.maximum(1e-14, 0.5 * y + 0.5 * y_br)
         x /= float(np.sum(x))
         y /= float(np.sum(y))
+    return x, y
 
+
+def _line_search_kkt_step(
+    payoff: NDArray[np.float64],
+    x: NDArray[np.float64],
+    y: NDArray[np.float64],
+    lam_x: float,
+    lam_y: float,
+    step_dir: NDArray[np.float64],
+    res_norm: float,
+    res_vec: NDArray[np.float64],
+    tau: float,
+    tol: float,
+) -> tuple[bool, NDArray[np.float64], NDArray[np.float64], float, float, NDArray[np.float64], float]:
+    m, n = payoff.shape
+    dx = step_dir[:m]
+    dy = step_dir[m : m + n]
+    dlx = float(step_dir[m + n])
+    dly = float(step_dir[m + n + 1])
+
+    alpha = min(_max_positive_step(x, dx), _max_positive_step(y, dy))
+    for _ in range(25):
+        x_cand = x + alpha * dx
+        y_cand = y + alpha * dy
+        if bool(np.all(x_cand > 1e-15)) and bool(np.all(y_cand > 1e-15)):
+            lx_cand = lam_x + alpha * dlx
+            ly_cand = lam_y + alpha * dly
+            cand_res = _kkt_residual_vector(payoff, x_cand, y_cand, lx_cand, ly_cand, tau)
+            cand_norm = float(np.max(np.abs(cand_res)))
+            if cand_norm < res_norm or cand_norm <= tol:
+                return True, x_cand, y_cand, lx_cand, ly_cand, cand_res, cand_norm
+        alpha *= 0.5
+    return False, x, y, lam_x, lam_y, res_vec, res_norm
+
+
+def solve_regularized_equilibrium(
+    payoff_matrix: NDArray[np.float64],
+    *,
+    tau: float = 0.1,
+    tol: float = 1e-12,
+    max_iters: int = 80,
+) -> RegularizedEquilibrium:
+    """Resolve equilibrio KKT regularizado via warm-start logit + Newton-Raphson com line search."""
+    payoff = np.asarray(payoff_matrix, dtype=np.float64)
+    _validate_kkt_inputs(payoff, tau, tol, max_iters)
+
+    x, y = _warm_start_quantal(payoff, tau)
     lam_x = float(np.mean(payoff @ y - tau * (np.log(x) + 1.0)))
     lam_y = float(np.mean(payoff.T @ x + tau * (np.log(y) + 1.0)))
 
@@ -232,29 +279,9 @@ def solve_regularized_equilibrium(
         iters_run = it
         jac = _build_kkt_jacobian(payoff, x, y, tau)
         step_dir = dense_solve(jac, -res_vec)
-        dx = step_dir[:m]
-        dy = step_dir[m : m + n]
-        dlx = float(step_dir[m + n])
-        dly = float(step_dir[m + n + 1])
-
-        alpha = min(_max_positive_step(x, dx), _max_positive_step(y, dy))
-        accepted = False
-        for _ in range(25):
-            x_cand = x + alpha * dx
-            y_cand = y + alpha * dy
-            if bool(np.all(x_cand > 1e-15)) and bool(np.all(y_cand > 1e-15)):
-                lx_cand = lam_x + alpha * dlx
-                ly_cand = lam_y + alpha * dly
-                cand_res = _kkt_residual_vector(payoff, x_cand, y_cand, lx_cand, ly_cand, tau)
-                cand_norm = float(np.max(np.abs(cand_res)))
-                if cand_norm < res_norm or cand_norm <= tol:
-                    x, y, lam_x, lam_y = x_cand, y_cand, lx_cand, ly_cand
-                    res_vec = cand_res
-                    res_norm = cand_norm
-                    accepted = True
-                    break
-            alpha *= 0.5
-
+        accepted, x, y, lam_x, lam_y, res_vec, res_norm = _line_search_kkt_step(
+            payoff, x, y, lam_x, lam_y, step_dir, res_norm, res_vec, tau, tol
+        )
         if not accepted:
             break
         if res_norm <= tol:

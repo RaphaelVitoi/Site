@@ -76,7 +76,7 @@ class CsrPayoffMatrix:
         out = [0.0] * self.cols
         for i in range(self.rows):
             xi = x[i]
-            if xi == 0.0:
+            if math.isclose(xi, 0.0, abs_tol=0.0):
                 continue
             for k in range(self.row_ptr[i], self.row_ptr[i + 1]):
                 out[self.col_idx[k]] += xi * self.values[k]
@@ -117,7 +117,7 @@ class _DensePayoffMatrix:
         cols = self.cols
         data = self.data
         for i, xi in enumerate(x):
-            if xi == 0.0:
+            if math.isclose(xi, 0.0, abs_tol=0.0):
                 continue
             base = i * cols
             for j in range(cols):
@@ -242,7 +242,7 @@ def _run_ogda_op(op: _PayoffOperator, max_iters: int, tol: float, step_scale: fl
     x = [1.0 / m] * m
     y = [1.0 / n] * n
     spectral_norm = _estimate_spectral_norm(op)
-    if spectral_norm == 0.0:
+    if spectral_norm <= ZERO_TOL:
         return EquilibriumResult(
             algorithm="ogda",
             game_value=0.0,
@@ -298,7 +298,7 @@ def _run_pdhg_op(op: _PayoffOperator, max_iters: int, tol: float, theta: float) 
     x = [1.0 / m] * m
     y = [1.0 / n] * n
     spectral_norm = _estimate_spectral_norm(op)
-    if spectral_norm == 0.0:
+    if spectral_norm <= ZERO_TOL:
         return EquilibriumResult(
             algorithm="pdhg",
             game_value=0.0,

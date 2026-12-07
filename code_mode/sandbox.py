@@ -171,6 +171,26 @@ if __name__ == "__main__":
 '''
 
 
+def _audit_ast_node(node: ast.AST) -> list[str]:
+    if isinstance(node, ast.Import):
+        return [
+            f"Blocked import {alias.name!r} (outside whitelist)"
+            for alias in node.names
+            if alias.name.split(".", 1)[0] not in ALLOWED_IMPORTS
+        ]
+    if isinstance(node, ast.ImportFrom):
+        if node.level != 0 or not node.module:
+            return ["Blocked relative import"]
+        if node.module.split(".", 1)[0] not in ALLOWED_IMPORTS:
+            return [f"Blocked from-import {node.module!r} (outside whitelist)"]
+        return []
+    if isinstance(node, ast.Name) and node.id in FORBIDDEN_NAMES:
+        return [f"Blocked builtin/name {node.id!r}"]
+    if isinstance(node, ast.Attribute) and node.attr.startswith("__") and node.attr.endswith("__"):
+        return [f"Blocked dunder attribute access '.{node.attr}'"]
+    return []
+
+
 def audit_python_ast(code: str) -> list[str]:
     """Validate user script AST against strict sandbox policy rules."""
     if not code or not code.strip():
@@ -182,23 +202,7 @@ def audit_python_ast(code: str) -> list[str]:
 
     violations: list[str] = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                root = alias.name.split(".", 1)[0]
-                if root not in ALLOWED_IMPORTS:
-                    violations.append(f"Blocked import {alias.name!r} (outside whitelist)")
-        elif isinstance(node, ast.ImportFrom):
-            if node.level != 0 or not node.module:
-                violations.append("Blocked relative import")
-            else:
-                root = node.module.split(".", 1)[0]
-                if root not in ALLOWED_IMPORTS:
-                    violations.append(f"Blocked from-import {node.module!r} (outside whitelist)")
-        elif isinstance(node, ast.Name):
-            if node.id in FORBIDDEN_NAMES:
-                violations.append(f"Blocked builtin/name {node.id!r}")
-        elif isinstance(node, ast.Attribute) and node.attr.startswith("__") and node.attr.endswith("__"):
-            violations.append(f"Blocked dunder attribute access '.{node.attr}'")
+        violations.extend(_audit_ast_node(node))
     return sorted(set(violations))
 
 
@@ -430,9 +434,9 @@ def _win32_configure_job(pid_handle: int, max_memory_mb: int) -> Any | None:
         info.BasicLimitInformation.ActiveProcessLimit = 1
         info.ProcessMemoryLimit = max(32, max_memory_mb) * 1024 * 1024
 
-        # JobObjectExtendedLimitInformation = 9
+        job_info_class = 9  # Win32 JobObjectExtendedLimitInformation class ID
         ok_set = kernel32.SetInformationJobObject(
-            job, 9, ctypes.byref(info), ctypes.sizeof(_JobObjectExtendedLimitInfo)
+            job, job_info_class, ctypes.byref(info), ctypes.sizeof(_JobObjectExtendedLimitInfo)
         )
         ok_assign = ok_set and kernel32.AssignProcessToJobObject(job, wintypes.HANDLE(pid_handle))
         if not ok_assign:
@@ -478,6 +482,71 @@ class CodeModeSandbox:
     def __init__(self, registry: ToolRegistry, config: CodeModeConfig | None = None) -> None:
         self.registry = registry
         self.config = config or CodeModeConfig()
+
+    def _run_subprocess(
+        self,
+        python_code: str,
+        *,
+        port: int,
+        auth_token: str,
+        eff_timeout: float,
+        state: _BrokerState,
+    ) -> tuple[str, int, str, str, str]:
+        job_handle: Any | None = None
+        backend_label = "subprocess_isolated"
+        status = "OK"
+        exit_code = 0
+        raw_stdout = ""
+        raw_stderr = ""
+        try:
+            with tempfile.TemporaryDirectory(prefix="cm_sandbox_") as tmp_str:
+                tmp_dir = Path(tmp_str)
+                bootstrap_path = tmp_dir / "_cm_bootstrap.py"
+                user_code_path = tmp_dir / "agent_job.py"
+                bootstrap_path.write_text(_CHILD_BOOTSTRAP_SCRIPT, encoding="utf-8")
+                user_code_path.write_text(python_code, encoding="utf-8")
+
+                env = _build_sanitized_env(
+                    broker_url=f"http://127.0.0.1:{port}/rpc",
+                    broker_token=auth_token,
+                    tool_names=self.registry.list_names(),
+                    user_code_file=user_code_path,
+                    temp_dir=tmp_dir,
+                )
+                creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+                proc = subprocess.Popen(
+                    [_resolve_sandbox_python(), "-I", "-B", str(bootstrap_path)],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    cwd=str(tmp_dir),
+                    env=env,
+                    creationflags=creationflags,
+                )
+                proc_handle = getattr(proc, "_handle", None) if sys.platform == "win32" else None
+                if proc_handle is not None:
+                    job_handle = _win32_configure_job(int(proc_handle), self.config.max_memory_mb)
+                    if job_handle is not None:
+                        backend_label = "win32_job_object"
+                try:
+                    raw_stdout, raw_stderr = proc.communicate(timeout=eff_timeout)
+                    exit_code = int(proc.returncode or 0)
+                    if exit_code != 0:
+                        status = "APPROVAL_REQUIRED" if state.pending_mutations else "RUNTIME_ERROR"
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    raw_stdout, raw_stderr = proc.communicate()
+                    exit_code = -9
+                    status = "TIMEOUT"
+                    raw_stderr = f"Sandbox execution timed out after {eff_timeout:.1f}s.\n{raw_stderr}".strip()
+        finally:
+            if job_handle is not None:
+                kernel32, job = job_handle
+                kernel32.CloseHandle(job)
+        return status, exit_code, raw_stdout, raw_stderr, backend_label
 
     def execute(
         self,
@@ -532,62 +601,15 @@ class CodeModeSandbox:
         broker_thread = threading.Thread(target=server.serve_forever, daemon=True)
         broker_thread.start()
 
-        job_handle: Any | None = None
-        backend_label = "subprocess_isolated"
-        status = "OK"
-        exit_code = 0
-        raw_stdout = ""
-        raw_stderr = ""
-
         try:
-            with tempfile.TemporaryDirectory(prefix="cm_sandbox_") as tmp_str:
-                tmp_dir = Path(tmp_str)
-                bootstrap_path = tmp_dir / "_cm_bootstrap.py"
-                user_code_path = tmp_dir / "agent_job.py"
-                bootstrap_path.write_text(_CHILD_BOOTSTRAP_SCRIPT, encoding="utf-8")
-                user_code_path.write_text(python_code, encoding="utf-8")
-
-                env = _build_sanitized_env(
-                    broker_url=f"http://127.0.0.1:{port}/rpc",
-                    broker_token=auth_token,
-                    tool_names=self.registry.list_names(),
-                    user_code_file=user_code_path,
-                    temp_dir=tmp_dir,
-                )
-                creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
-                proc = subprocess.Popen(
-                    [_resolve_sandbox_python(), "-I", "-B", str(bootstrap_path)],
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    cwd=str(tmp_dir),
-                    env=env,
-                    creationflags=creationflags,
-                )
-                if sys.platform == "win32":
-                    proc_handle = getattr(proc, "_handle", None)
-                    if proc_handle is not None:
-                        job_handle = _win32_configure_job(int(proc_handle), self.config.max_memory_mb)
-                        if job_handle is not None:
-                            backend_label = "win32_job_object"
-                try:
-                    raw_stdout, raw_stderr = proc.communicate(timeout=eff_timeout)
-                    exit_code = int(proc.returncode or 0)
-                    if exit_code != 0:
-                        status = "APPROVAL_REQUIRED" if state.pending_mutations else "RUNTIME_ERROR"
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    raw_stdout, raw_stderr = proc.communicate()
-                    exit_code = -9
-                    status = "TIMEOUT"
-                    raw_stderr = f"Sandbox execution timed out after {eff_timeout:.1f}s.\n{raw_stderr}".strip()
+            status, exit_code, raw_stdout, raw_stderr, backend_label = self._run_subprocess(
+                python_code,
+                port=port,
+                auth_token=auth_token,
+                eff_timeout=eff_timeout,
+                state=state,
+            )
         finally:
-            if job_handle is not None:
-                kernel32, job = job_handle
-                kernel32.CloseHandle(job)
             server.shutdown()
             server.server_close()
             broker_thread.join(timeout=2.0)

@@ -477,6 +477,92 @@ const HeaderDesktopNav: React.FC<{
   );
 };
 
+function getMobileDirectLinkClass(isActive: boolean, isLightPage: boolean): string {
+  if (isActive) {
+    return isLightPage
+      ? 'text-light-text-main border-l-2 border-[#B09460] pl-2.5'
+      : 'border-accent-indigo border-l-2 pl-2.5 text-white';
+  }
+  return isLightPage
+    ? 'text-light-text-muted hover:text-light-text-main'
+    : 'text-text-main hover:text-white';
+}
+
+function MobileNavItemRow({
+  item,
+  pathname,
+  isLightPage,
+  onClose,
+}: Readonly<{
+  item: NavItem;
+  pathname: string;
+  isLightPage: boolean;
+  onClose: () => void;
+}>) {
+  const activeBorder = isLightPage
+    ? 'border-l-2 border-[#B09460] pl-2.5 text-light-text-main'
+    : 'border-l-2 border-accent-indigo pl-2.5 text-white';
+  const inactiveColor = isLightPage
+    ? 'text-light-text-muted hover:text-light-text-main'
+    : 'text-text-main hover:text-white';
+
+  return (
+    <div className="flex flex-col gap-3">
+      <span
+        className={`border-b pb-2 text-[0.65rem] font-black tracking-[0.25em] uppercase ${
+          isLightPage ? 'text-light-text-accent border-black/5' : 'text-accent-indigo border-white/5'
+        }`}
+      >
+        {item.label}
+      </span>
+      {item.submenu ? (
+        <div className="flex flex-col gap-2 pl-2">
+          {item.submenu.map((sub) => {
+            const isSubActive = pathname === sub.href;
+            return (
+              <Link
+                key={sub.href}
+                href={sub.href}
+                aria-current={isSubActive ? 'page' : undefined}
+                onClick={onClose}
+                className={`flex items-center gap-4 py-1.5 text-sm font-bold transition-colors ${
+                  isSubActive ? activeBorder : inactiveColor
+                }`}
+              >
+                <i
+                  aria-hidden="true"
+                  className={`fa-solid ${sub.icon} ${
+                    isLightPage ? 'text-light-text-muted' : 'text-text-darker'
+                  } w-5`}
+                />
+                {sub.label}
+              </Link>
+            );
+          })}
+        </div>
+      ) : (
+        <Link
+          href={item.href}
+          aria-current={pathname === item.href ? 'page' : undefined}
+          onClick={onClose}
+          className={`flex items-center gap-4 py-1 pl-2 text-sm font-bold transition-colors ${getMobileDirectLinkClass(
+            pathname === item.href,
+            isLightPage,
+          )}`}
+        >
+          <i
+            aria-hidden="true"
+            className={`fa-solid ${item.icon ?? 'fa-circle'} w-5 ${
+              item.icon ? '' : 'text-[0.3rem]'
+            } ${isLightPage ? 'text-[#B09460]/70' : 'text-accent-indigo/70'}`}
+          />
+          {item.label}
+        </Link>
+      )}
+    </div>
+  );
+}
+
 const HeaderMobileDrawer: React.FC<{
   isOpen: boolean;
   isLightPage: boolean;
@@ -561,70 +647,13 @@ const HeaderMobileDrawer: React.FC<{
 
       <nav aria-label="Menu móvel" className="flex flex-col gap-8">
         {NAV_ITEMS.map((item) => (
-          <div key={item.label} className="flex flex-col gap-3">
-            <span
-              className={`border-b pb-2 text-[0.65rem] font-black tracking-[0.25em] uppercase ${
-                isLightPage ? 'text-light-text-accent border-black/5' : 'text-accent-indigo border-white/5'
-              }`}
-            >
-              {item.label}
-            </span>
-            {item.submenu ? (
-              <div className="flex flex-col gap-2 pl-2">
-                {item.submenu.map((sub) => {
-                  const isSubActive = pathname === sub.href;
-                  const activeBorder = isLightPage
-                    ? 'border-l-2 border-[#B09460] pl-2.5 text-light-text-main'
-                    : 'border-l-2 border-accent-indigo pl-2.5 text-white';
-                  const inactiveColor = isLightPage
-                    ? 'text-light-text-muted hover:text-light-text-main'
-                    : 'text-text-main hover:text-white';
-                  return (
-                    <Link
-                      key={sub.href}
-                      href={sub.href}
-                      aria-current={isSubActive ? 'page' : undefined}
-                      onClick={onClose}
-                      className={`flex items-center gap-4 py-1.5 text-sm font-bold transition-colors ${
-                        isSubActive ? activeBorder : inactiveColor
-                      }`}
-                    >
-                      <i
-                        aria-hidden="true"
-                        className={`fa-solid ${sub.icon} ${
-                          isLightPage ? 'text-light-text-muted' : 'text-text-darker'
-                        } w-5`}
-                      />
-                      {sub.label}
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : (
-              <Link
-                href={item.href}
-                aria-current={pathname === item.href ? 'page' : undefined}
-                onClick={onClose}
-                className={`flex items-center gap-4 py-1 pl-2 text-sm font-bold transition-colors ${
-                  pathname === item.href
-                    ? isLightPage
-                      ? 'text-light-text-main border-l-2 border-[#B09460] pl-2.5'
-                      : 'border-accent-indigo border-l-2 pl-2.5 text-white'
-                    : isLightPage
-                      ? 'text-light-text-muted hover:text-light-text-main'
-                      : 'text-text-main hover:text-white'
-                }`}
-              >
-                <i
-                  aria-hidden="true"
-                  className={`fa-solid ${item.icon ?? 'fa-circle'} w-5 ${
-                    item.icon ? '' : 'text-[0.3rem]'
-                  } ${isLightPage ? 'text-[#B09460]/70' : 'text-accent-indigo/70'}`}
-                />
-                {item.label}
-              </Link>
-            )}
-          </div>
+          <MobileNavItemRow
+            key={item.label}
+            item={item}
+            pathname={pathname}
+            isLightPage={isLightPage}
+            onClose={onClose}
+          />
         ))}
       </nav>
 

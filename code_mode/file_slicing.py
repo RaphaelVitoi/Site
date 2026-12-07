@@ -70,44 +70,38 @@ def _page_image_count(page: Any) -> int:
         return 0
 
 
-def slice_pdf(
-    path: Path,
-    *,
-    mode: str = "toc",
-    pages: str = "",
-    max_chars: int = 4000,
-) -> dict[str, Any]:
-    """Read only TOC or targeted pages from a PDF, flagging embedded visual figures."""
-    reader = PdfReader(str(path))
+def _slice_pdf_toc(reader: PdfReader, path: Path) -> dict[str, Any]:
     total = len(reader.pages)
-    if mode == "toc":
-        raw_outline = getattr(reader, "outline", []) or []
-        outline = _flatten_outline(raw_outline) if isinstance(raw_outline, list) else []
-        previews: list[dict[str, Any]] = []
-        pages_with_images: list[int] = []
-        for idx, page in enumerate(reader.pages, start=1):
-            img_count = _page_image_count(page)
-            if img_count > 0:
-                pages_with_images.append(idx)
-            if idx <= 10:
-                text = (page.extract_text() or "").strip()
-                lines = [ln.strip() for ln in text.splitlines() if ln.strip()][:2]
-                previews.append({"page": idx, "preview": " | ".join(lines)[:200], "images": img_count})
-        return {
-            "kind": "pdf",
-            "mode": "toc",
-            "path": str(path),
-            "page_count": total,
-            "outline": outline,
-            "page_previews": previews,
-            "pages_with_images": pages_with_images,
-            "visual_warning": (
-                "Pages with embedded images/charts require image-mode inspection; text extraction skips figures."
-                if pages_with_images
-                else ""
-            ),
-        }
+    raw_outline = getattr(reader, "outline", []) or []
+    outline = _flatten_outline(raw_outline) if isinstance(raw_outline, list) else []
+    previews: list[dict[str, Any]] = []
+    pages_with_images: list[int] = []
+    for idx, page in enumerate(reader.pages, start=1):
+        img_count = _page_image_count(page)
+        if img_count > 0:
+            pages_with_images.append(idx)
+        if idx <= 10:
+            text = (page.extract_text() or "").strip()
+            lines = [ln.strip() for ln in text.splitlines() if ln.strip()][:2]
+            previews.append({"page": idx, "preview": " | ".join(lines)[:200], "images": img_count})
+    return {
+        "kind": "pdf",
+        "mode": "toc",
+        "path": str(path),
+        "page_count": total,
+        "outline": outline,
+        "page_previews": previews,
+        "pages_with_images": pages_with_images,
+        "visual_warning": (
+            "Pages with embedded images/charts require image-mode inspection; text extraction skips figures."
+            if pages_with_images
+            else ""
+        ),
+    }
 
+
+def _slice_pdf_pages(reader: PdfReader, path: Path, pages: str, max_chars: int) -> dict[str, Any]:
+    total = len(reader.pages)
     selected = _parse_page_spec(pages, total)
     chunks: list[dict[str, Any]] = []
     remaining = max(200, max_chars)
@@ -145,6 +139,20 @@ def slice_pdf(
     }
 
 
+def slice_pdf(
+    path: Path,
+    *,
+    mode: str = "toc",
+    pages: str = "",
+    max_chars: int = 4000,
+) -> dict[str, Any]:
+    """Read only TOC or targeted pages from a PDF, flagging embedded visual figures."""
+    reader = PdfReader(str(path))
+    if mode == "toc":
+        return _slice_pdf_toc(reader, path)
+    return _slice_pdf_pages(reader, path, pages, max_chars)
+
+
 def _parse_cell_range(cell_range: str, max_row: int, max_col: int) -> tuple[int, int, int, int]:
     cleaned = cell_range.strip()
     if not cleaned:
@@ -163,6 +171,89 @@ def _parse_cell_range(cell_range: str, max_row: int, max_col: int) -> tuple[int,
     return r1, r2, c1, c2
 
 
+def _slice_xlsx_toc(wb: Any, path: Path) -> dict[str, Any]:
+    sheets_info: list[dict[str, Any]] = []
+    sheets_with_charts: list[str] = []
+    for title in wb.sheetnames:
+        ws = wb[title]
+        if not isinstance(ws, Worksheet):
+            sheets_info.append({"name": title, "kind": "chartsheet", "charts": 1})
+            sheets_with_charts.append(title)
+            continue
+        charts_count = len(getattr(ws, "_charts", []))
+        if charts_count > 0:
+            sheets_with_charts.append(title)
+        max_col = int(ws.max_column or 1)
+        max_row = int(ws.max_row or 1)
+        headers = [ws.cell(1, col).value for col in range(1, min(max_col, 20) + 1)]
+        sheets_info.append(
+            {
+                "name": title,
+                "max_row": max_row,
+                "max_column": max_col,
+                "headers_row1": headers,
+                "charts": charts_count,
+            }
+        )
+    return {
+        "kind": "xlsx",
+        "mode": "toc",
+        "path": str(path),
+        "sheets": sheets_info,
+        "sheets_with_charts": sheets_with_charts,
+        "visual_warning": (
+            f"Sheets {sheets_with_charts} contain charts not visible in cell text extraction."
+            if sheets_with_charts
+            else ""
+        ),
+    }
+
+
+def _slice_xlsx_range(
+    wb: Any,
+    path: Path,
+    sheet: str,
+    cell_range: str,
+    max_chars: int,
+) -> dict[str, Any]:
+    target_name = sheet.strip() or wb.sheetnames[0]
+    if target_name not in wb.sheetnames:
+        raise ValueError(f"Unknown sheet {target_name!r}; available: {wb.sheetnames}")
+    ws = wb[target_name]
+    if not isinstance(ws, Worksheet):
+        raise ValueError(f"Sheet {target_name!r} is a chartsheet without tabular cells; inspect visually.")
+    max_row = int(ws.max_row or 1)
+    max_col = int(ws.max_column or 1)
+    r1, r2, c1, c2 = _parse_cell_range(cell_range, max(max_row, 1), max(max_col, 1))
+    rows: list[list[Any]] = []
+    used_chars = 0
+    truncated = False
+    for r in range(r1, r2 + 1):
+        row_vals = [ws.cell(r, c).value for c in range(c1, c2 + 1)]
+        row_len = len(str(row_vals))
+        if used_chars + row_len > max(200, max_chars) and rows:
+            truncated = True
+            break
+        rows.append(row_vals)
+        used_chars += row_len
+    charts_count = len(getattr(ws, "_charts", []))
+    return {
+        "kind": "xlsx",
+        "mode": "range",
+        "path": str(path),
+        "sheet": target_name,
+        "range": f"{get_column_letter(c1)}{r1}:{get_column_letter(c2)}{r2}",
+        "rows": rows,
+        "truncated": truncated,
+        "charts": charts_count,
+        "visual_warning": (
+            f"Sheet {target_name!r} contains {charts_count} chart(s); cell slicing does not read chart graphics."
+            if charts_count > 0
+            else ""
+        ),
+    }
+
+
 def slice_xlsx(
     path: Path,
     *,
@@ -175,78 +266,8 @@ def slice_xlsx(
     wb = openpyxl.load_workbook(str(path), read_only=False, data_only=True)
     try:
         if mode == "toc":
-            sheets_info: list[dict[str, Any]] = []
-            sheets_with_charts: list[str] = []
-            for title in wb.sheetnames:
-                ws = wb[title]
-                if not isinstance(ws, Worksheet):
-                    sheets_info.append({"name": title, "kind": "chartsheet", "charts": 1})
-                    sheets_with_charts.append(title)
-                    continue
-                charts_count = len(getattr(ws, "_charts", []))
-                if charts_count > 0:
-                    sheets_with_charts.append(title)
-                max_col = int(ws.max_column or 1)
-                max_row = int(ws.max_row or 1)
-                headers = [ws.cell(1, col).value for col in range(1, min(max_col, 20) + 1)]
-                sheets_info.append(
-                    {
-                        "name": title,
-                        "max_row": max_row,
-                        "max_column": max_col,
-                        "headers_row1": headers,
-                        "charts": charts_count,
-                    }
-                )
-            return {
-                "kind": "xlsx",
-                "mode": "toc",
-                "path": str(path),
-                "sheets": sheets_info,
-                "sheets_with_charts": sheets_with_charts,
-                "visual_warning": (
-                    f"Sheets {sheets_with_charts} contain charts not visible in cell text extraction."
-                    if sheets_with_charts
-                    else ""
-                ),
-            }
-
-        target_name = sheet.strip() or wb.sheetnames[0]
-        if target_name not in wb.sheetnames:
-            raise ValueError(f"Unknown sheet {target_name!r}; available: {wb.sheetnames}")
-        ws = wb[target_name]
-        if not isinstance(ws, Worksheet):
-            raise ValueError(f"Sheet {target_name!r} is a chartsheet without tabular cells; inspect visually.")
-        max_row = int(ws.max_row or 1)
-        max_col = int(ws.max_column or 1)
-        r1, r2, c1, c2 = _parse_cell_range(cell_range, max(max_row, 1), max(max_col, 1))
-        rows: list[list[Any]] = []
-        used_chars = 0
-        truncated = False
-        for r in range(r1, r2 + 1):
-            row_vals = [ws.cell(r, c).value for c in range(c1, c2 + 1)]
-            row_len = len(str(row_vals))
-            if used_chars + row_len > max(200, max_chars) and rows:
-                truncated = True
-                break
-            rows.append(row_vals)
-            used_chars += row_len
-        charts_count = len(getattr(ws, "_charts", []))
-        return {
-            "kind": "xlsx",
-            "mode": "range",
-            "path": str(path),
-            "sheet": target_name,
-            "range": f"{get_column_letter(c1)}{r1}:{get_column_letter(c2)}{r2}",
-            "rows": rows,
-            "truncated": truncated,
-            "charts": charts_count,
-            "visual_warning": (
-                f"Sheet {target_name!r} contains {charts_count} chart(s); cell slicing does not read chart graphics."
-                if charts_count > 0
-                else ""
-            ),
-        }
+            return _slice_xlsx_toc(wb, path)
+        return _slice_xlsx_range(wb, path, sheet, cell_range, max_chars)
     finally:
         wb.close()
 

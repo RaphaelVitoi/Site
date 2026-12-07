@@ -95,7 +95,7 @@ def test_mfg_1d_rejects_invalid_inputs() -> None:
         solve_pmev_mfg_1d(cfg, initial_density=[0.0] * 32)
 
     with pytest.raises(ValidationError):
-        Mfg1DRequest(alpha_min=2.0, alpha_max=1.0)
+        Mfg1DRequest.model_validate({"alpha_min": 2.0, "alpha_max": 1.0})
 
     with pytest.raises(ValueError, match="non-empty"):
         compare_mfg_vs_icm_bubble_curve([], [100.0])

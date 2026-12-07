@@ -147,7 +147,7 @@ export default async function EncyclopediaSlugPage({ params }: EncyclopediaSlugP
               >
                 <span className="text-text-dim flex items-center gap-1.5 font-mono text-[10px] uppercase">
                   <i className="fa-solid fa-arrow-left text-[9px]" aria-hidden="true" />
-                  Anterior
+                  <span>Anterior</span>
                 </span>
                 <span className="text-sm font-bold text-white">{prev.shortTitle}</span>
               </Link>
@@ -161,7 +161,7 @@ export default async function EncyclopediaSlugPage({ params }: EncyclopediaSlugP
             >
               <span className="text-accent-indigo-light flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase">
                 <i className="fa-solid fa-layer-group text-[10px]" aria-hidden="true" />
-                Índice da Enciclopédia
+                <span>Índice da Enciclopédia</span>
               </span>
               <span className="text-xs text-white">Ver todas as {ENCYCLOPEDIA_CATALOG.length} obras</span>
             </Link>
@@ -172,7 +172,7 @@ export default async function EncyclopediaSlugPage({ params }: EncyclopediaSlugP
                 className="flex flex-col items-end gap-1 rounded-2xl border border-white/10 bg-slate-950/60 p-4 text-right transition-colors hover:border-white/25 hover:bg-slate-900/70"
               >
                 <span className="text-text-dim flex items-center gap-1.5 font-mono text-[10px] uppercase">
-                  Próximo
+                  <span>Próximo</span>
                   <i className="fa-solid fa-arrow-right text-[9px]" aria-hidden="true" />
                 </span>
                 <span className="text-sm font-bold text-white">{next.shortTitle}</span>

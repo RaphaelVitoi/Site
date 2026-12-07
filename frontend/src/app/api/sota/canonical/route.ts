@@ -32,7 +32,7 @@ export async function POST(req: Request) {
 
   const record = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const solverKey = typeof record['solver'] === 'string' ? record['solver'] : '';
-  const endpoint = Object.prototype.hasOwnProperty.call(SOLVER_ENDPOINTS, solverKey)
+  const endpoint = Object.hasOwn(SOLVER_ENDPOINTS, solverKey)
     ? SOLVER_ENDPOINTS[solverKey]
     : undefined;
 

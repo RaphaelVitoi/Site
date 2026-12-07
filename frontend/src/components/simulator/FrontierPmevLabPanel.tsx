@@ -163,16 +163,18 @@ async function postCanonicalSolver<T>(
   }
 }
 
+const STATUS_TAG_TONE_CLASSES: Record<EngineCallState<unknown>['mode'], string> = {
+  backend: 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200',
+  'local-fallback': 'border-amber-400/30 bg-amber-500/15 text-amber-200',
+  pending: 'border-white/10 bg-white/5 text-text-muted',
+  unavailable: 'border-white/10 bg-white/5 text-text-muted',
+};
+
 function StatusTag({
   mode,
   text,
 }: Readonly<{ mode: EngineCallState<unknown>['mode']; text: string }>) {
-  const toneClass =
-    mode === 'backend'
-      ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200'
-      : mode === 'local-fallback'
-        ? 'border-amber-400/30 bg-amber-500/15 text-amber-200'
-        : 'border-white/10 bg-white/5 text-text-muted';
+  const toneClass = STATUS_TAG_TONE_CLASSES[mode];
   const icon = mode === 'backend' ? 'fa-bolt' : 'fa-calculator';
 
   return (

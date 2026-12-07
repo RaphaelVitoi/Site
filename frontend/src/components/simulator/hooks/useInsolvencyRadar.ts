@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 export interface InsolvencyMetricsInput {
 	rioMw: number;
 	adjustedEvFold: number;
-	riskAdvantage?: number | undefined;
+	riskAdvantage?: number;
 	marginInstability: number;
 	isSolvent: boolean;
 	perspectiva: number;

@@ -18,7 +18,7 @@ const CARD_RE = /^[2-9TJQKA][cdhs]$/;
 export const CardStringSchema = z.string().regex(CARD_RE, 'Invalid card notation (expected e.g. Ah, Kd, 2c)');
 
 export const PbsRangeBeliefSchema = z
-  .record(z.string().min(1), z.number().finite().nonnegative())
+  .record(z.string().min(1), z.number().nonnegative())
   .refine((range) => Object.values(range).reduce((acc, w) => acc + w, 0) > EPSILON, {
     message: 'Range belief distribution must have positive total probability mass',
   });
@@ -31,12 +31,12 @@ export const PublicBeliefStateSchema = z
       .refine((cards) => new Set(cards).size === cards.length, {
         message: 'Board cards must be unique',
       }),
-    pot: z.number().finite().positive(),
-    effectiveStack: z.number().finite().nonnegative(),
+    pot: z.number().positive(),
+    effectiveStack: z.number().nonnegative(),
     heroRange: PbsRangeBeliefSchema,
     villainRange: PbsRangeBeliefSchema,
-    heroRangeEntropyBits: z.number().finite().nonnegative(),
-    villainRangeEntropyBits: z.number().finite().nonnegative(),
+    heroRangeEntropyBits: z.number().nonnegative(),
+    villainRangeEntropyBits: z.number().nonnegative(),
     isTerminal: z.boolean(),
   })
   .strict();
@@ -51,8 +51,8 @@ export const PbsCreateInputSchema = z
       .refine((cards) => new Set(cards).size === cards.length, {
         message: 'Board cards must be unique',
       }),
-    pot: z.number().finite().positive(),
-    effectiveStack: z.number().finite().nonnegative(),
+    pot: z.number().positive(),
+    effectiveStack: z.number().nonnegative(),
     heroRange: PbsRangeBeliefSchema,
     villainRange: PbsRangeBeliefSchema,
     isTerminal: z.boolean().optional(),
@@ -77,10 +77,10 @@ export const PbsSubgamePayoffSchema = z
       .refine((actions) => new Set(actions).size === actions.length, {
         message: 'villainActions must contain unique labels',
       }),
-    payoffMatrix: z.array(z.number().finite()).min(1),
+    payoffMatrix: z.array(z.number()).min(1),
     algorithm: z.enum(['ogda', 'pdhg']).optional(),
     maxIters: z.number().int().positive().max(20000).optional(),
-    tol: z.number().finite().positive().optional(),
+    tol: z.number().positive().optional(),
   })
   .strict()
   .refine((spec) => spec.payoffMatrix.length === spec.heroActions.length * spec.villainActions.length, {

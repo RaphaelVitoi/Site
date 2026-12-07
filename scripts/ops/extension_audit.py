@@ -134,42 +134,39 @@ def audit_chrome_manifests():
         _audit_single_chrome_manifest(ext, m)
 
 
+def _audit_trio_file_sync(trio: tuple[str, ...], shared_file: Path, rel_path: Path, label: str) -> str | None:
+    if not shared_file.exists():
+        fail(f"Shared {label} not found")
+        return None
+    shared_text = shared_file.read_text(encoding="utf-8")
+    for ext in trio:
+        target_file = EXTENSIONS / ext / rel_path
+        if not target_file.exists():
+            fail(f"{ext}: {label} missing")
+        elif target_file.read_text(encoding="utf-8") == shared_text:
+            ok(f"{ext}: {label} in sync")
+        else:
+            fail(f"{ext}: {label} DRIFT from shared")
+    return shared_text
+
+
 def audit_duo_bus_sync():
     print("\n=== Duo/Trio Bus & Mesh Protocol Sync ===")
+    sota_bus_name = "sota-bus.js"
     shared_dir = EXTENSIONS / "_shared" / "sota-bus"
-    shared_bus = shared_dir / "sota-bus.js"
+    shared_bus = shared_dir / sota_bus_name
     shared_mesh = shared_dir / "mesh-protocol.js"
-    if not shared_bus.exists():
-        fail("Shared sota-bus.js not found")
-        return
 
     trio = (
         "sota-chrome-cockpit",
         "tab-autocomplete-nano",
         "promptive-sentry-1.1.20",
     )
-    shared_bus_text = shared_bus.read_text(encoding="utf-8")
-    for ext in trio:
-        target_bus = EXTENSIONS / ext / "sota-bus.js"
-        if not target_bus.exists():
-            fail(f"{ext}: sota-bus.js missing")
-        elif target_bus.read_text(encoding="utf-8") == shared_bus_text:
-            ok(f"{ext}: sota-bus.js in sync")
-        else:
-            fail(f"{ext}: sota-bus.js DRIFT from shared")
+    shared_bus_text = _audit_trio_file_sync(trio, shared_bus, Path(sota_bus_name), sota_bus_name)
+    if shared_bus_text is None:
+        return
 
-    if not shared_mesh.exists():
-        fail("Shared mesh-protocol.js not found")
-    else:
-        shared_mesh_text = shared_mesh.read_text(encoding="utf-8")
-        for ext in trio:
-            target_mesh = EXTENSIONS / ext / "shared" / "mesh-protocol.js"
-            if not target_mesh.exists():
-                fail(f"{ext}: shared/mesh-protocol.js missing")
-            elif target_mesh.read_text(encoding="utf-8") == shared_mesh_text:
-                ok(f"{ext}: shared/mesh-protocol.js in sync")
-            else:
-                fail(f"{ext}: shared/mesh-protocol.js DRIFT from shared")
+    _audit_trio_file_sync(trio, shared_mesh, Path("shared") / "mesh-protocol.js", "shared/mesh-protocol.js")
 
     # Protocol version check
     if "BUS_PROTOCOL_VERSION" in shared_bus_text:

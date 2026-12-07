@@ -272,9 +272,15 @@ export function getPreflopStrengthMatrix(): number[][] {
   return matrix;
 }
 
+function toDeepSolverWeight(strength: number): number {
+  if (strength >= 0.56) return 1.0;
+  if (strength >= 0.5) return 0.5;
+  return 0.0;
+}
+
 export function buildPresetDeepSolverRange(): number[][] {
   const strengths = getPreflopStrengthMatrix();
-  return strengths.map((row) => row.map((s) => (s >= 0.56 ? 1.0 : s >= 0.5 ? 0.5 : 0.0)));
+  return strengths.map((row) => row.map(toDeepSolverWeight));
 }
 
 const POS_PLAYERS_BEHIND: Record<string, number> = {
@@ -302,6 +308,28 @@ function getPosMultiplier(posUpper: string): number {
   if (posUpper === 'UTG1' || posUpper === 'UTG+1' || posUpper === 'MP' || posUpper === 'SB') return 1.2;
   if (posUpper === 'CO') return 0.9;
   return 0.75;
+}
+
+function computeCellPmevFreq(strength: number, dsFreq: number, pmevThreshold: number): number {
+  if (strength >= pmevThreshold) {
+    return dsFreq > 0 ? roundTo(dsFreq, 4) : roundTo(Math.min(1.0, (strength - pmevThreshold) / 0.08), 4);
+  }
+  if (strength >= pmevThreshold - 0.06) {
+    const ratio = (strength - (pmevThreshold - 0.06)) / 0.06;
+    return roundTo(dsFreq * ratio, 4);
+  }
+  return 0;
+}
+
+function getComboWeight(r: number, c: number): number {
+  if (r === c) return 6;
+  return r < c ? 4 : 12;
+}
+
+function classifyDeltaAction(delta: number): 'EXPAND' | 'CONTRACT' | 'EQUAL' {
+  if (delta > 0.05) return 'EXPAND';
+  if (delta < -0.05) return 'CONTRACT';
+  return 'EQUAL';
 }
 
 export function computeLocalPmevHeatmap(params: LocalPmevHeatmapParams): PmevHeatmapResult {
@@ -350,34 +378,19 @@ export function computeLocalPmevHeatmap(params: LocalPmevHeatmapParams): PmevHea
       const label = getHandLabel(r, c);
       const strength = strengths[r]?.[c] ?? 0.5;
       const dsFreq = dsMatrix[r]?.[c] ?? 0;
-
-      let pmevFreq = 0;
-      if (strength >= pmevThreshold) {
-        pmevFreq = dsFreq > 0 ? roundTo(dsFreq, 4) : roundTo(Math.min(1.0, (strength - pmevThreshold) / 0.08), 4);
-      } else if (strength >= pmevThreshold - 0.06) {
-        const ratio = (strength - (pmevThreshold - 0.06)) / 0.06;
-        pmevFreq = roundTo(dsFreq * ratio, 4);
-      }
-
+      const pmevFreq = computeCellPmevFreq(strength, dsFreq, pmevThreshold);
       const delta = roundTo(pmevFreq - dsFreq, 4);
+
       pRow.push(pmevFreq);
       dRow.push(delta);
 
-      let comboWeight = 12;
-      if (r === c) comboWeight = 6;
-      else if (r < c) comboWeight = 4;
-
+      const comboWeight = getComboWeight(r, c);
       totalDsCombos += dsFreq * comboWeight;
       totalPmevCombos += pmevFreq * comboWeight;
 
-      let action: 'EXPAND' | 'CONTRACT' | 'EQUAL' = 'EQUAL';
-      if (delta > 0.05) {
-        action = 'EXPAND';
-        expandedHands.push(label);
-      } else if (delta < -0.05) {
-        action = 'CONTRACT';
-        contractedHands.push(label);
-      }
+      const action = classifyDeltaAction(delta);
+      if (action === 'EXPAND') expandedHands.push(label);
+      else if (action === 'CONTRACT') contractedHands.push(label);
 
       cells.push({
         hand: label,
