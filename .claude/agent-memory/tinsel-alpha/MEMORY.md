@@ -433,4 +433,8 @@ commit (`66916dab`) é comparação de objetos distintos, não divergência; art
 histórico não se regenera (mede o HEAD de hoje, falsifica o de ontem); snapshot
 de baseline sobrescrito antes de qualquer commit não se recorda — declara-se a
 perda na referência. Recomendações do avaliador só atestam o que têm evidência
-medida à mão.
+medida à mão. Padrao de container das abas do simulador (Tier 0, 2026-12-08): a
+aba Radar usa wrapper nu — cada painel carrega seu container proprio e a moldura
+unica e a dele. Empilhar `sota-card` por cima de `glass-panel` cria moldura
+dupla de cor clara que o Tier 0 rejeitou; harmonizacao e remover o wrapper,
+nunca trocar a cor dos dois lados.

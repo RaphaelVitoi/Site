@@ -403,7 +403,7 @@ export function ToolContent({
     case 'calculator':
       return (
         <Suspense fallback={<LoadingFallback label="Carregando calculadora de equidade…" />}>
-          <div className="sota-card overflow-hidden p-5 shadow-lg">
+          <div className="w-full">
             <EquityCalculator key={`calc-${scenario.id}`} />
           </div>
         </Suspense>
@@ -411,7 +411,7 @@ export function ToolContent({
     case 'matchup':
       return (
         <Suspense fallback={<LoadingFallback label="Carregando seletor de matchups…" />}>
-          <div className="sota-card overflow-hidden p-5 shadow-lg">
+          <div className="w-full">
             <MatchupSelector key={`match-${scenario.id}`} />
           </div>
         </Suspense>
@@ -436,7 +436,7 @@ export function ToolContent({
     case 'perspectiva':
       return (
         <Suspense fallback={<LoadingFallback label="Carregando lente de perspectiva…" />}>
-          <div className="sota-card overflow-hidden p-5 shadow-lg">
+          <div className="w-full">
             <PerspectivePanel
               key={`persp-${scenario.id}`}
               initialStacks={scenario.stacks}
@@ -454,7 +454,7 @@ export function ToolContent({
     case 'posflop':
       return (
         <Suspense fallback={<LoadingFallback label="Carregando painel pós-flop…" />}>
-          <div className="sota-card overflow-hidden p-5 shadow-lg">
+          <div className="w-full">
             <PostFlopPanel
               key={`pf-${scenario.id}`}
               anteSize={anteSize}
@@ -472,7 +472,7 @@ export function ToolContent({
     case 'cfr':
       return (
         <Suspense fallback={<LoadingFallback label="Carregando regressão CFR…" />}>
-          <div className="sota-card min-h-140 overflow-hidden p-5 shadow-lg">
+          <div className="min-h-140 w-full">
             <CfrRegretPanel
               key={`cfr-${scenario.id}`}
               initialPot={safeCurrentPot}
