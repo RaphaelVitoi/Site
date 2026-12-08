@@ -100,3 +100,9 @@ Veredito: correção SAIR aprovada sob o gate no caminho provado (medição pré
 - Sentinela (auditoria): ferramentas Playwright descobertas via search no Code Mode; browser_resize 1920x1080 e 390x844; browser_navigate por rota; browser_evaluate (título, innerWidth, scrollWidth, overflow, H1); browser_console_messages level error; browser_network_requests static true filtrado no cliente por 4xx/5xx/FAILED/net::.
 - Aeris (catálogo inicial): inbox do Run run_bbf114af4bce --full --json com chars=len(body.rstrip()) por id; escritas somente em memory/benchmarks-2026-12-08.md/.jsonl na casa dele.
 - Virtus, Ars (gate/final) e Artifex: métodos registrados nas respectivas seções.
+- Sentinela (medição SAIR): browser_resize 1920x1080, browser_navigate /login, browser_evaluate com computed style/getBoundingClientRect/offsetParent/checkVisibility, sem clique/login.
+- Artifex (correção): git diff do arquivo; npx eslint no arquivo tocado (exit 0, sem saída); typecheck não rodado.
+- Sentinela (revalidação): browser_tabs isolatedContext novo, browser_resize, browser_navigate, browser_evaluate com poll, fetch de sessão só chaves/comprimentos, browser_console_messages/browser_network_requests static true; git diff/status em pwsh hospedeiro; eslint/typecheck próprios não executados.
+- Ars (veredito final): read integral do farol-run.md (82 linhas) e do componente corrigido; re-medições próprias somente-leitura via shell (git diff/status, netstat -ano, Get-CimInstance Win32_Process, Invoke-WebRequest /login); sem eslint/typecheck próprios.
+- Aeris (catálogo final): inbox do Run run_bbf114af4bce --full --json com chars=len(body.rstrip()) por id (seq175-203); escritas somente em memory/benchmarks-2026-12-08.md/.jsonl na casa dele.
+- Virtus (consolidação): durações dos hops medidas pelos created_at das mensagens no Run (inbox --full), despacho->reply por hop; hop final medido até a redação do reply consolidado.

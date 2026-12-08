@@ -197,7 +197,10 @@ reply além de ETA+2σ), degradação (watchdog/probes falhando, erros repetidos
 anomalia crítica, ele avisa o Tier 1 **direto**, por reply ao terminal-mailbox
 canônico, no ato. É o canal que mitiga o ponto único da líder: alertar não é
 decidir — quem trata continua sendo a cadeia, e a decisão continua no nó
-competente.
+competente. **O canal Aeris↔Tier 1 é direto por desenho:** também a coleta e o
+digest das 23:30 vão ao mailbox do Tier 1 sem transitar pela líder (cópia
+informativa a ela quando operante) — se ela travar, o alerta e a coletânea já
+estão fora dela, e o Tier 1 desonera a líder desse tráfego.
 
 ## 13. Referências medidas
 
