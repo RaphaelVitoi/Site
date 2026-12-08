@@ -202,7 +202,27 @@ digest das 23:30 vão ao mailbox do Tier 1 sem transitar pela líder (cópia
 informativa a ela quando operante) — se ela travar, o alerta e a coletânea já
 estão fora dela, e o Tier 1 desonera a líder desse tráfego.
 
-## 13. Referências medidas
+## 13. Aprendizagem por reforço calibrada (não agressiva)
+
+O loop não pune — **reforça o padrão medido e corrige o desvio nomeado**:
+
+- Cada salto gera um sinal pequeno e específico (ETA real × estimado, veredito
+  do Ars, classe de erro evitada/repetida) registrado nos logs do Aeris. Acerto
+  vira padrão registrado ("o que funcionou", para repetir); desvio vira correção
+  curta e concreta ("body-file desde a primeira tentativa"), nunca julgamento
+  genérico da célula.
+- Dose calibrada: imediata, proporcional e no nó que errou/acertou — o feedback
+  sobe junto do substrato, não desce como sermão. Repetição do mesmo desvio três
+  vezes sobe um nível (Virtus trata; persistindo, o Tier 1 trata a causa nas
+  23:30, não o sintoma).
+- **Autopoiesis aplicada:** muitos residuais são permanentes por desenho (ruído
+  de scanner, latência de turno, deriva de inventário) e serão absorvidos pela
+  rotina — watchdog, resolver, checkpoints, rituais — não por heroísmo. Esperar
+  resolvê-los é o erro; medir, registrar e deixar o loop absorvê-los é o
+  mecanismo. Surpreender-se é parte do protocolo: a célula que se autocorrige
+  antes do gate é a evidência de que o reforço está na dose certa.
+
+## 14. Referências medidas
 
 - Operação Espelho + Correção 4: `reports/orca-team-test-2026-12-08/` (report.md
   e fractal-run.md) no Site.

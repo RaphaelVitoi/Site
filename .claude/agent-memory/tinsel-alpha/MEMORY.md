@@ -376,4 +376,8 @@ corrente, nunca poll bloqueante. Ritual das 23:30 (definido pelo Tier 0,
 benchmarks, anomalias e padrões do dia com os marcos principais em digest; o
 Tier 1 então higieniza e otimiza as memórias da equipe e trata as deficiências
 nomeadas. A capacidade do Artifex se revela longitudinalmente nesses logs (ETA
-real × estimado, retrabalho, erros por salto), não por palpite.
+real × estimado, retrabalho, erros por salto), não por palpite. Aprendizagem por
+reforço calibrada (Tier 0, 2026-12-08): dose pequena, específica e medida por
+salto para toda a equipe — acerto vira padrão registrado, desvio vira correção
+curta no nó; residuais permanentes se absorvem pela rotina do loop (watchdog,
+resolver, checkpoints, ritual das 23:30), não por eliminação final.
