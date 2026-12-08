@@ -447,4 +447,10 @@ grafico titulado). Card de camada estreito era defeito pre-existente do
 extrai dos logs ou recebe por prop — constante hardcoded disfarçada de metrica
 ao vivo foi removida (Nash Conv 99.9 fixo; fallbacks 0.142/1,326 viraram
 ausencia honesta). Grafico SVG em caixa larga achata a curva: normalizar pela
-altura util e dar altura propria ao modo que precisa dela.
+altura util e dar altura propria ao modo que precisa dela. Goldfish Biblioteca
+(2026-12-08, 10 reviewers + zoom intermediario, 141 findings brutos): as duas
+causas-raiz sao SSOT declarada e nao executavel (metadado redeclared por pagina)
+e molde canonico fino demais para ser adotado (ArticleShell 0/28). Adotar shell
+sem engordar o contrato colapsa ~0; a sequencia honesta e componentes
+compartilhados, metadado derivado, molde fino so nos markdown+lab, indice unico
+— e revisao editorial separada, fora das fatias de codigo.
