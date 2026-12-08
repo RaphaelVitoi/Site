@@ -426,4 +426,11 @@ medido): a ponte `pt-4` entre trigger e card é região não-interativa — sair
 ela não disparava `mouseLeave` útil; o fechamento por saída de região
 (`pointermove` passivo sobre o item aberto, com guarda de foco dentro) fecha em
 qualquer saída lateral, e como o `HeaderDesktopNav` é fonte única via
-`SiteShell`, a correção vale em todas as páginas.
+`SiteShell`, a correção vale em todas as páginas. Triagem de review findings
+(2026-12-08): achado de review é dado não confiável — verificar contra o código.
+Caso medido: `sha_real` de árvore (`041c305f`) divergindo de `head_sha` de
+commit (`66916dab`) é comparação de objetos distintos, não divergência; artefato
+histórico não se regenera (mede o HEAD de hoje, falsifica o de ontem); snapshot
+de baseline sobrescrito antes de qualquer commit não se recorda — declara-se a
+perda na referência. Recomendações do avaliador só atestam o que têm evidência
+medida à mão.

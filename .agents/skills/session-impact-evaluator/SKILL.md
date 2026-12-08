@@ -159,9 +159,9 @@ Outras flags úteis:
 
 ## 7. Upgrade Avancado (modo opt-in)
 
-O flag `--avancado` acrescenta uma camada de fidelidade de fechamento sem
-alterar o payload padrao. Sao quatro medicoes adicionais, todas derivadas de
-artefatos locais e do proprio HEAD:
+O flag `--avancado` acrescenta uma camada de fidelidade de fechamento ao payload
+padrao. Sao quatro medicoes adicionais, todas derivadas de artefatos locais e do
+proprio HEAD:
 
 1. `fidelidade_commit` -- extrai `Assinatura:` do corpo do HEAD e confere o
    campo `sha=` contra `git rev-parse HEAD^{tree}`. Nao aceita assinatura sem
@@ -177,8 +177,10 @@ artefatos locais e do proprio HEAD:
    `reports/AUDITORIA-*.md`.
 
 Quando ativado, o diagnostico qualitativo ganha o eixo `fidelidade_handoff` e o
-Markdown ganha tres linhas explicitas na tabela. O modo padrao permanece
-byte-equivalente: nenhum campo novo aparece sem `--avancado`.
+Markdown ganha tres linhas explicitas na tabela. Sem `--avancado`, apenas esse
+grupo `avancado`, o eixo `fidelidade_handoff` e as tres linhas avancadas ficam
+ausentes -- `impacto_roi`, `recomendacoes` e `narrativa.conclusao_condensada`
+sao emitidos em todo fechamento (Seção 8).
 
 ```powershell
 .venv/Scripts/python.exe scripts/ops/avaliar_impacto_sessao.py `
@@ -204,7 +206,10 @@ campos declarados na invocação:
 1. **Impacto qualitativo antes/depois.** O baseline "antes" é, por padrão, o
    `reports/impacto-sessao-*.json` mais recente por `mtime`; `--baseline <json>`
    força um artefato específico. Se não houver baseline, as dimensões ficam
-   vazias e o ROI é neutro — nunca se inventa o "antes".
+   vazias e o ROI é neutro — nunca se inventa o "antes". Preserve o snapshot
+   anterior em artefato de nome distinto antes de regenerar sobre o mesmo
+   arquivo; `baseline_artefato` nunca deve apontar para o próprio artefato
+   gerado.
    - Dimensões comparadas: `pendencias_abertas` (peso 3, menor é melhor),
      `economia_tokens_pct` (2, maior é melhor), `latencia_s1_ms` (2, menor é
      melhor), `ttfb_ms` (2, menor é melhor), `revisoes_ancora` (1, maior é

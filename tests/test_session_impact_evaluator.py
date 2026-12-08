@@ -547,3 +547,122 @@ def test_cli_encaminha_baseline_e_flag_avancado() -> None:
         assert mod.main() == 0
     assert fake_padrao.call_args.kwargs["avancado"] is False
     assert fake_padrao.call_args.kwargs["baseline"] is None
+
+
+def test_selecao_cwv_centralizada_usa_mesmo_artefato(tmp_path: Path) -> None:
+    """Metricas e amostragem leem o mesmo relatorio (mtime mais recente)."""
+    cwv_dir = tmp_path / "reports" / "cwv"
+    cwv_dir.mkdir(parents=True)
+    nome_antigo = cwv_dir / "cwv_report_20260101_000000.md"
+    nome_novo = cwv_dir / "cwv_report_20260102_000000.md"
+    nome_antigo.write_text(
+        "**Status:** FRAGILE\n**CDP:** porta 9226; veredito pela mediana de 5 navegacoes\n",
+        encoding="utf-8",
+    )
+    nome_novo.write_text("**Status:** APPROVED\n", encoding="utf-8")
+    os.utime(nome_antigo, (1_800_000_000, 1_800_000_000))
+    os.utime(nome_novo, (1_700_000_000, 1_700_000_000))
+
+    def fake_git(*args: str, timeout: float = 10.0) -> str:
+        del timeout
+        if args and args[0] == "rev-parse":
+            return "abc12345\n"
+        return "Assinatura: modelo=x condutor=y sha=abc12345 sessao=s1\n"
+
+    with (
+        patch.object(mod, "SITE_ROOT", tmp_path),
+        patch.object(mod, "_git_cmd", side_effect=fake_git),
+    ):
+        qualidade = mod.medir_qualidade_ultima_auditoria()
+        avancado = mod.medir_camada_avancada()
+
+    arquivo_metricas = str(mod._como_dict(qualidade["cwv_report"]).get("arquivo", ""))
+    arquivo_amostra = str(mod._como_dict(avancado["amostragem_cwv"]).get("artefato", ""))
+    assert arquivo_amostra == "cwv_report_20260101_000000.md"
+    assert arquivo_metricas.endswith(arquivo_amostra)
+
+
+def test_conclusao_condensada_so_afirma_sha_quando_conferido(tmp_path: Path) -> None:
+    """Divergencia de SHA e reportada; so o sucesso afirma o lastro conferido."""
+    r = _payload_base_sintetico(tmp_path)
+    r.pop("avancado", None)
+    r["avancado"] = {
+        "fidelidade_commit": {
+            "sha_declarado": "abc12345",
+            "sha_real": "def67890",
+            "sha_conferido": False,
+        },
+        "governanca_ancoras": {"revisoes_contadas": 7},
+    }
+    conclusao = mod.gerar_conclusao_condensada(r, [])
+    assert "lastro conferiu HEAD" not in conclusao
+    assert "nao conferiu HEAD" in conclusao
+    assert "def67890" in conclusao
+    assert "7 revisoes de ancora" in conclusao
+
+
+def test_conclusao_condensada_omite_sha_sem_camada_avancada(tmp_path: Path) -> None:
+    """Sem --avancado, a conclusao nao inventa SHA conferido nem revisoes."""
+    r = _payload_base_sintetico(tmp_path)
+    r.pop("avancado", None)
+    conclusao = mod.gerar_conclusao_condensada(r, [])
+    assert "conferiu HEAD" not in conclusao
+    assert "revisoes de ancora" not in conclusao
+
+
+def test_rec_calibracao_separa_gate_fechado_de_arbitragem() -> None:
+    """Gate fechado coleta lastro; gate aberto ou pendencia pede arbitragem."""
+    fechado = mod._rec_calibracao(
+        {
+            "gate_passed": False,
+            "calibracao_pendente": False,
+            "sessoes_acumuladas": 1,
+            "sessoes_faltantes": 2,
+        }
+    )
+    assert fechado
+    assert "Coletar" in fechado[0]["acao"]
+
+    aberto = mod._rec_calibracao(
+        {
+            "gate_passed": True,
+            "calibracao_pendente": False,
+            "sessoes_acumuladas": 3,
+            "sessoes_faltantes": 0,
+        }
+    )
+    assert aberto
+    assert "decisao" in aberto[0]["acao"]
+
+    pendente = mod._rec_calibracao(
+        {
+            "gate_passed": False,
+            "calibracao_pendente": True,
+            "sessoes_acumuladas": 1,
+            "sessoes_faltantes": 2,
+        }
+    )
+    assert pendente
+    assert "pendente" in pendente[0]["acao"]
+
+
+def test_rec_cdp_condiciona_amostras_a_evidencia_do_artefato() -> None:
+    """Atestacao de amostras so aparece com artefato de amostragem disponivel."""
+    narr = {"dificuldades": ["CDP nao corre sob xdist"]}
+    sem = mod._rec_dificuldades(narr)
+    item_sem = next(i for i in sem if i["escopo"] == "scripts/ops/runtime_quality_probe.mjs")
+    assert "5 amostras" not in item_sem["acao"]
+
+    com = mod._rec_dificuldades(
+        narr,
+        {
+            "disponivel": True,
+            "amostras_declaradas": 5,
+            "artefato": "cwv_report_20260101_000000.md",
+            "fallback_declarado": False,
+            "cdp_porta": "9226",
+        },
+    )
+    item_com = next(i for i in com if i["escopo"] == "scripts/ops/runtime_quality_probe.mjs")
+    assert "5 amostras" in item_com["acao"]
+    assert "cwv_report_20260101_000000.md" in item_com["evidencia"]

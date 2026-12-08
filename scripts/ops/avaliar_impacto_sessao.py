@@ -726,13 +726,26 @@ def _ler_marcador_suite_verde() -> dict[str, object]:
         return {"disponivel": False, "atualizado_no_head": False, "em": "N/A"}
 
 
+def _relatorio_cwv_mais_recente(cwv_dir: Path) -> Path | None:
+    """Unico criterio de selecao do relatorio CWV vigente (mtime mais recente)."""
+    if not cwv_dir.is_dir():
+        return None
+
+    def _mtime(caminho: Path) -> float:
+        try:
+            return caminho.stat().st_mtime
+        except OSError:
+            return 0.0
+
+    arquivos = sorted(cwv_dir.glob("cwv_report_*.md"), key=_mtime, reverse=True)
+    return arquivos[0] if arquivos else None
+
+
 def medir_qualidade_ultima_auditoria() -> dict[str, object]:
     """Le a ultima auditoria CWV/A11y/CVE e o estado do cache `.git/sota-suite-verde`."""
-    cwv_dir = SITE_ROOT / "reports" / "cwv"
-    arquivos = sorted(cwv_dir.glob("cwv_report_*.md"), reverse=True) if cwv_dir.is_dir() else []
+    ultimo = _relatorio_cwv_mais_recente(SITE_ROOT / "reports" / "cwv")
     metricas: dict[str, object] = {"disponivel": False}
-    if arquivos:
-        ultimo = arquivos[0]
+    if ultimo is not None:
         try:
             texto = ultimo.read_text(encoding="utf-8", errors="replace")
             metricas = {
@@ -841,19 +854,15 @@ def medir_camada_avancada() -> dict[str, object]:
         "campos_ausentes": [campo for campo in campos_obrigatorios if campo not in secao_handoff],
     }
 
-    relatorios_cwv = sorted(
-        SITE_ROOT.glob("reports/cwv/cwv_report_*.md"),
-        key=lambda caminho: caminho.stat().st_mtime,
-        reverse=True,
-    )
+    relatorio_cwv = _relatorio_cwv_mais_recente(SITE_ROOT / "reports" / "cwv")
     amostragem: dict[str, object] = {"disponivel": False}
-    if relatorios_cwv:
-        texto_cwv = relatorios_cwv[0].read_text(encoding="utf-8", errors="replace")
+    if relatorio_cwv is not None:
+        texto_cwv = relatorio_cwv.read_text(encoding="utf-8", errors="replace")
         porta = re.search(r"porta\s+(\d+)", texto_cwv)
         amostras = re.search(r"mediana de (\d+) navegacoes", texto_cwv)
         amostragem = {
             "disponivel": True,
-            "artefato": relatorios_cwv[0].name,
+            "artefato": relatorio_cwv.name,
             "cdp_porta": porta.group(1) if porta else "",
             "amostras_declaradas": int(amostras.group(1)) if amostras else 0,
             "fallback_declarado": "FALLBACK" in texto_cwv.upper(),
@@ -1417,8 +1426,9 @@ def gerar_conclusao_condensada(
     pend = _como_dict(r.get("pendencias"))
     cwv = _como_dict(_como_dict(r.get("qualidade_cwv")).get("cwv_report"))
     roi = _como_dict(r.get("impacto_roi"))
-    fid = _como_dict(_como_dict(r.get("avancado")).get("fidelidade_commit"))
-    anc = _como_dict(_como_dict(r.get("avancado")).get("governanca_ancoras"))
+    avancado = _como_dict(r.get("avancado"))
+    fid = _como_dict(avancado.get("fidelidade_commit"))
+    anc = _como_dict(avancado.get("governanca_ancoras"))
     ttfb = _formatar_numero(cwv.get("ttfb_ms"), 2, " ms")
     roi_indice = _formatar_numero(roi.get("roi_indice"), 2)
     partes = [
@@ -1428,10 +1438,25 @@ def gerar_conclusao_condensada(
         f"+{git.get('insercoes', 0)}/-{git.get('delecoes', 0)} linhas",
         f"com {pend.get('abertas', 0)} pendencia(s) aberta(s), {pend.get('vencidas', 0)} vencida(s) "
         f"e CWV APROVADO={cwv.get('aprovado', False)} (TTFB {ttfb})",
-        f"o lastro conferiu HEAD {fid.get('sha_declarado', 'N/A')} e "
-        f"{anc.get('revisoes_contadas', 0)} revisoes de ancora, resultando em ROI qualitativo "
-        f"{roi.get('classificacao', 'N/A')} de {roi_indice}",
     ]
+    lastro: list[str] = []
+    if fid:
+        if fid.get("sha_conferido"):
+            lastro.append(f"o lastro conferiu HEAD {fid.get('sha_declarado', 'N/A')}")
+        elif fid.get("sha_declarado") or fid.get("sha_real"):
+            lastro.append(
+                f"o lastro nao conferiu HEAD (declarado {fid.get('sha_declarado', 'N/A')}, "
+                f"arvore {fid.get('sha_real', 'N/A')})"
+            )
+        else:
+            lastro.append("o lastro nao conferiu HEAD (assinatura ausente)")
+    if anc:
+        lastro.append(f"{anc.get('revisoes_contadas', 0)} revisoes de ancora")
+    if lastro:
+        partes.append("; ".join(lastro))
+    partes.append(
+        f"resultando em ROI qualitativo {roi.get('classificacao', 'N/A')} de {roi_indice}",
+    )
     if marcos_manuais:
         partes.append("os marcos declarados foram " + "; ".join(marcos_manuais))
     return "; ".join(partes) + "."
@@ -1457,18 +1482,31 @@ def _rec_pendencias(pend: dict[str, object]) -> list[dict[str, object]]:
 
 
 def _rec_calibracao(ledger: dict[str, object]) -> list[dict[str, object]]:
-    if not (ledger.get("calibracao_pendente") or not ledger.get("gate_passed")):
-        return []
+    gate_passed = bool(ledger.get("gate_passed"))
+    pendente = bool(ledger.get("calibracao_pendente"))
+    evidencia = (
+        f"sessoes={ledger.get('sessoes_acumuladas', 0)}, faltam={ledger.get('sessoes_faltantes', 0)}, "
+        f"gate_passed={gate_passed}, pendente={pendente}"
+    )
+    if gate_passed:
+        acao = "Registrar decisao de calibracao no ledger junto ao Tier 0 (gate aberto por quorum)"
+        status, beneficio, custo, complexidade, tempo = "Alta", 8, 2, 3, 2
+    elif pendente:
+        acao = "Arbitrar a decisao de calibracao pendente no ledger junto ao Tier 0"
+        status, beneficio, custo, complexidade, tempo = "Alta", 8, 2, 3, 2
+    else:
+        acao = "Coletar feedbacks de sessao elegiveis para completar o lastro de calibracao"
+        status, beneficio, custo, complexidade, tempo = "Media", 7, 1, 2, 1
     return [
         {
-            "status": "Alta",
+            "status": status,
             "escopo": "calibracao/Tier 0",
-            "acao": "Propor calibracao ao Tier 0 com o lastro de sessoes elegiveis ja medido",
-            "evidencia": f"sessoes={ledger.get('sessoes_acumuladas', 0)}, gate={ledger.get('gate_passed', False)}",
-            "beneficio": 8,
-            "custo": 2,
-            "complexidade": 3,
-            "tempo": 2,
+            "acao": acao,
+            "evidencia": evidencia,
+            "beneficio": beneficio,
+            "custo": custo,
+            "complexidade": complexidade,
+            "tempo": tempo,
         }
     ]
 
@@ -1507,7 +1545,10 @@ def _rec_memoria(memoria: dict[str, object]) -> list[dict[str, object]]:
     ]
 
 
-def _rec_dificuldades(narr: dict[str, object]) -> list[dict[str, object]]:
+def _rec_dificuldades(
+    narr: dict[str, object],
+    amostragem: dict[str, object] | None = None,
+) -> list[dict[str, object]]:
     candidatos: list[dict[str, object]] = []
     for texto in _como_lista_strs(narr.get("dificuldades")):
         lower = texto.lower()
@@ -1525,12 +1566,24 @@ def _rec_dificuldades(narr: dict[str, object]) -> list[dict[str, object]]:
                 }
             )
         if "xdist" in lower or "cdp" in lower:
+            evidencia_amostra = amostragem or {}
+            amostras = _int_ou_zero(evidencia_amostra.get("amostras_declaradas"))
+            if evidencia_amostra.get("disponivel") and amostras > 0:
+                substantivo = "amostra" if amostras == 1 else "amostras"
+                acao_cdp = (
+                    f"Manter contra-prova CDP fora de xdist; artefato "
+                    f"{evidencia_amostra.get('artefato', 'N/A')} declara {amostras} {substantivo} pela mediana"
+                )
+                evidencia_cdp = f"{texto}; artefato={evidencia_amostra.get('artefato', 'N/A')}, amostras={amostras}"
+            else:
+                acao_cdp = "Manter contra-prova CDP fora de xdist quando houver navegacao CDP nesta sessao"
+                evidencia_cdp = texto
             candidatos.append(
                 {
                     "status": "Aditiva",
                     "escopo": "scripts/ops/runtime_quality_probe.mjs",
-                    "acao": "Manter contra-prova CDP fora de xdist; o gate real ja cobre as 5 amostras",
-                    "evidencia": texto,
+                    "acao": acao_cdp,
+                    "evidencia": evidencia_cdp,
                     "beneficio": 5,
                     "custo": 1,
                     "complexidade": 1,
@@ -1695,9 +1748,10 @@ def gerar_recomendacoes(r: dict[str, object]) -> list[dict[str, object]]:
     candidatos.extend(_rec_working_tree(_como_dict(r.get("atividade_git"))))
     candidatos.extend(_rec_memoria(_como_dict(_como_dict(r.get("memoria_agentica_devin")).get("memoria_repo_git"))))
     narr = _como_dict(r.get("narrativa"))
-    candidatos.extend(_rec_dificuldades(narr))
+    amostragem = _como_dict(_como_dict(r.get("avancado")).get("amostragem_cwv"))
+    candidatos.extend(_rec_dificuldades(narr, amostragem))
     candidatos.extend(_rec_padroes_escopo(narr))
-    candidatos.extend(_rec_amostragem(_como_dict(_como_dict(r.get("avancado")).get("amostragem_cwv"))))
+    candidatos.extend(_rec_amostragem(amostragem))
     return _normalizar_recomendacoes(candidatos)
 
 
