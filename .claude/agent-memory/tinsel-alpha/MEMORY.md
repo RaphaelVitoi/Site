@@ -437,4 +437,9 @@ medida à mão. Padrao de container das abas do simulador (Tier 0, 2026-12-08): 
 aba Radar usa wrapper nu — cada painel carrega seu container proprio e a moldura
 unica e a dele. Empilhar `sota-card` por cima de `glass-panel` cria moldura
 dupla de cor clara que o Tier 0 rejeitou; harmonizacao e remover o wrapper,
-nunca trocar a cor dos dois lados.
+nunca trocar a cor dos dois lados. Refinamento PMev (Tier 0, 2026-12-08): o
+scanner sol/planetas/gravidade fica intocado — foi elogiado; o refinamento mora
+no entorno (receita unica de superficie, sliders na cor da casa, dicas didaticas
+sob cada controle, camadas 1–4 como pipeline com nos numerados e espinha,
+grafico titulado). Card de camada estreito era defeito pre-existente do
+`SotaTooltip` sem `fullWidth` — a prop certa ja existia.

@@ -54,7 +54,8 @@ const LABELS = {
   sotaProtocol: 'Protocolo SOTA',
   guideline: 'Diretriz',
   extremeRiskAversion: 'Extrema Aversão ao Risco Identificada',
-  extremeRiskDesc: 'A pressão de payjump induz o overfold estrutural. A inversão de EVs da teoria pura exige um desvio (exploit) estritamente proporcional à credibilidade informacional (Axioma Lipe Piv).',
+  extremeRiskDesc:
+    'A pressão de payjump induz o overfold estrutural. A inversão de EVs da teoria pura exige um desvio (exploit) estritamente proporcional à credibilidade informacional (Axioma Lipe Piv).',
 } as const;
 
 interface PerspectivePanelProps {
@@ -144,7 +145,7 @@ export default function PerspectivePanel({
   const [isNearPayjump, setIsNearPayjump] = useState(initialIsNearPayjump);
   const [blindsRising, setBlindsRising] = useState(initialBlindsRising);
   const [kappa, setKappa] = useState(0.5);
-  const [humanNoiseFactor, setHumanNoiseFactor] = useState(0); 
+  const [humanNoiseFactor, setHumanNoiseFactor] = useState(0);
   const [activeAnchorId, setActiveAnchorId] = useState<string>('custom');
 
   const handleSelectAnchor = (anchor: CanonicalAnchor) => {
@@ -154,7 +155,7 @@ export default function PerspectivePanel({
     setNumPlayers(anchor.defaults.numPlayers);
     setIsNearPayjump(anchor.defaults.isNearPayjump);
     setBlindsRising(anchor.defaults.blindsRising);
-  }; 
+  };
 
   // ... (rest of states unchanged)
   const [wasmLogs, setWasmLogs] = useState<string[]>([
@@ -205,10 +206,11 @@ export default function PerspectivePanel({
 
   // Engatilha o re-cálculo e telemetria sempre que os parâmetros quânticos mudarem
   useEffect(() => {
-    setWasmLogs((prev) => [
-      ...prev,
-      `> [MODELO] Calculando cenário com ${stacks.length} stacks, Ψ=${humanNoiseFactor.toFixed(2)}.`,
-    ].slice(-50));
+    setWasmLogs((prev) =>
+      [...prev, `> [MODELO] Calculando cenário com ${stacks.length} stacks, Ψ=${humanNoiseFactor.toFixed(2)}.`].slice(
+        -50,
+      ),
+    );
 
     const heroRp = prizes.length > 0 ? 15 : 0; // Simplificação para o log, o worker usa real
     const villainRp = prizes.length > 0 ? 15 : 0;
@@ -216,11 +218,11 @@ export default function PerspectivePanel({
     workerRef.current?.postMessage({
       type: 'CALCULATE_PERSPECTIVE',
       id: ++requestIdRef.current,
-      payload: { 
-        stacks, 
-        prizes, 
-        kappa, 
-        numPlayers, 
+      payload: {
+        stacks,
+        prizes,
+        kappa,
+        numPlayers,
         bountyValue,
         potSize,
         heroCost,
@@ -236,7 +238,22 @@ export default function PerspectivePanel({
         referenceStatus,
       },
     } satisfies PerspectiveWorkerRequest);
-  }, [stacks, prizes, kappa, numPlayers, bountyValue, potSize, heroCost, winProb, realization, edgeBase, isNearPayjump, blindsRising, humanNoiseFactor, referenceStatus]);
+  }, [
+    stacks,
+    prizes,
+    kappa,
+    numPlayers,
+    bountyValue,
+    potSize,
+    heroCost,
+    winProb,
+    realization,
+    edgeBase,
+    isNearPayjump,
+    blindsRising,
+    humanNoiseFactor,
+    referenceStatus,
+  ]);
 
   // SOTA v4.2: Orquestração de Cálculo Modularizada
   const { result, chartData } = usePerspectiveCalculations({
@@ -280,16 +297,18 @@ export default function PerspectivePanel({
 
   if (hudOnly) {
     return (
-      <div className="flex flex-col gap-10 animate-sota-in">
+      <div className="animate-sota-in flex flex-col gap-10">
         {/* GRÁFICO HUD (Visualização Crítica) */}
-        <div className="glass-panel p-8! lg:p-10! border-white/5 shadow-2xl">
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="text-white font-black text-xs tracking-[0.4em] uppercase m-0 flex items-center gap-4">
-              <div className="w-2 h-2 rounded-full bg-accent-indigo shadow-[0_0_10px_var(--accent-indigo)]" />
+        <div className="glass-panel border-white/5 p-8! shadow-2xl lg:p-10!">
+          <div className="mb-8 flex items-center justify-between">
+            <h2 className="m-0 flex items-center gap-4 text-xs font-black tracking-[0.4em] text-white uppercase">
+              <div className="bg-accent-indigo h-2 w-2 rounded-full shadow-[0_0_10px_var(--accent-indigo)]" />
               Equidade Dinâmica
             </h2>
             <span className="text-text-darker text-[0.6rem] font-black tracking-[0.3em] uppercase">
-              {LABELS.advantagePrefix}{statusDisplay.riskAdvantageSign}{result.riskAdvantage.toFixed(1)}%
+              {LABELS.advantagePrefix}
+              {statusDisplay.riskAdvantageSign}
+              {result.riskAdvantage.toFixed(1)}%
             </span>
           </div>
           <div className="h-64 w-full overflow-hidden rounded-3xl border border-white/5 bg-black/40 p-4 shadow-inner">
@@ -298,17 +317,13 @@ export default function PerspectivePanel({
         </div>
 
         {/* TELEMETRIA SOTA WASM (Motor de Observabilidade) */}
-        <WasmTelemetryWidget 
-          wasmLogs={wasmLogs} 
-          resultCi={result.ci} 
-          riskAdvantage={result.riskAdvantage}
-        />
+        <WasmTelemetryWidget wasmLogs={wasmLogs} resultCi={result.ci} riskAdvantage={result.riskAdvantage} />
       </div>
     );
   }
 
   return (
-    <div className="glass-panel bg-bg-panel/80 relative flex flex-col gap-10 overflow-hidden rounded-4xl border border-white/10 p-8 shadow-2xl backdrop-blur-3xl transition-all duration-500 lg:p-12">
+    <div className="glass-panel bg-bg-panel/80 relative flex flex-col gap-8 overflow-hidden rounded-4xl border border-white/10 p-8 shadow-2xl backdrop-blur-3xl transition-all duration-500 lg:p-12">
       <div className="bg-accent-indigo/5 pointer-events-none absolute -top-24 -right-24 h-48 w-48 rounded-full blur-3xl" />
 
       <div className="flex flex-col items-start justify-between gap-6 border-b border-white/5 pb-6 sm:flex-row sm:items-center">
@@ -325,18 +340,14 @@ export default function PerspectivePanel({
           <div
             className={`flex items-center gap-3 rounded-xl border px-5 py-2.5 text-[0.6rem] font-black tracking-[0.2em] uppercase shadow-2xl transition-all ${isNearPayjump ? 'text-accent-emerald border-emerald-500/20 bg-emerald-500/10 shadow-emerald-500/5' : 'text-text-darker border-white/5 bg-black/40'}`}
           >
-            <div
-              className={`h-1.5 w-1.5 rounded-full ${statusDisplay.payjumpDotClass}`}
-            />
+            <div className={`h-1.5 w-1.5 rounded-full ${statusDisplay.payjumpDotClass}`} />
             {statusDisplay.payjumpStatusLabel}
           </div>
 
           <div
             className={`flex items-center gap-3 rounded-xl border px-5 py-2.5 text-[0.6rem] font-black tracking-[0.2em] uppercase shadow-2xl transition-all ${getStatusThemeClass(referenceStatus)}`}
           >
-            <div
-              className={`h-1.5 w-1.5 rounded-full ${getStatusIndicatorClass(referenceStatus)}`}
-            />
+            <div className={`h-1.5 w-1.5 rounded-full ${getStatusIndicatorClass(referenceStatus)}`} />
             {getStatusLabel(referenceStatus)}
           </div>
         </div>
@@ -348,7 +359,15 @@ export default function PerspectivePanel({
           <GravitationalScannerPanel stacks={stacks.slice(0, numPlayers)} heroIdx={0} />
         </div>
 
-        <div className="space-y-4 rounded-2xl border border-white/5 bg-black/40 p-5 shadow-2xl hover:border-white/10 transition-colors duration-300">
+        <div className="flex items-center gap-3 md:col-span-2">
+          <span className="bg-accent-indigo h-1.5 w-1.5 rounded-full shadow-[0_0_10px_var(--accent-indigo)]" />
+          <span className="text-accent-indigo-light text-[0.65rem] font-black tracking-[0.3em] uppercase">
+            Ajuste a mesa
+          </span>
+          <span className="h-px flex-1 bg-white/6" />
+        </div>
+
+        <div className="space-y-3 rounded-2xl border border-white/6 bg-slate-950/40 p-5 shadow-inner transition-colors duration-300 hover:border-white/10">
           <div className="flex items-center justify-between px-1">
             <label
               htmlFor="perspective-opponents"
@@ -356,11 +375,14 @@ export default function PerspectivePanel({
             >
               {LABELS.opponents}
             </label>
-            <span className="text-accent-danger rounded-lg border border-white/10 bg-black/60 px-2.5 py-1 font-mono text-[0.65rem] font-black tabular-nums shadow-lg">
+            <span className="rounded-lg border border-white/10 bg-black/60 px-2.5 py-1 font-mono text-[0.65rem] font-black text-white tabular-nums shadow-inner">
               {numPlayers}
               {statusDisplay.opponentsMode}
             </span>
           </div>
+          <p className="text-text-dim m-0 px-1 text-[0.68rem] leading-relaxed font-medium">
+            Com quantos adversários ativos você está jogando agora.
+          </p>
           <input
             id="perspective-opponents"
             type="range"
@@ -369,40 +391,48 @@ export default function PerspectivePanel({
             step="1"
             value={numPlayers}
             onChange={(e) => setNumPlayers(Number.parseInt(e.target.value))}
-            className="sota-range-slider sota-slider-danger cursor-pointer"
+            className="sota-range-slider sota-slider-indigo cursor-pointer"
           />
         </div>
 
-        <div className="flex flex-col justify-center gap-3 rounded-2xl border border-white/5 bg-black/40 p-5 shadow-2xl hover:border-white/10 transition-colors duration-300">
-          <label
-            htmlFor="perspective-payjump"
-            className="text-text-muted group flex cursor-pointer items-center gap-3 text-[0.6rem] font-black tracking-[0.2em] uppercase transition-all active:scale-95"
-          >
+        <div className="flex flex-col justify-center gap-3 rounded-2xl border border-white/6 bg-slate-950/40 p-5 shadow-inner transition-colors duration-300 hover:border-white/10">
+          <label htmlFor="perspective-payjump" className="group flex cursor-pointer items-start gap-3 active:scale-95">
             <input
               id="perspective-payjump"
               type="checkbox"
               checked={isNearPayjump}
               onChange={(e) => setIsNearPayjump(e.target.checked)}
-              className="accent-accent-emerald h-4 w-4 cursor-pointer rounded-lg border-white/10 bg-black/60"
+              className="accent-accent-indigo mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded-lg border-white/10 bg-black/60"
             />
-            <span className="transition-colors group-hover:text-white">{LABELS.nearPayjump}</span>
+            <span className="flex flex-col gap-0.5">
+              <span className="text-text-muted text-[0.6rem] font-black tracking-[0.2em] uppercase transition-colors group-hover:text-white">
+                {LABELS.nearPayjump}
+              </span>
+              <span className="text-text-dim text-[0.68rem] leading-relaxed font-medium tracking-normal normal-case">
+                Prêmio saltando perto: cair agora custa mais caro.
+              </span>
+            </span>
           </label>
-          <label
-            htmlFor="perspective-blinds"
-            className="text-text-muted group flex cursor-pointer items-center gap-3 text-[0.6rem] font-black tracking-[0.2em] uppercase transition-all active:scale-95"
-          >
+          <label htmlFor="perspective-blinds" className="group flex cursor-pointer items-start gap-3 active:scale-95">
             <input
               id="perspective-blinds"
               type="checkbox"
               checked={blindsRising}
               onChange={(e) => setBlindsRising(e.target.checked)}
-              className="accent-accent-danger h-4 w-4 cursor-pointer rounded-lg border-white/10 bg-black/60"
+              className="accent-accent-indigo mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded-lg border-white/10 bg-black/60"
             />
-            <span className="transition-colors group-hover:text-white">{LABELS.blindsRising}</span>
+            <span className="flex flex-col gap-0.5">
+              <span className="text-text-muted text-[0.6rem] font-black tracking-[0.2em] uppercase transition-colors group-hover:text-white">
+                {LABELS.blindsRising}
+              </span>
+              <span className="text-text-dim text-[0.68rem] leading-relaxed font-medium tracking-normal normal-case">
+                Blinds subindo pressionam o tempo de sobrevivência.
+              </span>
+            </span>
           </label>
         </div>
 
-        <div className="space-y-4 rounded-2xl border border-white/5 bg-black/40 p-5 shadow-2xl hover:border-white/10 transition-colors duration-300">
+        <div className="space-y-3 rounded-2xl border border-white/6 bg-slate-950/40 p-5 shadow-inner transition-colors duration-300 hover:border-white/10">
           <div className="flex items-center justify-between px-1">
             <label
               htmlFor="perspective-kappa"
@@ -410,10 +440,13 @@ export default function PerspectivePanel({
             >
               {LABELS.kappaCredibility}
             </label>
-            <span className="text-accent-pink rounded-lg border border-white/10 bg-black/60 px-2.5 py-1 font-mono text-[0.65rem] font-black tabular-nums shadow-lg">
+            <span className="rounded-lg border border-white/10 bg-black/60 px-2.5 py-1 font-mono text-[0.65rem] font-black text-white tabular-nums shadow-inner">
               {Math.round(kappa * 100)}%
             </span>
           </div>
+          <p className="text-text-dim m-0 px-1 text-[0.68rem] leading-relaxed font-medium">
+            Quanto você confia nas informações e na leitura da mesa.
+          </p>
           <input
             id="perspective-kappa"
             type="range"
@@ -422,21 +455,23 @@ export default function PerspectivePanel({
             step="0.05"
             value={kappa}
             onChange={(e) => setKappa(Number.parseFloat(e.target.value))}
-            className="sota-range-slider sota-slider-pink cursor-pointer"
+            className="sota-range-slider sota-slider-indigo cursor-pointer"
           />
         </div>
 
-        <div className="group/sunk relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/5 bg-black/60 p-5 shadow-2xl transition-all duration-300 hover:border-white/10">
-          <div className="from-accent-amber/5 pointer-events-none absolute inset-0 bg-linear-to-b to-transparent" />
-          <span className="text-text-darker group-hover/sunk:text-text-dim relative z-10 mb-1.5 text-[0.6rem] font-black tracking-[0.3em] uppercase transition-colors">
+        <div className="flex flex-col justify-center gap-1 rounded-2xl border border-white/6 bg-slate-950/40 p-5 shadow-inner transition-colors duration-300 hover:border-white/10">
+          <span className="text-text-muted px-1 text-[0.6rem] font-black tracking-[0.25em] uppercase">
             {LABELS.sunkCostPot}
           </span>
-          <div className="text-accent-amber relative z-10 font-mono text-lg font-black tracking-tighter tabular-nums">
+          <div className="text-accent-amber px-1 font-mono text-xl font-black tracking-tighter tabular-nums">
             -{heroCost.toFixed(2)}bb <span className="text-text-darker mx-1">/</span> {potSize.toFixed(1)}bb
           </div>
+          <p className="text-text-dim m-0 px-1 text-[0.68rem] leading-relaxed font-medium">
+            O que você já investiu diante do pote atual.
+          </p>
         </div>
 
-        <div className="space-y-4 rounded-2xl border border-white/5 bg-black/40 p-5 shadow-2xl hover:border-white/10 transition-colors duration-300">
+        <div className="space-y-3 rounded-2xl border border-white/6 bg-slate-950/40 p-5 shadow-inner transition-colors duration-300 hover:border-white/10">
           <div className="flex items-center justify-between px-1">
             <label
               htmlFor="perspective-equity"
@@ -444,10 +479,13 @@ export default function PerspectivePanel({
             >
               {LABELS.estimatedEquity}
             </label>
-            <span className="text-accent-indigo rounded-lg border border-white/10 bg-black/60 px-2.5 py-1 font-mono text-[0.65rem] font-black tabular-nums shadow-lg">
+            <span className="rounded-lg border border-white/10 bg-black/60 px-2.5 py-1 font-mono text-[0.65rem] font-black text-white tabular-nums shadow-inner">
               {Math.round(winProb * 100)}%
             </span>
           </div>
+          <p className="text-text-dim m-0 px-1 text-[0.68rem] leading-relaxed font-medium">
+            Sua chance estimada de vencer o pote até o river.
+          </p>
           <input
             id="perspective-equity"
             type="range"
@@ -460,7 +498,7 @@ export default function PerspectivePanel({
           />
         </div>
 
-        <div className="space-y-4 rounded-2xl border border-white/5 bg-black/40 p-5 shadow-2xl hover:border-white/10 transition-colors duration-300">
+        <div className="space-y-3 rounded-2xl border border-white/6 bg-slate-950/40 p-5 shadow-inner transition-colors duration-300 hover:border-white/10">
           <div className="flex items-center justify-between px-1">
             <label
               htmlFor="perspective-human-noise"
@@ -468,10 +506,13 @@ export default function PerspectivePanel({
             >
               {LABELS.psiEntropyFactor}
             </label>
-            <span className="text-accent-rose rounded-lg border border-white/10 bg-black/60 px-2.5 py-1 font-mono text-[0.65rem] font-black tabular-nums shadow-lg">
+            <span className="rounded-lg border border-white/10 bg-black/60 px-2.5 py-1 font-mono text-[0.65rem] font-black text-white tabular-nums shadow-inner">
               {Math.round(humanNoiseFactor * 100)}%
             </span>
           </div>
+          <p className="text-text-dim m-0 px-1 text-[0.68rem] leading-relaxed font-medium">
+            Ruído humano e entropia ao redor da mesa.
+          </p>
           <input
             id="perspective-human-noise"
             type="range"
@@ -480,11 +521,11 @@ export default function PerspectivePanel({
             step="0.05"
             value={humanNoiseFactor}
             onChange={(e) => setHumanNoiseFactor(Number.parseFloat(e.target.value))}
-            className="sota-range-slider sota-slider-rose cursor-pointer"
+            className="sota-range-slider sota-slider-indigo cursor-pointer"
           />
         </div>
 
-        <div className="space-y-4 pt-2 md:col-span-2 rounded-2xl border border-white/5 bg-black/40 p-5 shadow-2xl hover:border-white/10 transition-colors duration-300">
+        <div className="space-y-3 rounded-2xl border border-white/6 bg-slate-950/40 p-5 shadow-inner transition-colors duration-300 hover:border-white/10 md:col-span-2">
           <div className="flex items-center justify-between px-1">
             <label
               htmlFor="perspective-realization"
@@ -492,10 +533,13 @@ export default function PerspectivePanel({
             >
               {LABELS.realizationFactor}
             </label>
-            <span className="text-accent-emerald rounded-lg border border-white/10 bg-black/60 px-3 py-1 font-mono text-[0.65rem] font-black tabular-nums shadow-lg">
+            <span className="rounded-lg border border-white/10 bg-black/60 px-3 py-1 font-mono text-[0.65rem] font-black text-white tabular-nums shadow-inner">
               {realization.toFixed(2)}x
             </span>
           </div>
+          <p className="text-text-dim m-0 px-1 text-[0.68rem] leading-relaxed font-medium">
+            Quanto da sua equity você realmente converte em fichas.
+          </p>
           <input
             id="perspective-realization"
             type="range"
@@ -504,7 +548,7 @@ export default function PerspectivePanel({
             step="0.05"
             value={realization}
             onChange={(e) => setRealization(Number.parseFloat(e.target.value))}
-            className="sota-range-slider sota-slider-emerald cursor-pointer"
+            className="sota-range-slider sota-slider-indigo cursor-pointer"
           />
         </div>
       </div>
@@ -524,26 +568,48 @@ export default function PerspectivePanel({
       />
 
       {/* PIPELINE DE TRANSMUTAÇÃO QUANTUM */}
-      <div className="scrollbar-hide flex flex-col gap-8">
+      <div className="scrollbar-hide relative flex flex-col gap-5">
+        <div className="flex items-center gap-3">
+          <span className="bg-accent-indigo h-1.5 w-1.5 rounded-full shadow-[0_0_10px_var(--accent-indigo)]" />
+          <span className="text-accent-indigo-light text-[0.65rem] font-black tracking-[0.3em] uppercase">
+            Da equidade base à Perspectiva
+          </span>
+          <span className="h-px flex-1 bg-white/6" />
+          <span className="text-text-darker hidden text-[0.6rem] font-medium tracking-wider sm:block">
+            Passe o mouse em cada camada para a leitura
+          </span>
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-14 bottom-4 left-[41px] hidden w-px bg-white/8 sm:block"
+        />
         <SotaTooltip
+          fullWidth
           title="LAYER 1: ICMev (Snapshot)"
           content="A fotografia estática. Fichas convertidas em equidade de prêmio (Malmuth-Harville). Ignora completamente a variância, a posição e o tempo. Útil como base, perigoso como conclusão."
           align="left"
           theme="indigo"
         >
-          <div className="border-l-text-darker group/layer relative flex flex-col items-start justify-between overflow-hidden rounded-4xl border border-l-8 border-white/5 bg-slate-950/40 p-8 shadow-2xl backdrop-blur-2xl transition-all duration-700 hover:-translate-y-2 hover:bg-slate-900/60 md:flex-row md:items-center lg:p-10">
+          <div className="group/layer relative flex w-full flex-col items-start justify-between gap-6 overflow-hidden rounded-3xl border border-white/6 bg-slate-950/40 p-6 shadow-inner transition-colors duration-300 hover:border-white/10 hover:bg-slate-900/50 md:flex-row md:items-center lg:p-8">
             <div className="pointer-events-none absolute inset-0 bg-radial-[at_top_right] from-white/5 to-transparent opacity-0 transition-opacity group-hover/layer:opacity-100" />
             <div className="relative z-10 space-y-2">
-              <span className="text-text-muted group-hover/layer:text-text-main text-[0.8rem] font-black tracking-[0.4em] uppercase transition-all group-hover/layer:tracking-[0.45em]">
-                {LABELS.layer1Title}
+              <span className="flex items-center gap-3">
+                <span className="text-text-muted flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-black/60 font-mono text-sm font-black">
+                  1
+                </span>
+                <span className="text-text-main text-[0.75rem] font-black tracking-[0.3em] uppercase">
+                  {LABELS.layer1Title}
+                </span>
               </span>
               <p className="text-text-darker group-hover/layer:text-text-dim m-0 text-[0.75rem] leading-relaxed font-medium transition-colors">
                 {LABELS.layer1Desc}
               </p>
             </div>
             <div className="relative z-10 mt-6 flex flex-col items-start gap-1 md:mt-0 md:items-end">
-              <span className="text-text-darker text-[0.6rem] font-black tracking-[0.3em] uppercase">{LABELS.baseEquity}</span>
-              <span className="text-text-muted font-mono text-3xl font-black tracking-tighter tabular-nums drop-shadow-lg transition-all group-hover/layer:text-white">
+              <span className="text-text-darker text-[0.6rem] font-black tracking-[0.3em] uppercase">
+                {LABELS.baseEquity}
+              </span>
+              <span className="font-mono text-3xl font-black tracking-tighter text-white tabular-nums">
                 {result.currentEquityPct.toFixed(2)}%
               </span>
             </div>
@@ -551,23 +617,32 @@ export default function PerspectivePanel({
         </SotaTooltip>
 
         <SotaTooltip
+          fullWidth
           title="LAYER 2: Esperança Matemática"
           content="A injeção da Lógica. O Valuation corrige a assimetria (fichas ganhas vs perdidas) e a Dívida RIO pune a insolvência de múltiplos jogadores no pote."
           align="left"
           theme="indigo"
         >
-          <div className="border-l-accent-amber group/layer relative flex flex-col items-start justify-between overflow-hidden rounded-4xl border border-l-8 border-white/5 bg-slate-950/40 p-8 shadow-2xl backdrop-blur-2xl transition-all duration-700 hover:-translate-y-2 hover:bg-slate-900/60 md:flex-row md:items-center lg:p-10">
+          <div className="group/layer relative flex w-full flex-col items-start justify-between gap-6 overflow-hidden rounded-3xl border border-white/6 bg-slate-950/40 p-6 shadow-inner transition-colors duration-300 hover:border-white/10 hover:bg-slate-900/50 md:flex-row md:items-center lg:p-8">
             <div className="from-accent-amber/5 pointer-events-none absolute inset-0 bg-radial-[at_top_right] to-transparent opacity-0 transition-opacity group-hover/layer:opacity-100" />
             <div className="relative z-10 flex flex-col gap-4">
-              <span className="text-accent-amber text-[0.8rem] font-black tracking-[0.4em] uppercase transition-all group-hover/layer:tracking-[0.45em]">
-                {LABELS.layer2Title}
+              <span className="flex items-center gap-3">
+                <span className="text-accent-amber flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-amber-500/30 bg-black/60 font-mono text-sm font-black">
+                  2
+                </span>
+                <span className="text-accent-amber text-[0.75rem] font-black tracking-[0.3em] uppercase">
+                  {LABELS.layer2Title}
+                </span>
               </span>
+              <p className="text-text-dim m-0 max-w-md text-[0.72rem] leading-relaxed font-medium">
+                Quanto suas fichas valem mais — ou menos — que a equidade fria.
+              </p>
               <div className="flex flex-wrap items-center gap-6">
                 <div className="flex flex-col gap-1.5">
                   <span className="text-text-darker text-[0.6rem] font-black tracking-[0.3em] uppercase">
                     {LABELS.valuationFactor}
                   </span>
-                  <strong className="text-accent-amber bg-accent-amber-surface/10 border-accent-amber/20 rounded-xl border px-3.5 py-1 font-mono text-lg font-black tabular-nums shadow-inner">
+                  <strong className="text-accent-amber rounded-xl border border-white/10 bg-black/50 px-3.5 py-1.5 font-mono text-lg font-black tabular-nums shadow-inner">
                     {result.valuation.toFixed(2)}x
                   </strong>
                 </div>
@@ -576,14 +651,16 @@ export default function PerspectivePanel({
                   <span className="text-text-darker text-[0.6rem] font-black tracking-[0.3em] uppercase">
                     {LABELS.rioLiability}
                   </span>
-                  <strong className="text-accent-amber bg-accent-amber-surface/10 border-accent-amber/20 rounded-xl border px-3.5 py-1 font-mono text-lg font-black tabular-nums shadow-inner">
+                  <strong className="rounded-xl border border-white/10 bg-black/50 px-3.5 py-1.5 font-mono text-lg font-black text-white tabular-nums shadow-inner">
                     -{result.rioLiability.toFixed(2)}%
                   </strong>
                 </div>
               </div>
             </div>
             <div className="relative z-10 mt-6 flex flex-col items-start gap-1 md:mt-0 md:items-end">
-              <span className="text-text-darker text-[0.6rem] font-black tracking-[0.3em] uppercase">{LABELS.asymmetry}</span>
+              <span className="text-text-darker text-[0.6rem] font-black tracking-[0.3em] uppercase">
+                {LABELS.asymmetry}
+              </span>
               <span className="text-accent-amber font-mono text-4xl font-black tracking-tighter tabular-nums drop-shadow-[0_0_15px_rgba(245,158,11,0.3)]">
                 {((result.valuation - 1) * 100).toFixed(0)}%
               </span>
@@ -592,23 +669,32 @@ export default function PerspectivePanel({
         </SotaTooltip>
 
         <SotaTooltip
+          fullWidth
           title="LAYER 3: Expectativa Preditiva"
           content="A Psicologia do Tempo. FGS mede a urgência da sobrevivência (t-3 blinds) e o Piso Dinâmico estabelece o verdadeiro custo do fold."
           align="left"
           theme="indigo"
         >
-          <div className="border-l-accent-emerald group/layer relative flex flex-col items-start justify-between overflow-hidden rounded-4xl border border-l-8 border-white/5 bg-slate-950/40 p-8 shadow-2xl backdrop-blur-2xl transition-all duration-700 hover:-translate-y-2 hover:bg-slate-900/60 md:flex-row md:items-center lg:p-10">
+          <div className="group/layer relative flex w-full flex-col items-start justify-between gap-6 overflow-hidden rounded-3xl border border-white/6 bg-slate-950/40 p-6 shadow-inner transition-colors duration-300 hover:border-white/10 hover:bg-slate-900/50 md:flex-row md:items-center lg:p-8">
             <div className="from-accent-emerald/5 pointer-events-none absolute inset-0 bg-radial-[at_top_right] to-transparent opacity-0 transition-opacity group-hover/layer:opacity-100" />
             <div className="relative z-10 flex flex-col gap-4">
-              <span className="text-accent-emerald text-[0.8rem] font-black tracking-[0.4em] uppercase transition-all group-hover/layer:tracking-[0.45em]">
-                {LABELS.layer3Title}
+              <span className="flex items-center gap-3">
+                <span className="text-accent-emerald flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-black/60 font-mono text-sm font-black">
+                  3
+                </span>
+                <span className="text-accent-emerald text-[0.75rem] font-black tracking-[0.3em] uppercase">
+                  {LABELS.layer3Title}
+                </span>
               </span>
+              <p className="text-text-dim m-0 max-w-md text-[0.72rem] leading-relaxed font-medium">
+                O tempo e a sobrevivência mudam o valor real do fold.
+              </p>
               <div className="flex flex-wrap items-center gap-6">
                 <div className="flex flex-col gap-1.5">
                   <span className="text-text-darker text-[0.6rem] font-black tracking-[0.3em] uppercase">
                     {LABELS.floorEvFold}
                   </span>
-                  <strong className="text-accent-emerald bg-accent-emerald-surface/10 border-accent-emerald/20 rounded-xl border px-3.5 py-1 font-mono text-lg font-black tabular-nums shadow-inner">
+                  <strong className="text-accent-emerald rounded-xl border border-white/10 bg-black/50 px-3.5 py-1.5 font-mono text-lg font-black tabular-nums shadow-inner">
                     {result.dynamicEvFold.toFixed(2)}%
                   </strong>
                 </div>
@@ -617,7 +703,7 @@ export default function PerspectivePanel({
                   <span className="text-text-darker text-[0.6rem] font-black tracking-[0.3em] uppercase">
                     {LABELS.fgsHealth}
                   </span>
-                  <strong className="text-accent-emerald bg-accent-emerald-surface/10 border-accent-emerald/20 rounded-xl border px-3.5 py-1 font-mono text-lg font-black tabular-nums shadow-inner">
+                  <strong className="rounded-xl border border-white/10 bg-black/50 px-3.5 py-1.5 font-mono text-lg font-black text-white tabular-nums shadow-inner">
                     {result.fgsHealth.toFixed(2)}x
                   </strong>
                 </div>
@@ -635,24 +721,33 @@ export default function PerspectivePanel({
         </SotaTooltip>
 
         <SotaTooltip
+          fullWidth
           title="LAYER 4: Perspectiva Matemática"
           content="A Síntese Máxima SOTA. Se o valor é positivo, a utilidade da colisão supera o piso estrutural do fold e a erosão do tempo, justificando a agressão."
           align="left"
           theme="indigo"
         >
-          <div className="border-accent-indigo/30 border-l-accent-indigo from-accent-indigo/10 to-bg-panel/60 shadow-3xl group/pm flex flex-col gap-8 rounded-4xl border border-l-10 bg-linear-to-br via-slate-950/90 p-8 backdrop-blur-2xl transition-all duration-700 hover:-translate-y-2 lg:p-10 xl:p-14">
+          <div className="group/pm border-accent-indigo/25 from-accent-indigo/10 to-bg-panel/60 hover:border-accent-indigo/40 relative flex w-full flex-col gap-6 overflow-hidden rounded-3xl border bg-linear-to-br via-slate-950/90 p-6 shadow-xl backdrop-blur-2xl transition-colors duration-300 lg:p-8">
             <div className="from-accent-indigo/5 pointer-events-none absolute inset-0 bg-radial-[at_center_center] to-transparent" />
             <div className="relative z-10 flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
               <div className="flex flex-col gap-4">
-                <span className="text-accent-indigo-light mb-1 text-[0.8rem] font-black tracking-[0.4em] uppercase transition-all duration-700 group-hover/pm:tracking-[0.45em]">
-                  {LABELS.layer4Title}
+                <span className="flex items-center gap-3">
+                  <span className="border-accent-indigo/40 text-accent-indigo-light flex h-9 w-9 shrink-0 items-center justify-center rounded-full border bg-black/60 font-mono text-sm font-black">
+                    4
+                  </span>
+                  <span className="text-accent-indigo-light text-[0.75rem] font-black tracking-[0.3em] uppercase">
+                    {LABELS.layer4Title}
+                  </span>
                 </span>
+                <p className="text-text-dim m-0 max-w-md text-[0.72rem] leading-relaxed font-medium">
+                  A decisão final: a perspectiva acima ou abaixo do piso do fold.
+                </p>
                 <div className="flex flex-wrap items-center gap-6">
                   <div className="flex flex-col gap-1">
                     <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">
                       {LABELS.amortizedEdge}
                     </span>
-                    <strong className="rounded-xl border border-white/10 bg-white/5 px-3 py-1 font-mono text-lg font-black text-white tabular-nums shadow-inner">
+                    <strong className="rounded-xl border border-white/10 bg-black/50 px-3.5 py-1.5 font-mono text-lg font-black text-white tabular-nums shadow-inner">
                       {result.amortizedEdge.toFixed(2)}x
                     </strong>
                   </div>
@@ -660,7 +755,7 @@ export default function PerspectivePanel({
                     <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">
                       {LABELS.riskAdvantage}
                     </span>
-                    <strong className="rounded-xl border border-white/10 bg-white/5 px-3 py-1 font-mono text-lg font-black text-accent-indigo-light tabular-nums shadow-inner">
+                    <strong className="text-accent-indigo-light rounded-xl border border-white/10 bg-black/50 px-3.5 py-1.5 font-mono text-lg font-black tabular-nums shadow-inner">
                       {statusDisplay.riskAdvantageSign}
                       {result.riskAdvantage.toFixed(1)}%
                     </strong>
@@ -669,7 +764,7 @@ export default function PerspectivePanel({
                     <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">
                       {LABELS.insolvencyCi}
                     </span>
-                    <strong className="rounded-xl border border-white/10 bg-white/5 px-3 py-1 font-mono text-lg font-black text-white tabular-nums shadow-inner">
+                    <strong className="rounded-xl border border-white/10 bg-black/50 px-3.5 py-1.5 font-mono text-lg font-black text-white tabular-nums shadow-inner">
                       {result.ci.toFixed(2)}
                     </strong>
                   </div>
@@ -677,7 +772,7 @@ export default function PerspectivePanel({
                     <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">
                       {LABELS.rpCeiling}
                     </span>
-                    <strong className="rounded-xl border border-white/10 bg-white/5 px-3 py-1 font-mono text-lg font-black text-white tabular-nums shadow-inner">
+                    <strong className="rounded-xl border border-white/10 bg-black/50 px-3.5 py-1.5 font-mono text-lg font-black text-white tabular-nums shadow-inner">
                       {Math.round(result.threshEq * 100)}%
                     </strong>
                   </div>
@@ -696,19 +791,18 @@ export default function PerspectivePanel({
               </div>
             </div>
             {Math.abs(result.perspectivaPct) <= 10 * (1 - kappa) && (
-              <div className="text-accent-pink-light group/marginal relative mt-2 flex flex-col gap-3 overflow-hidden rounded-2xl border border-rose-500/20 bg-rose-500/10 p-6 text-[0.8rem] leading-relaxed font-medium shadow-2xl">
+              <div className="text-accent-pink-light group/marginal relative mt-2 flex flex-col gap-3 overflow-hidden rounded-2xl border border-rose-500/20 bg-rose-500/10 p-6 text-[0.8rem] leading-relaxed font-medium shadow-xl">
                 <div className="from-accent-rose/5 pointer-events-none absolute inset-0 bg-linear-to-r to-transparent" />
                 <div className="relative z-10 flex items-center gap-4">
                   <div className="bg-accent-rose/20 border-accent-rose/30 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border shadow-lg">
                     <i className="fa-solid fa-triangle-exclamation text-accent-rose-light animate-pulse text-lg"></i>
                   </div>
                   <strong className="text-accent-rose-light text-[0.7rem] font-black tracking-[0.3em] uppercase">
-                    {LABELS.marginalZone} &middot; <span className="text-text-darker">{LABELS.unstableEquilibrium}</span>
+                    {LABELS.marginalZone} &middot;{' '}
+                    <span className="text-text-darker">{LABELS.unstableEquilibrium}</span>
                   </strong>
                 </div>
-                <p className="m-0 pl-14 leading-relaxed font-medium opacity-80">
-                  {LABELS.marginalDesc}
-                </p>
+                <p className="m-0 pl-14 leading-relaxed font-medium opacity-80">{LABELS.marginalDesc}</p>
                 <div className="text-text-bright border-accent-rose/40 mt-1 ml-4 rounded-r-xl border-l-4 bg-black/20 px-5 py-1.5 pl-10 font-bold italic">
                   &quot;O tamanho do desvio (exploit) deve ser estritamente proporcional à credibilidade da sua
                   informação.&quot; — Axioma Lipe Piv
@@ -720,12 +814,24 @@ export default function PerspectivePanel({
       </div>
 
       {/* EQUITY CURVES CHART */}
-      <div className="h-80 w-full overflow-hidden rounded-4xl border border-white/5 bg-black/40 p-6 shadow-inner">
-        <PerspectiveChart chartData={chartData} />
+      <div className="w-full">
+        <div className="mb-3 flex items-center gap-3">
+          <span className="bg-accent-indigo h-1.5 w-1.5 rounded-full shadow-[0_0_10px_var(--accent-indigo)]" />
+          <span className="text-accent-indigo-light text-[0.65rem] font-black tracking-[0.3em] uppercase">
+            Curvas de equity
+          </span>
+          <span className="h-px flex-1 bg-white/6" />
+          <span className="text-text-darker hidden text-[0.6rem] font-medium tracking-wider sm:block">
+            PM Quantum ao longo do spot
+          </span>
+        </div>
+        <div className="h-80 w-full">
+          <PerspectiveChart chartData={chartData} />
+        </div>
       </div>
 
       {/* DIAGNÓSTICO SOTA */}
-      <div className="from-accent-indigo/10 border-l-accent-indigo shadow-3xl group/diag hover:border-accent-indigo/30 relative overflow-hidden rounded-4xl border border-l-10 border-white/10 bg-linear-to-br via-black/40 to-black/60 p-8 text-[0.8rem] leading-relaxed text-indigo-100/90 backdrop-blur-xl transition-all duration-700">
+      <div className="group/diag border-accent-indigo/30 from-accent-indigo/10 hover:border-accent-indigo/40 relative overflow-hidden rounded-3xl border border-l-2 border-white/10 bg-linear-to-br via-black/40 to-black/60 p-6 text-[0.8rem] leading-relaxed text-indigo-100/90 shadow-xl backdrop-blur-xl transition-colors duration-300 lg:p-8">
         <div className="from-accent-indigo/5 pointer-events-none absolute inset-0 bg-radial-[at_center_center] to-transparent" />
         <div className="relative z-10 mb-4 flex items-center gap-3">
           <div className="bg-accent-indigo h-2 w-2 animate-pulse rounded-full shadow-[0_0_15px_var(--accent-indigo)]"></div>
@@ -736,42 +842,36 @@ export default function PerspectivePanel({
         <p className="relative z-10 m-0 max-w-5xl leading-loose font-medium">{result.diagnostico}</p>
         <div className="relative z-10 mt-6 flex flex-wrap gap-x-10 gap-y-3 border-t border-white/5 pt-6">
           <div className="flex items-center gap-2.5">
-            <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">{LABELS.sotaProtocol}</span>
+            <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">
+              {LABELS.sotaProtocol}
+            </span>
             <span className="rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-[0.65rem] font-black tracking-widest text-white uppercase shadow-lg">
               {statusDisplay.protocoloLabel}
             </span>
           </div>
           <div className="flex items-center gap-2.5">
-            <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">{LABELS.guideline}</span>
-            <span className="text-text-muted text-[0.75rem] font-bold italic">
-              {statusDisplay.diretrizLabel}
+            <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">
+              {LABELS.guideline}
             </span>
+            <span className="text-text-muted text-[0.75rem] font-bold italic">{statusDisplay.diretrizLabel}</span>
           </div>
         </div>
         {isNearPayjump && (
-          <div className="text-accent-gold shadow-3xl group/payjump relative mt-8 overflow-hidden rounded-3xl border border-amber-500/30 bg-amber-500/10 p-6 leading-relaxed font-bold shadow-amber-500/5">
+          <div className="text-accent-gold group/payjump relative mt-8 overflow-hidden rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 leading-relaxed font-bold shadow-xl">
             <div className="absolute top-0 right-0 p-6 opacity-10 transition-opacity group-hover/payjump:opacity-20">
               <i className="fa-solid fa-bolt-lightning text-6xl"></i>
             </div>
             <div className="relative z-10 mb-3 flex items-center gap-3">
               <i className="fa-solid fa-bolt-lightning text-accent-amber animate-pulse text-lg"></i>
-              <span className="text-[0.7rem] font-black tracking-[0.3em] uppercase">
-                {LABELS.extremeRiskAversion}
-              </span>
+              <span className="text-[0.7rem] font-black tracking-[0.3em] uppercase">{LABELS.extremeRiskAversion}</span>
             </div>
-            <p className="relative z-10 m-0 text-[0.85rem] leading-relaxed">
-              {LABELS.extremeRiskDesc}
-            </p>
+            <p className="relative z-10 m-0 text-[0.85rem] leading-relaxed">{LABELS.extremeRiskDesc}</p>
           </div>
         )}
       </div>
 
       {/* TELEMETRIA SOTA WASM (Motor de Observabilidade) */}
-      <WasmTelemetryWidget 
-        wasmLogs={wasmLogs} 
-        resultCi={result.ci} 
-        riskAdvantage={result.riskAdvantage}
-      />
+      <WasmTelemetryWidget wasmLogs={wasmLogs} resultCi={result.ci} riskAdvantage={result.riskAdvantage} />
     </div>
   );
 }
