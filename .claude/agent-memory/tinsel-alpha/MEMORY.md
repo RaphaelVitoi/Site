@@ -388,4 +388,18 @@ ontem); ROI 0,05 POSITIVO; postura geral CRITICO apenas pelas flags da
 ferramenta — CWV APROVADO=False apesar de LCP 376,9ms/CLS 0/axe 0/CVE 0, handoff
 literal ausente no HEAD (sha da árvore conferido) e portão §8.3 aberto (TimesFM
 0/4). Artefatos reports/impacto-sessao-2026-12-08-avancado.{md,json} gerados e
-NÃO versionados — aguardam ordem expressa do Tier 0.
+NÃO versionados — aguardam ordem expressa do Tier 0 (depois versionados em
+a0f99138 sob "aprovado" do Tier 0). Curas CWV/watchdog (Tier 0 autorizou "pode
+corrigir", 2026-12-08 13:10–13:20, medidas): o FRAGILE do CWV era só o perfil
+Measure :9226 inativo (fallback :9223 contaminado); subido via
+Launch-ChromeSOTA.ps1 -Perfil Measure -SemAbas, o gate aprovou formal — APPROVED
+SOTA GOLD, mediana de 5 navegações sem fallback (LCP 238,7 ms, CLS 0,0002, TTFB
+77,6 ms, 0 erros/0 warnings); reports/cwv/* são gitignored por desenho, a
+aprovação vive no artefato local + impacto versionado. Cura real do watchdog
+exercitada: árvore do frontend (listener 20816) abatida com o backend 17764
+intocado; trigger das 13:15:24 (resultado 0) recuperou em t+264 s com novo
+listener 15224 — a janela sem sessão manual era a pré-condição que faltava, não
+defeito do script. Impacto regenerado: postura ATENCAO (era CRITICO), ROI 0,06,
+CWV APROVADO=True. Flags restantes nomeadas: calibração §8.3 (aguarda o Tier 0)
+e handoff_itens=0 do extrator apesar dos campos literais presentes no corpo do
+commit — divergência de contrato registrada, régua não editada.
