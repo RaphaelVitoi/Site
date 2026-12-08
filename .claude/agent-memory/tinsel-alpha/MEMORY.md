@@ -442,4 +442,9 @@ scanner sol/planetas/gravidade fica intocado — foi elogiado; o refinamento mor
 no entorno (receita unica de superficie, sliders na cor da casa, dicas didaticas
 sob cada controle, camadas 1–4 como pipeline com nos numerados e espinha,
 grafico titulado). Card de camada estreito era defeito pre-existente do
-`SotaTooltip` sem `fullWidth` — a prop certa ja existia.
+`SotaTooltip` sem `fullWidth` — a prop certa ja existia. Coerencia PMev rodada 2
+(Tier 0, 2026-12-08): tags de versao fora da aba; telemetria so exibe o que
+extrai dos logs ou recebe por prop — constante hardcoded disfarçada de metrica
+ao vivo foi removida (Nash Conv 99.9 fixo; fallbacks 0.142/1,326 viraram
+ausencia honesta). Grafico SVG em caixa larga achata a curva: normalizar pela
+altura util e dar altura propria ao modo que precisa dela.

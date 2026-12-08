@@ -97,7 +97,7 @@ export function ProspectRiskCorridorWidget({
       const z = (xVal - mu) / sigma;
       const pdf = (1 / (sigma * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * z * z);
       // Normalização de altura para viewBox 100 x 50
-      const normY = 46 - pdf * sigma * 28;
+      const normY = 46 - pdf * sigma * 95;
       pts.push({ x: toSvgX(xVal), y: Math.max(4, Math.min(48, normY)) });
     }
 
@@ -122,7 +122,7 @@ export function ProspectRiskCorridorWidget({
 
       // Mapear xVal de [-30, 30] para [5, 95] e vx para [45, 5]
       const svgX = 50 + (xVal / 30) * 45;
-      const svgY = 25 - (vx / 45) * 20;
+      const svgY = 25 - (vx / 45) * 24;
       pts.push({ x: svgX, y: Math.max(4, Math.min(46, svgY)) });
     }
 
@@ -163,6 +163,24 @@ export function ProspectRiskCorridorWidget({
     }
   }, [corridor.decisionStatus]);
 
+  const modeMeta = {
+    corridor: {
+      title: 'Onde a tendência se situa',
+      caption:
+        'A faixa larga reúne 95% dos cenários (±2σ); a interna, 68% (±1σ). A linha marca a tendência μ; a tracejada, o equilíbrio em 0%.',
+    },
+    gaussian: {
+      title: 'Probabilidade ao redor da tendência',
+      caption:
+        'Perto de μ o resultado é mais provável; quanto mais longe, mais raro. A altura da curva é a chance de cada resultado.',
+    },
+    prospect_curve: {
+      title: 'Como ganhos e perdas pesam',
+      caption:
+        'Ganhos aliviam com rapidez (côncavo); perdas doem mais conforme λ aumenta — por isso o lado esquerdo é o mais íngreme.',
+    },
+  } as const;
+
   return (
     <div className="relative overflow-hidden rounded-3xl border border-white/6 bg-slate-950/60 p-6 shadow-inner md:p-8">
       <div className="bg-accent-indigo/10 pointer-events-none absolute -top-20 -right-20 h-44 w-44 rounded-full blur-3xl" />
@@ -173,14 +191,12 @@ export function ProspectRiskCorridorWidget({
           <div className="flex items-center gap-3">
             <span className="bg-accent-indigo flex h-2 w-2 animate-pulse rounded-full shadow-[0_0_10px_var(--accent-indigo)]" />
             <span className="text-accent-indigo-light text-[0.65rem] font-black tracking-[0.3em] uppercase">
-              Motor Experimental · Corredor Estocástico
-            </span>
-            <span className="border-accent-indigo/30 bg-accent-indigo/15 text-accent-indigo-light rounded-md border px-2 py-0.5 font-mono text-[0.6rem] font-bold uppercase">
-              Ψ × R ± σ
+              Cenários e incerteza
             </span>
           </div>
-          <p className="text-text-dim m-0 mt-1 text-[0.65rem] font-medium tracking-wide">
-            Modelagem contínua de tendência central e dispersão por desvio-padrão ancorada no Tratado PMev.
+          <p className="text-text-dim m-0 mt-1.5 max-w-xl text-[0.72rem] leading-relaxed font-medium">
+            Escolha um cenário conhecido ou ajuste os controles acima — e veja onde a sua tendência se situa, e o quanto
+            ela pode variar.
           </p>
         </div>
 
@@ -195,12 +211,17 @@ export function ProspectRiskCorridorWidget({
 
       {/* SELETOR DE ÂNCORAS CANÔNICAS ATIVÁVEIS */}
       <div className="my-6">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-text-muted text-[0.6rem] font-black tracking-[0.25em] uppercase">
-            Âncoras Canônicas Ativáveis (Pontos de Referência)
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-2.5">
+            <span className="border-accent-indigo/40 text-accent-indigo-light flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-black/60 font-mono text-[0.65rem] font-black">
+              1
+            </span>
+            <span className="text-text-muted text-[0.65rem] font-black tracking-[0.25em] uppercase">
+              Escolha o cenário de referência
+            </span>
           </span>
           <span className="text-text-darker text-[0.6rem] font-bold tracking-wider uppercase">
-            Selecione para Ativar &middot; Calibração Instantânea
+            Um clique calibra Ψ, R e a urgência
           </span>
         </div>
 
@@ -251,15 +272,18 @@ export function ProspectRiskCorridorWidget({
         <div className="mb-6 rounded-2xl border border-white/10 bg-black/60 p-5 shadow-inner">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="max-w-3xl space-y-1.5">
-              <div className="flex items-center gap-2">
-                <span className="text-accent-indigo-light text-[0.6rem] font-black tracking-[0.25em] uppercase">
-                  Critério Lógico Explícito:
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="border-accent-indigo/40 text-accent-indigo-light flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-black/60 font-mono text-[0.65rem] font-black">
+                  2
+                </span>
+                <span className="text-accent-indigo-light text-[0.65rem] font-black tracking-[0.25em] uppercase">
+                  Por que este cenário: o critério por trás dele
                 </span>
                 <span className="text-text-darker font-mono text-[0.6rem] font-bold uppercase">
                   {currentAnchor.teoremaRef}
                 </span>
               </div>
-              <p className="m-0 text-[0.72rem] leading-relaxed font-medium text-indigo-100/90">
+              <p className="m-0 text-[0.85rem] leading-relaxed font-medium text-indigo-100/90">
                 {currentAnchor.criterioLogico}
               </p>
               <div className="text-text-dim pt-1 text-[0.68rem] leading-relaxed italic">
@@ -294,6 +318,7 @@ export function ProspectRiskCorridorWidget({
           <button
             type="button"
             onClick={() => setViewMode('corridor')}
+            aria-pressed={viewMode === 'corridor'}
             className={`rounded-lg px-3 py-1.5 font-mono text-[0.6rem] font-bold uppercase transition-all ${
               viewMode === 'corridor' ? 'bg-accent-indigo text-white shadow-sm' : 'text-text-dim hover:text-white'
             }`}
@@ -303,6 +328,7 @@ export function ProspectRiskCorridorWidget({
           <button
             type="button"
             onClick={() => setViewMode('gaussian')}
+            aria-pressed={viewMode === 'gaussian'}
             className={`rounded-lg px-3 py-1.5 font-mono text-[0.6rem] font-bold uppercase transition-all ${
               viewMode === 'gaussian' ? 'bg-accent-indigo text-white shadow-sm' : 'text-text-dim hover:text-white'
             }`}
@@ -312,6 +338,7 @@ export function ProspectRiskCorridorWidget({
           <button
             type="button"
             onClick={() => setViewMode('prospect_curve')}
+            aria-pressed={viewMode === 'prospect_curve'}
             className={`rounded-lg px-3 py-1.5 font-mono text-[0.6rem] font-bold uppercase transition-all ${
               viewMode === 'prospect_curve' ? 'bg-accent-indigo text-white shadow-sm' : 'text-text-dim hover:text-white'
             }`}
@@ -338,92 +365,141 @@ export function ProspectRiskCorridorWidget({
       </div>
 
       {/* VISUALIZAÇÃO DO CORREDOR ESTOCÁSTICO (SVG RESPONSIVO) */}
-      <div className="rounded-3xl border border-white/5 bg-black/50 p-5 shadow-2xl">
-        <div className="text-text-muted mb-2 flex items-center justify-between text-[0.6rem] font-black tracking-widest uppercase">
-          <span>Corredor Estocástico: Tendência (μ) & Dispersão (±1σ, ±2σ)</span>
-          <span className="font-mono text-white">
+      <div className="rounded-3xl border border-white/6 bg-slate-950/40 p-5 shadow-inner md:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2.5">
+            <span className="border-accent-indigo/40 text-accent-indigo-light flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-black/60 font-mono text-[0.65rem] font-black">
+              3
+            </span>
+            <span className="text-[0.68rem] font-black tracking-[0.2em] text-white uppercase">
+              {modeMeta[viewMode].title}
+            </span>
+          </span>
+          <span className="text-text-muted font-mono text-[0.65rem] font-bold tabular-nums">
             μ = {corridor.mu > 0 ? `+${corridor.mu.toFixed(1)}%` : `${corridor.mu.toFixed(1)}%`} &middot; σ = ±
             {corridor.sigma.toFixed(1)}%
           </span>
         </div>
+        <p className="text-text-dim m-0 mt-2 max-w-3xl text-[0.72rem] leading-relaxed font-medium">
+          {modeMeta[viewMode].caption}
+        </p>
 
-        <div className="relative h-24 w-full overflow-hidden rounded-2xl bg-slate-950/80 p-2">
+        <div
+          className={`relative mt-4 overflow-hidden border-t border-white/5 px-1 pt-9 pb-7 ${
+            viewMode === 'prospect_curve' ? 'h-64' : 'h-40'
+          } transition-[height] duration-300`}
+        >
           {viewMode === 'corridor' && (
-            <svg
-              className="h-full w-full"
-              viewBox="0 0 100 40"
-              preserveAspectRatio="none"
-              aria-label="Gráfico do Corredor Estocástico"
-            >
-              {/* Grade de fundo */}
-              <line x1="0" y1="20" x2="100" y2="20" stroke="rgba(255,255,255,0.06)" strokeWidth="0.5" />
-
-              {/* Linha de Breakeven (Zero) */}
-              <line
-                x1={xZero}
-                y1="4"
-                x2={xZero}
-                y2="36"
-                stroke="rgba(255,255,255,0.25)"
-                strokeWidth="0.75"
-                strokeDasharray="1.5, 1.5"
+            <div className="relative h-full w-full" role="img" aria-label="Gráfico do Corredor Estocástico">
+              {/* Trilha de escala (-40% a +50%) */}
+              <div className="absolute inset-x-0 top-1/2 h-16 -translate-y-1/2 rounded-full border border-white/6 bg-white/[0.03]" />
+              {/* Banda 2σ (95% dos cenários) */}
+              <div
+                className="absolute top-1/2 h-16 -translate-y-1/2 rounded-full"
+                style={{
+                  left: `${Math.min(x2Lower, x2Upper)}%`,
+                  width: `${Math.max(0.5, Math.abs(x2Upper - x2Lower))}%`,
+                  backgroundColor: statusTheme.band2sFill,
+                }}
               />
-
-              {/* Banda 2σ (Dispersão Total 95.4%) */}
-              <rect
-                x={Math.min(x2Lower, x2Upper)}
-                y="10"
-                width={Math.max(0.5, Math.abs(x2Upper - x2Lower))}
-                height="20"
-                fill={statusTheme.band2sFill}
-                rx="3"
+              {/* Banda 1σ (68% dos cenários) */}
+              <div
+                className="absolute top-1/2 h-9 -translate-y-1/2 rounded-full"
+                style={{
+                  left: `${Math.min(x1Lower, x1Upper)}%`,
+                  width: `${Math.max(0.5, Math.abs(x1Upper - x1Lower))}%`,
+                  backgroundColor: statusTheme.band1sFill,
+                }}
               />
-
-              {/* Banda 1σ (Intervalo de Confiança 68.3%) */}
-              <rect
-                x={Math.min(x1Lower, x1Upper)}
-                y="13"
-                width={Math.max(0.5, Math.abs(x1Upper - x1Lower))}
-                height="14"
-                fill={statusTheme.band1sFill}
-                rx="2"
+              {/* Tiques de escala em −20% e +20% */}
+              <div
+                className="absolute top-1/2 h-20 w-px -translate-y-1/2 bg-white/8"
+                style={{ left: `${toSvgX(-20)}%` }}
               />
-
-              {/* Marcadores de extremos 2σ */}
-              <line
-                x1={x2Lower}
-                y1="8"
-                x2={x2Lower}
-                y2="32"
-                stroke={statusTheme.strokeColor}
-                strokeWidth="0.75"
-                opacity="0.6"
+              <div
+                className="absolute top-1/2 h-20 w-px -translate-y-1/2 bg-white/8"
+                style={{ left: `${toSvgX(20)}%` }}
               />
-              <line
-                x1={x2Upper}
-                y1="8"
-                x2={x2Upper}
-                y2="32"
-                stroke={statusTheme.strokeColor}
-                strokeWidth="0.75"
-                opacity="0.6"
+              {/* Tiques nas bordas das bandas */}
+              <div
+                className="absolute top-1/2 h-20 w-px -translate-y-1/2 bg-white/15"
+                style={{ left: `${x2Lower}%` }}
               />
-
-              {/* Linha Central de Tendência (μ) */}
-              <line x1={xMu} y1="5" x2={xMu} y2="35" stroke={statusTheme.strokeColor} strokeWidth="1.5" />
-              <circle cx={xMu} cy="20" r="2.5" fill="#ffffff" stroke={statusTheme.strokeColor} strokeWidth="1" />
-            </svg>
+              <div
+                className="absolute top-1/2 h-20 w-px -translate-y-1/2 bg-white/15"
+                style={{ left: `${x2Upper}%` }}
+              />
+              <div
+                className="absolute top-1/2 h-12 w-px -translate-y-1/2 bg-white/10"
+                style={{ left: `${x1Lower}%` }}
+              />
+              <div
+                className="absolute top-1/2 h-12 w-px -translate-y-1/2 bg-white/10"
+                style={{ left: `${x1Upper}%` }}
+              />
+              {/* Linha de equilíbrio (0%) */}
+              <div
+                className="absolute top-0 bottom-4 w-px border-l border-dashed border-white/30"
+                style={{ left: `${xZero}%` }}
+              />
+              <span
+                className="text-text-muted absolute bottom-0 -translate-x-1/2 font-mono text-[0.55rem] font-bold whitespace-nowrap"
+                style={{ left: `${xZero}%` }}
+              >
+                0%
+              </span>
+              {/* Tendência μ */}
+              <div
+                className="absolute top-7 bottom-4 w-[3px] -translate-x-1/2 rounded-full"
+                style={{ left: `${xMu}%`, backgroundColor: statusTheme.strokeColor }}
+              />
+              <div
+                className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[4px] border-2 bg-white shadow-lg"
+                style={{ left: `${xMu}%`, borderColor: statusTheme.strokeColor }}
+              />
+              <span
+                className="absolute top-0 -translate-x-1/2 rounded-md bg-slate-950/90 px-1.5 py-0.5 font-mono text-xs font-black whitespace-nowrap tabular-nums"
+                style={{ left: `${xMu}%`, color: statusTheme.strokeColor }}
+              >
+                μ {corridor.mu > 0 ? `+${corridor.mu.toFixed(1)}%` : `${corridor.mu.toFixed(1)}%`}
+              </span>
+            </div>
           )}
 
           {viewMode === 'gaussian' && (
             <svg
-              className="h-full w-full"
+              className="mx-auto h-full w-full max-w-3xl"
               viewBox="0 0 100 50"
               preserveAspectRatio="none"
               aria-label="Gráfico do Corredor Estocástico"
             >
+              <defs>
+                <linearGradient id="corredorGaussFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={statusTheme.strokeColor} stopOpacity={0.35} />
+                  <stop offset="100%" stopColor={statusTheme.strokeColor} stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              {/* Grade horizontal */}
+              <line
+                x1="0"
+                y1="16"
+                x2="100"
+                y2="16"
+                stroke="rgba(255,255,255,0.05)"
+                strokeWidth="0.5"
+                strokeDasharray="2, 2"
+              />
+              <line
+                x1="0"
+                y1="31"
+                x2="100"
+                y2="31"
+                stroke="rgba(255,255,255,0.05)"
+                strokeWidth="0.5"
+                strokeDasharray="2, 2"
+              />
               {/* Eixo horizontal */}
-              <line x1="0" y1="46" x2="100" y2="46" stroke="rgba(255,255,255,0.15)" strokeWidth="0.5" />
+              <line x1="0" y1="46" x2="100" y2="46" stroke="rgba(255,255,255,0.18)" strokeWidth="0.6" />
               {/* Linha Zero */}
               <line
                 x1={xZero}
@@ -434,44 +510,108 @@ export function ProspectRiskCorridorWidget({
                 strokeWidth="0.6"
                 strokeDasharray="1.5, 1.5"
               />
+              {/* Área sob a curva */}
+              <path d={`${gaussianPoints} L 100 46 L 0 46 Z`} fill="url(#corredorGaussFill)" stroke="none" />
+              {/* Linhas ±1σ (mesmos limites do modo corredor) */}
+              <line
+                x1={x1Lower}
+                y1="4"
+                x2={x1Lower}
+                y2="46"
+                stroke="rgba(255,255,255,0.18)"
+                strokeWidth="0.6"
+                strokeDasharray="1.5, 1.5"
+              />
+              <line
+                x1={x1Upper}
+                y1="4"
+                x2={x1Upper}
+                y2="46"
+                stroke="rgba(255,255,255,0.18)"
+                strokeWidth="0.6"
+                strokeDasharray="1.5, 1.5"
+              />
               {/* Linha Central μ */}
               <line x1={xMu} y1="4" x2={xMu} y2="46" stroke={statusTheme.strokeColor} strokeWidth="1" />
               {/* Curva Gaussiana */}
-              <path d={gaussianPoints} fill="none" stroke={statusTheme.strokeColor} strokeWidth="1.5" />
-              {/* Ponto μ no topo */}
-              <circle cx={xMu} cy={12} r="2.5" fill="#ffffff" stroke={statusTheme.strokeColor} strokeWidth="1" />
+              <path d={gaussianPoints} fill="none" stroke={statusTheme.strokeColor} strokeWidth="1.8" />
+              {/* Ponto μ no pico da curva */}
+              <circle
+                cx={xMu}
+                cy={46 - 95 / Math.sqrt(2 * Math.PI)}
+                r="1.8"
+                fill="#ffffff"
+                stroke={statusTheme.strokeColor}
+                strokeWidth="1"
+              />
             </svg>
           )}
 
           {viewMode === 'prospect_curve' && (
             <svg
-              className="h-full w-full"
+              className="mx-auto h-full w-full max-w-3xl"
               viewBox="0 0 100 50"
               preserveAspectRatio="none"
               aria-label="Gráfico do Corredor Estocástico"
             >
+              <defs>
+                <linearGradient id="prospectFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.18} />
+                  <stop offset="100%" stopColor="#f59e0b" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
               {/* Eixos cartesianos X e Y centrados em (50, 25) */}
-              <line x1="5" y1="25" x2="95" y2="25" stroke="rgba(255,255,255,0.15)" strokeWidth="0.5" />
-              <line x1="50" y1="5" x2="50" y2="45" stroke="rgba(255,255,255,0.15)" strokeWidth="0.5" />
+              <line x1="5" y1="25" x2="95" y2="25" stroke="rgba(255,255,255,0.18)" strokeWidth="0.6" />
+              <line x1="50" y1="5" x2="50" y2="45" stroke="rgba(255,255,255,0.18)" strokeWidth="0.6" />
+              {/* Área sob a curva de Kahneman-Tversky v(x) */}
+              <path d={`${prospectPoints} L 95 25 L 5 25 Z`} fill="url(#prospectFill)" stroke="none" />
               {/* Curva Assimétrica de Kahneman-Tversky v(x) */}
-              <path d={prospectPoints} fill="none" stroke="#f59e0b" strokeWidth="1.8" />
-              {/* Labels explicativos */}
-              <text x="75" y="16" fill="#10b981" fontSize="3.5" fontFamily="var(--font-mono)">
-                Ganhos (Côncavo)
-              </text>
-              <text x="10" y="38" fill="#f43f5e" fontSize="3.5" fontFamily="var(--font-mono)">
-                Perdas (Convexo · -λ)
-              </text>
+              <path d={prospectPoints} fill="none" stroke="#f59e0b" strokeWidth="2" />
+              {/* Extremidades livres: sem marcadores (o aspecto largo do SVG os distorceria) */}
             </svg>
+          )}
+          {viewMode === 'prospect_curve' && (
+            <>
+              <span className="absolute top-2 left-3 text-[0.55rem] font-black tracking-[0.25em] text-rose-300/70 uppercase">
+                Perdas
+              </span>
+              <span className="absolute top-2 right-3 text-[0.55rem] font-black tracking-[0.25em] text-emerald-300/70 uppercase">
+                Ganhos
+              </span>
+            </>
           )}
         </div>
 
-        {/* RÉGUA DE LEGENDA DO CORREDOR */}
-        <div className="text-text-darker mt-3 flex items-center justify-between font-mono text-[0.6rem]">
-          <span>Worst-Case (VaR -2σ): {corridor.band2sLower}%</span>
-          <span className="text-text-muted">Piso Breakeven: 0.0%</span>
-          <span>Upside (+2σ): +{corridor.band2sUpper}%</span>
-        </div>
+        {/* LEGENDA POR MODO */}
+        {viewMode === 'corridor' && (
+          <div className="text-text-darker mt-3 flex items-center justify-between font-mono text-[0.62rem]">
+            <span>Worst-Case (VaR -2σ): {corridor.band2sLower}%</span>
+            <span className="text-text-muted">Piso Breakeven: 0.0%</span>
+            <span>Upside (+2σ): +{corridor.band2sUpper}%</span>
+          </div>
+        )}
+        {viewMode === 'gaussian' && (
+          <div className="text-text-darker relative mt-3 h-4 font-mono text-[0.62rem]">
+            <span className="absolute left-0">−40%</span>
+            <span className="text-text-muted absolute -translate-x-1/2" style={{ left: `${xZero}%` }}>
+              0% · equilíbrio
+            </span>
+            <span className="absolute right-0">+50%</span>
+          </div>
+        )}
+        {viewMode === 'prospect_curve' && (
+          <div className="mt-3 flex items-center justify-between text-[0.68rem]">
+            <span className="text-text-muted flex items-center gap-2">
+              <span className="bg-accent-rose h-2 w-2 rounded-full" />
+              Perdas pesam mais (λ)
+            </span>
+            <span className="text-text-darker font-mono">0</span>
+            <span className="text-text-muted flex items-center gap-2">
+              <span className="bg-accent-emerald h-2 w-2 rounded-full" />
+              Ganhos aliviam
+            </span>
+          </div>
+        )}
       </div>
 
       {/* METRICAS CHAVE CONSOLIDADAS */}

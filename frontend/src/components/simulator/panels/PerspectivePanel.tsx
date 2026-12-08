@@ -51,7 +51,7 @@ const LABELS = {
   marginalZone: 'Zona Marginal',
   unstableEquilibrium: 'Equilíbrio Instável',
   marginalDesc: 'Decisão altamente sensível à imprecisão de range e entropia informacional.',
-  sotaProtocol: 'Protocolo SOTA',
+  sotaProtocol: 'Protocolo',
   guideline: 'Diretriz',
   extremeRiskAversion: 'Extrema Aversão ao Risco Identificada',
   extremeRiskDesc:
@@ -295,6 +295,16 @@ export default function PerspectivePanel({
     };
   }, [result.isActionBetterThanFold, result.riskAdvantage, result.perspectivaPct, isNearPayjump, numPlayers]);
 
+  const breakevenPoint = chartData.find((p) => p['PM Quantum'] >= 0);
+  let synthesisPlain = 'Em linguagem simples: a Perspectiva está no piso do fold — ação e omissão se equivalem.';
+  if (result.perspectivaPct > 0) {
+    synthesisPlain =
+      'Em linguagem simples: a Perspectiva supera o piso do fold — a ação tem valor esperado positivo neste spot.';
+  } else if (result.perspectivaPct < 0) {
+    synthesisPlain =
+      'Em linguagem simples: a Perspectiva está abaixo do piso do fold — omitir preserva mais equity do que colidir.';
+  }
+
   if (hudOnly) {
     return (
       <div className="animate-sota-in flex flex-col gap-10">
@@ -330,7 +340,7 @@ export default function PerspectivePanel({
         <div>
           <h2 className="text-accent-indigo-light m-0 flex items-center gap-3 text-[0.75rem] font-black tracking-[0.3em] uppercase">
             <div className="bg-accent-indigo h-2 w-2 rounded-full shadow-[0_0_10px_var(--accent-indigo)]" />
-            Perspectiva Matemática &middot; <span className="text-text-muted">v7.0 GOLD</span>
+            Perspectiva Matemática
           </h2>
           <p className="text-text-dim m-0 mt-1.5 max-w-md text-[0.6rem] leading-relaxed font-medium tracking-widest uppercase">
             Física da Decisão: Piso Dinâmico (EV_fold) e Dívida RIO
@@ -723,7 +733,7 @@ export default function PerspectivePanel({
         <SotaTooltip
           fullWidth
           title="LAYER 4: Perspectiva Matemática"
-          content="A Síntese Máxima SOTA. Se o valor é positivo, a utilidade da colisão supera o piso estrutural do fold e a erosão do tempo, justificando a agressão."
+          content="A síntese final. Se o valor é positivo, a utilidade da colisão supera o piso do fold e o desgaste do tempo — a ação se justifica."
           align="left"
           theme="indigo"
         >
@@ -822,9 +832,15 @@ export default function PerspectivePanel({
           </span>
           <span className="h-px flex-1 bg-white/6" />
           <span className="text-text-darker hidden text-[0.6rem] font-medium tracking-wider sm:block">
-            PM Quantum ao longo do spot
+            {breakevenPoint
+              ? `Equilíbrio em ≈${breakevenPoint.name} de equity`
+              : 'Perspectiva sempre abaixo do equilíbrio'}
           </span>
         </div>
+        <p className="text-text-dim m-0 mb-3 max-w-3xl text-[0.72rem] leading-relaxed font-medium">
+          Recalculamos a Perspectiva para cada equity hipotética de 0 a 100%, mantendo os seus ajustes. A linha cruza o
+          zero no ponto de equilíbrio: abaixo dele, o fold é melhor; acima, a ação.
+        </p>
         <div className="h-80 w-full">
           <PerspectiveChart chartData={chartData} />
         </div>
@@ -833,27 +849,37 @@ export default function PerspectivePanel({
       {/* DIAGNÓSTICO SOTA */}
       <div className="group/diag border-accent-indigo/30 from-accent-indigo/10 hover:border-accent-indigo/40 relative overflow-hidden rounded-3xl border border-l-2 border-white/10 bg-linear-to-br via-black/40 to-black/60 p-6 text-[0.8rem] leading-relaxed text-indigo-100/90 shadow-xl backdrop-blur-xl transition-colors duration-300 lg:p-8">
         <div className="from-accent-indigo/5 pointer-events-none absolute inset-0 bg-radial-[at_center_center] to-transparent" />
-        <div className="relative z-10 mb-4 flex items-center gap-3">
-          <div className="bg-accent-indigo h-2 w-2 animate-pulse rounded-full shadow-[0_0_15px_var(--accent-indigo)]"></div>
+        <div className="relative z-10 mb-2 flex items-center gap-3">
+          <div className="bg-accent-indigo h-2 w-2 rounded-full shadow-[0_0_15px_var(--accent-indigo)]"></div>
           <strong className="text-accent-indigo-light text-[0.65rem] font-black tracking-[0.4em] uppercase">
-            Síntese do Orquestrador Quantum
+            Síntese da decisão
           </strong>
         </div>
-        <p className="relative z-10 m-0 max-w-5xl leading-loose font-medium">{result.diagnostico}</p>
-        <div className="relative z-10 mt-6 flex flex-wrap gap-x-10 gap-y-3 border-t border-white/5 pt-6">
-          <div className="flex items-center gap-2.5">
-            <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">
-              {LABELS.sotaProtocol}
+        <p className="text-text-dim relative z-10 m-0 text-[0.72rem] leading-relaxed font-medium">
+          O que o modelo conclui com os ajustes acima — e o que fazer a partir daqui.
+        </p>
+        <p className="relative z-10 mt-3 mb-0 max-w-4xl text-[1.02rem] leading-relaxed font-medium text-white/90">
+          {result.diagnostico}
+        </p>
+        <p className="text-text-dim relative z-10 mt-2 mb-0 max-w-3xl text-[0.78rem] leading-relaxed font-medium">
+          {synthesisPlain}
+        </p>
+        <div className="relative z-10 mt-6 grid gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl border border-white/6 bg-black/40 p-4 shadow-inner">
+            <span className="text-text-darker block text-[0.6rem] font-black tracking-[0.25em] uppercase">
+              {LABELS.sotaProtocol} recomendado
             </span>
-            <span className="rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-[0.65rem] font-black tracking-widest text-white uppercase shadow-lg">
+            <span className="text-text-main mt-2 inline-block rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-[0.7rem] font-black tracking-widest uppercase">
               {statusDisplay.protocoloLabel}
             </span>
           </div>
-          <div className="flex items-center gap-2.5">
-            <span className="text-text-darker text-[0.6rem] font-black tracking-widest uppercase">
+          <div className="rounded-2xl border border-white/6 bg-black/40 p-4 shadow-inner">
+            <span className="text-text-darker block text-[0.6rem] font-black tracking-[0.25em] uppercase">
               {LABELS.guideline}
             </span>
-            <span className="text-text-muted text-[0.75rem] font-bold italic">{statusDisplay.diretrizLabel}</span>
+            <p className="text-text-muted m-0 mt-2 text-[0.85rem] leading-relaxed font-medium italic">
+              {statusDisplay.diretrizLabel}
+            </p>
           </div>
         </div>
         {isNearPayjump && (
