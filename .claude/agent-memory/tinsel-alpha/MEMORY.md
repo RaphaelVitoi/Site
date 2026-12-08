@@ -367,4 +367,8 @@ antes de subir; o Ars não é relay da equipe. Metacognição do Tier 0
 (2026-12-08): transformar processos em cadeia em skills — no planejamento,
 zoom-out + antevisão preditiva para decidir; sofisticação é resolver em minutos,
 além da dúvida e com excelência, o que o especialista comum faria em 2h para um
-resultado mediano.
+resultado mediano. Paralelismo pós-despacho (skill fractal-delegation §11):
+despachou, liberou — ETA por salto com σ≈25-30%, timer de mailbox nos
+checkpoints (ETA−σ, ETA, +σ, +2σ, depois intervalos compostos), trabalho
+paralelo no intervalo e anomalia registrada para investigação ao fim da tarefa
+corrente, nunca poll bloqueante.

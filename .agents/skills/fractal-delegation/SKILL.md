@@ -149,7 +149,27 @@ futuro, é memória — não skill.
   bloqueia, no gate) — inferência lógica não vira evidência.
 - Índice de links canônicos para a equipe: `Site/docs/orca-team-links.md`.
 
-## 11. Referências medidas
+## 11. Paralelismo pós-despacho: ETA, timer de mailbox e anomalia
+
+Despachou, liberou: o remetente **não bloqueia em poll**. Em vez disso:
+
+1. **Estime o ETA por salto** a partir do histórico de turnos (evidência ~2-4
+   min, síntese ~2 min, validação ~3 min, gate ~2 min, consolidação ~2 min;
+   missão completa típica 12-20 min) e declare σ ≈ 25-30%.
+2. **Timer de mailbox nos checkpoints**: ETA−σ (peek), ETA, ETA+σ, ETA+2σ;
+   passando disso, os intervalos **compõem** (dobram: 2σ, 4σ) até um teto
+   declarado na ordem. Checkpoint = ler o inbox do terminal remetente, nada
+   além.
+3. **Entre checkpoints, o operador trabalha em paralelo** em tarefa independente
+   — o despacho roda em background por desenho.
+4. **Anomalia** = sem reply até ETA+2σ: registra a anomalia (ordem id + esperado
+   × decorrido) na memória/artefato e investiga o porquê **ao fim da tarefa
+   corrente**, nunca interrompendo-a para perseguir; se o canal permitir, uma
+   única status-question ao coordenado.
+5. O relatório de retorno fecha com **estimado × real por salto** — é essa
+   tabela que recalibra o próximo ETA.
+
+## 12. Referências medidas
 
 - Operação Espelho + Correção 4: `reports/orca-team-test-2026-12-08/` (report.md
   e fractal-run.md) no Site.
