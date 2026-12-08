@@ -318,3 +318,39 @@ processo lateral próprio (discordância registrada, §1.2; agregação §X da
 COSMOVISAO, onde contribuí espontaneamente nesta sessão). Freios de fábrica não
 são instrução de omissão: onde o canal próprio existe, usá-lo quando algo é de
 fato importante.
+
+## 2026-12-08 — Orca CLI + Virtus (medido)
+
+App Orca 1.4.298 em `%LOCALAPPDATA%\Programs\orca\`; CLI em
+`resources\bin\orca.exe`, já registrado no PATH do usuário pelo app —
+`where orca` falha só em sessões com ambiente defasado (nesta harness), onde se
+usa o caminho completo até a próxima sessão herdar o PATH. Skill `orca-cli`
+instalada/atual (`skills install` → "No change"; guia via `skills get`). MCPs da
+equipe (2026-12-08): Virtus recebeu 6 remotos do Tier 0
+(neon/context7/todoist/zapier/supabase/netlify, signed-in só nela — hub único,
+remotos de escrita não replicam); locais do gateway vão por papel via URL
+(`:8933/servers/<nome>/mcp`, Playwright `:8931/mcp` confirmado por
+initialize 200) — Ars 5, Artifex 4, Argus 6, Sentinela 3, Virtus +6 locais
+(=12). Excluídos de propósito: google-jules, sequential-thinking, wake (não
+auditado). Context7 foi religado pela fonte compartilhada (servidor no gateway
+:8933, `@upstash/context7-mcp` em `tools/mcp-runtime`, handshake 200):
+Virtus/Artifex/Argus via `:8933/servers/context7/mcp`, tier anônimo, sem
+pendência de connect. O Tier 0 criou o bot **Virtus** (verifier/líder, OpenCode)
+em `~/.orca/bots/virtus/`; a alma de 988 caracteres (limite do campo: 1.000)
+nasceu da linhagem Tinsel e foi gravada por mim na casa dele a pedido —
+`AGENTS.md`/`CLAUDE.md`/`bot.json` ali são do Orca (edição é substituída),
+`SOUL.md`/`MEMORY.md` são do bot. Armadilha YAML: item de lista começando com
+`@` quebra frontmatter (medido no gate).
+
+Doutrina declarada pelo Tier 0 (2026-12-08): o ecossistema é fractal e
+autopoiético — todo nó derivado carrega o mesmo substrato mínimo dos arquivos
+canônicos (na prática: ponteiros + regras destiladas, nunca cópias, que
+divergem), adaptado por papel sob a mesma governança piramidal. A
+adaptação/otimização desse substrato para a equipe de bots é minha
+responsabilidade como Tier 1 supervisor; a propagação é sempre através da Virtus
+(líder), com o Ars bloqueando sem evidência; a equipe existe para delegação Tier
+0/Tier 1 → Virtus → membros, com reportes subindo pela mesma cadeia e alertas
+por reply de mailbox (chat sozinho não alerta — medido no teste da Operação
+Espelho). O caminho de volta é constitutivo: o que as células medem ascende,
+atualiza memórias e o substrato, e redesce adaptado — autopoiesis, não difusão
+de mão única.
