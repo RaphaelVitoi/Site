@@ -34,6 +34,10 @@ export default function BibliotecaIndexPage() {
     }
   }, []);
 
+  const manualArticlesCount = LIBRARY_CATEGORIES.filter((c) => c.id !== 'enciclopedia' && c.id !== 'tratados').reduce(
+    (acc, cat) => acc + cat.articles.length,
+    0,
+  );
   const volumesCount = LIBRARY_CATEGORIES.find((c) => c.id === 'enciclopedia')?.articles.length ?? 0;
   const treatisesCount = LIBRARY_CATEGORIES.find((c) => c.id === 'tratados')?.articles.length ?? 0;
 
@@ -88,7 +92,7 @@ export default function BibliotecaIndexPage() {
                   SOTA Pathfinding
                 </span>
                 <span className="text-accent-indigo-light font-mono text-[0.65rem] font-bold tracking-widest uppercase">
-                  {totalArticles} Ensaios · {totalLabs} Laboratórios
+                  {manualArticlesCount} Ensaios · {totalLabs} Laboratórios
                 </span>
               </div>
               <h2 className="text-glow-indigo m-0 text-3xl font-black tracking-tighter text-white uppercase sm:text-4xl">
@@ -200,71 +204,103 @@ export default function BibliotecaIndexPage() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3">
-            {filteredCategories.map((category) => (
-              <GlassPanel
-                key={category.id}
-                className={`flex flex-col justify-between rounded-4xl border-t-4 bg-slate-900/40 p-6 transition-all duration-500 hover:bg-slate-900/60 sm:p-8 ${category.colorClass}`}
+          <>
+            {filteredCategories.some((c) => c.id === 'enciclopedia' || c.id === 'tratados') && (
+              <Link
+                href={ROUTES.ENCICLOPEDIA}
+                className="group mb-8 flex flex-col items-start justify-between gap-4 rounded-4xl border border-violet-400/25 bg-slate-900/40 p-6 transition-colors duration-300 hover:border-violet-400/50 hover:bg-slate-900/60 sm:flex-row sm:items-center sm:p-8"
               >
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between border-b border-white/5 pb-4">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`flex h-10 w-10 items-center justify-center rounded-xl border bg-white/5 ${category.colorClass}`}
-                      >
-                        <i className={`fa-solid ${category.icon} text-base`} />
-                      </div>
-                      <div>
-                        <h2 className="m-0 text-base font-black tracking-wider text-white uppercase">
-                          {category.title}
-                        </h2>
-                        <span className="text-text-dim font-mono text-[0.6rem] tracking-widest uppercase">
-                          {category.articles.length} {category.articles.length === 1 ? 'ensaio' : 'ensaios'}
-                        </span>
-                      </div>
-                    </div>
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[0.55rem] font-black tracking-widest uppercase ${category.badgeClass}`}
-                    >
-                      SOTA
-                    </span>
+                <div className="flex items-center gap-4">
+                  <div className="text-accent-violet flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-violet-400/30 bg-violet-400/10 text-xl">
+                    <i className="fa-solid fa-book-journal-whills" aria-hidden="true" />
                   </div>
-
-                  <div className="flex flex-col gap-2.5">
-                    {category.articles.map((article) => (
-                      <Link
-                        key={article.slug}
-                        href={article.href ?? `/biblioteca/${article.slug}`}
-                        className="group/art flex flex-col gap-1 rounded-2xl border border-transparent p-3.5 transition-all hover:border-white/10 hover:bg-white/5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <div className="bg-text-darker group-hover/art:bg-accent-indigo-surface h-1.5 w-1.5 rounded-full transition-colors" />
-                            <span className="text-text-main text-xs font-bold tracking-tight transition-colors group-hover/art:text-white">
-                              {article.title}
-                            </span>
-                          </div>
-                          {article.isLab && (
-                            <span className="bg-accent-indigo/20 text-accent-indigo-light border-accent-indigo/30 shrink-0 rounded border px-2 py-0.5 text-[0.5rem] font-black tracking-widest uppercase">
-                              LAB
-                            </span>
-                          )}
-                        </div>
-                        {article.desc && (
-                          <p
-                            title={article.desc}
-                            className="text-text-dim group-hover/art:text-text-muted m-0 line-clamp-2 pl-4 text-[0.7rem] font-normal transition-colors"
-                          >
-                            {article.desc}
-                          </p>
-                        )}
-                      </Link>
-                    ))}
+                  <div>
+                    <h2 className="text-text-main m-0 text-base font-black tracking-wider uppercase transition-colors group-hover:text-white">
+                      Enciclopédia PMev
+                    </h2>
+                    <p className="text-text-dim m-0 mt-1 text-sm leading-relaxed">
+                      {volumesCount} volumes progressivos e {treatisesCount} tratados, provas formais e contratos
+                      reproduzíveis — com ponte para os laboratórios.
+                    </p>
                   </div>
                 </div>
-              </GlassPanel>
-            ))}
-          </div>
+                <span className="text-accent-violet inline-flex shrink-0 items-center gap-2 text-xs font-black tracking-widest uppercase">
+                  Abrir o Atlas
+                  <i
+                    className="fa-solid fa-arrow-right text-[10px] transition-transform group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
+                </span>
+              </Link>
+            )}
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3">
+              {filteredCategories
+                .filter((c) => c.id !== 'enciclopedia' && c.id !== 'tratados')
+                .map((category) => (
+                  <GlassPanel
+                    key={category.id}
+                    className={`flex flex-col justify-between rounded-4xl border-t-4 bg-slate-900/40 p-6 transition-all duration-500 hover:bg-slate-900/60 sm:p-8 ${category.colorClass}`}
+                  >
+                    <div className="space-y-6">
+                      <div className="flex items-center justify-between border-b border-white/5 pb-4">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`flex h-10 w-10 items-center justify-center rounded-xl border bg-white/5 ${category.colorClass}`}
+                          >
+                            <i className={`fa-solid ${category.icon} text-base`} />
+                          </div>
+                          <div>
+                            <h2 className="m-0 text-base font-black tracking-wider text-white uppercase">
+                              {category.title}
+                            </h2>
+                            <span className="text-text-dim font-mono text-[0.6rem] tracking-widest uppercase">
+                              {category.articles.length} {category.articles.length === 1 ? 'ensaio' : 'ensaios'}
+                            </span>
+                          </div>
+                        </div>
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-[0.55rem] font-black tracking-widest uppercase ${category.badgeClass}`}
+                        >
+                          SOTA
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col gap-2.5">
+                        {category.articles.map((article) => (
+                          <Link
+                            key={article.slug}
+                            href={article.href ?? `/biblioteca/${article.slug}`}
+                            className="group/art flex flex-col gap-1 rounded-2xl border border-transparent p-3.5 transition-all hover:border-white/10 hover:bg-white/5"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5">
+                                <div className="bg-text-darker group-hover/art:bg-accent-indigo-surface h-1.5 w-1.5 rounded-full transition-colors" />
+                                <span className="text-text-main text-xs font-bold tracking-tight transition-colors group-hover/art:text-white">
+                                  {article.title}
+                                </span>
+                              </div>
+                              {article.isLab && (
+                                <span className="bg-accent-indigo/20 text-accent-indigo-light border-accent-indigo/30 shrink-0 rounded border px-2 py-0.5 text-[0.5rem] font-black tracking-widest uppercase">
+                                  LAB
+                                </span>
+                              )}
+                            </div>
+                            {article.desc && (
+                              <p
+                                title={article.desc}
+                                className="text-text-dim group-hover/art:text-text-muted m-0 line-clamp-2 pl-4 text-[0.7rem] font-normal transition-colors"
+                              >
+                                {article.desc}
+                              </p>
+                            )}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  </GlassPanel>
+                ))}
+            </div>
+          </>
         )}
       </div>
     </div>
