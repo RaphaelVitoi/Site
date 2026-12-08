@@ -139,7 +139,17 @@ entregar mediano. Uma skill boa encurta a próxima execução (checklist,
 referências, caminhos já medidos); se só documenta o passado sem encurtar o
 futuro, é memória — não skill.
 
-## 10. Referências medidas
+## 10. Desambiguação por fonte primária (nunca adivinhar)
+
+- Nenhuma alegação sobe ou desce adivinhada. Em impasse, o nó lê a **fonte
+  primária pelo link** (constituição, artefato, comando) antes de responder; o
+  Ars recebe junto ao consolidado os **links para os primários** e os lê por
+  conta própria — síntese da Virtus é mapa, não substituto da prova.
+- Se a fonte não responde à pergunta, o salto declara **NÃO VERIFICADO** (ou
+  bloqueia, no gate) — inferência lógica não vira evidência.
+- Índice de links canônicos para a equipe: `Site/docs/orca-team-links.md`.
+
+## 11. Referências medidas
 
 - Operação Espelho + Correção 4: `reports/orca-team-test-2026-12-08/` (report.md
   e fractal-run.md) no Site.

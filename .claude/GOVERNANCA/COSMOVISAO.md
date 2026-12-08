@@ -539,6 +539,15 @@ Faixas de leitura (`E`):
 `0.90 <= eta_SNR < 0.95` ou `A < 0.75` => teto `SOTA OPERACIONAL`;
 `eta_SNR >= 0.95` e `A >= 0.75` => sem teto (`10/10` liberado se `E >= 1.30`).
 
+**Os tres caminhos a excelencia sao os tres fatores**: cumprir o contrato (`P`,
+desempenho provado — nunca autoavaliacao), maximizar a pureza sinal/massa
+(`eta_SNR`, a simplicidade de Da Vinci/Shannon) e aplicar antevisao limpa dentro
+do escopo (`A`) — sob veto etico binario. **A Navalha de Occam decide entre os
+caminhos**: dentre os que atingem o `E` alvo, vale o de menor custo, refinando
+enquanto `Delta E / Delta Custo >= tau_tier` e cessando quando o retorno
+marginal cai abaixo do hurdle. Sofisticacao nao e volume: e o menor meio que
+entrega o maximo `E` — minutos excelentes alem da duvida, nao horas medianas.
+
 ### 11.3 Protocolo de Resolucao das Tres Tensoes Estruturais
 
 1. **Dilema Tragico entre Valores (Precedencia Lexicografica):**
