@@ -421,4 +421,9 @@ para decidir permanência; `min-h-11` é a forma canônica de 44px. A suíte
 completa também expôs latentes do `HomeVideo` (matchMedia sem guarda e `play()`
 sem Promise) corrigidos na raiz pelo padrão de feature-detection já usado em
 `SotaBackground`. Deps pypdf 7.3.1 / hypothesis 6.170.34 relocadas e
-sincronizadas.
+sincronizadas. Painel do Header sem resíduo de ponte (Tier 0, 2026-12-08,
+medido): a ponte `pt-4` entre trigger e card é região não-interativa — sair por
+ela não disparava `mouseLeave` útil; o fechamento por saída de região
+(`pointermove` passivo sobre o item aberto, com guarda de foco dentro) fecha em
+qualquer saída lateral, e como o `HeaderDesktopNav` é fonte única via
+`SiteShell`, a correção vale em todas as páginas.

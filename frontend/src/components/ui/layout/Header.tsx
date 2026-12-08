@@ -366,6 +366,7 @@ const HeaderDesktopNav: React.FC<{
     : 'bg-bg-deep/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl p-2.5 flex flex-col gap-1 overflow-hidden relative';
 
   const firstItemRefs = useRef(new Map<string, HTMLAnchorElement | null>());
+  const itemRefs = useRef(new Map<string, HTMLLIElement | null>());
   const focusFirstSubmenuItem = (label: string) => {
     firstItemRefs.current.get(label)?.focus();
   };
@@ -386,6 +387,22 @@ const HeaderDesktopNav: React.FC<{
       setActiveSubmenu(null);
     }
   };
+  // A ponte pt-4 do painel e regiao nao interativa: a saida lateral por
+  // ela nao passa por trigger/itens e nao disparava mouseLeave util.
+  // Com o painel aberto, pointermove para fora da raiz do item (e sem
+  // foco dentro) fecha em qualquer pagina que monte este Header.
+  useEffect(() => {
+    if (!activeSubmenu) return;
+    const handlePointerMove = (e: PointerEvent) => {
+      const root = itemRefs.current.get(activeSubmenu);
+      if (!root) return;
+      if (e.target instanceof Node && root.contains(e.target)) return;
+      if (root.contains(document.activeElement)) return;
+      setActiveSubmenu(null);
+    };
+    document.addEventListener('pointermove', handlePointerMove, { passive: true });
+    return () => document.removeEventListener('pointermove', handlePointerMove);
+  }, [activeSubmenu, setActiveSubmenu]);
 
   return (
     <nav aria-label="Navegação principal" className="hidden items-center justify-center justify-self-center lg:flex">
@@ -397,7 +414,13 @@ const HeaderDesktopNav: React.FC<{
             Boolean(item.submenu?.some((sub) => pathname === sub.href || pathname.startsWith(`${sub.href}/`)));
 
           return (
-            <li key={item.label} className="group/nav relative">
+            <li
+              key={item.label}
+              className="group/nav relative"
+              ref={(el) => {
+                itemRefs.current.set(item.label, el);
+              }}
+            >
               <Link
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}

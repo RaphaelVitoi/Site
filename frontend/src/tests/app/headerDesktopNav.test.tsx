@@ -85,6 +85,30 @@ test('Escape num item do submenu fecha e devolve o foco ao trigger', () => {
   expect(document.activeElement).toBe(trigger);
 });
 
+test('pointermove sobre a ponte do painel mantem aberto; para fora do item fecha', () => {
+  const { trigger, panel } = renderDesktopNav();
+
+  fireEvent.mouseEnter(trigger);
+  expect(panel.classList.contains('block')).toBe(true);
+
+  fireEvent.pointerMove(panel);
+  expect(panel.classList.contains('block')).toBe(true);
+
+  fireEvent.pointerMove(document.body);
+  expect(panel.classList.contains('block')).toBe(false);
+});
+
+test('pointermove para fora nao fecha com foco dentro do submenu', () => {
+  const { trigger, firstItem, panel } = renderDesktopNav();
+
+  fireEvent.mouseEnter(trigger);
+  firstItem.focus();
+  expect(document.activeElement).toBe(firstItem);
+
+  fireEvent.pointerMove(document.body);
+  expect(panel.classList.contains('block')).toBe(true);
+});
+
 test('ArrowDown no trigger abre e foca o primeiro item', () => {
   const { trigger, firstItem, panel } = renderDesktopNav();
 
