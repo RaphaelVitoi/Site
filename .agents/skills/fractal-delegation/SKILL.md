@@ -128,7 +128,18 @@ missão pedir a métrica — não virar cerimônia.
 - Tratar preferência de superfície como feudo proibitivo: mesmo tier substitui
   na indisponibilidade.
 
-## 9. Referências medidas
+## 9. Quando transformar processo em skill (critério zoom-out)
+
+**Metacognição no planejamento:** antes de executar, zoom-out + antevisão
+preditiva — se a cadeia vai se repetir (mesmos saltos, papéis e gates), ela vira
+skill **antes** da próxima execução, não depois da terceira repetição. Teste de
+sofisticação (Michelangelo/Da Vinci): sofisticado é resolver em minutos, além da
+dúvida e com excelência, o que o especialista comum levaria 2 horas para
+entregar mediano. Uma skill boa encurta a próxima execução (checklist,
+referências, caminhos já medidos); se só documenta o passado sem encurtar o
+futuro, é memória — não skill.
+
+## 10. Referências medidas
 
 - Operação Espelho + Correção 4: `reports/orca-team-test-2026-12-08/` (report.md
   e fractal-run.md) no Site.

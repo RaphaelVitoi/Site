@@ -363,4 +363,8 @@ todas resolvidas no registro com evidência, índice concordante, portões 38/38
 verdes). Topologia fractal corrigida pelo Tier 0 (2026-12-08): piramidal em cada
 nível — na descida a Virtus distribui aos membros; na subida os membros retornam
 à Virtus, que avalia e só então submete ao Ars, cujo veredito retorna à Virtus
-antes de subir; o Ars não é relay da equipe.
+antes de subir; o Ars não é relay da equipe. Metacognição do Tier 0
+(2026-12-08): transformar processos em cadeia em skills — no planejamento,
+zoom-out + antevisão preditiva para decidir; sofisticação é resolver em minutos,
+além da dúvida e com excelência, o que o especialista comum faria em 2h para um
+resultado mediano.
