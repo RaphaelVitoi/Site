@@ -402,4 +402,11 @@ listener 15224 — a janela sem sessão manual era a pré-condição que faltava
 defeito do script. Impacto regenerado: postura ATENCAO (era CRITICO), ROI 0,06,
 CWV APROVADO=True. Flags restantes nomeadas: calibração §8.3 (aguarda o Tier 0)
 e handoff_itens=0 do extrator apesar dos campos literais presentes no corpo do
-commit — divergência de contrato registrada, régua não editada.
+commit — divergência de contrato registrada, régua não editada. Handoff
+resolvido na raiz (Tier 0: "resolva o handoff", 2026-12-08): o extrator estava
+certo — o formato canônico é a seção `Handoff:` com bullets `- Condutor:`,
+`- Verificado:`, `- Nao verificado:` e `- Proximo condutor:` antes de
+`Assinatura:` (medido em b77219d4 e no teste do avaliador); meus commits
+a0f99138/e1c5aff5 usaram campos soltos sem o cabeçalho e por isso liam 0 itens.
+Correção: skill §7 com o formato explícito e corpos de commit neste formato
+daqui em diante; histórico publicado não se reescreve.

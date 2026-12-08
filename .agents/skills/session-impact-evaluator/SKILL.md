@@ -1,7 +1,11 @@
 ---
 name: session-impact-evaluator
 description:
-  "Avaliacao objetiva (quantitativa, qualitativa e narrativa) de impacto de sessao (Tiers 1-3). Usar SOMENTE no fechamento formal de sessao nao-trivial (commits, mudancas estruturais ou pedido explicito do Tier 0). NAO carregar em perguntas curtas, auditorias read-only pontuais ou edicoes triviais de 1 arquivo."
+  "Avaliacao objetiva (quantitativa, qualitativa e narrativa) de impacto de
+  sessao (Tiers 1-3). Usar SOMENTE no fechamento formal de sessao nao-trivial
+  (commits, mudancas estruturais ou pedido explicito do Tier 0). NAO carregar em
+  perguntas curtas, auditorias read-only pontuais ou edicoes triviais de 1
+  arquivo."
 metadata:
   hermes:
     tags: ["session", "impact", "evaluator", "analysis", "handoff"]
@@ -46,10 +50,10 @@ Todos os condutores executam a mesma ferramenta CLI determinística em Python
 
 ## 2. Momento de Execução: O Final Anunciado da Sessão (Throttle Guard)
 
-Esta skill deve ser disparada **SOMENTE no encerramento formal anunciado de
-uma sessão não-trivial** (commits, mudanças estruturais ou solicitação explícita
-do Tier 0). **NÃO carregar** em perguntas curtas, auditorias read-only pontuais
-ou edições triviais de 1 arquivo.
+Esta skill deve ser disparada **SOMENTE no encerramento formal anunciado de uma
+sessão não-trivial** (commits, mudanças estruturais ou solicitação explícita do
+Tier 0). **NÃO carregar** em perguntas curtas, auditorias read-only pontuais ou
+edições triviais de 1 arquivo.
 
 - Ela **fornece o lastro quantitativo, o diagnóstico qualitativo e o resumo
   escrito** incorporáveis na Seção de Resultados do `reports/HANDOFF-*.md` ou em
@@ -80,8 +84,9 @@ A ferramenta afere concretamente, a partir de fontes locais e determinísticas:
    ao último snapshot diário disponível (`data_referencia`), evitando falsos
    zeros antes da execução diária das 23:59 e reportando `sessoes_faltantes`,
    `eligible_feedback_count` e status do `timesfm_forecast`.
-7. **Fila de Tarefas Assíncronas SQLite (`database/queue_manager.py` / `data/task_queue.db`):** contagem de
-   `completed`, `pending`, `running`, `failed` e taxa de resolução.
+7. **Fila de Tarefas Assíncronas SQLite (`database/queue_manager.py` /
+   `data/task_queue.db`):** contagem de `completed`, `pending`, `running`,
+   `failed` e taxa de resolução.
 8. **Saúde da Malha (`scripts/ops/saude_da_malha.py`):** coleta todos os sinais
    de observabilidade (alertas graves e notas informativas de instrumentos
    parados ou portão aberto).
@@ -154,15 +159,18 @@ Outras flags úteis:
 
 ## 7. Upgrade Avancado (modo opt-in)
 
-O flag `--avancado` acrescenta uma camada de fidelidade de fechamento sem alterar
-o payload padrao. Sao quatro medicoes adicionais, todas derivadas de artefatos
-locais e do proprio HEAD:
+O flag `--avancado` acrescenta uma camada de fidelidade de fechamento sem
+alterar o payload padrao. Sao quatro medicoes adicionais, todas derivadas de
+artefatos locais e do proprio HEAD:
 
 1. `fidelidade_commit` -- extrai `Assinatura:` do corpo do HEAD e confere o
    campo `sha=` contra `git rev-parse HEAD^{tree}`. Nao aceita assinatura sem
    arvore conferida.
-2. `handoff` -- verifica presenca de `Condutor`, `Verificado`, `Nao verificado`
-   e `Proximo condutor` no corpo do commit, contando os itens declarados.
+2. `handoff` -- verifica a secao canonica `Handoff:` do corpo do commit (bullets
+   `- Condutor:`, `- Verificado:`, `- Nao verificado:` e `- Proximo condutor:`
+   antes de `Assinatura:`), contando os itens declarados. Campos soltos sem o
+   cabecalho `Handoff:` nao contam -- formato medido em `b77219d4` e no teste
+   `test_camada_avancada_conferes_sha_handoff_e_amostragem`.
 3. `amostragem_cwv` -- le o ultimo `reports/cwv/cwv_report_*.md`, extrai a porta
    CDP, o numero de navegacoes declaradas na mediana e se houve fallback.
 4. `governanca_ancoras` -- conta as entradas de `revisoes_de_ancora` no ultimo
@@ -207,11 +215,10 @@ campos declarados na invocação:
    `ROI = soma(pesos das dimensoes melhoradas - pioradas) / (1 + linhas/200 + arquivos/10)`.
    O denominador é o custo normalizado; a classificação é `POSITIVO`, `NEGATIVO`
    ou `NEUTRO`. A fórmula é pública e auditável — não é um escore opaco.
-3. **Conclusão condensada.** Um único parágrafo em registro de conclusão
-   ("Em síntese, ...") que costura branch, commits, arquivos, linhas,
-   pendências, CWV, fidelidade de HEAD, âncoras, ROI e os marcos declarados
-   via `--marcos`. Não introduz fato novo: tudo vem de `[Medido]`, `[Git]` ou
-   `[Declarado]`.
+3. **Conclusão condensada.** Um único parágrafo em registro de conclusão ("Em
+   síntese, ...") que costura branch, commits, arquivos, linhas, pendências,
+   CWV, fidelidade de HEAD, âncoras, ROI e os marcos declarados via `--marcos`.
+   Não introduz fato novo: tudo vem de `[Medido]`, `[Git]` ou `[Declarado]`.
 4. **Recomendações ranqueadas.** Cada item traz `status`, `escopo`, `acao`,
    `evidencia`, `beneficio`, `custo`, `complexidade`, `tempo`, `balance` e
    `roi_esperado = beneficio / (1 + custo + complexidade + tempo) x 10`.
@@ -226,10 +233,10 @@ campos declarados na invocação:
      `sonar`, `ttfb`, `ancora`, `skill`), de modo que cada linha aponta para o
      escopo realmente tratado na sessão.
 
-A saída Markdown correspondente acrescenta as seções `### Impacto Qualitativo e
-ROI (antes versus depois)`, `#### Conclusao Condensada` e
-`### Recomendacoes Ranqueadas`. O payload JSON expõe `impacto_roi`,
-`recomendacoes` e `narrativa.conclusao_condensada`.
+A saída Markdown correspondente acrescenta as seções
+`### Impacto Qualitativo e ROI (antes versus depois)`,
+`#### Conclusao Condensada` e `### Recomendacoes Ranqueadas`. O payload JSON
+expõe `impacto_roi`, `recomendacoes` e `narrativa.conclusao_condensada`.
 
 ```powershell
 .venv/Scripts/python.exe scripts/ops/avaliar_impacto_sessao.py `
