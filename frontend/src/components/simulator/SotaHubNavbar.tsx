@@ -40,6 +40,7 @@ export function SotaHubNavbar() {
               >
                 <i className={`fa-solid ${item.icon} mr-2`} aria-hidden="true" />
                 {item.label}
+                {item.href === ROUTES.SIMULADOR && <span className="sr-only">(comece aqui)</span>}
               </Link>
             );
           })}

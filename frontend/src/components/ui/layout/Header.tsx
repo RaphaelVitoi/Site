@@ -10,7 +10,7 @@ import { signOut, useSession } from 'next-auth/react';
 import { HeaderAuthAction } from '@/components/ui/layout/HeaderAuthAction';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export interface SubmenuItem {
   label: string;
@@ -365,6 +365,16 @@ const HeaderDesktopNav: React.FC<{
     ? 'bg-light-surface border border-light-border rounded-2xl shadow-xl p-2.5 flex flex-col gap-1 overflow-hidden relative'
     : 'bg-bg-deep/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl p-2.5 flex flex-col gap-1 overflow-hidden relative';
 
+  const firstItemRefs = useRef(new Map<string, HTMLAnchorElement | null>());
+  const focusFirstSubmenuItem = (label: string) => {
+    firstItemRefs.current.get(label)?.focus();
+  };
+  const closeOnLeave = (currentTarget: HTMLElement) => {
+    if (!currentTarget.contains(document.activeElement)) {
+      setActiveSubmenu(null);
+    }
+  };
+
   return (
     <nav aria-label="Navegação principal" className="hidden items-center justify-center justify-self-center lg:flex">
       <ul className={menuPillClass}>
@@ -375,25 +385,43 @@ const HeaderDesktopNav: React.FC<{
             Boolean(item.submenu?.some((sub) => pathname === sub.href || pathname.startsWith(`${sub.href}/`)));
 
           return (
-            <li key={item.label} className="group/nav relative">
+            <li
+              key={item.label}
+              className="group/nav relative"
+              onMouseEnter={() => {
+                if (item.submenu) setActiveSubmenu(item.label);
+              }}
+              onMouseLeave={(e) => closeOnLeave(e.currentTarget)}
+              onFocus={() => {
+                if (item.submenu) {
+                  setActiveSubmenu(item.label);
+                } else {
+                  setActiveSubmenu(null);
+                }
+              }}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setActiveSubmenu(null);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setActiveSubmenu(null);
+                  e.currentTarget.querySelector<HTMLElement>(':scope > a')?.focus();
+                }
+              }}
+            >
               <Link
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
-
-                onFocus={() => {
-                  if (activeSubmenu && activeSubmenu !== item.label) {
-                    setActiveSubmenu(null);
-                  }
-                }}
+                aria-haspopup={item.submenu ? 'true' : undefined}
+                aria-expanded={item.submenu ? activeSubmenu === item.label : undefined}
                 onKeyDown={(e) => {
-                  if (item.submenu) {
-                    if (e.key === 'Escape') {
-                      setActiveSubmenu(null);
-                    } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
-                      if (activeSubmenu !== item.label) {
-                        e.preventDefault();
-                        setActiveSubmenu(item.label);
-                      }
+                  if (item.submenu && activeSubmenu !== item.label) {
+                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      setActiveSubmenu(item.label);
+                      focusFirstSubmenuItem(item.label);
                     }
                   }
                 }}
@@ -401,7 +429,9 @@ const HeaderDesktopNav: React.FC<{
               >
                 {item.label}
                 {item.submenu && (
-                  <i className="fa-solid fa-chevron-down text-[0.45rem] opacity-50 transition-transform duration-300 group-hover/nav:rotate-180 xl:text-[0.5rem]" />
+                  <i
+                    className={`fa-solid fa-chevron-down text-[0.45rem] opacity-50 transition-transform duration-300 xl:text-[0.5rem] ${activeSubmenu === item.label ? 'rotate-180' : ''}`}
+                  />
                 )}
               </Link>
 
@@ -410,7 +440,7 @@ const HeaderDesktopNav: React.FC<{
               {item.submenu && (
                 <div
                   className={`sota-submenu-panel pointer-events-auto absolute top-full left-1/2 z-50 w-64 -translate-x-1/2 pt-4 ${
-                    activeSubmenu === item.label ? 'block' : 'hidden group-focus-within/nav:block group-hover/nav:block'
+                    activeSubmenu === item.label ? 'block' : 'hidden'
                   }`}
                 >
                   <div className={submenuCardClass}>
@@ -419,7 +449,7 @@ const HeaderDesktopNav: React.FC<{
                         isLightPage ? 'from-[#B09460]/5' : 'from-accent-indigo/5'
                       } pointer-events-none to-transparent`}
                     />
-                    {item.submenu.map((sub) => {
+                    {item.submenu.map((sub, subIndex) => {
                       const isSubActive = pathname === sub.href;
                       const activeSubClass = isLightPage
                         ? 'border border-[#B09460]/35 bg-[#B09460]/10'
@@ -431,6 +461,9 @@ const HeaderDesktopNav: React.FC<{
                       return (
                         <Link
                           key={sub.href}
+                          ref={(el) => {
+                            if (subIndex === 0) firstItemRefs.current.set(item.label, el);
+                          }}
                           href={sub.href}
                           aria-current={isSubActive ? 'page' : undefined}
                           onClick={() => setActiveSubmenu(null)}

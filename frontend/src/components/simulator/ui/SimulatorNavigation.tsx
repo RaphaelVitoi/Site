@@ -2,6 +2,10 @@
  * IDENTITY: Navegação de Ferramentas SOTA v7.0 GOLD
  * PATH: src/components/simulator/ui/SimulatorNavigation.tsx
  * ROLE: Orquestrador de visualização para as ferramentas do laboratório.
+ * M14 (Goldfish): abas agrupadas (Monte → Análise → Avançado) com
+ * "comece aqui" no primeiro grupo — Progressive Disclosure do DESIGN no
+ * lugar das 7 abas planas. O teclado (setas/Home/End) e o roving
+ * tabindex seguem sobre a lista plana derivada dos grupos.
  */
 
 import { useRef } from 'react';
@@ -12,47 +16,68 @@ interface SimulatorNavigationProps {
   readonly onSelectTool: (tool: ActiveTool) => void;
 }
 
+interface ToolDef {
+  readonly id: ActiveTool;
+  readonly label: string;
+  readonly icon: string;
+  readonly color: string;
+  readonly ariaLabel?: string;
+}
+
+const TOOL_GROUPS: readonly {
+  readonly id: string;
+  readonly titulo: string;
+  readonly tools: readonly ToolDef[];
+}[] = [
+  {
+    id: 'monte',
+    titulo: 'Monte (comece aqui)',
+    tools: [{ id: 'scenario', label: 'Cenário', icon: 'fa-chess-board', color: 'indigo' }],
+  },
+  {
+    id: 'analise',
+    titulo: 'Análise',
+    tools: [
+      {
+        id: 'perspectiva',
+        label: 'PMev',
+        icon: 'fa-atom',
+        color: 'emerald',
+        ariaLabel: 'PMev — Perspectiva Matemática',
+      },
+      { id: 'calculator', label: 'Calculadora', icon: 'fa-calculator', color: 'sky' },
+      { id: 'matchup', label: 'Matchups', icon: 'fa-people-arrows', color: 'violet' },
+      { id: 'comparar', label: 'Radar', icon: 'fa-bullseye', color: 'indigo' },
+    ],
+  },
+  {
+    id: 'avancado',
+    titulo: 'Avançado',
+    tools: [
+      { id: 'posflop', label: 'Pós-Flop', icon: 'fa-layer-group', color: 'rose' },
+      { id: 'cfr', label: 'CFR & IA', icon: 'fa-network-wired', color: 'rose' },
+    ],
+  },
+];
+
+const ALL_TOOLS: readonly ToolDef[] = TOOL_GROUPS.flatMap((g) => g.tools);
+
 export default function SimulatorNavigation({ activeTool, onSelectTool }: Readonly<SimulatorNavigationProps>) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const tools: {
-    id: ActiveTool;
-    label: string;
-    icon: string;
-    color: string;
-  }[] = [
-    {
-      id: 'scenario',
-      label: 'Cenário',
-      icon: 'fa-chess-board',
-      color: 'indigo',
-    },
-    {
-      id: 'perspectiva',
-      label: 'PMev',
-      icon: 'fa-atom',
-      color: 'emerald',
-    },
-    {
-      id: 'calculator',
-      label: 'Calculadora',
-      icon: 'fa-calculator',
-      color: 'sky',
-    },
-    {
-      id: 'matchup',
-      label: 'Matchups',
-      icon: 'fa-people-arrows',
-      color: 'violet',
-    },
-    {
-      id: 'comparar',
-      label: 'Radar',
-      icon: 'fa-bullseye',
-      color: 'indigo',
-    },
-    { id: 'posflop', label: 'Pós-Flop', icon: 'fa-layer-group', color: 'rose' },
-    { id: 'cfr', label: 'CFR & IA', icon: 'fa-network-wired', color: 'rose' },
-  ];
+  let flatIndex = -1;
+
+  const handleKeyDown = (event: React.KeyboardEvent, index: number) => {
+    let next: number;
+    if (event.key === 'ArrowRight') next = (index + 1) % ALL_TOOLS.length;
+    else if (event.key === 'ArrowLeft') next = (index - 1 + ALL_TOOLS.length) % ALL_TOOLS.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = ALL_TOOLS.length - 1;
+    else return;
+    event.preventDefault();
+    const tool = ALL_TOOLS.at(next);
+    if (tool) onSelectTool(tool.id);
+    tabRefs.current.at(next)?.focus();
+  };
 
   return (
     <div
@@ -62,55 +87,54 @@ export default function SimulatorNavigation({ activeTool, onSelectTool }: Readon
     >
       <div className="from-accent-indigo/5 pointer-events-none absolute inset-0 min-w-full bg-radial-[at_top_left] to-transparent" />
 
-      {tools.map((t, index) => {
-        const isActive = activeTool === t.id;
+      {TOOL_GROUPS.map((group, groupIndex) => (
+        <div key={group.id} className="relative z-10 flex items-center gap-1.5">
+          {groupIndex > 0 && <div aria-hidden="true" className="mx-1 h-6 w-px shrink-0 bg-white/10" />}
+          <div role="group" aria-label={group.titulo} className="flex items-center gap-1.5">
+            {group.tools.map((t) => {
+              flatIndex += 1;
+              const index = flatIndex;
+              const isActive = activeTool === t.id;
 
-        return (
-          <button
-            type="button"
-            key={t.id}
-            onClick={() => onSelectTool(t.id)}
-            id={`simulator-tab-${t.id}`}
-            aria-controls="simulator-tool-panel"
-            tabIndex={isActive ? 0 : -1}
-            ref={(node) => {
-              tabRefs.current[index] = node;
-            }}
-            onKeyDown={(event) => {
-              let next: number;
-              if (event.key === 'ArrowRight') next = (index + 1) % tools.length;
-              else if (event.key === 'ArrowLeft') next = (index - 1 + tools.length) % tools.length;
-              else if (event.key === 'Home') next = 0;
-              else if (event.key === 'End') next = tools.length - 1;
-              else return;
-              event.preventDefault();
-              const tool = tools.at(next);
-              if (tool) onSelectTool(tool.id);
-              tabRefs.current.at(next)?.focus();
-            }}
-            aria-selected={isActive}
-            role="tab"
-            className={`group/btn relative flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2 py-2 text-[0.65rem] font-black tracking-[0.12em] uppercase transition-all duration-300 active:scale-95 sm:px-3 sm:text-[0.7rem] md:min-w-0 md:flex-1 ${
-              isActive ? 'text-white' : 'text-text-dim hover:text-text-muted hover:bg-white/5'
-            }`}
-          >
-            {isActive && (
-              <div
-                aria-hidden="true"
-                className="sota-enter-fade bg-accent-indigo/20 border-accent-indigo/40 absolute inset-0 rounded-xl border shadow-lg shadow-indigo-500/10"
-              />
-            )}
+              return (
+                <button
+                  type="button"
+                  key={t.id}
+                  onClick={() => onSelectTool(t.id)}
+                  id={`simulator-tab-${t.id}`}
+                  aria-controls="simulator-tool-panel"
+                  aria-label={t.ariaLabel}
+                  tabIndex={isActive ? 0 : -1}
+                  ref={(node) => {
+                    tabRefs.current[index] = node;
+                  }}
+                  onKeyDown={(event) => handleKeyDown(event, index)}
+                  aria-selected={isActive}
+                  role="tab"
+                  className={`group/btn relative flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2 py-2 text-[0.65rem] font-black tracking-[0.12em] uppercase transition-all duration-300 active:scale-95 sm:px-3 sm:text-[0.7rem] md:min-w-0 md:flex-1 ${
+                    isActive ? 'text-white' : 'text-text-dim hover:text-text-muted hover:bg-white/5'
+                  }`}
+                >
+                  {isActive && (
+                    <div
+                      aria-hidden="true"
+                      className="sota-enter-fade bg-accent-indigo/20 border-accent-indigo/40 absolute inset-0 rounded-xl border shadow-lg shadow-indigo-500/10"
+                    />
+                  )}
 
-            <div
-              className={`relative z-10 flex items-center justify-center transition-all duration-300 ${isActive ? 'scale-110' : 'opacity-50 group-hover/btn:opacity-90'}`}
-            >
-              <i className={`fa-solid ${t.icon} ${isActive ? 'text-accent-indigo text-glow-indigo' : ''}`} />
-            </div>
+                  <div
+                    className={`relative z-10 flex items-center justify-center transition-all duration-300 ${isActive ? 'scale-110' : 'opacity-50 group-hover/btn:opacity-90'}`}
+                  >
+                    <i className={`fa-solid ${t.icon} ${isActive ? 'text-accent-indigo text-glow-indigo' : ''}`} />
+                  </div>
 
-            <span className="relative z-10">{t.label}</span>
-          </button>
-        );
-      })}
+                  <span className="relative z-10">{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
