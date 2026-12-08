@@ -50,8 +50,8 @@ No Multiway, as **RIO** tornam-se uma dívida impagável. Se você está no meio
 
 A Edge (superioridade técnica) não é uma constante; ela é uma função direta da **Profundidade de Stack (Stack Depth)**.
 
-*   **100bb+:** Edge Infinita. As árvores de decisão são complexas e favorecem o processamento superior de sistemas dinâmicos.
-*   **10bb-:** Edge Nula. Ocorre o colapso binário onde o jogo se resume a tabelas pré-computadas (Push/Fold).
+*   **100bb+:** Edge máxima. As árvores de decisão são complexas e favorecem o processamento superior de sistemas dinâmicos.
+*   **10bb-:** Edge mínima. Ocorre o colapso binário onde o jogo se resume a tabelas pré-computadas (Push/Fold).
 
 O solver protege o jogador fraco ao simplificar o jogo conforme as stacks diminuem. No paradigma SOTA, a missão é forçar a complexidade onde a edge existe e aceitar a variância onde o colapso mecânico é inevitável.
 
@@ -63,11 +63,11 @@ Definimos a saúde de uma decisão pela razão entre a utilidade real (Perspecti
 
 $$C_i = \frac{Perspectiva}{Pot\_Odds}$$
 
-Se **$C_i < 1$**, as pot odds mentem. Conforme o número de jogadores no pote aumenta, o $C_i$ mergulha para território negativo, indicando que o call é destrutivo para a saúde do stack e para o FGS (Future Game Simulation).
+Perspectiva e Pot Odds são expressas em porcentagem; a Perspectiva pode ser negativa quando o piso do fold supera a expectativa. Se **$C_i < 1$**, as pot odds não cobrem o custo real — e, com a Perspectiva negativa, o próprio $C_i$ fica negativo, indicando que o call é destrutivo para a saúde do stack e para o FGS (Future Game Simulation).
 
 ---
 
-## 4. Veredito SOTA
+## 5. Veredito SOTA
 
 Para um jogador de elite, as pot odds são apenas o esqueleto de uma decisão. A carne é o ICM e o cérebro é a Perspectiva.
 
@@ -82,7 +82,8 @@ export default function InsolvenciaPotOddsPage() {
       <ContentPageHeader
         title="Insolvência das Pot Odds"
         subtitle="Por que focar no preço imediato é a rota mais rápida para a erosão de stack em Mesas Finais."
-        category="Valuation & Risco" categoryHref="/biblioteca?categoria=valuation"
+        category="Valuation & Risco"
+        categoryHref="/biblioteca?categoria=valuation"
         icon="fa-biohazard"
       />
 

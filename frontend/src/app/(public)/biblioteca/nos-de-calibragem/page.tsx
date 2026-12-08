@@ -89,8 +89,9 @@ export default function NosDeCalibragemPage() {
     <div className="bg-bg-base text-text-bright min-h-screen pb-24">
       <ContentPageHeader
         title="Nós de Calibração"
-        subtitle="A validação empírica e ancoragem matemática dos 93 nós da Aula 1.2 no Motor ICM."
-        category="Laboratórios & Exegese" categoryHref="/biblioteca?categoria=laboratorios"
+        subtitle="A validação empírica e ancoragem matemática dos 97 nós da Aula 1.2 no Motor ICM."
+        category="Laboratórios & Exegese"
+        categoryHref="/biblioteca?categoria=laboratorios"
         icon="fa-anchor"
       />
 

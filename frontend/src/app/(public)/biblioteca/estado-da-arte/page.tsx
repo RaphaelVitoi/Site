@@ -99,14 +99,15 @@ export default function EstadoDaArtePage() {
             <p>
               A presença de um jogador com menos de 5bb cria um{' '}
               <strong className="text-text-bright">campo de força</strong> que altera a matemática de todos os outros
-              confrontos. O custo de cair antes desse &quot;morto-vivo&quot; é estatisticamente infinito.
+              confrontos. O custo de cair antes desse &quot;morto-vivo&quot; é desproporcional em relação ao prêmio em
+              jogo.
             </p>
             <p>
               O acordo silencioso de passividade entre os stacks médios torna-se{' '}
               <strong className="text-accent-rose font-black uppercase [text-shadow:0_0_14px_rgba(244,62,96,0.55)]">
                 lei marcial
               </strong>
-              . Qualquer desvio dessa norma é suicídio em $EV.
+              . Qualquer desvio dessa norma é suicídio em EV.
             </p>
           </div>
         </GlassPanel>

@@ -54,7 +54,7 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
       {
         title: 'Estado da Arte GOLD',
         slug: 'estado-da-arte',
-        desc: 'A arquitetura epistemológica e técnica do ecossistema.',
+        desc: 'Donk bet, micro-stacks e a comparação IA vs. HRC no estado da arte do ICM pós-flop.',
       },
       {
         title: 'Protocolo Smart Sniper',
@@ -89,7 +89,7 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
       {
         title: 'Geometria do Risco',
         slug: 'geometria-do-risco',
-        desc: 'Relação vetorial entre Risk Premium e Bubble Factor.',
+        desc: 'As cinco faces do ICM — do caos do PKO à mesa final — e a geometria de risco que governa cada uma.',
       },
       {
         title: 'Entendendo o ICM e Heurísticas',
@@ -137,7 +137,7 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
       {
         title: 'Insolvência das Pot Odds',
         slug: 'insolvencia-das-pot-odds',
-        desc: 'Por que pot odds puras quebram jogadores em torneios.',
+        desc: 'Por que odds atrativas destroem valor em potes multiway: RIO, profundidade de stack e o Coeficiente de Insolvência.',
       },
       {
         title: 'A Falácia das Pot Odds e a Perspectiva',

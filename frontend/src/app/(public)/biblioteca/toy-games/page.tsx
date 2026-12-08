@@ -35,7 +35,7 @@ Em um confronto direcional entre agressor (A) e defensor (D), a assimetria é ex
 
 Essa diferença não é um conversor linear de agressividade. Ela informa a direção e a gravidade relativa da pressão; estrutura de payouts, stacks efetivos, pote, posição, ranges e jogadores remanescentes determinam a transformação concreta em frequência e sizing. A Vantagem de Risco pertence ao jogador com menor RP, não a um rótulo fixo como “Hero”.
 
-### C. Negal de Perspectiva
+### C. Negação de Perspectiva
 O CL não briga por fichas; briga por **Perspectiva Matemática**. Ele aposta para negar perspectiva alheia, mantendo rivais "algemados" pela pressão de sobrevivência.
 
 ### D. Especulação Assimétrica
@@ -57,13 +57,13 @@ Em um toy game de ICM severo, uma frequência de fold muito alta contra o CL pod
 ### Parte I - IP RP=3% fixo, OOP RP progressivo (0% → 24%)
 1. **TG1 (ChipEV):** IP 6v+3b, OOP call 50% (MDF perfeito).
 2. **TG2 (OOP RP=6%):** IP bluffs aumentam para 4.2 combos. OOP folda levemente mais.
-3. **TG3 (OOP RP=9%):** IP bluffs aumentam para 5 combos. OOP atinge o **TETO** e para de foldar. IP explora bluffando mais.
+3. **TG3 (OOP RP=9%):** IP bluffs aumentam para 5 combos. OOP atinge o **Teto** e defende no limite que ele impõe. IP explora bluffando mais.
 4. **TG4 (OOP RP=18%):** IP 6v vs 8b (desequilíbrio total). OOP mantém o mesmo Teto de defesa.
 
 ### Parte II - OOP RP=3% fixo, IP RP progressivo (9% → 21%)
-1. **TG1 (IP RP=9%):** IP bluffs levemente acima do ChipEV. OOP com RP baixo paga **MENOS**.
-2. **TG2 (IP RP=18%):** IP mantém range bluff-heavy. OOP folda cada vez mais.
-3. **TG3 (IP RP=21%):** OOP chega a ~80% de fold contra o mesmo range do IP.
+1. **TG5 (IP RP=9%):** IP bluffs levemente acima do ChipEV. OOP com RP baixo paga **MENOS**.
+2. **TG6 (IP RP=18%):** IP mantém range bluff-heavy. OOP folda cada vez mais.
+3. **TG7 (IP RP=21%):** OOP chega a ~80% de fold contra o mesmo range do IP.
 
 **Mecanismo:** Dobrar o IP (agressor) aumenta a stack dele e reduz a pressão ICM da mesa inteira, beneficiando todos os outros jogadores. O custo de "dar fichas" ao nêmesis supera o EV de capturar o blefe.
 `;
@@ -74,7 +74,8 @@ export default function ToyGamesPage() {
       <ContentPageHeader
         title="Toy Games (Predator Mode)"
         subtitle="A abstração laboratorial das dinâmicas GTO: Polarização, Vantagem de Nuts e Isolamento de Ranges."
-        category="Laboratórios & Exegese" categoryHref="/biblioteca?categoria=laboratorios"
+        category="Laboratórios & Exegese"
+        categoryHref="/biblioteca?categoria=laboratorios"
         icon="fa-microscope"
       />
 

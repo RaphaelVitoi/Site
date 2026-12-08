@@ -58,9 +58,9 @@ ${mermaidFence}
 
 ---
 
-## 3. A Cadeia Compositiva dos Seis Operadores
+## 3. A Cadeia Compositiva dos Cinco Operadores
 
-A transição da decisão estratégica pura não ocorre em um único salto linear, mas em uma cadeia compositiva de seis operadores observáveis e testáveis:
+A transição da decisão estratégica pura não ocorre em um único salto linear, mas em uma cadeia compositiva de cinco operadores observáveis e testáveis:
 
 $$\text{ChipEV} \xrightarrow{f_1} \text{ICMev} \xrightarrow{f_2} \text{Esperança} \xrightarrow{f_3} \text{Expectativa} \xrightarrow{f_4} \text{Perspectiva} \xrightarrow{f_5} \text{PMev}$$
 
@@ -75,7 +75,7 @@ Para que a cadeia seja estável e não amplifique artificialmente a incerteza, m
 
 $$\rho_\perp = \rho\left(P \, J_{f_4} J_{f_3} J_{f_2} \, P\right)$$
 
-Na parametrização neutra, $\rho_\perp = 1$ (identidade). No default calibrado, $\rho_\perp \approx 0{,}45$, confirmando que a redistribuição contrai a variância entre os participantes.
+Na parametrização neutra, $\rho_\perp = 1$ (identidade). No default calibrado do modelo interno (estimativa sem amostra pública associada), $\rho_\perp \approx 0{,}45$, indicando que a redistribuição contrai a variância entre os participantes.
 
 ---
 
@@ -111,7 +111,8 @@ export default function TeoriaPerspectivaPage() {
       <ContentPageHeader
         title="Teoria da Perspectiva & PMev"
         subtitle="A fundamentação científica de Kahneman & Tversky e o arcabouço formal de 6 camadas da Perspectiva Matemática."
-        category="Laboratórios & Exegese" categoryHref="/biblioteca?categoria=laboratorios"
+        category="Laboratórios & Exegese"
+        categoryHref="/biblioteca?categoria=laboratorios"
         icon="fa-brain"
       />
 

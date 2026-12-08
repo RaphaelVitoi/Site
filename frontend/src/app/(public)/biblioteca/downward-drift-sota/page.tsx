@@ -46,7 +46,7 @@ Um observador amador olhará para uma Mesa Final de High Stakes e dirá que os j
 
 ## 3. Explorando a Gravidade
 
-O Operador Soberano identifica quando o oponente está sofrendo um Downward Drift mais severo do que o necessário (medo irracional). Nesses spots, o blefe pequeno (small bluff) tem uma eficiência de 100%, pois o oponente está matematicamente — e emocionalmente — proibido de colidir.
+O Operador Soberano identifica quando o oponente está sofrendo um Downward Drift mais severo do que o necessário (medo irracional). Nesses spots, o blefe pequeno (small bluff) tende a explorar o fold com alta eficácia, pois o oponente está sob forte pressão para não colidir.
 
 ---
 
@@ -56,7 +56,7 @@ Em 2026-09-18, o laboratório de pesquisa do ecossistema executou a medição re
 
 * **Nós de Aposta Livre (Flop $K\\diamondsuit J\\clubsuit T\\spadesuit$):** A convenção de fração do pote é preservada com erro máximo de apenas $0{,}40$ p.p. Sob pressão de ICM, o solver não apenas amplia a frequência de check, mas desloca apostas de grande porte para sizings menores (leads de 25% do pote).
 * **Nós de Aumento (Raise Nodes):** Onde já houve aposta adversária, a dinâmica é governada pela proteção de equidade e polarização, exigindo separação estrita da geometria do pote.
-* **Critério Científico de Refutabilidade:** A análise de sensibilidade por bootstrap ($N=2.000$) comprovou que a compressão depende criticamente da liberdade de ação e do SPR residual, consolidando o Downward Drift não como um viés empírico arbitrário, mas como uma consequência direta da preservação não-linear de valuation.
+* **Critério Científico de Refutabilidade:** A análise de sensibilidade por bootstrap ($N=2.000$) está em validação e indica que a compressão depende criticamente da liberdade de ação e do SPR residual — consequência direta da preservação não-linear de valuation (estado completo no ledger H1–H12 de Teoria da Perspectiva).
 
 "O Downward Drift é a gravidade do payout moldando a arquitetura da aposta."
 `;
@@ -67,7 +67,8 @@ export default function DownwardDriftPage() {
       <ContentPageHeader
         title="Downward Drift"
         subtitle="Entenda a compressão mecânica de sizings em Mesas Finais e como a gravidade do prêmio altera a agressão."
-        category="Mecânica & ICM" categoryHref="/biblioteca?categoria=mecanica"
+        category="Mecânica & ICM"
+        categoryHref="/biblioteca?categoria=mecanica"
         icon="fa-arrow-down-wide-short"
       />
 

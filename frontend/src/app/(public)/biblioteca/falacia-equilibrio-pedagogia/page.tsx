@@ -28,7 +28,7 @@ Muitos jogadores acreditam que "estudar poker" é decorar tabelas de Nash ou rep
 
 ## 1. O Mapa não é o Território
 
-O GTO (Game Optimal Theory) é um mapa. Se o território (a mesa) está inundado ou em chamas, seguir o mapa cegamente levará ao desastre. O equilíbrio assume que todos os jogadores estão jogando de forma ideal — o que é **estatisticamente impossível** em qualquer MTT.
+O GTO (Game Theory Optimal) é um mapa. Se o território (a mesa) está inundado ou em chamas, seguir o mapa cegamente levará ao desastre. O equilíbrio assume que todos os jogadores estão jogando de forma ideal — o que é **estatisticamente impossível** em qualquer MTT.
 
 ---
 
@@ -63,7 +63,8 @@ export default function FalaciaEquilibrioPage() {
       <ContentPageHeader
         title="A Falácia do Equilíbrio"
         subtitle="Por que o aprendizado tradicional de poker está falhando e como a visão sistêmica muda o jogo."
-        category="Laboratórios & Exegese" categoryHref="/biblioteca?categoria=laboratorios"
+        category="Laboratórios & Exegese"
+        categoryHref="/biblioteca?categoria=laboratorios"
         icon="fa-graduation-cap"
       />
 
