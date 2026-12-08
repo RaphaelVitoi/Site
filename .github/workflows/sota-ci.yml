@@ -1,7 +1,6 @@
 # SOTA v8.0 GOLD CI/CD Pipeline - Verified 2026-08-25 14:54
 name: SOTA v8.0 GOLD CI/CD Pipeline
 
-
 # MEDIDO EM 2026-09-12. Ate esta data o `paths-ignore` isentava '**/*.md',
 # 'docs/**' e 'reports/**' -- e a suite contem um teste,
 # test_o_corpus_prescritivo_nao_tem_referencia_morta, cujo OBJETO de verificacao
@@ -53,7 +52,7 @@ jobs:
     timeout-minutes: 10
     strategy:
       matrix:
-        python-version: ["3.12", "3.13"]
+        python-version: ['3.12', '3.13']
 
     steps:
       - name: 📥 Checkout Codebase
@@ -64,7 +63,7 @@ jobs:
       - name: ⚡ Setup Astral uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "latest"
+          version: 'latest'
           enable-cache: true
 
       - name: 🐍 Set up Python ${{ matrix.python-version }}
@@ -96,13 +95,13 @@ jobs:
       - name: 📦 Setup Node (dependencia de teste do extrator Lighthouse)
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
-          cache: "npm"
+          node-version: '22'
+          cache: 'npm'
 
       - name: 📦 Install Node dependencies
         run: npm ci
 
-      - name: 🧪 Execute Pytest Suite (239+ Tests)
+      - name: 🧪 Execute Pytest Suite
         run: |
           # Superficie completa declarada em pyproject [tool.coverage.run] e
           # piso fail_under=60 de [tool.coverage.report] — Fase 5: o piso
@@ -177,12 +176,12 @@ jobs:
           npm run typecheck
           npm run build
 
-      # MEDIDO EM 2026-11-17 (auditoria SOTA): a suite Jest — 111 arquivos,
-      # 743 testes cobrindo os motores matematicos (ICM, Nash, Monte Carlo,
-      # WASM parity) e seguranca — existia e passava localmente, mas NENHUM
-      # job a executava: regressao em icmEngine/nashSolver passava verde no
-      # CI. Baseline local medido: 111/111 suites, 743/743 testes em ~12s.
-      - name: 🧪 Run Jest unit test suite (743 tests)
+      # MEDIDO EM 2026-11-17 (auditoria SOTA): a suite Jest cobrindo os
+      # motores matematicos (ICM, Nash, Monte Carlo, WASM parity) e seguranca
+      # existia e passava localmente, mas NENHUM job a executava: regressao em
+      # icmEngine/nashSolver passava verde no CI. Contagens nao se repetem aqui
+      # -- o numero vigente e o que `npm run test` imprime.
+      - name: 🧪 Run Jest unit test suite
         run: npm run test --workspace frontend
 
       - name: 🧩 Install Playwright Chromium and system dependencies
@@ -223,7 +222,7 @@ jobs:
       - name: 🐍 Set up Python 3.12
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: '3.12'
 
       # FRONTEIRA DO SUBMODULO (2026-09-09). Ate aqui este passo validava
       # tambem skills/gemini-cli-security/.github/workflows/gemini-review.yml,

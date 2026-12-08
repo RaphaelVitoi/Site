@@ -27,6 +27,12 @@ COPY --from=builder --chown=node:node /app/public ./public
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 
+# O standalone do Next herda os .env do diretorio do app (medido em
+# 2026-12-07: frontend/.env de 1893 B dentro de .next/standalone/frontend/).
+# Segredo nao pertence a imagem: o runtime recebe AUTH_SECRET/API_SECRET_TOKEN
+# pelo ambiente do deploy.
+RUN rm -f frontend/.env frontend/.env.local frontend/.env.production frontend/.env.development
+
 USER node
 
 EXPOSE 3000

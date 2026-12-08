@@ -776,7 +776,7 @@ MODEL_REGISTRY: dict[str, ModelCapability] = {
         reasoning_effort="max",
         supports_subagents=True,
         verification=VerificationStatus.VERIFICADO,
-        notas="Alias de chatgpt-6.0-sol.",
+        notas="Alias de gpt-6.0-sol.",
     ),
     "gpt-6.0-terra": ModelCapability(
         adapter=AdapterType.OPENAI,

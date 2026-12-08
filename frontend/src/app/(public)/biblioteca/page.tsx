@@ -12,9 +12,7 @@ import Link from 'next/link';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { ROUTES } from '@/constants/routes';
-import { ENCYCLOPEDIA_CATALOG } from '@/lib/encyclopedia-catalog';
-
-import { LIBRARY_CATEGORIES } from '@/lib/editorial-catalog';
+import { LIBRARY_CATEGORIES, type LibraryCategory } from '@/lib/editorial-catalog';
 
 export default function BibliotecaIndexPage() {
   const [searchQuery, setSearchQuery] = useState('');

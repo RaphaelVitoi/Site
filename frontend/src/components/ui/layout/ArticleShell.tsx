@@ -31,9 +31,18 @@ export function ArticleShell({
   backLinkText = 'Voltar à Biblioteca',
   children,
 }: Readonly<ArticleShellProps>) {
+  // `exactOptionalPropertyTypes`: prop opcional ausente != prop presente com
+  // `undefined`. O header trata ambos como ausencia, mas o contrato distingue --
+  // entao so enviamos a chave quando ha valor.
+  const headerProps = {
+    title,
+    ...(subtitle !== undefined && { subtitle }),
+    ...(category !== undefined && { category }),
+    ...(icon !== undefined && { icon }),
+  };
   return (
     <div className="bg-bg-base font-body relative min-h-screen overflow-x-hidden">
-      <ContentPageHeader title={title} subtitle={subtitle} category={category} icon={icon} />
+      <ContentPageHeader {...headerProps} />
       <main className="sota-container relative z-10 py-12 md:py-24">{children}</main>
       {shareUrl && (
         <ContentFooter

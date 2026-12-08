@@ -21,6 +21,18 @@ dist
 brain
 .system_generated
 tests
+# Padroes acima sao ancorados na raiz e NAO cobrem subdiretorios. O build do
+# frontend usa contexto da raiz com `COPY . .`: sem estas linhas, o
+# `frontend/node_modules` do host sobrescreveria a instalacao limpa do
+# container e `frontend/.env*` seria copiado para dentro da imagem.
+**/node_modules
+**/.next
+**/dist-workers
+**/*.tsbuildinfo
+**/__pycache__
+**/.env
+**/.env.*
+!**/.env.example
 *.md
 *.log
 *.db

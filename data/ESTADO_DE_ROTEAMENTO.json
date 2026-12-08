@@ -120,7 +120,7 @@
     "agentes_em_AGENT_MODEL_MAP": 19,
     "agentes_em_que_o_caminho_quente_SEGUE_a_politica": 19,
     "agentes_em_que_DIVERGEM": 0,
-    "modelos_distintos_no_caminho_quente": 6,
+    "modelos_distintos_no_caminho_quente": 5,
     "faixa_por_agente": {
       "local": 1,
       "gratuita": 11,
@@ -156,6 +156,17 @@
       "generico 'flash' e pontua 3 -- pior que os tres. A heuristica de economia",
       "ja preferia o duo; a tabela de ROTAS e que mandava o 3.8. A promocao",
       "alinhou as duas camadas em vez de criar uma divergencia nova."
+    ],
+    "revisao_2026_12_07": [
+      "VERIFICACAO realocada: primario gemini-3.5-flash-lite, com",
+      "gemini-3.8-flash como segundo degrau e Gemini 4 Argon no escalonamento.",
+      "MEDIDO em queue/tasks.db (dez/2026): o 3.8 teve 102 tentativas, 75 HTTP",
+      "429, 15 HTTP 5xx e 12 sucessos (11,8%) na cota livre de 50 RPD; o",
+      "3.5-flash-lite teve 120/120 sucessos e 2.000 RPD. A contagem de modelos",
+      "distintos cai de 6 para 5 por consolidacao DELIBERADA em uma classe, nao",
+      "por colapso: o detector continua exigindo que o valor declarado seja o",
+      "medido. As faixas nao mudam -- as duas chaves pertencem a",
+      "Faixa.GRATUITA."
     ]
   },
   "superficie_subagentes": {

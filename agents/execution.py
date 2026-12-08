@@ -15,7 +15,7 @@ from pathlib import Path
 import re
 import sqlite3
 import time
-from typing import Any
+from typing import Any, cast
 
 from agents.autonomy import apply_god_mode, get_autonomy_mode
 import agents.context_builder as cb
@@ -113,7 +113,7 @@ async def _apply_task_mcp_routing(task: Task, manager: QueueManager) -> None:
         await manager.update_task_metadata(task.id, mcp_patch, merge=True)
 
 
-def _record_positive_timing(timing_metrics: dict[str, float], metric: str, value: int) -> None:
+def _record_positive_timing(timing_metrics: dict[str, float | str], metric: str, value: int) -> None:
     if value > 0:
         timing_metrics[metric] = value
 
@@ -124,7 +124,7 @@ async def _compress_agent_context(
     operational_agents: tuple[str, ...],
     project_context: str,
     agent_memory: str,
-    timing_metrics: dict[str, float],
+    timing_metrics: dict[str, float | str],
 ) -> tuple[str, str]:
     if task.agent in operational_agents:
         if len(project_context) > 6000:
@@ -140,7 +140,7 @@ async def _compress_agent_context(
     return project_context, agent_memory
 
 
-async def process_agent_task(task: Task, manager: QueueManager, timing_metrics: dict[str, float]) -> str:
+async def process_agent_task(task: Task, manager: QueueManager, timing_metrics: dict[str, float | str]) -> str:
     """Motor de orquestracao SOTA descentralizado."""
     # SOTA: Avaliacao Antecipada de Bypass Cognitivo
     if task.metadata and task.metadata.get("skip_llm"):
@@ -672,7 +672,7 @@ async def _try_delegate_subagent_task(task: Task, manager: QueueManager) -> bool
         start_time = time.monotonic()
         meta = task.metadata if isinstance(task.metadata, dict) else {}
         tier = resolve_subagent_tier(meta.get("subagent_tier")) or subagents_mesh.route_task_to_subagent(task)
-        mission_req = _build_mission_request(task, meta, tier, SubagentMissionRequest)
+        mission_req = cast(SubagentMissionRequest, _build_mission_request(task, meta, tier, SubagentMissionRequest))
         mission_res = await subagents_mesh.execute_subagent_pipeline(mission_req)
         if mission_res.status == "SUCCESS":
             await _finalize_subagent_mission(task, manager, mission_res, start_time)

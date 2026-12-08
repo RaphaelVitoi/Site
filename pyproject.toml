@@ -17,7 +17,7 @@ dependencies = [
     "aiosqlite>=0.22.1",
     "fastapi>=0.165.2",
     "multidict>=7.2.1",
-    "uvicorn[standard]>=0.55.0",
+    "uvicorn[standard]>=0.56.0",
     "winloop>=0.8.4; sys_platform == 'win32'",
     # ── PYDANTIC & SETTINGS ────────────────────────────────────────────
     "pydantic>=2.14.4",
@@ -99,7 +99,7 @@ dependencies = [
     # (choice/score/noul). transformers 5.x compat verified via zero-download
     # route() smoke test (en->english, hi/de->multilingual), 2026-09-20.
     # accelerate enables the cuda/multi-gpu device path via transformers.
-    "laya>=0.5.12",
+    "laya>=0.5.13",
     "vegaml>=0.20.8",
     "accelerate>=1.16.0",
     "timesfm[torch]==3.0.2",
@@ -144,9 +144,9 @@ dev = [
     "types-psutil>=7.2.2.20261206",
     "types-defusedxml>=0.7.0.20260504",
     "types-PyYAML>=6.0.12.20261206",
-    "hypothesis>=6.170.32",
+    "hypothesis>=6.170.33",
     "pytest-benchmark>=5.3.1",
-    "schemathesis>=4.35.0",
+    "schemathesis>=4.35.2",
 ]
 
 # Dependencias extras para Teoria dos Jogos avancada, derivacao simbolica e analise de MTTs (PMev)
@@ -255,9 +255,9 @@ dev = [
     "types-psutil>=7.2.2.20261206",
     "types-defusedxml>=0.7.0.20260504",
     "types-PyYAML>=6.0.12.20261206",
-    "hypothesis>=6.170.32",
+    "hypothesis>=6.170.33",
     "pytest-benchmark>=5.3.1",
-    "schemathesis>=4.35.0",
+    "schemathesis>=4.35.2",
 ]
 
 # ==============================================================================
