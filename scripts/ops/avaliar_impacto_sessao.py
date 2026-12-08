@@ -1474,7 +1474,7 @@ def _rec_calibracao(ledger: dict[str, object]) -> list[dict[str, object]]:
 
 
 def _rec_working_tree(git: dict[str, object]) -> list[dict[str, object]]:
-    if not _int_ou_zero(git.get("working_tree_dirty")) > 0:
+    if _int_ou_zero(git.get("working_tree_dirty")) <= 0:
         return []
     return [
         {
@@ -1491,7 +1491,7 @@ def _rec_working_tree(git: dict[str, object]) -> list[dict[str, object]]:
 
 
 def _rec_memoria(memoria: dict[str, object]) -> list[dict[str, object]]:
-    if not _int_ou_zero(memoria.get("dirty_files")) > 0:
+    if _int_ou_zero(memoria.get("dirty_files")) <= 0:
         return []
     return [
         {
