@@ -20,3 +20,40 @@ export function createHeadingSlugger() {
     return result;
   };
 }
+
+export interface MarkdownTocItem {
+  readonly level: number;
+  readonly text: string;
+  readonly slug: string;
+}
+
+/**
+ * Único extrator de TOC dos três pipelines (Biblioteca dinâmica, aulas,
+ * enciclopédia). Varre linha a linha ignorando headings dentro de code
+ * fences — o regex multiline anterior casava `##` dentro de blocos de
+ * código e consumia o contador de dedup dos slugs seguintes.
+ */
+export function extractMarkdownToc(markdown: string): MarkdownTocItem[] {
+  const toc: MarkdownTocItem[] = [];
+  const nextSlug = createHeadingSlugger();
+  let inFence = false;
+
+  for (const line of markdown.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+
+    const match = /^(#{2,3})[ \t]+(\S[^\r\n]*)$/.exec(line);
+    if (!match?.[1] || !match[2]) continue;
+
+    const text = match[2]
+      .replace(/\[([^[\]]*)\]\([^()]*\)/g, '$1')
+      .replace(/[`*_~]/g, '')
+      .trim();
+    if (text) toc.push({ level: match[1].length, text, slug: nextSlug(text) });
+  }
+
+  return toc;
+}

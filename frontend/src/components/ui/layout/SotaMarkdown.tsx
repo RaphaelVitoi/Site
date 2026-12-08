@@ -78,7 +78,15 @@ const MermaidChart = ({ code }: { code: string }) => {
     'mermaid my-8 flex justify-center overflow-x-auto rounded-3xl border border-white/5 bg-black/40 p-6 shadow-inner [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full';
   if (svg) {
     // Saída de mermaid.render sob securityLevel 'strict' (sanitizada por DOMPurify).
-    return <div className={classe} dangerouslySetInnerHTML={{ __html: svg }} />;
+    return (
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Diagrama"
+        className={classe}
+        dangerouslySetInnerHTML={{ __html: svg }}
+      />
+    );
   }
   return (
     <div className="my-8 rounded-3xl border border-white/5 bg-black/40 p-6 shadow-inner">
@@ -88,26 +96,36 @@ const MermaidChart = ({ code }: { code: string }) => {
           <span>Diagrama exibido em modo código</span>
         </div>
       )}
-      <pre className="text-text-muted overflow-x-auto font-mono text-xs whitespace-pre" aria-busy={!falhou}>
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label="Diagrama em modo código"
+        className="text-text-muted overflow-x-auto font-mono text-xs whitespace-pre"
+        aria-busy={!falhou}
+      >
         {code}
       </pre>
     </div>
   );
 };
 
-// SOTA: Componente para Títulos Interativos com Copiar Link
+// SOTA: Componente para Títulos Interativos com Copiar Link.
+// O heading em si não é clicável (não bloqueia seleção de texto); a cópia é
+// um botão focável separado, visível no hover E no foco por teclado.
 const HeadingWithCopy = ({ level, children, id }: { level: 2 | 3; children: ReactNode; id: string | undefined }) => {
   const Tag = `h${level}` as ElementType;
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = (e: React.MouseEvent) => {
+  const handleCopy = async () => {
     if (!id) return;
-    e.stopPropagation();
     const url = `${globalThis.location.origin}${globalThis.location.pathname}#${id}`;
-    void navigator.clipboard.writeText(url).then(() => {
+    try {
+      await navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    });
+    } catch {
+      // Clipboard negado/indisponível: não afirma cópia que não aconteceu.
+    }
   };
 
   const baseStyles =
@@ -116,20 +134,24 @@ const HeadingWithCopy = ({ level, children, id }: { level: 2 | 3; children: Reac
       : 'text-xl font-bold text-emerald-400 mt-10 mb-4 tracking-tight';
 
   return (
-    <Tag
-      id={id}
-      className={`${baseStyles} group flex cursor-pointer items-center gap-4 transition-all duration-300 hover:translate-x-1`}
-      onClick={handleCopy}
-      title="Clique para copiar o link desta seção"
-    >
+    <Tag id={id} className={`${baseStyles} group flex scroll-mt-32 items-center gap-4`}>
       <span className="grow">{children}</span>
-      {copied ? (
-        <span className="animate-fade-in rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 font-mono text-[0.6rem] font-black tracking-[0.2em] text-emerald-400 uppercase shadow-lg">
-          Link Copiado
-        </span>
-      ) : (
-        <i className="fa-solid fa-link text-text-muted hover:text-accent-indigo text-[0.6em] opacity-0 drop-shadow-[0_0_8px_rgba(99,102,241,0.4)] transition-all group-hover:opacity-60 hover:opacity-100"></i>
-      )}
+      {id &&
+        (copied ? (
+          <span className="animate-fade-in rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 font-mono text-[0.6rem] font-black tracking-[0.2em] text-emerald-400 uppercase shadow-lg">
+            Link Copiado
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={handleCopy}
+            aria-label="Copiar link para esta seção"
+            title="Copiar link para esta seção"
+            className="text-text-muted hover:text-accent-indigo focus-visible:ring-accent-indigo/60 shrink-0 cursor-pointer rounded-full border border-transparent p-1.5 opacity-0 transition-all group-hover:opacity-60 hover:border-white/15 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <i className="fa-solid fa-link text-[0.6em]" aria-hidden="true"></i>
+          </button>
+        ))}
     </Tag>
   );
 };
@@ -224,7 +246,12 @@ const markdownComponents: Components = {
   },
   hr: () => <hr className="my-16 border-t border-white/5 opacity-50" />,
   table: ({ children }) => (
-    <div className="relative my-10 w-full overflow-x-auto rounded-3xl border border-white/10 bg-black/40 shadow-2xl backdrop-blur-md">
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label="Tabela rolável"
+      className="focus-visible:ring-accent-indigo/60 relative my-10 w-full overflow-x-auto rounded-3xl border border-white/10 bg-black/40 shadow-2xl backdrop-blur-md focus-visible:ring-2 focus-visible:outline-none"
+    >
       <table className="w-full border-collapse text-left text-[0.9rem]">{children}</table>
     </div>
   ),

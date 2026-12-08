@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ENCYCLOPEDIA_CATALOG, getEncyclopediaEntry, type EncyclopediaEntry } from '@/lib/encyclopedia-catalog';
-import { createHeadingSlugger } from '@/lib/heading-slugger';
+import { extractMarkdownToc as extractSharedMarkdownToc } from '@/lib/heading-slugger';
 
 export interface TocHeading {
   readonly level: number;
@@ -27,18 +27,14 @@ function resolveRepoRoot(): string {
   return resolve(cwd, '..');
 }
 
-function cleanHeadingText(rawHeading: string): string {
-  return rawHeading
-    .replaceAll(/\[([^[\]]*)\]\([^()]*\)/g, '$1')
-    .replaceAll(/[`*_~]/g, '')
-    .trim();
-}
-
 export function normalizeEncyclopediaMarkdown(raw: string): string {
   // 1. Strip YAML frontmatter
   let body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
 
-  // 2. Strip duplicate top-level "# Title" when ContentPageHeader renders the page H1
+  // 2. Strip duplicate top-level "# Title" when ContentPageHeader renders the page H1.
+  // Os arquivos reais trazem linha(s) em branco após o frontmatter — sem aparar
+  // antes, a primeira linha é vazia e o H1 duplicado nunca era removido.
+  body = body.replace(/^[\r\n]+/, '');
   const firstNewline = body.indexOf('\n');
   const firstLine = firstNewline === -1 ? body : body.slice(0, firstNewline);
   if (/^[ \t]*#[ \t]+\S/.test(firstLine)) {
@@ -94,28 +90,7 @@ export function normalizeEncyclopediaMarkdown(raw: string): string {
 }
 
 export function extractMarkdownToc(markdown: string): TocHeading[] {
-  const toc: TocHeading[] = [];
-  const nextSlug = createHeadingSlugger();
-  const headingRegex = /^(#{2,3})[ \t]+(\S[^\r\n]*)$/gm;
-
-  let match = headingRegex.exec(markdown);
-  while (match !== null) {
-    const marker = match[1];
-    const rawHeading = match[2];
-    if (marker && rawHeading) {
-      const text = cleanHeadingText(rawHeading);
-      if (text) {
-        toc.push({
-          level: marker.length,
-          text,
-          slug: nextSlug(text),
-        });
-      }
-    }
-    match = headingRegex.exec(markdown);
-  }
-
-  return toc;
+  return extractSharedMarkdownToc(markdown);
 }
 
 export function loadEncyclopediaDocument(slug: string): LoadedEncyclopediaDocument | null {

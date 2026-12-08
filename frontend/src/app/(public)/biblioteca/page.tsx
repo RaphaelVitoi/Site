@@ -14,6 +14,14 @@ import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { ROUTES } from '@/constants/routes';
 import { LIBRARY_CATEGORIES, type LibraryCategory } from '@/lib/editorial-catalog';
 
+/** Busca em pt-BR sem fricção: ignora acentos e maiúsculas dos dois lados. */
+function normalizeForSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 export default function BibliotecaIndexPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -27,23 +35,27 @@ export default function BibliotecaIndexPage() {
   }, []);
 
   const filteredCategories = useMemo(() => {
-    const query = searchQuery.toLowerCase().trim();
+    const query = normalizeForSearch(searchQuery.trim());
     return LIBRARY_CATEGORIES.map((category) => {
       if (selectedCategory !== 'all' && category.id !== selectedCategory) {
         return null;
       }
       const matchedArticles = category.articles.filter((art) => {
         if (!query) return true;
-        return (
-          art.title.toLowerCase().includes(query) ||
-          art.desc?.toLowerCase().includes(query) ||
-          art.slug.toLowerCase().includes(query)
+        const haystack = normalizeForSearch(
+          [art.title, art.desc ?? '', art.slug, category.title, ...(art.searchTerms ?? [])].join(' '),
         );
+        return haystack.includes(query);
       });
       if (matchedArticles.length === 0) return null;
       return { ...category, articles: matchedArticles };
     }).filter(Boolean) as LibraryCategory[];
   }, [searchQuery, selectedCategory]);
+
+  const filteredCount = useMemo(
+    () => filteredCategories.reduce((acc, cat) => acc + cat.articles.length, 0),
+    [filteredCategories],
+  );
 
   return (
     <div className="bg-bg-base text-text-bright font-body min-h-screen pb-24">
@@ -114,7 +126,7 @@ export default function BibliotecaIndexPage() {
               {LIBRARY_CATEGORIES.map((cat) => (
                 <CategoryTab
                   key={cat.id}
-                  label={cat.title.split(' ')[0] ?? cat.title}
+                  label={cat.title}
                   count={cat.articles.length}
                   active={selectedCategory === cat.id}
                   onClick={() => setSelectedCategory(cat.id)}
@@ -124,25 +136,36 @@ export default function BibliotecaIndexPage() {
 
             {/* Campo de Busca */}
             <div className="relative w-full md:w-80">
-              <i className="fa-solid fa-magnifying-glass text-text-dim pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-xs" />
+              <label htmlFor="biblioteca-search" className="sr-only">
+                Buscar por conceito ou artigo
+              </label>
+              <i
+                className="fa-solid fa-magnifying-glass text-text-dim pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-xs"
+                aria-hidden="true"
+              />
               <input
+                id="biblioteca-search"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar por conceito ou artigo..."
-                className="placeholder:text-text-dim focus:border-accent-indigo focus:ring-accent-indigo/40 font-body w-full rounded-2xl border border-white/10 bg-slate-950/60 py-3 pr-4 pl-11 text-xs text-white transition-all focus:ring-1 focus:outline-none"
+                className="placeholder:text-text-dim focus:border-accent-indigo focus:ring-accent-indigo/40 font-body w-full rounded-2xl border border-white/10 bg-slate-950/60 py-3 pr-11 pl-11 text-base text-white transition-all focus:ring-1 focus:outline-none sm:text-xs"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="text-text-dim absolute top-1/2 right-3 -translate-y-1/2 rounded px-1.5 py-0.5 text-xs hover:text-white"
+                  aria-label="Limpar busca"
                   title="Limpar busca"
+                  className="text-text-dim absolute top-1/2 right-1.5 flex min-h-8 min-w-8 -translate-y-1/2 items-center justify-center rounded-lg text-xs transition-colors hover:text-white"
                 >
-                  <i className="fa-solid fa-xmark" />
+                  <i className="fa-solid fa-xmark" aria-hidden="true" />
                 </button>
               )}
             </div>
+            <p aria-live="polite" className="sr-only">
+              {filteredCount} {filteredCount === 1 ? 'resultado' : 'resultados'}
+            </p>
           </div>
         </section>
 
@@ -151,8 +174,18 @@ export default function BibliotecaIndexPage() {
           <div className="rounded-4xl border border-white/5 bg-black/20 py-20 text-center">
             <i className="fa-solid fa-book-skull text-text-dim mb-4 block text-4xl" />
             <p className="text-text-muted m-0 text-sm font-bold tracking-widest uppercase">
-              Nenhum artefato encontrado para "{searchQuery}".
+              {searchQuery ? `Nenhum artefato encontrado para "${searchQuery}".` : 'Nenhum artefato nesta seleção.'}
             </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedCategory('all');
+              }}
+              className="text-accent-indigo-light mt-5 rounded-2xl border border-white/10 bg-white/5 px-5 py-2.5 text-xs font-black tracking-widest uppercase transition-colors hover:text-white"
+            >
+              Limpar busca e filtro
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3">
@@ -164,7 +197,9 @@ export default function BibliotecaIndexPage() {
                 <div className="space-y-6">
                   <div className="flex items-center justify-between border-b border-white/5 pb-4">
                     <div className="flex items-center gap-3">
-                      <div className="text-accent-indigo-light flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5">
+                      <div
+                        className={`flex h-10 w-10 items-center justify-center rounded-xl border bg-white/5 ${category.colorClass}`}
+                      >
                         <i className={`fa-solid ${category.icon} text-base`} />
                       </div>
                       <div>
@@ -204,7 +239,10 @@ export default function BibliotecaIndexPage() {
                           )}
                         </div>
                         {article.desc && (
-                          <p className="text-text-dim group-hover/art:text-text-muted m-0 line-clamp-1 pl-4 text-[0.7rem] font-normal transition-colors">
+                          <p
+                            title={article.desc}
+                            className="text-text-dim group-hover/art:text-text-muted m-0 line-clamp-2 pl-4 text-[0.7rem] font-normal transition-colors"
+                          >
                             {article.desc}
                           </p>
                         )}
@@ -236,6 +274,7 @@ function CategoryTab({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={`flex items-center gap-2 rounded-2xl border px-4 py-2 text-xs font-bold tracking-wider uppercase transition-all ${
         active
           ? 'border-[#4F46E5] bg-[#3730A3] text-white shadow-[0_0_15px_rgba(99,102,241,0.3)]'

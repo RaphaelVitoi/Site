@@ -17,6 +17,8 @@ export type ArticleItem = {
   href?: string;
   desc?: string;
   isLab?: boolean;
+  /** Termos de busca extras (topics/formatTags da enciclopédia); não renderizados. */
+  searchTerms?: string[];
 };
 
 export type LibraryCategory = {
@@ -239,6 +241,7 @@ export const LIBRARY_CATEGORIES: LibraryCategory[] = [
       slug: e.slug,
       href: `${ENCYCLOPEDIA_BASE}/${e.slug}`,
       desc: e.subtitle,
+      searchTerms: [...e.topics, ...e.formatTags],
     })),
   },
   {
@@ -252,6 +255,7 @@ export const LIBRARY_CATEGORIES: LibraryCategory[] = [
       slug: e.slug,
       href: `${ENCYCLOPEDIA_BASE}/${e.slug}`,
       desc: e.subtitle,
+      searchTerms: [...e.topics, ...e.formatTags],
     })),
   },
 ];

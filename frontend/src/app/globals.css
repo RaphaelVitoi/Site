@@ -209,6 +209,11 @@
  */
 
 @layer base {
+  html {
+    /* Âncoras de TOC não nascem sob o header fixo. */
+    scroll-padding-top: calc(var(--header-height) + 16px);
+  }
+
   :root {
     /* Header inicial: conteúdo 44px (alvo mínimo da navegação) + 2 × py-6 (48px) + borda. */
     --header-height: 93px;
