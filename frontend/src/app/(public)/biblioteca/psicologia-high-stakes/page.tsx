@@ -63,7 +63,7 @@ export default function PsicologiaHighStakesPage() {
       <ContentPageHeader
         title="Psicologia High Stakes"
         subtitle="A Fenomenologia da Incerteza: Exegese crítica das heurísticas de ICM e controle de tilt."
-        category="Psicologia"
+        category="Psicologia Preditiva" categoryHref="/biblioteca?categoria=psicologia"
         icon="fa-brain"
       />
 

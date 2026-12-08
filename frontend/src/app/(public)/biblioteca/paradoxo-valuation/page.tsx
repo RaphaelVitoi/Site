@@ -52,7 +52,7 @@ export default function ParadoxoValuationPage() {
       <ContentPageHeader
         title="Paradoxo da Valuation"
         subtitle="A matemática do risco assimétrico: Por que fichas ganhas valem menos que fichas perdidas."
-        category="Valuation & Risco"
+        category="Valuation & Risco" categoryHref="/biblioteca?categoria=valuation"
         icon="fa-scale-unbalanced"
       />
 

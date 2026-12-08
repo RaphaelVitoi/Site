@@ -57,7 +57,7 @@ export default function ChipEvVsIcmEvPage() {
 			<ContentPageHeader
 				title="Laboratório ChipEV vs ICMev"
 				subtitle="A distinção fundamental entre acumular plástico (fichas) e proteger patrimônio (valuation) na mesa final."
-				category="Mecânica & ICM"
+				category="Laboratórios & Exegese" categoryHref="/biblioteca?categoria=laboratorios"
 				icon="fa-scale-unbalanced"
 			/>
 

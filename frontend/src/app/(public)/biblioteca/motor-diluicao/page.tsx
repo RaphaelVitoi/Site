@@ -53,7 +53,8 @@ export default function MotorDiluicaoPage() {
       <ContentPageHeader
         title="Motor de Diluição de Edge"
         subtitle="Como a vantagem técnica desaparece em cenários multiway e por que você deve evitar a entropia."
-        category="Teoria de Sistemas"
+        category="Mecânica & ICM"
+        categoryHref="/biblioteca?categoria=mecanica"
         icon="fa-filter"
       />
 

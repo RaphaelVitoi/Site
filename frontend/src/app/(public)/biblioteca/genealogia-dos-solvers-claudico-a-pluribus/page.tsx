@@ -13,18 +13,18 @@ import JsonLd from '@/components/seo/JsonLd';
 import { ROUTES } from '@/constants/routes';
 
 export const metadata = {
-	title: 'De Claudico a Pluribus: A Genealogia dos Solvers | Raphael Vitoi',
-	description:
-		'A evolução histórica e algorítmica da Teoria dos Jogos aplicada ao Poker Racional: Claudico, DeepStack, Libratus, Pluribus, ReBeL e a fronteira do PMev.',
+  title: 'De Claudico a Pluribus: A Genealogia dos Solvers',
+  description:
+    'A evolução histórica e algorítmica da Teoria dos Jogos aplicada ao Poker Racional: Claudico, DeepStack, Libratus, Pluribus, ReBeL e a fronteira do PMev.',
 };
 
 const articleSchema = {
-	'@context': 'https://schema.org',
-	'@type': 'TechArticle',
-	headline: 'De Claudico a Pluribus: A Genealogia dos Solvers e a Fronteira do PMev',
-	description:
-		'Tratado epistemológico sobre a resolução de jogos de informação imperfeita, continual resolving e passivo estrutural multiway.',
-	author: { '@type': 'Person', name: 'Raphael Vitoi' },
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: 'De Claudico a Pluribus: A Genealogia dos Solvers e a Fronteira do PMev',
+  description:
+    'Tratado epistemológico sobre a resolução de jogos de informação imperfeita, continual resolving e passivo estrutural multiway.',
+  author: { '@type': 'Person', name: 'Raphael Vitoi' },
 };
 
 const content = `
@@ -103,45 +103,46 @@ A fronteira do *Poker Racional* habita no entendimento epistemológico dessas m�
 `;
 
 export default function GenealogiaSolversPage() {
-	return (
-		<div className="min-h-screen bg-bg-base text-text-bright pb-24 font-body">
-			<JsonLd data={articleSchema} />
+  return (
+    <div className="bg-bg-base text-text-bright font-body min-h-screen pb-24">
+      <JsonLd data={articleSchema} />
 
-			<ContentPageHeader
-				title="De Claudico a Pluribus"
-				subtitle="A Genealogia dos Solvers e a Fronteira do PMev: De jogos de informação imperfeita à resolução multiway."
-				category="Fundamentos SOTA"
-				icon="fa-network-wired"
-			/>
+      <ContentPageHeader
+        title="De Claudico a Pluribus"
+        subtitle="A Genealogia dos Solvers e a Fronteira do PMev: De jogos de informação imperfeita à resolução multiway."
+        category="Fundamentos SOTA"
+        categoryHref="/biblioteca?categoria=fundamentos"
+        icon="fa-network-wired"
+      />
 
-			<div className="sota-container py-12 md:py-24">
-				<div className="max-w-5xl mx-auto flex flex-col gap-12">
-					<GlassPanel className="p-8 lg:p-14 border-l-4 border-l-accent-indigo shadow-2xl">
-						<SotaMarkdown content={content} demoteHeadings />
-					</GlassPanel>
+      <div className="sota-container py-12 md:py-24">
+        <div className="mx-auto flex max-w-5xl flex-col gap-12">
+          <GlassPanel className="border-l-accent-indigo border-l-4 p-8 shadow-2xl lg:p-14">
+            <SotaMarkdown content={content} demoteHeadings />
+          </GlassPanel>
 
-					{/* Call to Action Integrado ao Simulador Multiway */}
-					<div className="p-8 rounded-3xl bg-linear-to-r from-accent-indigo/20 via-accent-violet/10 to-transparent border border-accent-indigo/30 flex flex-col sm:flex-row items-center justify-between gap-6">
-						<div className="space-y-2 text-center sm:text-left">
-							<span className="text-[0.65rem] font-mono font-bold uppercase tracking-widest text-accent-indigo-light">
-								Laboratório Interativo Vivo
-							</span>
-							<h3 className="text-xl font-black uppercase text-white m-0 tracking-tight">
-								Experimente o HUD Multiway PMev
-							</h3>
-							<p className="text-xs text-text-muted m-0 max-w-xl">
-								Veja a compensação do passivo quadrático do Pluribus em ação direta no Simulador GTO/CFR+.
-							</p>
-						</div>
-						<Link
-							href={ROUTES.SIMULADOR_GTO}
-							className="px-6 py-3 rounded-2xl bg-accent-indigo-surface hover:bg-accent-indigo-surface-active text-white font-bold text-xs uppercase tracking-wider transition-all shadow-lg hover:shadow-accent-indigo/30 shrink-0"
-						>
-							Abrir Simulador GTO
-						</Link>
-					</div>
-				</div>
-			</div>
-		</div>
-	);
+          {/* Call to Action Integrado ao Simulador Multiway */}
+          <div className="from-accent-indigo/20 via-accent-violet/10 border-accent-indigo/30 flex flex-col items-center justify-between gap-6 rounded-3xl border bg-linear-to-r to-transparent p-8 sm:flex-row">
+            <div className="space-y-2 text-center sm:text-left">
+              <span className="text-accent-indigo-light font-mono text-[0.65rem] font-bold tracking-widest uppercase">
+                Laboratório Interativo Vivo
+              </span>
+              <h3 className="m-0 text-xl font-black tracking-tight text-white uppercase">
+                Experimente o HUD Multiway PMev
+              </h3>
+              <p className="text-text-muted m-0 max-w-xl text-xs">
+                Veja a compensação do passivo quadrático do Pluribus em ação direta no Simulador GTO/CFR+.
+              </p>
+            </div>
+            <Link
+              href={ROUTES.SIMULADOR_GTO}
+              className="bg-accent-indigo-surface hover:bg-accent-indigo-surface-active hover:shadow-accent-indigo/30 shrink-0 rounded-2xl px-6 py-3 text-xs font-bold tracking-wider text-white uppercase shadow-lg transition-all"
+            >
+              Abrir Simulador GTO
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }

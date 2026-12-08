@@ -6,6 +6,7 @@ interface ArticleShellProps {
   title: string;
   subtitle?: string;
   category?: string;
+  categoryHref?: string;
   icon?: string;
   /** Sem `shareUrl`, o shell não monta o rodapé de compartilhamento/retorno. */
   shareTitle?: string;
@@ -24,6 +25,7 @@ export function ArticleShell({
   title,
   subtitle,
   category,
+  categoryHref,
   icon,
   shareTitle,
   shareUrl,
@@ -38,6 +40,7 @@ export function ArticleShell({
     title,
     ...(subtitle !== undefined && { subtitle }),
     ...(category !== undefined && { category }),
+    ...(categoryHref !== undefined && { categoryHref }),
     ...(icon !== undefined && { icon }),
   };
   return (

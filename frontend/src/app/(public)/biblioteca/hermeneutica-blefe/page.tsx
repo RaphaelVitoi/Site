@@ -45,7 +45,7 @@ export default function HermeneuticaBlefePage() {
       <ContentPageHeader
         title="A Hermenêutica do Blefe"
         subtitle="A desconstrução bayesiana da agressão ilegítima e a exploração sistemática da entropia cognitiva do oponente."
-        category="Psicologia Preditiva"
+        category="Psicologia Preditiva" categoryHref="/biblioteca?categoria=psicologia"
         icon="fa-masks-theater"
       />
 

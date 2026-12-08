@@ -18,7 +18,7 @@ export default function SmartSniperPage() {
 			<ContentPageHeader
 				title="Protocolo Smart Sniper"
 				subtitle="A antítese do grind tradicional: Gestão de Carreira, Eficiência Matemática e a exegese da Alta Performance em MTTs."
-				category="Doutrina"
+				category="Fundamentos SOTA" categoryHref="/biblioteca?categoria=fundamentos"
 				icon="fa-crosshairs"
 			/>
 

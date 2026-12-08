@@ -63,7 +63,7 @@ export default function FalaciaEquilibrioPage() {
       <ContentPageHeader
         title="A Falácia do Equilíbrio"
         subtitle="Por que o aprendizado tradicional de poker está falhando e como a visão sistêmica muda o jogo."
-        category="Pedagogia SOTA"
+        category="Laboratórios & Exegese" categoryHref="/biblioteca?categoria=laboratorios"
         icon="fa-graduation-cap"
       />
 

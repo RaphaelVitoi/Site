@@ -68,7 +68,7 @@ export default function HierarquiaDecisaoPage() {
       <ContentPageHeader
         title="Hierarquia da Decisão"
         subtitle="As 4 camadas de resolução do pensamento estratégico VITOI: Do snapshot estático à Métrica Soberana."
-        category="Doutrina SOTA"
+        category="Fundamentos SOTA" categoryHref="/biblioteca?categoria=fundamentos"
         icon="fa-layer-group"
       />
 

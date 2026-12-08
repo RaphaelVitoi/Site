@@ -47,7 +47,7 @@ export default function ExegeseDecisaoPage() {
       <ContentPageHeader
         title="Exegese da Decisão"
         subtitle="A desconstrução crônica da tomada de ação através da Tríade GTO/CFR: Arrependimento, Inferência Bayesiana e Modelagem Preditiva."
-        category="Inteligência Artificial"
+        category="Laboratórios & Exegese" categoryHref="/biblioteca?categoria=laboratorios"
         icon="fa-network-wired"
       />
 

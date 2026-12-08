@@ -35,6 +35,13 @@ export async function generateMetadata({ params }: EncyclopediaSlugPageProps): P
   return {
     title: entry.title,
     description: entry.subtitle,
+    alternates: { canonical: `/biblioteca/enciclopedia/${slug}` },
+    openGraph: {
+      title: entry.title,
+      description: entry.subtitle,
+      type: 'article',
+      url: `/biblioteca/enciclopedia/${slug}`,
+    },
   };
 }
 

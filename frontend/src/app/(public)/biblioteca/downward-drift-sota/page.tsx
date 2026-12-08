@@ -67,7 +67,7 @@ export default function DownwardDriftPage() {
       <ContentPageHeader
         title="Downward Drift"
         subtitle="Entenda a compressão mecânica de sizings em Mesas Finais e como a gravidade do prêmio altera a agressão."
-        category="Mecânica Nash"
+        category="Mecânica & ICM" categoryHref="/biblioteca?categoria=mecanica"
         icon="fa-arrow-down-wide-short"
       />
 

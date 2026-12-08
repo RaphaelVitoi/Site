@@ -55,7 +55,7 @@ export default function AmortizacaoEdgePage() {
       <ContentPageHeader
         title="A Amortização da Edge"
         subtitle="Por que você aprende poker errado: A degradação da superioridade técnica em ecossistemas de baixa resolução."
-        category="Laboratórios & Exegese"
+        category="Laboratórios & Exegese" categoryHref="/biblioteca?categoria=laboratorios"
         icon="fa-shield-halved"
       />
 

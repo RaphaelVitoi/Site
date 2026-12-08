@@ -74,7 +74,7 @@ export default function ToyGamesPage() {
       <ContentPageHeader
         title="Toy Games (Predator Mode)"
         subtitle="A abstração laboratorial das dinâmicas GTO: Polarização, Vantagem de Nuts e Isolamento de Ranges."
-        category="Laboratórios & Exegese"
+        category="Laboratórios & Exegese" categoryHref="/biblioteca?categoria=laboratorios"
         icon="fa-microscope"
       />
 

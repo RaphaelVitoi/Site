@@ -50,7 +50,7 @@ export default function RiscoRessurreicaoPage() {
       <ContentPageHeader
         title="Risco de Ressurreição"
         subtitle="A métrica invisível da Fear Equity: O custo catastrófico de dobrar um short stack e destruir o equilíbrio de pressão da mesa."
-        category="Valuation & Risco"
+        category="Valuation & Risco" categoryHref="/biblioteca?categoria=valuation"
         icon="fa-skull-crossbones"
       />
 

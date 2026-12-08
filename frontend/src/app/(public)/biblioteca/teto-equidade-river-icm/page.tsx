@@ -52,7 +52,7 @@ export default function TetoEquidadeRiverPage() {
       <ContentPageHeader
         title="Teto de Equidade River"
         subtitle="A barreira invisível de Valuation e a assimetria brutal de risco na última street."
-        category="Mecânica & ICM"
+        category="Mecânica & ICM" categoryHref="/biblioteca?categoria=mecanica"
         icon="fa-arrow-up-right-dots"
       />
 

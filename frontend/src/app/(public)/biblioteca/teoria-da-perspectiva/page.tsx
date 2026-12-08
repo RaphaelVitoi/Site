@@ -111,7 +111,7 @@ export default function TeoriaPerspectivaPage() {
       <ContentPageHeader
         title="Teoria da Perspectiva & PMev"
         subtitle="A fundamentação científica de Kahneman & Tversky e o arcabouço formal de 6 camadas da Perspectiva Matemática."
-        category="Psicologia Econômica"
+        category="Laboratórios & Exegese" categoryHref="/biblioteca?categoria=laboratorios"
         icon="fa-brain"
       />
 

@@ -76,7 +76,7 @@ export default function MasterclassLessonPage() {
       <ContentPageHeader
         title="Masterclass 1.2"
         subtitle="Heurísticas de ICM no Pós-Flop: A ciência por trás da dissipação do Risk Premium."
-        category="Aula Técnica"
+        category="Mecânica & ICM" categoryHref="/biblioteca?categoria=mecanica"
         icon="fa-chalkboard-user"
       />
 

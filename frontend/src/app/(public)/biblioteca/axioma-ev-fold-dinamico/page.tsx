@@ -56,7 +56,7 @@ export default function AxiomaEvFoldPage() {
       <ContentPageHeader
         title="Axioma do EV Fold Dinâmico"
         subtitle="A matemática do Custo Afundado e a ancoragem da decisão no verdadeiro valor da abstenção."
-        category="Valuation & Risco"
+        category="Valuation & Risco" categoryHref="/biblioteca?categoria=valuation"
         icon="fa-anchor"
       />
 

@@ -7,7 +7,7 @@
  * DESIGN: Diagramação simétrica áurea, busca em tempo real com fricção zero e categorização dinâmica.
  */
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
@@ -25,6 +25,17 @@ function normalizeForSearch(value: string): string {
 export default function BibliotecaIndexPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+
+  // Breadcrumb dos artigos aponta para cá com ?categoria=<id> (filtro compartilhável).
+  useEffect(() => {
+    const categoria = new URLSearchParams(window.location.search).get('categoria');
+    if (categoria && LIBRARY_CATEGORIES.some((c) => c.id === categoria)) {
+      setSelectedCategory(categoria);
+    }
+  }, []);
+
+  const volumesCount = LIBRARY_CATEGORIES.find((c) => c.id === 'enciclopedia')?.articles.length ?? 0;
+  const treatisesCount = LIBRARY_CATEGORIES.find((c) => c.id === 'tratados')?.articles.length ?? 0;
 
   const totalArticles = useMemo(() => {
     return LIBRARY_CATEGORIES.reduce((acc, cat) => acc + cat.articles.length, 0);
@@ -99,8 +110,9 @@ export default function BibliotecaIndexPage() {
 
           <div className="relative z-10 mt-6 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-5 sm:flex-row sm:items-center">
             <p className="text-text-muted m-0 text-xs sm:text-sm">
-              <strong className="text-white">Atlas Científico SSOT:</strong> acesse diretamente os 11 volumes da
-              Enciclopédia PMev (PKO, Mystery Bounty, Satélites, Rebuy) e os 6 Tratados/Provas Formais.
+              <strong className="text-white">Atlas Científico SSOT:</strong> acesse diretamente os {volumesCount}{' '}
+              volumes da Enciclopédia PMev (PKO, Mystery Bounty, Satélites, Rebuy) e os {treatisesCount} Tratados/Provas
+              Formais.
             </p>
             <Link
               href={ROUTES.ENCICLOPEDIA}

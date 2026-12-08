@@ -100,7 +100,7 @@ export default function ManifestoAxiomasPage() {
       <ContentPageHeader
         title="Manifesto SOTA"
         subtitle="Axiomas da Perspectiva: A união entre Teoria dos Jogos e Psicologia de Sistemas."
-        category="Doutrina"
+        category="Fundamentos SOTA" categoryHref="/biblioteca?categoria=fundamentos"
         icon="fa-scroll"
       />
 

@@ -15,6 +15,7 @@ import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
 import TableOfContents from '@/components/ui/layout/TableOfContents';
 import { SITE_CONFIG } from '@/constants/site';
 import { getPublishedContent } from '@/lib/content-article';
+import { EDITORIAL_ARTICLES, LIBRARY_CATEGORIES } from '@/lib/editorial-catalog';
 
 interface PageProps {
   readonly params: Promise<{
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!content) {
     return {
-      title: `Artigo não encontrado | ${SITE_CONFIG.name}`,
+      title: 'Artigo não encontrado',
       description: 'O artefato solicitado não está disponível no catálogo dinâmico.',
     };
   }
@@ -39,8 +40,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = content.description || fallbackDesc;
 
   return {
-    title: `${content.title} | ${SITE_CONFIG.name}`,
+    title: content.title,
     description,
+    alternates: { canonical: `/biblioteca/${slug}` },
     openGraph: {
       title: content.title,
       description,
@@ -61,11 +63,16 @@ export default async function DynamicArticlePage({ params }: PageProps) {
 
   if (!content) notFound();
 
+  const editorialCategoryId = EDITORIAL_ARTICLES.find((a) => a.slug === slug)?.categoryId;
+  const categoryLabel =
+    LIBRARY_CATEGORIES.find((c) => c.id === editorialCategoryId)?.title ?? content.category ?? 'Ensaio';
+
   return (
     <ArticleShell
       title={content.title}
       subtitle={content.description || ''}
-      category={content.category || 'Ensaio'}
+      category={categoryLabel}
+      {...(editorialCategoryId ? { categoryHref: `/biblioteca?categoria=${editorialCategoryId}` } : {})}
       icon="fa-book-open"
       shareTitle={`${content.title} | ${SITE_CONFIG.author}`}
       shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/${slug}`}
@@ -88,18 +95,24 @@ export default async function DynamicArticlePage({ params }: PageProps) {
 
           <div className="bg-accent-indigo/5 border-accent-indigo/10 rounded-3xl border p-8">
             <h2 className="text-glow-indigo mb-4 text-[0.6rem] font-black tracking-widest text-white uppercase">
-              Metadados SOTA
+              Sobre este artigo
             </h2>
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-text-dim text-[0.55rem] font-bold uppercase">Status</span>
+                <span className="text-text-dim text-[0.55rem] font-bold uppercase">Categoria</span>
                 <span className="text-accent-indigo-light bg-accent-indigo/10 border-accent-indigo/20 rounded border px-2 py-0.5 text-[0.55rem] font-black tracking-widest uppercase">
-                  Conteúdo dinâmico
+                  {categoryLabel}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-text-dim text-[0.55rem] font-bold uppercase">Canal</span>
-                <span className="text-text-bright font-mono text-[0.55rem] font-black uppercase">Loader Prisma</span>
+                <span className="text-text-dim text-[0.55rem] font-bold uppercase">Atualizado em</span>
+                <span className="text-text-bright font-mono text-[0.55rem] font-black uppercase">
+                  {new Date(content.updatedAt).toLocaleDateString('pt-BR', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                </span>
               </div>
             </div>
           </div>

@@ -65,7 +65,7 @@ export default function IcmContraMesaRealPage() {
 			<ContentPageHeader
 				title="O ICM contra a mesa real"
 				subtitle="Quinze mil estados de torneios reais, o lugar em que cada um terminou e uma pergunta simples: o ICM acerta mais do que as fichas?"
-				category="Mecânica & ICM"
+				category="Mecânica & ICM" categoryHref="/biblioteca?categoria=mecanica"
 				icon="fa-flask-vial"
 			/>
 

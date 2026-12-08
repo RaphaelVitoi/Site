@@ -55,7 +55,7 @@ export default function GeometriaRiscoPage() {
       <ContentPageHeader
         title="Geometria do Risco"
         subtitle="Vá além do ganho e perda: entenda a estrutura tridimensional que governa cada decisão soberana."
-        category="Conceito SOTA"
+        category="Mecânica & ICM" categoryHref="/biblioteca?categoria=mecanica"
         icon="fa-cube"
       />
 

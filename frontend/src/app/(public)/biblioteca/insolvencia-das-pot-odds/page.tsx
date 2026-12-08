@@ -82,7 +82,7 @@ export default function InsolvenciaPotOddsPage() {
       <ContentPageHeader
         title="Insolvência das Pot Odds"
         subtitle="Por que focar no preço imediato é a rota mais rápida para a erosão de stack em Mesas Finais."
-        category="Teoria Crítica"
+        category="Valuation & Risco" categoryHref="/biblioteca?categoria=valuation"
         icon="fa-biohazard"
       />
 

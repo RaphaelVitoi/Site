@@ -51,7 +51,7 @@ export default function FatorPsiPage() {
       <ContentPageHeader
         title="O Fator Ψ"
         subtitle="A quantificação matemática da irracionalidade humana e a exploração sistemática de vieses cognitivos sob pressão."
-        category="Psicologia Preditiva"
+        category="Psicologia Preditiva" categoryHref="/biblioteca?categoria=psicologia"
         icon="fa-brain"
       />
 

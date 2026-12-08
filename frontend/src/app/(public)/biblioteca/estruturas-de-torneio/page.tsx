@@ -84,7 +84,8 @@ export default function EstruturasDeTorneioPage() {
       <ContentPageHeader
         title="Arquétipos Estruturais"
         subtitle="O framework de classificação e resposta mecânica perante curvas de premiação assimétricas."
-        category="Biblioteca Analítica"
+        category="Mecânica & ICM"
+        categoryHref="/biblioteca?categoria=mecanica"
         icon="fa-chart-pie"
       />
 
