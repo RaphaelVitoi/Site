@@ -169,7 +169,29 @@ Despachou, liberou: o remetente **não bloqueia em poll**. Em vez disso:
 5. O relatório de retorno fecha com **estimado × real por salto** — é essa
    tabela que recalibra o próximo ETA.
 
-## 12. Referências medidas
+## 12. Ritual das 23:30 — Aeris coleta, Tier 1 higieniza
+
+Aeris é membro **transversal**: não participa necessariamente do ciclo
+decisório, não bloqueia entregas e não substitui o Ars. Em paralelo às missões,
+ele mantém a coletânea longitudinal da equipe — logs, tempos por hop (ETA
+estimado × real), resultados de watchdog/snapshots, anomalias e padrões — em
+formato diário compacto (JSONL + digest com os **principais marcos do dia**
+destacados), para avaliação sob demanda ou automatizada às **23:30**.
+
+Às 23:30, sobre a entrega dele, o **Tier 1 higieniza e otimiza as memórias da
+equipe**: distila fatos repetidos ou inchados (começando pela memória da líder),
+atualiza o substrato, corrige o processo onde a coletânea nomeou deficiência e
+registra o fato do dia. Capacidades ainda não provadas (ex.: o Artifex como
+executor de código de produto) **se revelam longitudinalmente nesses logs** — o
+ETA real contra o estimado, o retrabalho e os erros por salto são a medida,
+nunca a impressão. Deficiência nomeada às 23:30 vira tratamento na sessão
+seguinte, não comentário arquivado.
+
+Ordem do ritual: Aeris coleta (23:30) → digest com marcos/anomalias → Tier 1
+higieniza memórias e trata as nomeações → ledger de calibração das 23:59 lê o
+dia já tratado.
+
+## 13. Referências medidas
 
 - Operação Espelho + Correção 4: `reports/orca-team-test-2026-12-08/` (report.md
   e fractal-run.md) no Site.

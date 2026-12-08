@@ -371,4 +371,9 @@ resultado mediano. Paralelismo pós-despacho (skill fractal-delegation §11):
 despachou, liberou — ETA por salto com σ≈25-30%, timer de mailbox nos
 checkpoints (ETA−σ, ETA, +σ, +2σ, depois intervalos compostos), trabalho
 paralelo no intervalo e anomalia registrada para investigação ao fim da tarefa
-corrente, nunca poll bloqueante.
+corrente, nunca poll bloqueante. Ritual das 23:30 (definido pelo Tier 0,
+2026-12-08): o Aeris — transversal, fora do ciclo decisório — coleta logs,
+benchmarks, anomalias e padrões do dia com os marcos principais em digest; o
+Tier 1 então higieniza e otimiza as memórias da equipe e trata as deficiências
+nomeadas. A capacidade do Artifex se revela longitudinalmente nesses logs (ETA
+real × estimado, retrabalho, erros por salto), não por palpite.
