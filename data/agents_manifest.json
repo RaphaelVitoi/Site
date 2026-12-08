@@ -45,6 +45,7 @@
       "windows-system-maintenance",
       "windows-visual-tuning",
       "session-impact-evaluator",
+      "fractal-delegation",
       "site-session-handoff"
     ],
     "specialized_scripts": [

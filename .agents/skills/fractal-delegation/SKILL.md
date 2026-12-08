@@ -1,0 +1,137 @@
+---
+name: fractal-delegation
+description: >-
+  Delegação fractal pela equipe Orca (Tier 0/Tier 1 -> Virtus -> Ars/membros)
+  com compressão de retorno, decisão no nó competente e alertas por mailbox.
+  Usar quando delegar trabalho a Virtus ou à equipe dela (Artifex, Argus,
+  Sentinela, Ars), quando um despacho seu viaja pela cadeia Orca, ou ao reportar
+  resultado de volta ao Tier 0. Não usar para trabalho direto de célula única
+  nem para clonar cerimônia em tarefa trivial.
+---
+
+# Fractal Delegation — delegação piramidal com retorno comprimido
+
+Protocolo operante da equipe Orca do ecossistema, medido na Operação Espelho
+(2026-12-08). Otimização permanente: **não reexecutar cerimônia** — seguir o
+roteiro mínimo da seção 6 e escalar só o que for crítico.
+
+## 1. Topologia (piramidal em cada nível)
+
+```
+DESCIDA (distribui)                 SUBIDA (retorna e comprime)
+Tier 0  ── intenção/decisão ──►     relatório mínimo de decisão
+  │                                   ▲
+Tier 1 supervisor (Tinsel)            │ substrato consolidado
+  │                                   │
+Virtus (líder/orquestradora) ──► Ars (gate, na subida)
+  │  distribui por papel             ▲
+  ├─► Argus (evidência bruta) ────────┤
+  ├─► Artifex (síntese/execução) ─────┤  retornam À VIRTUS
+  └─► Sentinela (validação) ──────────┘
+```
+
+- A Virtus distribui; a equipe **retorna a ela**; ela avalia e consolida; **só
+  então** submete ao Ars; o veredito volta a ela; ela responde ao Tier 1; o Tier
+  1 responde ao Tier 0.
+- O Ars não é relay da equipe: ninguém entrega direto a ele, e nada sobe ao Tier
+  1 sem passar pela avaliação dela e pelo veredito dele.
+- Em cada nível a forma se repete (fractal): quem recebe grande devolve menor,
+  preservando ponteiros de evidência.
+
+## 2. Substrato por nível
+
+| Nível   | Recebe                                      | Devolve                                                | Decide                                          |
+| ------- | ------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------- |
+| Tier 0  | “resolvido” + pormenores que importam       | intenção, veto, arbitragem constitucional              | só o crítico/constitucional                     |
+| Tier 1  | consolidado da Virtus                       | ao Tier 0: resolvido + residuais nomeados              | o não crítico, incl. substituição de mesmo tier |
+| Virtus  | brief completo com guardrails               | consolidado com ids e tabela de evidências             | decomposição, consolidação, correções           |
+| Ars     | consolidado avaliado pela Virtus            | veredito aprovado/bloqueado por item, com escopo exato | gate: bloqueia sem evidência                    |
+| Membros | fatia de papel + invariantes por referência | evidência/síntese/validação no seu escopo              | nada fora da fatia atribuída                    |
+
+Invariantes do substrato (iguais em todos os níveis, por referência — nunca
+copiar o cânone inteiro): lei da evidência; target lock; sem commit/push sem
+ordem expressa; replies por mailbox; reporte
+mudou/verificado/não-verificado/resta; piso de segurança. Ponteiros canônicos:
+`Site/CLAUDE.md`, `CLAUDE.md` da raiz, `COSMOVISAO.md`, `MODUS_OPERANDI.md`.
+
+## 3. Decisão no nó competente (modo “resolvido”)
+
+- Item **não crítico** se resolve onde está: quem recebeu, mediu e decidiu no
+  seu escopo devolve apenas **“resolvido”** mais os pormenores que mudam a
+  decisão do nível acima (números, residuais, dependências nomeadas). O vértice
+  não decide o que já foi decidido abaixo com critério robusto.
+- Sobe ao vértice somente: irreversível, credencial/ato pessoal do dono,
+  produção pública, ou mudança constitucional. Todo o resto é Tier 1.
+- **Feudo é preferência e arbitragem, não proibição:** na indisponibilidade de
+  um agente, outro do mesmo tier executa em seu lugar (ex.: com Anthropic
+  indisponível e OpenAI restrita à automação do ledger das 23:59, o Tier 1
+  presente resolve inclusive nas superfícies deles — settings, plugins,
+  registros).
+
+## 4. Compressão de retorno (com preservação)
+
+A cada salto de subida: **descartar narrativa e processo; nunca descartar
+ponteiros** (ids de mensagem, paths, números, vereditos, residuais). Resíduo não
+some na compressão — sobe nomeado. Referência medida da Operação Espelho: brief
+inicial 2.604 chars; replies de membros somam ~10,6 mil chars de evidência e
+vereditos ~8,7 mil; consolidado da Virtus ao Tier 1: 4.069 chars (~79% menores
+que o agregado probatório, sem perder nenhum id). Contar chars só quando a
+missão pedir a métrica — não virar cerimônia.
+
+## 5. Alertas de mailbox (obrigatório)
+
+- Toda ordem e resposta viaja por **orchestration reply** na thread da ordem.
+  Texto só no chat **não alerta** o remetente.
+- O remetente consulta o mailbox do seu terminal
+  (`orca orchestration inbox --terminal <handle>`); o terminal-mailbox do Tier 1
+  é o `TINSEL-CLI` (criar com `--keep-open` se ausente).
+- Status intermediários também por reply curto — silêncio longo sem status é
+  falha de protocolo, não eficiência.
+
+## 6. Roteiro mínimo (não gastar tempo duas vezes)
+
+1. **Despacho (Tier 1 → Virtus):** um handoff só, com missão, artefato esperado,
+   guardrails e o formato do retorno. Corpos longos: enviar por `--body-file` (o
+   scanner do shell recusa corpos longos inline).
+2. **Decomposição (Virtus):** despachos paralelos por papel quando as evidências
+   independem; seriados quando há dependência (evidência → síntese). Cada membro
+   recebe só a sua fatia + referência ao substrato.
+3. **Retornos à Virtus** por reply em cada thread; ela avalia e consolida.
+4. **Gate do Ars** sobre o consolidado — bloqueio parcial vira correção
+   dela/Artifex e reverificação; sem veredito, nada sobe.
+5. **Consolidado ao Tier 1** por reply: artefato, sequência com ids, veredito,
+   residuais nomeados, erros exatos, limites cumpridos.
+6. **Tier 1 → Tier 0:** “resolvido” + pormenores que importam (decisão,
+   números-chave, residuais, dependências nomeadas do dono). Nada além.
+
+## 7. Guardrails (valem em todos os saltos)
+
+- Sem commit/push sem ordem expressa do Tier 0 — ou decisão Tier 1 formalmente
+  delegada e registrada.
+- Credencial nunca em substrato (só nomes/ids/paths); o que exigir login real do
+  dono vira dependência nomeada, nunca gambiarra.
+- MCPs por papel via gateway compartilhado (`:8933/servers/<nome>/mcp`,
+  Playwright `:8931/mcp`) — nunca instância stdio por bot; remotos de escrita
+  ficam no hub (Virtus) e só executam sob ordem.
+- Escopo de edição = artefato atribuído + memórias dos bots; medir listener
+  antes de encerrar qualquer processo; portas canônicas (`:17042`, `:3000`) são
+  recurso único.
+
+## 8. Anti-padrões (medidos em 2026-12-08)
+
+- Escalar ao vértice o que o nó já podia decidir com evidência.
+- Deixar residual “pendente” sem executar a evidência faltante quando o escopo
+  permite — pendência declarada é para o que exige o dono, não para o que a
+  cadeia pode medir.
+- Responder só no chat e achar que alertou; monitorar sem reagir na thread.
+- Copiar documento canônico para dentro do bot (diverge) em vez de ponteiro.
+- Tratar preferência de superfície como feudo proibitivo: mesmo tier substitui
+  na indisponibilidade.
+
+## 9. Referências medidas
+
+- Operação Espelho + Correção 4: `reports/orca-team-test-2026-12-08/` (report.md
+  e fractal-run.md) no Site.
+- Protocolo na casa da líder: `~/.orca/bots/virtus/memory/substrato-minimo.md` e
+  `memory/mailbox-protocol.md`.
+- Matriz de MCPs por papel: `~/.orca/bots/virtus/memory/mcp-architecture.md`.

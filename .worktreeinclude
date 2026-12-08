@@ -1,0 +1,4 @@
+# Arquivos ignorados copiados para novos worktrees (segredos ficam aqui, nunca no git)
+.env.local
+frontend/.env.local
+frontend/.env

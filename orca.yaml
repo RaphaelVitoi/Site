@@ -1,0 +1,12 @@
+# Configuração Orca do projeto Site — defaults para novos worktrees.
+# Setup roda no checkout novo; segredos ficam nos arquivos ignorados
+# referenciados pelo .worktreeinclude (nunca neste arquivo).
+scripts:
+  setup: |
+    npm install
+    uv sync --all-groups --all-extras
+setupAgentStartupPolicy: wait-for-setup
+defaultTabs:
+  - title: Agent
+  - title: Git status
+    command: git status --short
