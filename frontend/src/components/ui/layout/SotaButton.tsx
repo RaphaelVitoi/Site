@@ -35,12 +35,12 @@ function getButtonVariantClass(variant: string) {
       return 'bg-transparent border-2 border-white/10 text-white hover:bg-white/5 hover:border-white/20';
     case 'ghost':
       return 'bg-transparent text-text-muted hover:bg-white/5 hover:text-white';
+    case 'gold':
+      return 'bg-linear-to-r from-amber-500 to-amber-600 text-slate-950 font-black shadow-md shadow-amber-500/20 hover:from-amber-400 hover:to-amber-500 hover:shadow-lg hover:shadow-amber-500/30 border border-amber-400/40';
     case 'primary':
     case 'indigo':
     default:
       return 'bg-accent-indigo-surface hover:bg-accent-indigo-surface-active text-white shadow-[0_4px_15px_rgba(99,102,241,0.25)] hover:shadow-[0_8px_30px_rgba(99,102,241,0.4)] border border-white/10 hover:border-white/20';
-    case 'gold':
-      return 'bg-linear-to-r from-amber-500 to-amber-600 text-slate-950 font-black shadow-md shadow-amber-500/20 hover:from-amber-400 hover:to-amber-500 hover:shadow-lg hover:shadow-amber-500/30 border border-amber-400/40';
   }
 }
 

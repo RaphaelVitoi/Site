@@ -39,9 +39,10 @@ export async function proxy(req: NextRequest) {
   // por tipo de rota — nonce só onde há renderização por requisição (medido).
   const { pathname } = req.nextUrl;
   const nonce = btoa(crypto.randomUUID());
+  const devEval = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
   const scriptSrc = isDynamicRoute(pathname)
-    ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval' blob:${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`
-    : `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`;
+    ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval' blob:${devEval}`
+    : `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:${devEval}`;
   const csp = [
     "default-src 'self'",
     scriptSrc,

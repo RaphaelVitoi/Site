@@ -68,8 +68,9 @@ for (const d of redirectDest) {
 // Catálogo editorial SSOT (O3): slugs do catálogo == ROUTES.LIBRARY == diretórios físicos.
 const catalog = readFileSync(path.join(frontendRoot, 'src/lib/editorial-catalog.ts'), 'utf8');
 const catalogSlugs = [...catalog.matchAll(/slug:\s*'([^']+)'/g)].map((m) => m[1]);
-const nonPhysicalBlock = catalog.match(/NON_PHYSICAL_ARTICLE_SLUGS = \[([\s\S]*?)\]/)?.[1] ?? '';
-const nonPhysicalSlugs = [...nonPhysicalBlock.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+const nonPhysicalMatch = /NON_PHYSICAL_ARTICLE_SLUGS = \[([\s\S]*?)\]/.exec(catalog);
+const nonPhysicalBlock = nonPhysicalMatch?.[1] ?? '';
+const nonPhysicalSlugs = new Set([...nonPhysicalBlock.matchAll(/'([^']+)'/g)].map((m) => m[1]));
 const routesTs = readFileSync(path.join(frontendRoot, 'src/constants/routes.ts'), 'utf8');
 const libraryBlock = routesTs.slice(routesTs.indexOf('LIBRARY:'));
 const routeSlugs = [...libraryBlock.matchAll(/articlePath\('([^']+)'\)/g)].map((m) => m[1]);
@@ -84,13 +85,14 @@ const physicalDirs = readdirSync(bibDir, { withFileTypes: true })
       existsSync(path.join(bibDir, e.name, 'page.tsx')),
   )
   .map((e) => e.name)
-  .sort();
-const sameSet = (a, b) => [...a].sort().join('\n') === [...b].sort().join('\n');
+  .sort((a, b) => a.localeCompare(b));
+const sameSet = (a, b) =>
+  [...a].sort((x, y) => x.localeCompare(y)).join('\n') === [...b].sort((x, y) => x.localeCompare(y)).join('\n');
 if (new Set(catalogSlugs).size !== catalogSlugs.length) errors.push('catálogo editorial com slug duplicado');
 if (!sameSet(catalogSlugs, routeSlugs)) errors.push('catálogo editorial diverge de ROUTES.LIBRARY');
 if (
   !sameSet(
-    catalogSlugs.filter((s) => !nonPhysicalSlugs.includes(s)),
+    catalogSlugs.filter((s) => !nonPhysicalSlugs.has(s)),
     physicalDirs,
   )
 ) {

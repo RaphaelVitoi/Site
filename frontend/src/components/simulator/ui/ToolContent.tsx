@@ -64,7 +64,7 @@ export interface ToolContentProps {
   readonly onExportHrc: HandlersResult['handleExportHRC'];
 }
 
-export function LoadingFallback({ label = 'Carregando ferramenta…' }: { label?: string }) {
+export function LoadingFallback({ label = 'Carregando ferramenta…' }: Readonly<{ label?: string }>) {
   return (
     <div
       role="status"
