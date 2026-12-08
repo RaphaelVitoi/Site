@@ -166,7 +166,7 @@ export default async function DashboardPage() {
     <div className="bg-bg-base text-text-bright font-body min-h-screen overflow-x-hidden pb-24">
       <ContentPageHeader
         title="Telemetria AGN"
-        subtitle="Painel quântico de monitoramento do ecossistema de agentes SOTA e telemetria financeira."
+        subtitle="Painel de monitoramento do ecossistema de agentes SOTA e telemetria financeira."
         category="Orquestrador"
         icon="fa-satellite-dish"
       />
@@ -255,7 +255,7 @@ export default async function DashboardPage() {
                   </div>
                   <div>
                     <h2 className="group-hover:text-accent-emerald-light m-0 text-base font-bold text-white transition-colors">
-                      Laboratório Quântico (EV)
+                      Laboratório de Telemetria (EV)
                     </h2>
                     <p className="text-text-muted m-0 mt-1 text-xs">Telemetria e distorções ICM em tempo real</p>
                   </div>

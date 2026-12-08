@@ -12,7 +12,7 @@ test('tool tabs support keyboard selection with a single tab stop', () => {
   render(<Harness />);
   const list = screen.getByRole('tablist', { name: 'Ferramentas do simulador' });
   expect(list).toBeDefined();
-  const initial = screen.getByRole('tab', { name: 'Cenário' });
+  const initial = screen.getByRole('tab', { name: 'Cenário — comece aqui: monte o spot' });
   fireEvent.keyDown(initial, { key: 'ArrowRight' });
   const next = screen.getByRole('tab', { name: 'PMev — Perspectiva Matemática' });
   expect(next.getAttribute('aria-selected')).toBe('true');

@@ -8,7 +8,7 @@
  * tabindex seguem sobre a lista plana derivada dos grupos.
  */
 
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import type { ActiveTool } from '../MasterSimulator';
 
 interface SimulatorNavigationProps {
@@ -32,7 +32,15 @@ const TOOL_GROUPS: readonly {
   {
     id: 'monte',
     titulo: 'Monte (comece aqui)',
-    tools: [{ id: 'scenario', label: 'Cenário', icon: 'fa-chess-board', color: 'indigo' }],
+    tools: [
+      {
+        id: 'scenario',
+        label: 'Cenário',
+        icon: 'fa-chess-board',
+        color: 'indigo',
+        ariaLabel: 'Cenário — comece aqui: monte o spot',
+      },
+    ],
   },
   {
     id: 'analise',
@@ -45,7 +53,13 @@ const TOOL_GROUPS: readonly {
         color: 'emerald',
         ariaLabel: 'PMev — Perspectiva Matemática',
       },
-      { id: 'calculator', label: 'Calculadora', icon: 'fa-calculator', color: 'sky' },
+      {
+        id: 'calculator',
+        label: 'Calculadora',
+        icon: 'fa-calculator',
+        color: 'sky',
+        ariaLabel: 'Calculadora de equidade',
+      },
       { id: 'matchup', label: 'Matchups', icon: 'fa-people-arrows', color: 'violet' },
       { id: 'comparar', label: 'Radar', icon: 'fa-bullseye', color: 'indigo' },
     ],
@@ -83,57 +97,62 @@ export default function SimulatorNavigation({ activeTool, onSelectTool }: Readon
     <div
       role="tablist"
       aria-label="Ferramentas do simulador"
-      className="no-scrollbar relative flex w-full max-w-full items-center justify-start gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/60 p-1.5 shadow-inner md:justify-between"
+      className="no-scrollbar relative flex w-full max-w-full items-center justify-start gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/60 p-1.5 shadow-inner"
     >
       <div className="from-accent-indigo/5 pointer-events-none absolute inset-0 min-w-full bg-radial-[at_top_left] to-transparent" />
 
       {TOOL_GROUPS.map((group, groupIndex) => (
-        <div key={group.id} className="relative z-10 flex items-center gap-1.5">
-          {groupIndex > 0 && <div aria-hidden="true" className="mx-1 h-6 w-px shrink-0 bg-white/10" />}
-          <div role="group" aria-label={group.titulo} className="flex items-center gap-1.5">
-            {group.tools.map((t) => {
-              flatIndex += 1;
-              const index = flatIndex;
-              const isActive = activeTool === t.id;
+        <Fragment key={group.id}>
+          {groupIndex > 0 && <div aria-hidden="true" className="h-6 w-px shrink-0 bg-white/10" />}
+          <div
+            style={{ flexGrow: group.tools.length }}
+            className="relative z-10 flex min-w-0 items-center gap-1.5 md:basis-0"
+          >
+            <div role="group" aria-label={group.titulo} className="flex min-w-0 flex-1 items-center gap-1.5">
+              {group.tools.map((t) => {
+                flatIndex += 1;
+                const index = flatIndex;
+                const isActive = activeTool === t.id;
 
-              return (
-                <button
-                  type="button"
-                  key={t.id}
-                  onClick={() => onSelectTool(t.id)}
-                  id={`simulator-tab-${t.id}`}
-                  aria-controls="simulator-tool-panel"
-                  aria-label={t.ariaLabel}
-                  tabIndex={isActive ? 0 : -1}
-                  ref={(node) => {
-                    tabRefs.current[index] = node;
-                  }}
-                  onKeyDown={(event) => handleKeyDown(event, index)}
-                  aria-selected={isActive}
-                  role="tab"
-                  className={`group/btn relative flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2 py-2 text-[0.65rem] font-black tracking-[0.12em] uppercase transition-all duration-300 active:scale-95 sm:px-3 sm:text-[0.7rem] md:min-w-0 md:flex-1 ${
-                    isActive ? 'text-white' : 'text-text-dim hover:text-text-muted hover:bg-white/5'
-                  }`}
-                >
-                  {isActive && (
-                    <div
-                      aria-hidden="true"
-                      className="sota-enter-fade bg-accent-indigo/20 border-accent-indigo/40 absolute inset-0 rounded-xl border shadow-lg shadow-indigo-500/10"
-                    />
-                  )}
-
-                  <div
-                    className={`relative z-10 flex items-center justify-center transition-all duration-300 ${isActive ? 'scale-110' : 'opacity-50 group-hover/btn:opacity-90'}`}
+                return (
+                  <button
+                    type="button"
+                    key={t.id}
+                    onClick={() => onSelectTool(t.id)}
+                    id={`simulator-tab-${t.id}`}
+                    aria-controls="simulator-tool-panel"
+                    aria-label={t.ariaLabel ?? t.label}
+                    tabIndex={isActive ? 0 : -1}
+                    ref={(node) => {
+                      tabRefs.current[index] = node;
+                    }}
+                    onKeyDown={(event) => handleKeyDown(event, index)}
+                    aria-selected={isActive}
+                    role="tab"
+                    className={`group/btn relative flex min-h-[44px] min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-2 py-2 text-[0.65rem] font-black tracking-[0.12em] uppercase transition-all duration-300 active:scale-95 sm:px-3 sm:text-[0.7rem] md:min-w-0 md:flex-1 md:basis-0 ${
+                      isActive ? 'text-white' : 'text-text-dim hover:text-text-muted hover:bg-white/5'
+                    }`}
                   >
-                    <i className={`fa-solid ${t.icon} ${isActive ? 'text-accent-indigo text-glow-indigo' : ''}`} />
-                  </div>
+                    {isActive && (
+                      <div
+                        aria-hidden="true"
+                        className="sota-enter-fade bg-accent-indigo/20 border-accent-indigo/40 absolute inset-0 rounded-xl border shadow-lg shadow-indigo-500/10"
+                      />
+                    )}
 
-                  <span className="relative z-10">{t.label}</span>
-                </button>
-              );
-            })}
+                    <div
+                      className={`relative z-10 flex shrink-0 items-center justify-center transition-all duration-300 ${isActive ? 'scale-110' : 'opacity-50 group-hover/btn:opacity-90'}`}
+                    >
+                      <i className={`fa-solid ${t.icon} ${isActive ? 'text-accent-indigo text-glow-indigo' : ''}`} />
+                    </div>
+
+                    <span className="relative z-10 hidden whitespace-nowrap lg:inline">{t.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        </Fragment>
       ))}
     </div>
   );

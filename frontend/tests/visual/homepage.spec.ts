@@ -31,14 +31,20 @@ test.describe('Visual Regression — Homepage (SOTA GOLD)', () => {
         video.currentTime = 0;
       }
       // Kill CSS animations + transitions + SMIL
-      document.querySelectorAll('*').forEach(el => {
+      // Overlay de devtools do Next (badge "Issues") nao e produto.
+      document.querySelectorAll('nextjs-portal').forEach((el) => el.remove());
+      document.querySelectorAll('*').forEach((el) => {
         const s = (el as HTMLElement).style;
         s.animation = 'none';
         s.transition = 'none';
         void (el as HTMLElement).offsetHeight; // force reflow
       });
-      document.querySelectorAll('animate, animateTransform, animateMotion').forEach(a => {
-        try { (a as Element & { endElement(): void }).endElement(); } catch { /* already ended */ }
+      document.querySelectorAll('animate, animateTransform, animateMotion').forEach((a) => {
+        try {
+          (a as Element & { endElement(): void }).endElement();
+        } catch {
+          /* already ended */
+        }
       });
     });
     await page.waitForFunction(() => document.fonts.status === 'loaded');
@@ -58,7 +64,9 @@ test.describe('Visual Regression — Homepage (SOTA GOLD)', () => {
 
     // Freeze CSS animations for deterministic snapshot
     await page.evaluate(() => {
-      document.querySelectorAll('*').forEach(el => {
+      // Overlay de devtools do Next (badge "Issues") nao e produto.
+      document.querySelectorAll('nextjs-portal').forEach((el) => el.remove());
+      document.querySelectorAll('*').forEach((el) => {
         const s = (el as HTMLElement).style;
         s.animation = 'none';
         s.transition = 'none';

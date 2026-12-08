@@ -137,7 +137,7 @@ const nextConfig = {
           },
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+            value: 'camera=(), geolocation=(), payment=(), usb=()',
           },
         ],
       },

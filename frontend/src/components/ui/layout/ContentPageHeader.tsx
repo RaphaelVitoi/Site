@@ -42,16 +42,21 @@ export function ContentPageHeader({
             <Link href="/" className="hover:text-accent-amber flex items-center gap-2 transition-colors">
               <i className="fa-solid fa-house text-xs" /> Home
             </Link>
-            <i className="fa-solid fa-chevron-right text-[0.6rem] text-white/50" />
             {category && (
-              <>
+              <span className="hidden items-center gap-4 sm:flex">
+                <i className="fa-solid fa-chevron-right text-[0.6rem] text-white/50" />
                 <Link href={categoryHref} className="hover:text-accent-amber transition-colors">
                   {category}
                 </Link>
                 <i className="fa-solid fa-chevron-right text-[0.6rem] text-white/50" />
-              </>
+              </span>
             )}
-            <span className="max-w-50 truncate text-white/90">{title}</span>
+            {category ? (
+              <i className="fa-solid fa-chevron-right text-[0.6rem] text-white/50 sm:hidden" />
+            ) : (
+              <i className="fa-solid fa-chevron-right text-[0.6rem] text-white/50" />
+            )}
+            <span className="min-w-0 text-white/90">{title}</span>
           </nav>
 
           <div className="flex flex-col justify-between gap-12 lg:flex-row lg:items-end">
