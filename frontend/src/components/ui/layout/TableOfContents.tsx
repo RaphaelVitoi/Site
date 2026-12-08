@@ -1,6 +1,6 @@
 import { extractMarkdownToc } from '@/lib/heading-slugger';
 
-interface TocItem {
+export interface TocItem {
   level: number;
   text: string;
   slug: string;

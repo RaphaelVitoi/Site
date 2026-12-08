@@ -6,10 +6,12 @@
  */
 
 import type { Metadata } from 'next';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import PmLensPanel from '@/components/simulator/panels/PmLensPanel';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
+import { SITE_CONFIG } from '@/constants/site';
 
 export const metadata: Metadata = {
   title: 'Axioma do EV Fold Dinâmico',
@@ -52,16 +54,21 @@ Interaja com o laboratório abaixo. Ajuste o **Sunk Cost** e os modificadores de
 
 export default function AxiomaEvFoldPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="Axioma do EV Fold Dinâmico"
-        subtitle="A matemática do Custo Afundado e a ancoragem da decisão no verdadeiro valor da abstenção."
-        category="Valuation & Risco" categoryHref="/biblioteca?categoria=valuation"
-        icon="fa-anchor"
-      />
+    <ArticleShell
+  title="Axioma do EV Fold Dinâmico"
+  subtitle="A matemática do Custo Afundado e a ancoragem da decisão no verdadeiro valor da abstenção."
+  category="Valuation & Risco"
+  categoryHref="/biblioteca?categoria=valuation"
+  icon="fa-anchor"
+  shareTitle={`Axioma do EV Fold Dinâmico | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/axioma-ev-fold-dinamico`}
+  width="wide"
+  toc={extractMarkdownToc(content)}
+  prevNext={{prev: { title: "Paradoxo da Valuation", href: "/biblioteca/paradoxo-valuation" }, next: { title: "Insolvência das Pot Odds", href: "/biblioteca/insolvencia-das-pot-odds" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto flex max-w-5xl flex-col gap-16">
+      
+        
           <GlassPanel className="border-l-accent-amber group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
@@ -69,8 +76,9 @@ export default function AxiomaEvFoldPage() {
           <div className="relative z-10 w-full">
             <PmLensPanel />
           </div>
-        </div>
-      </div>
-    </div>
+        
+      
+    
+</ArticleShell>
   );
 }

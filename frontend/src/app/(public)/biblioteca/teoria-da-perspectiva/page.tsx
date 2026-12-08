@@ -8,14 +8,14 @@
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
-import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SectionHeader } from '@/components/ui/layout/SectionHeader';
 import { PmevRangeViewer } from '@/components/simulator/PmevRangeViewer';
 import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
 
 export const metadata: Metadata = {
   title: 'Teoria da Perspectiva & PMev',
@@ -107,27 +107,32 @@ A Teoria da Perspectiva não é uma anomalia a ser eliminada, mas a física fund
 
 export default function TeoriaPerspectivaPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen">
-      <ContentPageHeader
-        title="Teoria da Perspectiva & PMev"
-        subtitle="A fundamentação científica de Kahneman & Tversky e o arcabouço formal de 6 camadas da Perspectiva Matemática."
-        category="Laboratórios & Exegese"
-        categoryHref="/biblioteca?categoria=laboratorios"
-        icon="fa-brain"
-      />
+    <ArticleShell
+  title="Teoria da Perspectiva & PMev"
+  subtitle="A fundamentação científica de Kahneman & Tversky e o arcabouço formal de 6 camadas da Perspectiva Matemática."
+  category="Laboratórios & Exegese"
+  categoryHref="/biblioteca?categoria=laboratorios"
+  icon="fa-brain"
+  shareTitle={`Teoria da Perspectiva & PMev | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/teoria-da-perspectiva`}
+  backLinkText="Voltar para Biblioteca"
+  width="wide"
+  toc={extractMarkdownToc(content)}
+  prevNext={{prev: { title: "A Amortização da Edge", href: "/biblioteca/voce-aprende-poker-errado" }, next: { title: "Falácia do Equilíbrio", href: "/biblioteca/falacia-equilibrio-pedagogia" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
+      
         <SectionHeader
           step="01"
           label="Fundamentação & Arcabouço"
           title="O Algoritmo da Decisão sob Pressão"
           description="Como o cérebro processa risco e recompensa e a formalização matemática da PMev em 6 camadas."
         />
-        <div className="mx-auto mb-16 max-w-5xl">
+        
           <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
-        </div>
+        
 
         <GlassPanel className="border-accent-indigo/30 mx-auto mb-16 flex max-w-5xl flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
           <div>
@@ -168,14 +173,10 @@ export default function TeoriaPerspectivaPage() {
         <div className="mx-auto max-w-5xl">
           <PmevRangeViewer />
         </div>
-      </div>
+      
 
-      <ContentFooter
-        shareTitle={`Teoria da Perspectiva & PMev | ${SITE_CONFIG.author}`}
-        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.TEORIA_PERSPECTIVA}`}
-        backLinkHref={ROUTES.BIBLIOTECA}
-        backLinkText="Voltar para Biblioteca"
-      />
-    </div>
+      
+    
+</ArticleShell>
   );
 }

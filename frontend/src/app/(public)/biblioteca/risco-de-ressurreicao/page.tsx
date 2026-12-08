@@ -6,10 +6,12 @@
  */
 
 import type { Metadata } from 'next';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import ResurrectionRiskSimulator from '@/components/simulator/ResurrectionRiskSimulator';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
+import { SITE_CONFIG } from '@/constants/site';
 
 export const metadata: Metadata = {
   title: 'Risco de Ressurreição',
@@ -46,16 +48,21 @@ Teste o laboratório abaixo. Modifique o Stack do Chip Leader e perceba como a b
 
 export default function RiscoRessurreicaoPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="Risco de Ressurreição"
-        subtitle="A métrica invisível da Fear Equity: O custo catastrófico de dobrar um short stack e destruir o equilíbrio de pressão da mesa."
-        category="Valuation & Risco" categoryHref="/biblioteca?categoria=valuation"
-        icon="fa-skull-crossbones"
-      />
+    <ArticleShell
+  title="Risco de Ressurreição"
+  subtitle="A métrica invisível da Fear Equity: O custo catastrófico de dobrar um short stack e destruir o equilíbrio de pressão da mesa."
+  category="Valuation & Risco"
+  categoryHref="/biblioteca?categoria=valuation"
+  icon="fa-skull-crossbones"
+  shareTitle={`Risco de Ressurreição | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/risco-de-ressurreicao`}
+  width="wide"
+  toc={extractMarkdownToc(content)}
+  prevNext={{prev: { title: "A Falácia das Pot Odds e a Perspectiva", href: "/biblioteca/falacia-das-pot-odds-e-perspectiva" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto flex max-w-5xl flex-col gap-16">
+      
+        
           <GlassPanel className="border-l-accent-amber group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
@@ -63,8 +70,9 @@ export default function RiscoRessurreicaoPage() {
           <div className="relative z-10 w-full">
             <ResurrectionRiskSimulator />
           </div>
-        </div>
-      </div>
-    </div>
+        
+      
+    
+</ArticleShell>
   );
 }

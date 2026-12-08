@@ -6,12 +6,11 @@
  */
 
 import type { Metadata } from 'next';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
-import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
-import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
 
 export const metadata: Metadata = {
   title: 'Motor de Diluição de Edge',
@@ -49,29 +48,30 @@ O Operador Soberano busca o isolamento. O objetivo é sempre simplificar a árvo
 
 export default function MotorDiluicaoPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="Motor de Diluição de Edge"
-        subtitle="Como a vantagem técnica desaparece em cenários multiway e por que você deve evitar a entropia."
-        category="Mecânica & ICM"
-        categoryHref="/biblioteca?categoria=mecanica"
-        icon="fa-filter"
-      />
+    <ArticleShell
+  title="Motor de Diluição de Edge"
+  subtitle="Como a vantagem técnica desaparece em cenários multiway e por que você deve evitar a entropia."
+  category="Mecânica & ICM"
+  categoryHref="/biblioteca?categoria=mecanica"
+  icon="fa-filter"
+  shareTitle={`Motor de Diluição de Edge | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/motor-diluicao`}
+  backLinkText="Voltar para Biblioteca"
+  width="reading"
+  toc={extractMarkdownToc(content)}
+  prevNext={{prev: { title: "Heurística ICM Pós-Flop", href: "/biblioteca/heuristica-icm-pos-flop-aula" }, next: { title: "Teto Equidade River ICM", href: "/biblioteca/teto-equidade-river-icm" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto max-w-4xl">
+      
+        
           <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
-        </div>
-      </div>
+        
+      
 
-      <ContentFooter
-        shareTitle={`Motor de Diluição de Edge | ${SITE_CONFIG.author}`}
-        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.MOTOR_DILUICAO}`}
-        backLinkHref={ROUTES.BIBLIOTECA}
-        backLinkText="Voltar para Biblioteca"
-      />
-    </div>
+      
+    
+</ArticleShell>
   );
 }

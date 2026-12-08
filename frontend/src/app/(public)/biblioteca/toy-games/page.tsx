@@ -7,11 +7,13 @@
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import PostFlopPanel from '@/components/simulator/panels/PostFlopPanel';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
 import { ROUTES } from '@/constants/routes';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
+import { SITE_CONFIG } from '@/constants/site';
 
 export const metadata: Metadata = {
   title: 'Toy Games (Predator Mode)',
@@ -70,17 +72,21 @@ Em um toy game de ICM severo, uma frequência de fold muito alta contra o CL pod
 
 export default function ToyGamesPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="Toy Games (Predator Mode)"
-        subtitle="A abstração laboratorial das dinâmicas GTO: Polarização, Vantagem de Nuts e Isolamento de Ranges."
-        category="Laboratórios & Exegese"
-        categoryHref="/biblioteca?categoria=laboratorios"
-        icon="fa-microscope"
-      />
+    <ArticleShell
+  title="Toy Games (Predator Mode)"
+  subtitle="A abstração laboratorial das dinâmicas GTO: Polarização, Vantagem de Nuts e Isolamento de Ranges."
+  category="Laboratórios & Exegese"
+  categoryHref="/biblioteca?categoria=laboratorios"
+  icon="fa-microscope"
+  shareTitle={`Toy Games (Predator Mode) | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/toy-games`}
+  width="wide"
+  toc={extractMarkdownToc(content)}
+  prevNext={{prev: { title: "Laboratório ChipEV vs ICMev", href: "/biblioteca/laboratorio-chipev-vs-icmev" }, next: { title: "Nós de Calibração (Aula 1.2)", href: "/biblioteca/nos-de-calibragem" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto flex max-w-5xl flex-col gap-16">
+      
+        
           <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
@@ -106,8 +112,9 @@ export default function ToyGamesPage() {
           <div className="relative z-10 w-full">
             <PostFlopPanel scenarioId="toy_game_iso" activePlayers={2} heroIsIp={true} />
           </div>
-        </div>
-      </div>
-    </div>
+        
+      
+    
+</ArticleShell>
   );
 }

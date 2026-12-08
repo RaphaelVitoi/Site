@@ -7,10 +7,12 @@
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
 import { ROUTES } from '@/constants/routes';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
+import { SITE_CONFIG } from '@/constants/site';
 
 export const metadata: Metadata = {
   title: 'Arquétipos de Estruturas de Torneio',
@@ -80,17 +82,21 @@ Dados declarados do cenário didático:
 
 export default function EstruturasDeTorneioPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="Arquétipos Estruturais"
-        subtitle="O framework de classificação e resposta mecânica perante curvas de premiação assimétricas."
-        category="Mecânica & ICM"
-        categoryHref="/biblioteca?categoria=mecanica"
-        icon="fa-chart-pie"
-      />
+    <ArticleShell
+  title="Arquétipos Estruturais"
+  subtitle="O framework de classificação e resposta mecânica perante curvas de premiação assimétricas."
+  category="Mecânica & ICM"
+  categoryHref="/biblioteca?categoria=mecanica"
+  icon="fa-chart-pie"
+  shareTitle={`Arquétipos Estruturais | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/estruturas-de-torneio`}
+  width="reading"
+  toc={extractMarkdownToc(content)}
+  prevNext={{prev: { title: "Teto Equidade River ICM", href: "/biblioteca/teto-equidade-river-icm" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto flex max-w-4xl flex-col gap-12">
+      
+        
           <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-cyan border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
@@ -124,8 +130,9 @@ export default function EstruturasDeTorneioPage() {
               </Link>
             </div>
           </GlassPanel>
-        </div>
-      </div>
-    </div>
+        
+      
+    
+</ArticleShell>
   );
 }

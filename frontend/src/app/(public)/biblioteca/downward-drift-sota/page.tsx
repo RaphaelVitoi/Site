@@ -6,13 +6,12 @@
  */
 
 import type { Metadata } from 'next';
-import ContentFooter from '@/components/ui/layout/ContentFooter';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { DownwardDriftSimulator } from '@/components/simulator/DownwardDriftSimulator';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
-import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
 
 export const metadata: Metadata = {
   title: 'Downward Drift no ICM',
@@ -63,32 +62,33 @@ Em 2026-09-18, o laboratório de pesquisa do ecossistema executou a medição re
 
 export default function DownwardDriftPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="Downward Drift"
-        subtitle="Entenda a compressão mecânica de sizings em Mesas Finais e como a gravidade do prêmio altera a agressão."
-        category="Mecânica & ICM"
-        categoryHref="/biblioteca?categoria=mecanica"
-        icon="fa-arrow-down-wide-short"
-      />
+    <ArticleShell
+  title="Downward Drift"
+  subtitle="Entenda a compressão mecânica de sizings em Mesas Finais e como a gravidade do prêmio altera a agressão."
+  category="Mecânica & ICM"
+  categoryHref="/biblioteca?categoria=mecanica"
+  icon="fa-arrow-down-wide-short"
+  shareTitle={`Downward Drift | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/downward-drift-sota`}
+  backLinkText="Voltar para Biblioteca"
+  width="reading"
+  toc={extractMarkdownToc(content)}
+  prevNext={{next: { title: "Geometria do Risco", href: "/biblioteca/geometria-do-risco" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto max-w-4xl">
+      
+        
           <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
           <div className="mt-16">
             <DownwardDriftSimulator />
           </div>
-        </div>
-      </div>
+        
+      
 
-      <ContentFooter
-        shareTitle={`Downward Drift | ${SITE_CONFIG.author}`}
-        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.DOWNWARD_DRIFT}`}
-        backLinkHref={ROUTES.BIBLIOTECA}
-        backLinkText="Voltar para Biblioteca"
-      />
-    </div>
+      
+    
+</ArticleShell>
   );
 }

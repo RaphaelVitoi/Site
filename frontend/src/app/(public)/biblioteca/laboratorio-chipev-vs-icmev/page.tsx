@@ -8,12 +8,11 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
-import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
-import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
 
 const EquityCalculator = dynamic(
 	() => import('@/components/simulator/panels/EquityCalculator'),
@@ -53,16 +52,22 @@ Utilize a Calculadora Malmuth-Harville abaixo. Modifique a estrutura de premiaç
 
 export default function ChipEvVsIcmEvPage() {
 	return (
-		<div className="min-h-screen bg-bg-base text-text-bright pb-24">
-			<ContentPageHeader
-				title="Laboratório ChipEV vs ICMev"
-				subtitle="A distinção fundamental entre acumular plástico (fichas) e proteger patrimônio (valuation) na mesa final."
-				category="Laboratórios & Exegese" categoryHref="/biblioteca?categoria=laboratorios"
-				icon="fa-scale-unbalanced"
-			/>
+		<ArticleShell
+  title="Laboratório ChipEV vs ICMev"
+  subtitle="A distinção fundamental entre acumular plástico (fichas) e proteger patrimônio (valuation) na mesa final."
+  category="Laboratórios & Exegese"
+  categoryHref="/biblioteca?categoria=laboratorios"
+  icon="fa-scale-unbalanced"
+  shareTitle={`Laboratório ChipEV vs ICMev | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/laboratorio-chipev-vs-icmev`}
+  backLinkText="Voltar para Biblioteca"
+  width="wide"
+  toc={extractMarkdownToc(content)}
+  prevNext={{prev: { title: "Falácia do Equilíbrio", href: "/biblioteca/falacia-equilibrio-pedagogia" }, next: { title: "Toy Games (Predator Mode)", href: "/biblioteca/toy-games" }}}
+>
 
-			<div className="sota-container py-12 md:py-24">
-				<div className="max-w-5xl mx-auto flex flex-col gap-16">
+			
+				
 					<GlassPanel className="p-8 lg:p-12 border-l-4 border-l-accent-indigo shadow-2xl group transition-colors hover:border-l-accent-emerald">
 						<SotaMarkdown content={content} demoteHeadings />
 					</GlassPanel>
@@ -70,15 +75,11 @@ export default function ChipEvVsIcmEvPage() {
 					<div className="w-full relative z-10">
 						<EquityCalculator />
 					</div>
-				</div>
-			</div>
+				
+			
 
-			<ContentFooter
-				shareTitle={`Laboratório ChipEV vs ICMev | ${SITE_CONFIG.author}`}
-				shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.LAB_CHIPEV_ICMEV}`}
-				backLinkHref={ROUTES.BIBLIOTECA}
-				backLinkText="Voltar para Biblioteca"
-			/>
-		</div>
+			
+		
+</ArticleShell>
 	);
 }

@@ -6,12 +6,11 @@
  */
 
 import type { Metadata } from 'next';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
-import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
-import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
 
 export const metadata: Metadata = {
   title: 'Geometria do Risco',
@@ -51,28 +50,30 @@ O Operador Soberano não toma decisões em 2D. Ele identifica em qual arquétipo
 
 export default function GeometriaRiscoPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="Geometria do Risco"
-        subtitle="Vá além do ganho e perda: entenda a estrutura tridimensional que governa cada decisão soberana."
-        category="Mecânica & ICM" categoryHref="/biblioteca?categoria=mecanica"
-        icon="fa-cube"
-      />
+    <ArticleShell
+  title="Geometria do Risco"
+  subtitle="Vá além do ganho e perda: entenda a estrutura tridimensional que governa cada decisão soberana."
+  category="Mecânica & ICM"
+  categoryHref="/biblioteca?categoria=mecanica"
+  icon="fa-cube"
+  shareTitle={`Geometria do Risco | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/geometria-do-risco`}
+  backLinkText="Voltar para Biblioteca"
+  width="reading"
+  toc={extractMarkdownToc(content)}
+  prevNext={{prev: { title: "Downward Drift & Compressão", href: "/biblioteca/downward-drift-sota" }, next: { title: "Entendendo o ICM e Heurísticas", href: "/biblioteca/entendendo-o-icm-e-suas-heuristicas" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto max-w-4xl">
+      
+        
           <GlassPanel className="border-t-accent-indigo border-t-8 p-8 lg:p-12">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
-        </div>
-      </div>
+        
+      
 
-      <ContentFooter
-        shareTitle={`Geometria do Risco | ${SITE_CONFIG.author}`}
-        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.GEOMETRIA_RISCO}`}
-        backLinkHref={ROUTES.BIBLIOTECA}
-        backLinkText="Voltar para Biblioteca"
-      />
-    </div>
+      
+    
+</ArticleShell>
   );
 }

@@ -6,10 +6,12 @@
  */
 
 import type { Metadata } from 'next';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GtoCfrContent } from '@/components/simulator/GtoCfrContent';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
+import { SITE_CONFIG } from '@/constants/site';
 
 export const metadata: Metadata = {
   title: 'Exegese da Decisão',
@@ -43,16 +45,21 @@ O amador tenta adivinhar as cartas. O solver comercial (legado) assume que o opo
 
 export default function ExegeseDecisaoPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="Exegese da Decisão"
-        subtitle="A desconstrução crônica da tomada de ação através da Tríade GTO/CFR: Arrependimento, Inferência Bayesiana e Modelagem Preditiva."
-        category="Laboratórios & Exegese" categoryHref="/biblioteca?categoria=laboratorios"
-        icon="fa-network-wired"
-      />
+    <ArticleShell
+  title="Exegese da Decisão"
+  subtitle="A desconstrução crônica da tomada de ação através da Tríade GTO/CFR: Arrependimento, Inferência Bayesiana e Modelagem Preditiva."
+  category="Laboratórios & Exegese"
+  categoryHref="/biblioteca?categoria=laboratorios"
+  icon="fa-network-wired"
+  shareTitle={`Exegese da Decisão | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/exegese-da-decisao`}
+  width="wide"
+  toc={extractMarkdownToc(content)}
+  prevNext={{next: { title: "A Amortização da Edge", href: "/biblioteca/voce-aprende-poker-errado" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto flex max-w-5xl flex-col gap-16">
+      
+        
           <GlassPanel className="border-l-accent-emerald border-l-4 p-8 shadow-2xl lg:p-12">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
@@ -60,8 +67,9 @@ export default function ExegeseDecisaoPage() {
           <div className="relative z-10 w-full">
             <GtoCfrContent />
           </div>
-        </div>
-      </div>
-    </div>
+        
+      
+    
+</ArticleShell>
   );
 }

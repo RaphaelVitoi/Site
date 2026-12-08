@@ -9,12 +9,12 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import ContentFooter from '@/components/ui/layout/ContentFooter';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
 import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
 
 const ReferencialAula12 = dynamic(() => import('@/components/simulator/ReferencialAula12'), {
   ssr: false,
@@ -86,17 +86,22 @@ O acúmulo de fichas no pote altera a relação de SPR, mas o motor preserva o c
 
 export default function NosDeCalibragemPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="Nós de Calibração"
-        subtitle="A validação empírica e ancoragem matemática dos 97 nós da Aula 1.2 no Motor ICM."
-        category="Laboratórios & Exegese"
-        categoryHref="/biblioteca?categoria=laboratorios"
-        icon="fa-anchor"
-      />
+    <ArticleShell
+  title="Nós de Calibração"
+  subtitle="A validação empírica e ancoragem matemática dos 97 nós da Aula 1.2 no Motor ICM."
+  category="Laboratórios & Exegese"
+  categoryHref="/biblioteca?categoria=laboratorios"
+  icon="fa-anchor"
+  shareTitle={`Nós de Calibração | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/nos-de-calibragem`}
+  backLinkText="Voltar para Biblioteca"
+  width="wide"
+  toc={extractMarkdownToc(content)}
+  prevNext={{prev: { title: "Toy Games (Predator Mode)", href: "/biblioteca/toy-games" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto flex max-w-5xl flex-col gap-12">
+      
+        
           <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-cyan border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
@@ -139,15 +144,11 @@ export default function NosDeCalibragemPage() {
 
             <ReferencialAula12 />
           </div>
-        </div>
-      </div>
+        
+      
 
-      <ContentFooter
-        shareTitle={`Nós de Calibração | ${SITE_CONFIG.author}`}
-        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.NOS_CALIBRAGEM}`}
-        backLinkHref={ROUTES.BIBLIOTECA}
-        backLinkText="Voltar para Biblioteca"
-      />
-    </div>
+      
+    
+</ArticleShell>
   );
 }

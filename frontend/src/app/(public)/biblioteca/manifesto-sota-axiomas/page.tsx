@@ -6,12 +6,11 @@
  */
 
 import type { Metadata } from 'next';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
-import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
-import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
 
 export const metadata: Metadata = {
   title: 'Manifesto SOTA — Axiomas',
@@ -96,29 +95,30 @@ No ecossistema SOTA, o aprendizado não é volátil. Cada desvio (exploit) calcu
 
 export default function ManifestoAxiomasPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen">
-      <ContentPageHeader
-        title="Manifesto SOTA"
-        subtitle="Axiomas da Perspectiva: A união entre Teoria dos Jogos e Psicologia de Sistemas."
-        category="Fundamentos SOTA"
-        categoryHref="/biblioteca?categoria=fundamentos"
-        icon="fa-scroll"
-      />
+    <ArticleShell
+  title="Manifesto SOTA"
+  subtitle="Axiomas da Perspectiva: A união entre Teoria dos Jogos e Psicologia de Sistemas."
+  category="Fundamentos SOTA"
+  categoryHref="/biblioteca?categoria=fundamentos"
+  icon="fa-scroll"
+  shareTitle={`Manifesto SOTA | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/manifesto-sota-axiomas`}
+  backLinkText="Voltar para Biblioteca"
+  width="reading"
+  toc={extractMarkdownToc(content)}
+  prevNext={{next: { title: "Hierarquia da Decisão", href: "/biblioteca/hierarquia-da-decisao" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto max-w-4xl">
+      
+        
           <GlassPanel className="border-t-accent-indigo border-t-8 p-10 lg:p-16">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
-        </div>
-      </div>
+        
+      
 
-      <ContentFooter
-        shareTitle={`Manifesto SOTA | ${SITE_CONFIG.author}`}
-        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.MANIFESTO_SOTA}`}
-        backLinkHref={ROUTES.BIBLIOTECA}
-        backLinkText="Voltar para Biblioteca"
-      />
-    </div>
+      
+    
+</ArticleShell>
   );
 }

@@ -6,12 +6,11 @@
  */
 
 import type { Metadata } from 'next';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
-import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
-import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
 
 export const metadata: Metadata = {
   title: 'Insolvência das Pot Odds',
@@ -78,29 +77,30 @@ Para um jogador de elite, as pot odds são apenas o esqueleto de uma decisão. A
 
 export default function InsolvenciaPotOddsPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen">
-      <ContentPageHeader
-        title="Insolvência das Pot Odds"
-        subtitle="Por que focar no preço imediato é a rota mais rápida para a erosão de stack em Mesas Finais."
-        category="Valuation & Risco"
-        categoryHref="/biblioteca?categoria=valuation"
-        icon="fa-biohazard"
-      />
+    <ArticleShell
+  title="Insolvência das Pot Odds"
+  subtitle="Por que focar no preço imediato é a rota mais rápida para a erosão de stack em Mesas Finais."
+  category="Valuation & Risco"
+  categoryHref="/biblioteca?categoria=valuation"
+  icon="fa-biohazard"
+  shareTitle={`Insolvência das Pot Odds | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/insolvencia-das-pot-odds`}
+  backLinkText="Voltar para Biblioteca"
+  width="reading"
+  toc={extractMarkdownToc(content)}
+  prevNext={{prev: { title: "Axioma do EV Fold Dinâmico", href: "/biblioteca/axioma-ev-fold-dinamico" }, next: { title: "A Falácia das Pot Odds e a Perspectiva", href: "/biblioteca/falacia-das-pot-odds-e-perspectiva" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto max-w-4xl">
+      
+        
           <GlassPanel className="border-l-accent-rose border-l-4 p-8 lg:p-12">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
-        </div>
-      </div>
+        
+      
 
-      <ContentFooter
-        shareTitle={`A Insolvência das Pot Odds | ${SITE_CONFIG.author}`}
-        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.INSOLVENCIA_POT_ODDS}`}
-        backLinkHref={ROUTES.BIBLIOTECA}
-        backLinkText="Voltar para Biblioteca"
-      />
-    </div>
+      
+    
+</ArticleShell>
   );
 }

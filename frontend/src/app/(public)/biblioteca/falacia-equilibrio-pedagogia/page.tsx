@@ -6,12 +6,11 @@
  */
 
 import type { Metadata } from 'next';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
-import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
-import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
 
 export const metadata: Metadata = {
   title: 'A Falácia do Equilíbrio na Pedagogia',
@@ -59,29 +58,30 @@ O aprendizado soberano foca na **Adaptação Elástica**: quão longe você pode
 
 export default function FalaciaEquilibrioPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen">
-      <ContentPageHeader
-        title="A Falácia do Equilíbrio"
-        subtitle="Por que o aprendizado tradicional de poker está falhando e como a visão sistêmica muda o jogo."
-        category="Laboratórios & Exegese"
-        categoryHref="/biblioteca?categoria=laboratorios"
-        icon="fa-graduation-cap"
-      />
+    <ArticleShell
+  title="A Falácia do Equilíbrio"
+  subtitle="Por que o aprendizado tradicional de poker está falhando e como a visão sistêmica muda o jogo."
+  category="Laboratórios & Exegese"
+  categoryHref="/biblioteca?categoria=laboratorios"
+  icon="fa-graduation-cap"
+  shareTitle={`A Falácia do Equilíbrio | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/falacia-equilibrio-pedagogia`}
+  backLinkText="Voltar para Biblioteca"
+  width="reading"
+  toc={extractMarkdownToc(content)}
+  prevNext={{prev: { title: "Teoria da Perspectiva & PMev", href: "/biblioteca/teoria-da-perspectiva" }, next: { title: "Laboratório ChipEV vs ICMev", href: "/biblioteca/laboratorio-chipev-vs-icmev" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto max-w-4xl">
+      
+        
           <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
-        </div>
-      </div>
+        
+      
 
-      <ContentFooter
-        shareTitle={`A Falácia do Equilíbrio | ${SITE_CONFIG.author}`}
-        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.FALACIA_EQUILIBRIO}`}
-        backLinkHref={ROUTES.BIBLIOTECA}
-        backLinkText="Voltar para Biblioteca"
-      />
-    </div>
+      
+    
+</ArticleShell>
   );
 }

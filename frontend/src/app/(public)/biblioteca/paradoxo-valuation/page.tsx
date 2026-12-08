@@ -6,10 +6,12 @@
  */
 
 import type { Metadata } from 'next';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import EquityCalculator from '@/components/simulator/panels/EquityCalculator';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
+import { SITE_CONFIG } from '@/constants/site';
 
 export const metadata: Metadata = {
   title: 'Paradoxo da Valuation',
@@ -48,16 +50,21 @@ Observe o calculador ICM abaixo. Ao modificar a estrutura de prêmios ou os stac
 
 export default function ParadoxoValuationPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="Paradoxo da Valuation"
-        subtitle="A matemática do risco assimétrico: Por que fichas ganhas valem menos que fichas perdidas."
-        category="Valuation & Risco" categoryHref="/biblioteca?categoria=valuation"
-        icon="fa-scale-unbalanced"
-      />
+    <ArticleShell
+  title="Paradoxo da Valuation"
+  subtitle="A matemática do risco assimétrico: Por que fichas ganhas valem menos que fichas perdidas."
+  category="Valuation & Risco"
+  categoryHref="/biblioteca?categoria=valuation"
+  icon="fa-scale-unbalanced"
+  shareTitle={`Paradoxo da Valuation | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/paradoxo-valuation`}
+  width="wide"
+  toc={extractMarkdownToc(content)}
+  prevNext={{next: { title: "Axioma do EV Fold Dinâmico", href: "/biblioteca/axioma-ev-fold-dinamico" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto flex max-w-5xl flex-col gap-16">
+      
+        
           <GlassPanel className="border-l-accent-amber group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
@@ -65,8 +72,9 @@ export default function ParadoxoValuationPage() {
           <div className="relative z-10 w-full">
             <EquityCalculator />
           </div>
-        </div>
-      </div>
-    </div>
+        
+      
+    
+</ArticleShell>
   );
 }

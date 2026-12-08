@@ -6,10 +6,12 @@
  */
 
 import type { Metadata } from 'next';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import BayesianBeliefPanel from '@/components/simulator/panels/BayesianBeliefPanel';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
+import { SITE_CONFIG } from '@/constants/site';
 
 export const metadata: Metadata = {
   title: 'A Hermenêutica do Blefe',
@@ -41,16 +43,21 @@ Interaja com o laboratório bayesiano abaixo. Ajuste a probabilidade percebida d
 
 export default function HermeneuticaBlefePage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="A Hermenêutica do Blefe"
-        subtitle="A desconstrução bayesiana da agressão ilegítima e a exploração sistemática da entropia cognitiva do oponente."
-        category="Psicologia Preditiva" categoryHref="/biblioteca?categoria=psicologia"
-        icon="fa-masks-theater"
-      />
+    <ArticleShell
+  title="A Hermenêutica do Blefe"
+  subtitle="A desconstrução bayesiana da agressão ilegítima e a exploração sistemática da entropia cognitiva do oponente."
+  category="Psicologia Preditiva"
+  categoryHref="/biblioteca?categoria=psicologia"
+  icon="fa-masks-theater"
+  shareTitle={`A Hermenêutica do Blefe | ${SITE_CONFIG.author}`}
+  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/hermeneutica-blefe`}
+  width="wide"
+  toc={extractMarkdownToc(content)}
+  prevNext={{prev: { title: "Fator Ψ (Maluquice Humana)", href: "/biblioteca/fator-psi-maluquice-humana" }, next: { title: "Psicologia High Stakes", href: "/biblioteca/psicologia-high-stakes" }}}
+>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto flex max-w-5xl flex-col gap-16">
+      
+        
           <GlassPanel className="border-l-accent-rose group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
             <SotaMarkdown content={content} demoteHeadings />
           </GlassPanel>
@@ -58,8 +65,9 @@ export default function HermeneuticaBlefePage() {
           <div className="relative z-10 w-full">
             <BayesianBeliefPanel initialRange="20.5%" label="Agressor (River Jam)" />
           </div>
-        </div>
-      </div>
-    </div>
+        
+      
+    
+</ArticleShell>
   );
 }
