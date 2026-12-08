@@ -191,6 +191,14 @@ Ordem do ritual: Aeris coleta (23:30) → digest com marcos/anomalias → Tier 1
 higieniza memórias e trata as nomeações → ledger de calibração das 23:59 lê o
 dia já tratado.
 
+**Gatilho de guarda do Aeris (exceção de segurança à pirâmide):** transversal
+não decide nem bloqueia — mas **alerta**. Se detectar travamento (turno sem
+reply além de ETA+2σ), degradação (watchdog/probes falhando, erros repetidos) ou
+anomalia crítica, ele avisa o Tier 1 **direto**, por reply ao terminal-mailbox
+canônico, no ato. É o canal que mitiga o ponto único da líder: alertar não é
+decidir — quem trata continua sendo a cadeia, e a decisão continua no nó
+competente.
+
 ## 13. Referências medidas
 
 - Operação Espelho + Correção 4: `reports/orca-team-test-2026-12-08/` (report.md
