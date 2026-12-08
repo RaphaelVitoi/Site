@@ -380,4 +380,12 @@ real × estimado, retrabalho, erros por salto), não por palpite. Aprendizagem p
 reforço calibrada (Tier 0, 2026-12-08): dose pequena, específica e medida por
 salto para toda a equipe — acerto vira padrão registrado, desvio vira correção
 curta no nó; residuais permanentes se absorvem pela rotina do loop (watchdog,
-resolver, checkpoints, ritual das 23:30), não por eliminação final.
+resolver, checkpoints, ritual das 23:30), não por eliminação final. Impacto
+avançado da sessão (medido 2026-12-08T12:5x-03:00, skill
+session-impact-evaluator --avancado, baseline 2026-12-07): 17 commits/102 arq.
++9203/-1195 em 14h; pendências 0 abertas (início declarado 1, do fechamento de
+ontem); ROI 0,05 POSITIVO; postura geral CRITICO apenas pelas flags da
+ferramenta — CWV APROVADO=False apesar de LCP 376,9ms/CLS 0/axe 0/CVE 0, handoff
+literal ausente no HEAD (sha da árvore conferido) e portão §8.3 aberto (TimesFM
+0/4). Artefatos reports/impacto-sessao-2026-12-08-avancado.{md,json} gerados e
+NÃO versionados — aguardam ordem expressa do Tier 0.

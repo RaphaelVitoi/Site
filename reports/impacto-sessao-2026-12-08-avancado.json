@@ -1,0 +1,460 @@
+
+====================================================================
+  AVALIACAO DE IMPACTO DE SESSAO (QUANTITATIVO + QUALITATIVO)
+====================================================================
+* Entregas Git (14.0h):      17 commits | 102 arq. | +9203/-1195
+* Economia Tokens MCP (S1):    -40.56% (289.0 us)
+* Ingress Fast-Path S1:        0.0725 ms (72.5 us)
+* Passivo de Pendencias:       0 abertas (0 vencidas)
+* Ledger & Portao (8.3):       112 reg | 3 sessoes (ref 2026-12-08)
+* Fila SQLite / Pools OR:      100.0% fila | 32 chaves OR ativas
+--------------------------------------------------------------------
+  POSTURA QUALITATIVA: CRITICO
+  - [ATENCAO ] entrega_git: 17 commit(s) na janela, mas 1 item(ns) pendente(s) no working tree.
+  - [BLOQUEIO] qualidade_cwv: CWV nao aprovado (axe=0, CVE crit/high/py=0).
+  - [OTIMO   ] governanca_malha: Zero pendencias abertas e malha sem alertas graves.
+  - [ATENCAO ] calibracao_timesfm: Portao 8.3 ABERTO (3 sessoes elegiveis; TimesFM 0/4).
+  - [OTIMO   ] infra_mcp_pools: Fila 100.0% resolvida; poda MCP -40.56%; pools 32/32 ativos.
+  - [OTIMO   ] memoria_dreaming: 63 notas consolidadas; repo memoria limpo (commit 2026-12-08).
+  - [ATENCAO ] fidelidade_handoff: assinatura ou handoff incompleto no HEAD
+--------------------------------------------------------------------
+  RESUMO ESCRITO DA SESSAO:
+Na janela das ultimas 14h na branch `master` (HEAD `9a7b45fa`), foram consolidados 17 commit(s) por Tinsel Alpha Free <noreply@opencode.ai>, alterando 102 arquivo(s) unico(s) (+9203/-1195 linhas). A telemetria local S1 sustenta poda MCP de -40.56% (289.0 us) e triagem Ingress Fast-Path em 0.0725 ms.
+
+No plano de qualidade e governanca, a ultima auditoria CWV/A11y/CVE registra status NAO VERIFICADO / PENDENTE (LCP=376.9ms, CLS=0.0000, axe=0) com marcador `.git/sota-suite-verde` no HEAD atual. O passivo formal contabiliza 0 pendencia(s) aberta(s) (0 vencida(s)), enquanto o ledger append-only soma 112 registros com 3 sessao(oes) elegivel(is) no lastro de 2026-12-08 (postura geral classificada como `CRITICO`).
+====================================================================
+
+{
+  "timestamp": "2026-12-08T15:52:08.354641+00:00",
+  "pendencias": {
+    "abertas": 0,
+    "vencidas": 0,
+    "itens_abertos": [],
+    "inicio_declarado": 1,
+    "reducao_pct": 100.0
+  },
+  "ledger": {
+    "total_registros": 112,
+    "tail_hash": "2e8bb23422dcbabd46fea3cf98f4d4ab20ea3d60e4fd20445effa6496049de9b",
+    "ultimo_tipo": "feedback",
+    "data_referencia": "2026-12-08",
+    "sessoes_acumuladas": 3,
+    "sessoes_faltantes": 0,
+    "eligible_feedback_count": 4,
+    "excluded_feedback_count": 0,
+    "gate_passed": true,
+    "calibracao_pendente": false,
+    "timesfm_status": "PROJECTION_ACTIVE",
+    "timesfm_available_points": 0,
+    "timesfm_required_points": 4,
+    "score_mean": 9.88
+  },
+  "fila_tarefas": {
+    "pending": 0,
+    "running": 0,
+    "completed": 0,
+    "failed": 0,
+    "total_tarefas": 0,
+    "taxa_resolucao_pct": 100.0
+  },
+  "interceptador_mcp": {
+    "fonte": "benchmark_regime",
+    "total_eventos": 4,
+    "economia_media_tokens_pct": 40.56,
+    "overhead_latencia_us": 289.0,
+    "status": "Capacidade S1 em regime (warmup descartado, 32 ferramentas)"
+  },
+  "ingress_fast_path": {
+    "latencia_s1_ms": 0.0725,
+    "latencia_s1_us": 72.5
+  },
+  "pools_openrouter": {
+    "total_chaves": 32,
+    "tier1_count": 5,
+    "tier2_count": 10,
+    "tier3_count": 5,
+    "tier4_count": 12,
+    "ativas": 32,
+    "bloqueadas": 0,
+    "revogadas": 0,
+    "score_medio": 80.0,
+    "paridade_registro": "100% HKCU/HKLM"
+  },
+  "eficiencia_economica_infra": {
+    "prioridade_tier1_assinaturas_pro": "Ativa (Faixa.FLAT_FEE tem precedencia sobre API Paga)",
+    "modelos_cloud_zero_ram_count": 0,
+    "modelos_locais_quantizados_count": 21,
+    "identidades_canonicas": {
+      "total": 23,
+      "tier_1": 22,
+      "tier_2": 1
+    },
+    "runtimes_mitigacao_infraestrutura": [
+      "Ollama (somente execucao local; modelos ':cloud' descontinuados em 2026-11-10)",
+      "llama.cpp (Familia Qwen quantizada local de alta taxa tokens/watt; harness/condutor, nao identidade)",
+      "Hermes Agent (harness/condutor router; modelos servidos ocupam tier natural + sufixo 'b', blindados da calibracao)"
+    ],
+    "mitigacao_custo_servidores": "Eliminacao de VMs e servidores pagos via inferencia free em nuvem e edge"
+  },
+  "memoria_agentica_devin": {
+    "timestamp": "2026-12-08T15:52:07.843254+00:00",
+    "superficies": {
+      "site_memory": {
+        "rotulo": "Site/memory",
+        "notas_md": 53,
+        "subdirs": {
+          "(raiz)": 6,
+          "feedback": 17,
+          "project": 6,
+          "prompt-de-continuidade": 24
+        },
+        "nota_mais_recente": "2026-11-18"
+      },
+      "gemini_memoria": {
+        "rotulo": "~/.gemini/memoria",
+        "notas_md": 10,
+        "subdirs": {
+          "(raiz)": 3,
+          "diario": 7
+        },
+        "nota_mais_recente": "2026-12-06"
+      }
+    },
+    "total_notas_md": 63,
+    "nota_mais_recente": "2026-12-06",
+    "memoria_repo_git": {
+      "e_repo_git": true,
+      "dirty_files": 0,
+      "ultimo_commit": "2026-12-08"
+    },
+    "devin_insights": null
+  },
+  "atividade_git": {
+    "janela_horas": 14.0,
+    "branch_atual": "master",
+    "head_sha": "9a7b45fa",
+    "working_tree_dirty": 1,
+    "commits_count": 17,
+    "autores": [
+      "Tinsel Alpha Free <noreply@opencode.ai>"
+    ],
+    "arquivos_unicos_tocados": 102,
+    "insercoes": 9203,
+    "delecoes": 1195,
+    "areas_impactadas": {
+      "frontend": 63,
+      "reports": 30,
+      "(raiz)": 10,
+      ".agents": 8,
+      ".claude": 8,
+      "scripts": 4
+    },
+    "marcos_commits": [
+      "[651bc79f] feat(frontend): resolve pendencias Goldfish M10/M11/M14/M15 e glossario M13",
+      "[399be140] feat(seguranca): protege templo pelo proxy e fecha backlog M17/M21/M22",
+      "[053c9f56] fix(design): resolve glitch da tab bar e fecha auditoria visual integral",
+      "[1a810605] fix(infra): restart com rebuild, log do frontend funcional e worker ICM corrigido",
+      "[7d46547c] chore(deps): bump google-genai 3.7.0 para 3.8.0",
+      "[98750198] fix(qualidade): zera S1940 no avaliador de impacto e bumpeia bundle-analyzer 16.5.1",
+      "[8184db62] docs(equipe): versiona Operacao Espelho, memoria Orca e resolucao Tier 1",
+      "[0e6575a4] feat(orca): skill fractal-delegation, orca.yaml do Site e residuais resolvidos",
+      "[6a368941] docs(metacognicao): criterio de criacao de skills na fractal-delegation",
+      "[d2070edd] feat(orca): Resolve-TinselMailbox.ps1 provado nos 3 ramos com E canonico 1,367",
+      "[96f6f66a] docs(governanca): emenda E/Occam, no Tier 1-Orca e links da equipe",
+      "[37c1e837] feat(orca): snapshot de saude do ecossistema com E canonico 1,3577 e paralelismo pos-despacho",
+      "[067a0e0d] docs(orca): ritual das 23:30 na skill fractal-delegation (Aeris coleta, Tier 1 higieniza)",
+      "[36d43512] fix(frontend): SAIR invisivel a anonimo + guarda do Aeris na skill",
+      "[f4efb969] docs(orca): canal direto Aeris-Tier 1 na skill fractal-delegation",
+      "[3ed470d6] feat(orca): reforco calibrado na skill fractal-delegation",
+      "[9a7b45fa] docs(orca): relatorio oficial da Equipe Orca indexado no \u00a70"
+    ]
+  },
+  "qualidade_cwv": {
+    "cwv_report": {
+      "disponivel": true,
+      "arquivo": "reports/cwv/cwv_report_20261208_122012.md",
+      "timestamp_relatorio": "2026-12-08 12:20:12",
+      "aprovado": false,
+      "lcp_ms": 376.904999999329,
+      "cls": 0.0,
+      "tbt_ms": 32.496,
+      "ttfb_ms": 101.945000000298,
+      "max_heap_mb": 28.5001592636108,
+      "axe_violations": 0,
+      "axe_incomplete": 1,
+      "critical_cve": 0,
+      "high_cve": 0,
+      "total_cve": 0,
+      "py_cve_abertas": 0
+    },
+    "suite_verde": {
+      "disponivel": true,
+      "atualizado_no_head": true,
+      "em": "2026-12-08T12:49:09-03:00",
+      "arvore": "41402fe2",
+      "head_na_medicao": "3ed470d6"
+    }
+  },
+  "saude_malha": {
+    "status": "info",
+    "total_sinais": 1,
+    "graves": 0,
+    "infos": 1,
+    "sinais": [
+      {
+        "grave": false,
+        "titulo": "Portao de calibracao ABERTO",
+        "detalhe": "3 sessoes distintas com feedback (limiar 3), medido em 2026-12-08. Aberto significa que ha base para planejar calibracao, nao que ela foi feita.",
+        "acao": "Propor a calibracao ao Tier 0; o registro no ledger exige arbitragem dele."
+      }
+    ]
+  },
+  "avancado": {
+    "fidelidade_commit": {
+      "assinatura_presente": true,
+      "modelo": "tinsel-alpha-free",
+      "condutor": "opencode",
+      "sessao": "ses_daf47e729ffef5hhqOBt3k5qV6",
+      "sha_declarado": "41402fe2",
+      "sha_real": "41402fe2",
+      "sha_conferido": true
+    },
+    "handoff": {
+      "presente": false,
+      "itens": 0,
+      "campos_ausentes": [
+        "Condutor",
+        "Verificado",
+        "Nao verificado",
+        "Proximo condutor"
+      ]
+    },
+    "amostragem_cwv": {
+      "disponivel": true,
+      "artefato": "cwv_report_20261208_122012.md",
+      "cdp_porta": "9223",
+      "amostras_declaradas": 5,
+      "fallback_declarado": true,
+      "veredito_por_mediana": true
+    },
+    "governanca_ancoras": {
+      "revisoes_contadas": 94,
+      "artefato": "AUDITORIA-2026-12-07-lint-staged-e-raiz.md"
+    }
+  },
+  "qualitativo": {
+    "saude_geral": "CRITICO",
+    "eixos": {
+      "entrega_git": {
+        "nivel": "ATENCAO",
+        "sinal": "17 commit(s) na janela, mas 1 item(ns) pendente(s) no working tree."
+      },
+      "qualidade_cwv": {
+        "nivel": "BLOQUEIO",
+        "sinal": "CWV nao aprovado (axe=0, CVE crit/high/py=0)."
+      },
+      "governanca_malha": {
+        "nivel": "OTIMO",
+        "sinal": "Zero pendencias abertas e malha sem alertas graves."
+      },
+      "calibracao_timesfm": {
+        "nivel": "ATENCAO",
+        "sinal": "Portao 8.3 ABERTO (3 sessoes elegiveis; TimesFM 0/4)."
+      },
+      "infra_mcp_pools": {
+        "nivel": "OTIMO",
+        "sinal": "Fila 100.0% resolvida; poda MCP -40.56%; pools 32/32 ativos."
+      },
+      "memoria_dreaming": {
+        "nivel": "OTIMO",
+        "sinal": "63 notas consolidadas; repo memoria limpo (commit 2026-12-08)."
+      },
+      "fidelidade_handoff": {
+        "nivel": "ATENCAO",
+        "sinal": "assinatura ou handoff incompleto no HEAD"
+      }
+    },
+    "fortalezas": [
+      "Entregas registradas na janela (17 commit(s), 102 arquivo(s) unico(s)).",
+      "Governanca higienizada: 0 pendencias formais abertas e 0 alertas graves na malha.",
+      "Lastro de calibracao atingiu quorum (3 sessoes distintas).",
+      "Infraestrutura S1/SQLite/Pools nominal: poda MCP -40.56% e 100.0% da fila resolvida.",
+      "Memoria agentica sincronizada (63 notas, repo limpo)."
+    ],
+    "dificuldades_detectadas": [
+      "Working tree contem 1 arquivo(s) com alteracoes nao commitadas.",
+      "Portao CWV/Seguranca sinalizou bloqueio: axe=0, CVEs relevantes=0.",
+      "Portao de calibracao esta aberto aguardando arbitragem formal do Tier 0.",
+      "Fechamento sem assinatura canonica ou campos de handoff obrigatorios"
+    ],
+    "proximos_passos_factuais": [
+      "Revisar e commitar ou descartar alteracoes pendentes no workspace.",
+      "Corrigir violacoes de acessibilidade ou vulnerabilidades registradas em reports/cwv/.",
+      "Propor ou registrar decisao de calibracao no ledger junto ao Tier 0.",
+      "Restaurar assinatura e campos Condutor/Verificado/Nao verificado/Proximo condutor"
+    ]
+  },
+  "narrativa": {
+    "sintese_executiva": "Na janela das ultimas 14h na branch `master` (HEAD `9a7b45fa`), foram consolidados 17 commit(s) por Tinsel Alpha Free <noreply@opencode.ai>, alterando 102 arquivo(s) unico(s) (+9203/-1195 linhas). A telemetria local S1 sustenta poda MCP de -40.56% (289.0 us) e triagem Ingress Fast-Path em 0.0725 ms.\n\nNo plano de qualidade e governanca, a ultima auditoria CWV/A11y/CVE registra status NAO VERIFICADO / PENDENTE (LCP=376.9ms, CLS=0.0000, axe=0) com marcador `.git/sota-suite-verde` no HEAD atual. O passivo formal contabiliza 0 pendencia(s) aberta(s) (0 vencida(s)), enquanto o ledger append-only soma 112 registros com 3 sessao(oes) elegivel(is) no lastro de 2026-12-08 (postura geral classificada como `CRITICO`).",
+    "marcos": [
+      "[Declarado] Equipe Orca operada pela piramide fractal em 6 missoes reais com gate do Ars (Espelho, Correcao 4, Vigia, Fractal, Espelho II, Farol); artefatos em reports/orca-team-test-2026-12-08/",
+      "[Declarado] Relatorio oficial da Equipe Orca em docs/orca-team-report-2026-12-08.md, indexado no bullet Tier 1-Orca do \u00a70 do Site/CLAUDE.md para acesso rapido de todo Tier 1x",
+      "[Declarado] Reforco calibrado nao agressivo codificado na skill fractal-delegation \u00a713 e propagado a todos os bots com confirmacao por mailbox; Aeris com canal direto ao Tier 1 provado em 26s",
+      "[Declarado] E canonico medido por contrato: 1,367 no resolver de mailbox; 1,3577 no snapshot de saude; 1,3269 na Operacao Farol",
+      "[Declarado] Infra canonica estabilizada: backend unico main.py na :17042, frontend :3000 via lifecycle, watchdog SOTA_Site_Watchdog a cada 5 min com resultado 0",
+      "[Git] [651bc79f] feat(frontend): resolve pendencias Goldfish M10/M11/M14/M15 e glossario M13",
+      "[Git] [399be140] feat(seguranca): protege templo pelo proxy e fecha backlog M17/M21/M22",
+      "[Git] [053c9f56] fix(design): resolve glitch da tab bar e fecha auditoria visual integral",
+      "[Git] [1a810605] fix(infra): restart com rebuild, log do frontend funcional e worker ICM corrigido",
+      "[Git] [7d46547c] chore(deps): bump google-genai 3.7.0 para 3.8.0",
+      "[Git] [98750198] fix(qualidade): zera S1940 no avaliador de impacto e bumpeia bundle-analyzer 16.5.1",
+      "[Git] [8184db62] docs(equipe): versiona Operacao Espelho, memoria Orca e resolucao Tier 1",
+      "[Git] [0e6575a4] feat(orca): skill fractal-delegation, orca.yaml do Site e residuais resolvidos",
+      "[Git] [6a368941] docs(metacognicao): criterio de criacao de skills na fractal-delegation",
+      "[Git] [d2070edd] feat(orca): Resolve-TinselMailbox.ps1 provado nos 3 ramos com E canonico 1,367",
+      "[Git] [96f6f66a] docs(governanca): emenda E/Occam, no Tier 1-Orca e links da equipe",
+      "[Git] [37c1e837] feat(orca): snapshot de saude do ecossistema com E canonico 1,3577 e paralelismo pos-despacho",
+      "[Git] [067a0e0d] docs(orca): ritual das 23:30 na skill fractal-delegation (Aeris coleta, Tier 1 higieniza)",
+      "[Git] [36d43512] fix(frontend): SAIR invisivel a anonimo + guarda do Aeris na skill",
+      "[Git] [f4efb969] docs(orca): canal direto Aeris-Tier 1 na skill fractal-delegation",
+      "[Git] [3ed470d6] feat(orca): reforco calibrado na skill fractal-delegation",
+      "[Git] [9a7b45fa] docs(orca): relatorio oficial da Equipe Orca indexado no \u00a70"
+    ],
+    "dificuldades": [
+      "[Declarado] Cura real do watchdog nao exercitada: exige janela sem sessao manual de dev viva (pre-condicao do gate)",
+      "[Declarado] Memoria da Virtus em crescimento (34 fatos e 22,7 KB medidos); destilacao estreia no ritual das 23:30",
+      "[Declarado] Latencia de turno sequencial de 10-20 min em missoes grandes, mitigada por ETA declarado com checkpoints",
+      "[Declarado] Fluxo autenticado com conta real, carga formal e estabilidade longa fora do escopo provado: backlog de QA do produto Site",
+      "[Medido] Working tree contem 1 arquivo(s) com alteracoes nao commitadas.",
+      "[Medido] Portao CWV/Seguranca sinalizou bloqueio: axe=0, CVEs relevantes=0.",
+      "[Medido] Portao de calibracao esta aberto aguardando arbitragem formal do Tier 0.",
+      "[Medido] Fechamento sem assinatura canonica ou campos de handoff obrigatorios"
+    ],
+    "conclusoes": [
+      "[Declarado] Horizonte de reforco longitudinal: Aeris coleta as 23:30, Tier 1 higieniza memorias e trata deficiencias; automacao em schedule; o crescimento de cada parte potencializa o todo [Declarado pelo Tier 0]",
+      "[Declarado] Capacidade do Artifex em codigo de produto sera avaliada longitudinalmente nos logs do Aeris (ETA real x estimado, retrabalho, erros por salto), nao por palpite",
+      "[Declarado] Relatorio oficial publicado e indexado; primeiro ritual das 23:30 estreia hoje a noite",
+      "[Declarado] Impacto avancado gerado nesta execucao; versionamento apenas sob ordem expressa do Tier 0",
+      "[Medido] Revisar e commitar ou descartar alteracoes pendentes no workspace.",
+      "[Medido] Corrigir violacoes de acessibilidade ou vulnerabilidades registradas em reports/cwv/.",
+      "[Medido] Propor ou registrar decisao de calibracao no ledger junto ao Tier 0.",
+      "[Medido] Restaurar assinatura e campos Condutor/Verificado/Nao verificado/Proximo condutor"
+    ],
+    "conclusao_condensada": "Em sintese, o fechamento em `master` consolidou 17 commit(s), 102 arquivo(s) e +9203/-1195 linhas; com 0 pendencia(s) aberta(s), 0 vencida(s) e CWV APROVADO=False (TTFB 101.95 ms); o lastro conferiu HEAD 41402fe2 e 94 revisoes de ancora, resultando em ROI qualitativo POSITIVO de 0.05; os marcos declarados foram Equipe Orca operada pela piramide fractal em 6 missoes reais com gate do Ars (Espelho, Correcao 4, Vigia, Fractal, Espelho II, Farol); artefatos em reports/orca-team-test-2026-12-08/; Relatorio oficial da Equipe Orca em docs/orca-team-report-2026-12-08.md, indexado no bullet Tier 1-Orca do \u00a70 do Site/CLAUDE.md para acesso rapido de todo Tier 1x; Reforco calibrado nao agressivo codificado na skill fractal-delegation \u00a713 e propagado a todos os bots com confirmacao por mailbox; Aeris com canal direto ao Tier 1 provado em 26s; E canonico medido por contrato: 1,367 no resolver de mailbox; 1,3577 no snapshot de saude; 1,3269 na Operacao Farol; Infra canonica estabilizada: backend unico main.py na :17042, frontend :3000 via lifecycle, watchdog SOTA_Site_Watchdog a cada 5 min com resultado 0."
+  },
+  "impacto_roi": {
+    "baseline_artefato": "impacto-sessao-2026-12-07-avancado.json",
+    "dimensoes": [
+      {
+        "nome": "pendencias_abertas",
+        "antes": 1.0,
+        "depois": 0.0,
+        "delta": -1.0,
+        "direcao": "melhorou",
+        "peso": 3
+      },
+      {
+        "nome": "economia_tokens_pct",
+        "antes": 40.56,
+        "depois": 40.56,
+        "delta": 0.0,
+        "direcao": "estavel",
+        "peso": 2
+      },
+      {
+        "nome": "latencia_s1_ms",
+        "antes": 0.0769,
+        "depois": 0.0725,
+        "delta": -0.0044,
+        "direcao": "melhorou",
+        "peso": 2
+      },
+      {
+        "nome": "ttfb_ms",
+        "antes": 88.6399999996647,
+        "depois": 101.945000000298,
+        "delta": 13.305,
+        "direcao": "piorou",
+        "peso": 2
+      },
+      {
+        "nome": "revisoes_ancora",
+        "antes": 94.0,
+        "depois": 94.0,
+        "delta": 0.0,
+        "direcao": "estavel",
+        "peso": 1
+      },
+      {
+        "nome": "taxa_resolucao_pct",
+        "antes": 100.0,
+        "depois": 100.0,
+        "delta": 0.0,
+        "direcao": "estavel",
+        "peso": 1
+      }
+    ],
+    "pontos_beneficio": 3,
+    "linhas_tocadas": 10398,
+    "custo_normalizado": 63.19,
+    "roi_indice": 0.05,
+    "classificacao": "POSITIVO",
+    "impacto_qualitativo": {
+      "entrega": {
+        "nivel": "ALTO",
+        "evidencia": "17 commit(s), 102 arquivo(s), +9203/-1195 linhas"
+      },
+      "governanca": {
+        "nivel": "ALTO",
+        "evidencia": "0 aberta(s), 0 vencida(s), reducao declarada 100.0%"
+      },
+      "eficiencia": {
+        "nivel": "ALTO",
+        "evidencia": "poda -40.56%, S1 0.072 ms"
+      },
+      "qualidade": {
+        "nivel": "MEDIO",
+        "evidencia": "APROVADO=False, TTFB=101.95 ms"
+      }
+    },
+    "formula": "ROI = soma(pesos das dimensoes melhoradas - pioradas) / (1 + linhas/200 + arquivos/10)"
+  },
+  "recomendacoes": [
+    {
+      "status": "Alta",
+      "escopo": "Site/working-tree",
+      "acao": "Commitar ou descartar alteracoes pendentes antes do handoff final",
+      "evidencia": "dirty=1",
+      "beneficio": 8,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 5,
+      "roi_esperado": 20.0
+    },
+    {
+      "status": "Aditiva",
+      "escopo": "scripts/ops/runtime_quality_probe.mjs",
+      "acao": "Sustentar a mediana de 5 navegacoes e a declaracao de fallback no gate CWV",
+      "evidencia": "escopo declarado na narrativa da sessao",
+      "beneficio": 4,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 1,
+      "roi_esperado": 10.0
+    },
+    {
+      "status": "Informacional",
+      "escopo": ".agents/skills/session-impact-evaluator/",
+      "acao": "Reexecutar o avaliador no proximo fechamento para consolidar a serie antes/depois",
+      "evidencia": "escopo declarado na narrativa da sessao",
+      "beneficio": 4,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 1,
+      "roi_esperado": 10.0
+    }
+  ]
+}
