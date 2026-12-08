@@ -24,3 +24,18 @@ test('tool tabs support keyboard selection with a single tab stop', () => {
   fireEvent.keyDown(last, { key: 'ArrowRight' });
   expect(document.activeElement).toBe(initial);
 });
+
+test('agrupa as abas em fieldset nomeado por grupo (S6819)', () => {
+  render(<Harness />);
+  const monte = screen.getByRole('group', { name: 'Monte (comece aqui)' });
+  expect(monte.tagName).toBe('FIELDSET');
+  expect(screen.getByRole('group', { name: 'Análise' }).tagName).toBe('FIELDSET');
+  expect(screen.getByRole('group', { name: 'Avançado' }).tagName).toBe('FIELDSET');
+});
+
+test('usa a classe canonica min-h-11 nos botoes de aba', () => {
+  render(<Harness />);
+  const tab = screen.getByRole('tab', { name: 'Cenário — comece aqui: monte o spot' });
+  expect(tab.className).toContain('min-h-11');
+  expect(tab.className).not.toContain('min-h-[44px]');
+});

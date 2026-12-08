@@ -369,8 +369,20 @@ const HeaderDesktopNav: React.FC<{
   const focusFirstSubmenuItem = (label: string) => {
     firstItemRefs.current.get(label)?.focus();
   };
-  const closeOnLeave = (currentTarget: HTMLElement) => {
-    if (!currentTarget.contains(document.activeElement)) {
+  // S6847: handlers vivem nos elementos interativos (trigger e itens do
+  // submenu); o <li> estrutural nao recebe mouse/teclado. A raiz do item e
+  // localizada via closest apenas para decidir permanencia do painel.
+  const navItemRoot = (el: HTMLElement) => el.closest('li');
+  const isInsideNavItem = (el: HTMLElement, node: EventTarget | null) =>
+    node instanceof Node && (navItemRoot(el)?.contains(node) ?? false);
+  const closeOnLeaveItem = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (isInsideNavItem(e.currentTarget, e.relatedTarget)) return;
+    if (!navItemRoot(e.currentTarget)?.contains(document.activeElement)) {
+      setActiveSubmenu(null);
+    }
+  };
+  const closeOnBlurToOutside = (e: React.FocusEvent<HTMLAnchorElement>) => {
+    if (!isInsideNavItem(e.currentTarget, e.relatedTarget)) {
       setActiveSubmenu(null);
     }
   };
@@ -385,38 +397,21 @@ const HeaderDesktopNav: React.FC<{
             Boolean(item.submenu?.some((sub) => pathname === sub.href || pathname.startsWith(`${sub.href}/`)));
 
           return (
-            <li
-              key={item.label}
-              className="group/nav relative"
-              onMouseEnter={() => {
-                if (item.submenu) setActiveSubmenu(item.label);
-              }}
-              onMouseLeave={(e) => closeOnLeave(e.currentTarget)}
-              onFocus={() => {
-                if (item.submenu) {
-                  setActiveSubmenu(item.label);
-                } else {
-                  setActiveSubmenu(null);
-                }
-              }}
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                  setActiveSubmenu(null);
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  setActiveSubmenu(null);
-                  e.currentTarget.querySelector<HTMLElement>(':scope > a')?.focus();
-                }
-              }}
-            >
+            <li key={item.label} className="group/nav relative">
               <Link
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
                 aria-haspopup={item.submenu ? 'true' : undefined}
                 aria-expanded={item.submenu ? activeSubmenu === item.label : undefined}
+                onMouseEnter={() => setActiveSubmenu(item.submenu ? item.label : null)}
+                onMouseLeave={closeOnLeaveItem}
+                onFocus={() => setActiveSubmenu(item.submenu ? item.label : null)}
+                onBlur={closeOnBlurToOutside}
                 onKeyDown={(e) => {
+                  if (e.key === 'Escape' && item.submenu) {
+                    setActiveSubmenu(null);
+                    return;
+                  }
                   if (item.submenu && activeSubmenu !== item.label) {
                     if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
                       e.preventDefault();
@@ -425,7 +420,7 @@ const HeaderDesktopNav: React.FC<{
                     }
                   }
                 }}
-                className={`relative z-10 flex min-h-[44px] items-center gap-1.5 px-2.5 py-2 text-[0.65rem] font-black tracking-[0.12em] whitespace-nowrap uppercase transition-all duration-300 xl:gap-2 xl:px-4 xl:py-2.5 xl:text-[0.7rem] xl:tracking-[0.16em] ${getNavLinkClass(isLightPage, isActive)}`}
+                className={`relative z-10 flex min-h-11 items-center gap-1.5 px-2.5 py-2 text-[0.65rem] font-black tracking-[0.12em] whitespace-nowrap uppercase transition-all duration-300 xl:gap-2 xl:px-4 xl:py-2.5 xl:text-[0.7rem] xl:tracking-[0.16em] ${getNavLinkClass(isLightPage, isActive)}`}
               >
                 {item.label}
                 {item.submenu && (
@@ -466,6 +461,16 @@ const HeaderDesktopNav: React.FC<{
                           }}
                           href={sub.href}
                           aria-current={isSubActive ? 'page' : undefined}
+                          onMouseEnter={() => setActiveSubmenu(item.label)}
+                          onMouseLeave={closeOnLeaveItem}
+                          onFocus={() => setActiveSubmenu(item.label)}
+                          onBlur={closeOnBlurToOutside}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              setActiveSubmenu(null);
+                              navItemRoot(e.currentTarget)?.querySelector<HTMLElement>(':scope > a')?.focus();
+                            }
+                          }}
                           onClick={() => setActiveSubmenu(null)}
                           className={`group/sub flex items-center gap-3 rounded-xl px-4 py-3 transition-all ${
                             isSubActive ? activeSubClass : inactiveSubClass
@@ -556,7 +561,7 @@ function MobileNavItemRow({
                 href={sub.href}
                 aria-current={isSubActive ? 'page' : undefined}
                 onClick={onClose}
-                className={`flex min-h-[44px] items-center gap-4 py-3 text-sm font-bold transition-colors ${
+                className={`flex min-h-11 items-center gap-4 py-3 text-sm font-bold transition-colors ${
                   isSubActive ? activeBorder : inactiveColor
                 }`}
               >

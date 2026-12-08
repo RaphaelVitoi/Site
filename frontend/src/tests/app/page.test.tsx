@@ -46,7 +46,7 @@ describe('Landing Page - Poker Racional', () => {
 
     expect(screen.getAllByRole('heading', { level: 3 }).length).toBeGreaterThan(0);
     expect(screen.queryAllByRole('heading', { level: 4 })).toHaveLength(0);
-    expect(screen.getByText('ICM Pós-Flop · Downward Drift · Risk Premium')).toHaveClass('text-[#625f5a]');
+    expect(screen.getByText('ICM Pós-Flop · Downward Drift · Risk Premium')).toHaveClass('text-light-text-muted');
     expect(screen.getByText('Poker Racional · Risk Premium Edition').parentElement).toHaveClass('opacity-75');
 
     const captions = container.querySelector('video > track[kind="captions"]');

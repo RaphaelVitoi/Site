@@ -64,7 +64,7 @@ dependencies = [
     # openai/anthropic movidos para extra opcional `llm-sdks` (runtime usa aiohttp REST direto).
     "httpx>=0.29.0",
     # ── INGESTAO DE DOCUMENTOS ─────────────────────────────────────────
-    "pypdf>=7.3.0,<8.0.0",  # 7.3.0: latest PyPI; major release SOTA sem alertas abertos
+    "pypdf>=7.3.1,<8.0.0",  # 7.3.1: latest PyPI (att 2026-12-08); major release SOTA sem alertas abertos
     "python-docx>=1.2.0,<2.0.0",
     "openpyxl>=3.1.5,<4.0.0",
     "Pillow>=13.0.0",
@@ -144,7 +144,7 @@ dev = [
     "types-psutil>=7.2.2.20261206",
     "types-defusedxml>=0.7.0.20260504",
     "types-PyYAML>=6.0.12.20261206",
-    "hypothesis>=6.170.33",
+    "hypothesis>=6.170.34",
     "pytest-benchmark>=5.3.1",
     "schemathesis>=4.35.2",
 ]
@@ -255,7 +255,7 @@ dev = [
     "types-psutil>=7.2.2.20261206",
     "types-defusedxml>=0.7.0.20260504",
     "types-PyYAML>=6.0.12.20261206",
-    "hypothesis>=6.170.33",
+    "hypothesis>=6.170.34",
     "pytest-benchmark>=5.3.1",
     "schemathesis>=4.35.2",
 ]

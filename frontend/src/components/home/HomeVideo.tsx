@@ -17,7 +17,8 @@ export function HomeVideo() {
     const v = videoRef.current;
     if (!v) return;
     v.muted = true;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
     if (reduced || saveData) {
       setVideoReady(true);
@@ -25,8 +26,7 @@ export function HomeVideo() {
     }
     let observer: IntersectionObserver | null = null;
     const playOnce = () => {
-      void v
-        .play()
+      void Promise.resolve(v.play())
         .then(() => setVideoReady(true))
         .catch(() => setVideoReady(true));
     };
@@ -46,7 +46,7 @@ export function HomeVideo() {
 
   return (
     <div className="border-light-border bg-light-surface rounded-md border p-3 shadow-[0_8px_32px_rgba(13,12,10,0.04)]">
-      <div className="border-[var(--color-light-text-accent)] bg-light-text-main relative overflow-hidden rounded border">
+      <div className="bg-light-text-main relative overflow-hidden rounded border border-[var(--color-light-text-accent)]">
         {/* Overlay label */}
         <div className="bg-light-text-main pointer-events-none absolute top-0 right-0 left-0 z-10 flex items-center justify-between px-6 py-3.5 font-mono text-xs tracking-[0.14em] text-white uppercase">
           <span>raphaelvitoi.mp4</span>

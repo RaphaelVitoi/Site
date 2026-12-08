@@ -413,3 +413,12 @@ daqui em diante; histórico publicado não se reescreve. Verificado por reexecu�
 -- o impacto avançado leu o HEAD 79413ce9 com handoff_itens=4,
 campos_ausentes=nenhum e eixo fidelidade_handoff OTIMO; a postura ATENCAO
 remanescente é só o portão §8.3, arbitragem do Tier 0 e não defeito de formato.
+Sonar a11y + deps (ordem do Tier 0, 2026-12-08, medido): S6819 vira `fieldset`
+nomeado com resets (padrão da casa) — nunca `role=group` em div; S6847 se
+resolve movendo handlers para os elementos interativos (trigger/itens) mantendo
+a fonte única em estado React, com a raiz do item localizada por `closest` só
+para decidir permanência; `min-h-11` é a forma canônica de 44px. A suíte
+completa também expôs latentes do `HomeVideo` (matchMedia sem guarda e `play()`
+sem Promise) corrigidos na raiz pelo padrão de feature-detection já usado em
+`SotaBackground`. Deps pypdf 7.3.1 / hypothesis 6.170.34 relocadas e
+sincronizadas.

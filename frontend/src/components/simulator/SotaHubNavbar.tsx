@@ -32,7 +32,7 @@ export function SotaHubNavbar() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`inline-flex min-h-[44px] flex-1 basis-32 items-center justify-center rounded-full border px-4 py-2 text-[0.7rem] font-black tracking-widest uppercase transition-all ${
+                className={`inline-flex min-h-11 flex-1 basis-32 items-center justify-center rounded-full border px-4 py-2 text-[0.7rem] font-black tracking-widest uppercase transition-all ${
                   active
                     ? 'border-accent-indigo/50 bg-accent-indigo-surface text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
                     : 'text-text-muted border-white/10 bg-white/5 hover:bg-white/10 hover:text-white'

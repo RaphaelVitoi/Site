@@ -270,7 +270,7 @@ export default function MasterSimulator() {
                     type="button"
                     key={tab}
                     onClick={() => setActiveWorkspaceTab(tab)}
-                    className={`flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-[0.65rem] font-black tracking-[0.12em] uppercase transition-all duration-200 ${
+                    className={`flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-[0.65rem] font-black tracking-[0.12em] uppercase transition-all duration-200 ${
                       isActive
                         ? 'bg-accent-indigo/20 border-accent-indigo/40 border text-white shadow-md'
                         : 'text-text-dim hover:text-text-muted border border-transparent hover:bg-white/5'

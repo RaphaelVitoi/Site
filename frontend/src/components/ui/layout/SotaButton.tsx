@@ -47,7 +47,7 @@ function getButtonVariantClass(variant: string) {
 function getButtonSizeClass(size: string) {
   switch (size) {
     case 'sm':
-      return 'px-5 py-2.5 min-h-[44px] text-xs';
+      return 'px-5 py-2.5 min-h-11 text-xs';
     case 'lg':
       return 'px-12 py-5 text-sm';
     default:

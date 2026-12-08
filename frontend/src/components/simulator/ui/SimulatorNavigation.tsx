@@ -108,7 +108,7 @@ export default function SimulatorNavigation({ activeTool, onSelectTool }: Readon
             style={{ flexGrow: group.tools.length }}
             className="relative z-10 flex min-w-0 items-center gap-1.5 md:basis-0"
           >
-            <div role="group" aria-label={group.titulo} className="flex min-w-0 flex-1 items-center gap-1.5">
+            <fieldset aria-label={group.titulo} className="m-0 flex min-w-0 flex-1 items-center gap-1.5 border-0 p-0">
               {group.tools.map((t) => {
                 flatIndex += 1;
                 const index = flatIndex;
@@ -129,7 +129,7 @@ export default function SimulatorNavigation({ activeTool, onSelectTool }: Readon
                     onKeyDown={(event) => handleKeyDown(event, index)}
                     aria-selected={isActive}
                     role="tab"
-                    className={`group/btn relative flex min-h-[44px] min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-2 py-2 text-[0.65rem] font-black tracking-[0.12em] uppercase transition-all duration-300 active:scale-95 sm:px-3 sm:text-[0.7rem] md:min-w-0 md:flex-1 md:basis-0 ${
+                    className={`group/btn relative flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-2 py-2 text-[0.65rem] font-black tracking-[0.12em] uppercase transition-all duration-300 active:scale-95 sm:px-3 sm:text-[0.7rem] md:min-w-0 md:flex-1 md:basis-0 ${
                       isActive ? 'text-white' : 'text-text-dim hover:text-text-muted hover:bg-white/5'
                     }`}
                   >
@@ -150,7 +150,7 @@ export default function SimulatorNavigation({ activeTool, onSelectTool }: Readon
                   </button>
                 );
               })}
-            </div>
+            </fieldset>
           </div>
         </Fragment>
       ))}
