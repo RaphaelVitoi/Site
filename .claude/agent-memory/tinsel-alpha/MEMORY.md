@@ -409,4 +409,7 @@ certo — o formato canônico é a seção `Handoff:` com bullets `- Condutor:`,
 `Assinatura:` (medido em b77219d4 e no teste do avaliador); meus commits
 a0f99138/e1c5aff5 usaram campos soltos sem o cabeçalho e por isso liam 0 itens.
 Correção: skill §7 com o formato explícito e corpos de commit neste formato
-daqui em diante; histórico publicado não se reescreve.
+daqui em diante; histórico publicado não se reescreve. Verificado por reexecução
+-- o impacto avançado leu o HEAD 79413ce9 com handoff_itens=4,
+campos_ausentes=nenhum e eixo fidelidade_handoff OTIMO; a postura ATENCAO
+remanescente é só o portão §8.3, arbitragem do Tier 0 e não defeito de formato.
