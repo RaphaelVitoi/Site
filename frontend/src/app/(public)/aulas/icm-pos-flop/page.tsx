@@ -123,7 +123,7 @@ export default function IcmPosFlopPage() {
                 className={`fa-solid fa-square-root-variable text-${c.color} opacity-20 transition-opacity group-hover:opacity-100`}
               />
             </div>
-            <h3 className="text-text-bright mb-4 text-xl font-black tracking-tighter uppercase">{c.title}</h3>
+            <h2 className="text-text-bright mb-4 text-xl font-black tracking-tighter uppercase">{c.title}</h2>
             <div className="text-accent-indigo-light mb-6 rounded-xl border border-white/5 bg-black/40 p-4 font-mono text-sm">
               {c.equation}
             </div>
@@ -151,9 +151,9 @@ export default function IcmPosFlopPage() {
               <i className="fa-solid fa-skull-crossbones text-xl" />
             </div>
             <div>
-              <h3 className="text-text-bright m-0 text-xl font-black tracking-tighter uppercase">
+              <h2 className="text-text-bright m-0 text-xl font-black tracking-tighter uppercase">
                 PER — Pot Entrapment Ratio
-              </h3>
+              </h2>
               <p className="text-accent-rose-light m-0 text-[0.6rem] font-black tracking-widest uppercase">
                 Protocolo de Emergência
               </p>
@@ -187,7 +187,7 @@ export default function IcmPosFlopPage() {
 
         <GlassPanel className="mt-12 p-8 sm:p-12 lg:p-16">
           <div className="prose prose-invert prose-lg text-text-muted max-w-none">
-            <h3 className="text-text-bright font-heading">A Compressão da Ação</h3>
+            <h2 className="text-text-bright font-heading">A Compressão da Ação</h2>
             <p>
               No ICMev, observamos o fenômeno do <strong className="text-accent-indigo-light">Downward Drift</strong>:
               sizings grandes migram para pequenos (B20/B33) e sizings médios tornam-se checks. A presença de 7% de Lead

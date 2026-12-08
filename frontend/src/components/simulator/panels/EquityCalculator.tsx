@@ -301,9 +301,9 @@ export default function EquityCalculator() {
 
       <div className="flex justify-between items-start border-b border-white/5 pb-6">
         <div>
-          <h3 className="text-[0.75rem] font-black text-white uppercase tracking-[0.2em] m-0 text-glow-indigo transition-all duration-500">
+          <h2 className="text-[0.75rem] font-black text-white uppercase tracking-[0.2em] m-0 text-glow-indigo transition-all duration-500">
             {LABELS.title}
-          </h3>
+          </h2>
           <p className="m-0 mt-1.5 text-[0.6rem] text-text-dim font-medium uppercase tracking-wider text-glow-indigo transition-all duration-500">
             {LABELS.subtitle}
           </p>

@@ -73,10 +73,10 @@ export default function PredictiveProfilePanel() {
 			</div>
 
 			<div className="flex flex-col mb-10 relative z-10">
-				<h3 className="text-[0.75rem] font-black text-accent-indigo-light uppercase tracking-[0.3em] m-0 flex items-center gap-3">
+				<h2 className="text-[0.75rem] font-black text-accent-indigo-light uppercase tracking-[0.3em] m-0 flex items-center gap-3">
 					<div className="w-2 h-2 rounded-full bg-accent-indigo shadow-[0_0_10px_var(--accent-indigo)] animate-pulse" />
 					{LABELS.title} &middot; <span className="text-text-muted">{LABELS.psiFactor}</span>
-				</h3>
+				</h2>
 				<p className="text-[0.65rem] text-text-dim mt-2 m-0 font-medium uppercase tracking-widest">
 					Modelagem Comportamental &middot; Teoria dos Sistemas
 				</p>

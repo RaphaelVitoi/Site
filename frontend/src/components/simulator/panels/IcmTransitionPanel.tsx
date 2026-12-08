@@ -106,7 +106,7 @@ function TransitionEditor({ context, inputError }: Readonly<Props>) {
     }
   }
   return <section className="rounded-xl border border-white/20 p-4 space-y-4" aria-label="Transições de stacks com ICM">
-    <h3 className="text-lg font-bold">Bancada PMev · valores derivados de ICM</h3>
+    <h2 className="text-lg font-bold">Bancada PMev · valores derivados de ICM</h2>
     <p>Jogador analisado: {context.population.find(p => p.id === context.heroId)?.name ?? 'Selecione o HERO'}. {context.population.length} stacks no field; {context.population.length - players.length} externos permanecem no cálculo.</p>
     <p>Informe os stacks em {unit} ao final de cada resultado, com todo pote distribuído. O ICM usa o field completo e a premiação por colocações. Os três resultados devem representar a mesma etapa de liquidação da mesa.</p>
     <p>Default: todos os stacks permanecem iguais, portanto as ações são indiferentes. As transições futuras são hipóteses suas; não são deduzidas da HH. Bounties não entram nesta valoração.</p>
@@ -128,7 +128,7 @@ function TransitionEditor({ context, inputError }: Readonly<Props>) {
       <table className="w-full text-right"><caption>Comparação condicional · valores monetários</caption><thead><tr><th>Vitória</th><th>Fold</th><th>Call</th><th>Call − fold</th></tr></thead><tbody>{result.rows.map(row => <tr key={row.probability}><td>{(row.probability * 100).toFixed(2)}%</td><td>{row.fold.toFixed(2)}</td><td>{row.call.toFixed(2)}</td><td>{row.delta.toFixed(2)}</td></tr>)}</tbody></table>
       <p>{formatTransitionThreshold(result)}</p>
       <p>Prêmios pagos são somados uma única vez à equidade restante. O JSON inclui pagamentos por jogador e colocação, todos os stacks e valores, seed e premissas.</p>
-      <h4 className="font-bold">Reavaliação do field · antes e depois</h4>
+      <h3 className="font-bold">Reavaliação do field · antes e depois</h3>
       <p>Uma stack pode mudar de valuation sem ganhar ou perder fichas. Os deltas incluem prêmios pagos; o total deve se conservar. Valor médio por BB não é valor marginal de uma ficha.</p>
       <p>Esta é a dimensão monetária da mesa como organismo, descrita em <a className="underline" href="/biblioteca/entendendo-o-icm-e-suas-heuristicas">Entendendo o ICM e suas heurísticas</a>. A capacidade futura de pressionar ou realizar valor ainda não é calculada aqui.</p>
       {result.states.map(state => <details key={state.action}>

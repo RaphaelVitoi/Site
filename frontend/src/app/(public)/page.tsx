@@ -124,9 +124,9 @@ export default function Home() {
 
         {/* Subheadline */}
         <p className="text-light-text-main mx-auto mb-6 max-w-xl text-[clamp(1.1rem,1.8vw,1.35rem)] leading-[1.8] font-normal">
-          Jogar ChipEV em spots de mesa final custa, em média,{' '}
-          <span className="text-light-text-main font-bold">mais de 10% do seu ROI</span> — e a maioria dos profissionais
-          ainda não sabe disso.
+          Jogar ChipEV em spots de mesa final pode custar{' '}
+          <span className="text-light-text-main font-bold">uma fatia relevante do seu ROI</span> — e a maioria dos
+          profissionais ainda não sabe disso.
         </p>
 
         {/* Tertiary line */}
@@ -153,19 +153,19 @@ export default function Home() {
         <div className="relative z-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
           <Link
             href="/simulador"
-            className="bg-light-text-main text-light-canvas hover:bg-[var(--color-light-text-main)] flex items-center gap-2.5 rounded-md px-8.5 py-3.75 font-mono text-sm tracking-[0.14em] uppercase shadow-[0_4px_16px_rgba(13,12,10,0.05)] transition-all duration-300 hover:shadow-[0_8px_24px_rgba(13,12,10,0.1)]"
+            className="bg-light-text-main text-light-canvas flex items-center gap-2.5 rounded-md px-8.5 py-3.75 font-mono text-sm tracking-[0.14em] uppercase shadow-[0_4px_16px_rgba(13,12,10,0.05)] transition-all duration-300 hover:bg-[var(--color-light-text-main)] hover:shadow-[0_8px_24px_rgba(13,12,10,0.1)]"
           >
             <i className="fa-solid fa-scale-unbalanced text-light-text-accent" /> Simulador Mestre
           </Link>
           <Link
             href="/simulador/gto-cfr"
-            className="border-light-border text-light-text-main hover:border-[var(--color-light-text-main)] hover:text-light-text-main flex items-center gap-2.5 rounded-md border bg-transparent px-8.5 py-3.75 font-mono text-sm tracking-[0.14em] uppercase transition-all duration-300"
+            className="border-light-border text-light-text-main hover:text-light-text-main flex items-center gap-2.5 rounded-md border bg-transparent px-8.5 py-3.75 font-mono text-sm tracking-[0.14em] uppercase transition-all duration-300 hover:border-[var(--color-light-text-main)]"
           >
             <i className="fa-solid fa-network-wired text-light-text-accent" /> Laboratório CFR
           </Link>
           <Link
             href="/biblioteca"
-            className="border-light-canvas text-light-text-muted hover:border-[var(--color-light-border)] hover:text-light-text-main flex items-center gap-2.5 rounded-md border bg-transparent px-8.5 py-3.75 font-mono text-sm tracking-[0.14em] uppercase transition-all duration-300"
+            className="border-light-canvas text-light-text-muted hover:text-light-text-main flex items-center gap-2.5 rounded-md border bg-transparent px-8.5 py-3.75 font-mono text-sm tracking-[0.14em] uppercase transition-all duration-300 hover:border-[var(--color-light-border)]"
           >
             <i className="fa-solid fa-book-open" /> Biblioteca
           </Link>
@@ -186,7 +186,7 @@ export default function Home() {
             <h2 className="font-display text-light-text-main text-[clamp(2rem,3.5vw,2.8rem)] leading-[1.1] tracking-tight">
               A "Mentira" do ICM Tradicional
             </h2>
-            <div className="bg-[var(--color-light-text-accent)] h-px w-10" />
+            <div className="h-px w-10 bg-[var(--color-light-text-accent)]" />
             <div className="text-light-text-main space-y-6 text-[1.12rem] leading-[1.85]">
               <p>
                 Se você é como a maioria dos regulares de MTT, aprendeu que o ICM é um simples interruptor que "liga" na
@@ -225,13 +225,13 @@ export default function Home() {
             <p className="text-light-text-muted font-mono text-xs tracking-[0.14em] uppercase">GTO Wizard Data</p>
           </div>
           <div className="text-light-text-main space-y-6 pt-2 text-[1.12rem] leading-[1.85]">
-            <blockquote className="border-[var(--color-light-text-accent)] text-light-text-main border-l-2 pl-6 font-serif text-[1.2rem] leading-[1.75] italic">
+            <blockquote className="text-light-text-main border-l-2 border-[var(--color-light-text-accent)] pl-6 font-serif text-[1.2rem] leading-[1.75] italic">
               "Jogar uma estratégia padrão de ChipEV em spots de mesa final custa, em média, 10% a 12% de todo o buy-in
               do torneio em $EV."
             </blockquote>
             <p>
-              Em potes 3-bet? O erro custa{' '}
-              <span className="text-light-text-main font-bold">mais de 30% do valor da jogada</span>.
+              Em potes 3-bet, o erro pode passar de 30% do valor da jogada — o valor exato depende do spot, e o
+              simulador abaixo calcula o seu caso.
             </p>
             <p>
               Você grindou por 8 horas. Chegou na FT. E em duas decisões de c-bet mal calibradas, devolveu todo o lucro
@@ -425,7 +425,7 @@ export default function Home() {
             ].map((tool) => (
               <div
                 key={tool.title}
-                className="group border-light-border bg-light-surface hover:border-[var(--color-light-text-accent)]/60 flex flex-col justify-between rounded-xl border p-8 shadow-[0_4px_20px_rgba(13,12,10,0.02)] transition-all duration-500 hover:shadow-[0_8px_32px_rgba(176,148,96,0.08)]"
+                className="group border-light-border bg-light-surface flex flex-col justify-between rounded-xl border p-8 shadow-[0_4px_20px_rgba(13,12,10,0.02)] transition-all duration-500 hover:border-[var(--color-light-text-accent)]/60 hover:shadow-[0_8px_32px_rgba(176,148,96,0.08)]"
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -442,7 +442,7 @@ export default function Home() {
                 <div className="border-light-canvas mt-6 border-t pt-6">
                   <Link
                     href={tool.href}
-                    className="text-light-text-main group-hover:text-[var(--color-light-text-accent)] inline-flex items-center gap-2 font-mono text-xs font-bold tracking-[0.12em] uppercase transition-colors"
+                    className="text-light-text-main inline-flex items-center gap-2 font-mono text-xs font-bold tracking-[0.12em] uppercase transition-colors group-hover:text-[var(--color-light-text-accent)]"
                   >
                     <span>{tool.btnText}</span>
                     <i className="fa-solid fa-arrow-right text-[10px] transition-transform group-hover:translate-x-1" />
@@ -482,7 +482,7 @@ export default function Home() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="group border-light-border bg-light-surface hover:border-[var(--color-light-text-accent)]/60 flex items-center justify-between gap-3 rounded-xl border px-5 py-4 transition-all duration-300 hover:shadow-[0_6px_20px_rgba(176,148,96,0.08)]"
+                className="group border-light-border bg-light-surface flex items-center justify-between gap-3 rounded-xl border px-5 py-4 transition-all duration-300 hover:border-[var(--color-light-text-accent)]/60 hover:shadow-[0_6px_20px_rgba(176,148,96,0.08)]"
               >
                 <div className="flex items-center gap-3.5">
                   <div className="bg-light-text-main text-light-text-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
@@ -529,14 +529,14 @@ export default function Home() {
           <div className="relative z-10 flex shrink-0 flex-col gap-3 sm:flex-row md:flex-col">
             <Link
               href={ROUTES.ENCICLOPEDIA}
-              className="bg-light-text-main text-light-canvas hover:bg-[var(--color-light-text-main)] flex items-center justify-center gap-3 rounded-md px-8 py-4 font-mono text-xs tracking-[0.14em] whitespace-nowrap uppercase transition-all duration-300"
+              className="bg-light-text-main text-light-canvas flex items-center justify-center gap-3 rounded-md px-8 py-4 font-mono text-xs tracking-[0.14em] whitespace-nowrap uppercase transition-all duration-300 hover:bg-[var(--color-light-text-main)]"
             >
               <i className="fa-solid fa-book-journal-whills text-light-text-accent" aria-hidden="true" />
               <span>Abrir Enciclopédia PMev</span>
             </Link>
             <Link
               href={ROUTES.BIBLIOTECA}
-              className="border-light-border text-light-text-main hover:border-[var(--color-light-text-main)] hover:text-light-text-main flex items-center justify-center gap-3 rounded-md border bg-white px-8 py-3 font-mono text-xs tracking-[0.14em] whitespace-nowrap uppercase transition-all duration-300"
+              className="border-light-border text-light-text-main hover:text-light-text-main flex items-center justify-center gap-3 rounded-md border bg-white px-8 py-3 font-mono text-xs tracking-[0.14em] whitespace-nowrap uppercase transition-all duration-300 hover:border-[var(--color-light-text-main)]"
             >
               <i className="fa-solid fa-book-open text-light-text-accent" aria-hidden="true" />
               <span>Explorar Toda a Biblioteca</span>
@@ -610,7 +610,7 @@ export default function Home() {
                   target="_blank"
                   rel="noopener noreferrer"
                   title={s.label}
-                  className="border-light-border bg-light-surface text-light-text-muted hover:border-[var(--color-light-text-main)] hover:text-light-text-main flex h-10.5 w-10.5 items-center justify-center rounded-md border transition-all duration-300"
+                  className="border-light-border bg-light-surface text-light-text-muted hover:text-light-text-main flex h-10.5 w-10.5 items-center justify-center rounded-md border transition-all duration-300 hover:border-[var(--color-light-text-main)]"
                 >
                   <i className={`fa-brands ${s.icon} text-[14px]`} />
                 </Link>
@@ -642,14 +642,14 @@ export default function Home() {
               </p>
             </div>
 
-            <blockquote className="border-[var(--color-light-text-accent)] text-light-text-main border-l-[1.5px] pl-5.5 text-[1.1rem] leading-[1.8] italic">
+            <blockquote className="text-light-text-main border-l-[1.5px] border-[var(--color-light-text-accent)] pl-5.5 text-[1.1rem] leading-[1.8] italic">
               "O edge não está nas cartas que você recebe, mas na precisão com que você avalia o risco de jogá-las."
             </blockquote>
 
             <div className="relative z-10 flex flex-wrap gap-4 pt-3">
               <Link
                 href="/quem-sou"
-                className="bg-light-text-main text-light-canvas hover:bg-[var(--color-light-text-main)] flex items-center gap-2 rounded-md px-7 py-3.25 font-mono text-xs tracking-[0.14em] uppercase transition-all duration-300"
+                className="bg-light-text-main text-light-canvas flex items-center gap-2 rounded-md px-7 py-3.25 font-mono text-xs tracking-[0.14em] uppercase transition-all duration-300 hover:bg-[var(--color-light-text-main)]"
               >
                 Ver a trilha completa
               </Link>
@@ -657,7 +657,7 @@ export default function Home() {
                 href="https://trueicm.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="border-light-border bg-light-canvas text-light-text-main hover:border-[var(--color-light-text-main)] hover:text-light-text-main flex items-center gap-2 rounded-md border px-7 py-3.25 font-mono text-xs tracking-[0.14em] uppercase transition-all duration-300"
+                className="border-light-border bg-light-canvas text-light-text-main hover:text-light-text-main flex items-center gap-2 rounded-md border px-7 py-3.25 font-mono text-xs tracking-[0.14em] uppercase transition-all duration-300 hover:border-[var(--color-light-text-main)]"
               >
                 TrueICM.com <i className="fa-solid fa-arrow-up-right-from-square ml-1 text-[0.52rem]" />
               </Link>
@@ -686,7 +686,7 @@ function Section({ children }: { readonly children: React.ReactNode }) {
 function Label({ children }: { readonly children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-4">
-      <div className="bg-[var(--color-light-text-accent)] h-px w-6" />
+      <div className="h-px w-6 bg-[var(--color-light-text-accent)]" />
       <span className="text-light-text-muted font-mono text-xs font-bold tracking-[0.14em] uppercase">{children}</span>
     </div>
   );
@@ -715,7 +715,7 @@ function PillarCard({
 }) {
   return (
     <div
-      className={`group border-light-border bg-light-surface hover:border-[var(--color-light-text-accent)]/55 rounded border px-8 py-7.5 transition-all duration-500 hover:shadow-[0_6px_30px_rgba(176,148,96,0.06)] ${wide ? 'md:col-span-2' : ''}`}
+      className={`group border-light-border bg-light-surface rounded border px-8 py-7.5 transition-all duration-500 hover:border-[var(--color-light-text-accent)]/55 hover:shadow-[0_6px_30px_rgba(176,148,96,0.06)] ${wide ? 'md:col-span-2' : ''}`}
     >
       <p className="text-light-text-accent mb-4.5 font-mono text-xs font-bold tracking-[0.14em]">{num}</p>
       <h3 className="text-light-text-main mb-3 text-[0.88rem] font-bold tracking-wider uppercase">{title}</h3>

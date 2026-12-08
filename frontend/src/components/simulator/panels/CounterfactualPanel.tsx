@@ -78,7 +78,7 @@ export default function CounterfactualPanel({ context, inputError }: Props) {
   }
 
   return <section className="rounded-xl border border-white/20 p-4 space-y-4" aria-label="Experimento de contrafactuais">
-    <h3 className="text-lg font-bold">Bancada PMev · fold e call</h3>
+    <h2 className="text-lg font-bold">Bancada PMev · fold e call</h2>
     <p>Compare valores futuros no mesmo horizonte. Os defaults são um exemplo didático em unidades de utilidade; não representam dinheiro ou equidade calculada do torneio.</p>
     <p>{context.population.length} stacks no contexto · {context.selection.playerIds.length} jogadores na mesa. Os valores abaixo são hipóteses independentes do cálculo ICM do torneio.</p>
     <div className="grid gap-3 sm:grid-cols-2">

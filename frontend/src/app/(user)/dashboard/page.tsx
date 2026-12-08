@@ -235,9 +235,9 @@ export default async function DashboardPage() {
                     <i className="fa-solid fa-folder-open text-lg" />
                   </div>
                   <div>
-                    <h3 className="group-hover:text-accent-indigo-light m-0 text-base font-bold text-white transition-colors">
+                    <h2 className="group-hover:text-accent-indigo-light m-0 text-base font-bold text-white transition-colors">
                       Explorador de Arquivos
-                    </h3>
+                    </h2>
                     <p className="text-text-muted m-0 mt-1 text-xs">Visualizador de hand histories e relatórios</p>
                   </div>
                 </div>
@@ -254,9 +254,9 @@ export default async function DashboardPage() {
                     <i className="fa-solid fa-chart-pie text-lg" />
                   </div>
                   <div>
-                    <h3 className="group-hover:text-accent-emerald-light m-0 text-base font-bold text-white transition-colors">
+                    <h2 className="group-hover:text-accent-emerald-light m-0 text-base font-bold text-white transition-colors">
                       Laboratório Quântico (EV)
-                    </h3>
+                    </h2>
                     <p className="text-text-muted m-0 mt-1 text-xs">Telemetria e distorções ICM em tempo real</p>
                   </div>
                 </div>
@@ -273,9 +273,9 @@ export default async function DashboardPage() {
                     <i className="fa-solid fa-microchip text-lg" aria-hidden="true" />
                   </div>
                   <div>
-                    <h3 className="m-0 text-base font-bold text-white transition-colors group-hover:text-cyan-300">
+                    <h2 className="m-0 text-base font-bold text-white transition-colors group-hover:text-cyan-300">
                       Laya S1 Solver Bridge
-                    </h3>
+                    </h2>
                     <p className="text-text-muted m-0 mt-1 text-xs">Modulação de solvers analíticos e telemetria GPU</p>
                   </div>
                 </div>
@@ -295,9 +295,9 @@ export default async function DashboardPage() {
                     <i className="fa-solid fa-brain text-lg" aria-hidden="true" />
                   </div>
                   <div>
-                    <h3 className="m-0 text-base font-bold text-white transition-colors group-hover:text-violet-300">
+                    <h2 className="m-0 text-base font-bold text-white transition-colors group-hover:text-violet-300">
                       Oráculo (Gemma)
-                    </h3>
+                    </h2>
                     <p className="text-text-muted m-0 mt-1 text-xs">Inferência soberana local e multimodal com TTS</p>
                   </div>
                 </div>
@@ -317,9 +317,9 @@ export default async function DashboardPage() {
                     <i className="fa-solid fa-tower-broadcast text-lg" aria-hidden="true" />
                   </div>
                   <div>
-                    <h3 className="m-0 text-base font-bold text-white transition-colors group-hover:text-amber-300">
+                    <h2 className="m-0 text-base font-bold text-white transition-colors group-hover:text-amber-300">
                       Cascata S1 (A/B)
-                    </h3>
+                    </h2>
                     <p className="text-text-muted m-0 mt-1 text-xs">Homologação de packs, batch e gold labels</p>
                   </div>
                 </div>

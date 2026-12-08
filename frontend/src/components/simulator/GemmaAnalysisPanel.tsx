@@ -90,9 +90,9 @@ Direto ao ponto, com rigor axiomático e sem preâmbulos.
 						<div className="absolute inset-0 bg-accent-emerald/20 blur-md rounded-full" />
 					</div>
 					<div>
-						<h3 className="text-xs sm:text-sm font-black text-white uppercase tracking-[0.2em] m-0">
+						<h2 className="text-xs sm:text-sm font-black text-white uppercase tracking-[0.2em] m-0">
 							Oráculo <span className="text-accent-emerald font-extrabold">Gemma</span>
-						</h3>
+						</h2>
 						<p className="text-text-dim text-[0.6rem] font-mono uppercase tracking-wider mt-0.5 m-0">
 							Inteligência Preditiva · SOTA v8.0 GOLD
 						</p>

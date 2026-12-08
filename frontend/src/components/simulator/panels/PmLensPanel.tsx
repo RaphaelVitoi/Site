@@ -92,9 +92,9 @@ const InsightBanner = ({ insights }: { readonly insights: InsightAlert[] }) => {
     <div className="flex flex-col gap-5 rounded-3xl border border-white/5 bg-black/50 p-6 shadow-inner backdrop-blur-md sm:p-8">
       <div className="flex items-center gap-3">
         <i className="fa-solid fa-brain text-accent-indigo animate-pulse text-sm" />
-        <h4 className="text-text-main m-0 text-[0.65rem] font-black tracking-[0.25em] uppercase">
+        <h3 className="text-text-main m-0 text-[0.65rem] font-black tracking-[0.25em] uppercase">
           {LABELS.diagnosticTitle}
-        </h4>
+        </h3>
       </div>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {insights.map((ins) => {
@@ -392,9 +392,9 @@ export default function PmLensPanel({
           <div className="flex items-center gap-6">
             <div className="bg-accent-indigo h-3 w-3 rounded-full shadow-[0_0_20px_var(--accent-indigo)] animate-pulse" />
             <div>
-              <h3 className="text-white m-0 text-[0.9rem] font-black tracking-[0.45em] uppercase">
+              <h2 className="text-white m-0 text-[0.9rem] font-black tracking-[0.45em] uppercase">
                 {LABELS.frameworkPm} <span className="text-text-darker ml-2">{LABELS.lensSubtitle}</span>
-              </h3>
+              </h2>
               <p className="text-text-muted m-0 mt-2 text-[0.6rem] font-black tracking-[0.3em] uppercase">
                 {LABELS.telemetryTitle}<span className="text-accent-indigo-light">{LABELS.sotaGold}</span>
               </p>
@@ -459,9 +459,9 @@ export default function PmLensPanel({
           </div>
 
           <div className="flex flex-col gap-10 rounded-4xl border border-white/5 bg-black/40 p-10 shadow-inner">
-            <h4 className="text-text-muted m-0 flex items-center gap-3 text-[0.7rem] font-black tracking-[0.3em] uppercase">
+            <h3 className="text-text-muted m-0 flex items-center gap-3 text-[0.7rem] font-black tracking-[0.3em] uppercase">
               <i className="fa-solid fa-sliders text-accent-indigo text-[0.7rem]" /> Alavancas de Realização
-            </h4>
+            </h3>
             <div className="grid grid-cols-1 gap-12 sm:grid-cols-2">
               <div className="space-y-6">
                 <div className={`flex flex-col gap-2 ${isHeroIP ? 'text-accent-indigo-light' : 'text-accent-danger'}`}>
@@ -537,9 +537,9 @@ export default function PmLensPanel({
           {/* SOTA: Nodelock B20 */}
           <div className="flex flex-col gap-8 rounded-4xl border border-white/5 bg-black/40 p-10 shadow-inner">
             <div className="flex items-center justify-between">
-              <h4 className="text-text-muted m-0 flex items-center gap-3 text-[0.7rem] font-black tracking-[0.3em] uppercase">
+              <h3 className="text-text-muted m-0 flex items-center gap-3 text-[0.7rem] font-black tracking-[0.3em] uppercase">
                 <i className="fa-solid fa-anchor text-accent-indigo text-[0.7rem]" /> Tática de Ancoragem
-              </h4>
+              </h3>
               <button
                 type="button"
                 onClick={() =>

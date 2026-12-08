@@ -8,7 +8,7 @@ import type { Metadata } from 'next';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Laboratório Quântico | Poker Racional',
+  title: 'Laboratório de Telemetria EV | Poker Racional',
   description: 'Distorção ICM e Telemetria de Perspectiva',
 };
 
@@ -43,7 +43,7 @@ export default async function AnalyticsPage() {
   return (
     <div className="bg-bg-base text-text-bright font-body min-h-screen overflow-x-hidden pb-24">
       <ContentPageHeader
-        title="Laboratório Quântico"
+        title="Laboratório de Telemetria EV"
         subtitle="Telemetria de Perspectiva & Distorção ICM Dinâmica"
         category="Ecossistema"
         icon="fa-flask-vial"

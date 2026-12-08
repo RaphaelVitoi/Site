@@ -284,10 +284,10 @@ export default function PerspectivePanel({
         {/* GRÁFICO HUD (Visualização Crítica) */}
         <div className="glass-panel p-8! lg:p-10! border-white/5 shadow-2xl">
           <div className="flex items-center justify-between mb-8">
-            <h3 className="text-white font-black text-xs tracking-[0.4em] uppercase m-0 flex items-center gap-4">
+            <h2 className="text-white font-black text-xs tracking-[0.4em] uppercase m-0 flex items-center gap-4">
               <div className="w-2 h-2 rounded-full bg-accent-indigo shadow-[0_0_10px_var(--accent-indigo)]" />
               Equidade Dinâmica
-            </h3>
+            </h2>
             <span className="text-text-darker text-[0.6rem] font-black tracking-[0.3em] uppercase">
               {LABELS.advantagePrefix}{statusDisplay.riskAdvantageSign}{result.riskAdvantage.toFixed(1)}%
             </span>
@@ -313,10 +313,10 @@ export default function PerspectivePanel({
 
       <div className="flex flex-col items-start justify-between gap-6 border-b border-white/5 pb-6 sm:flex-row sm:items-center">
         <div>
-          <h3 className="text-accent-indigo-light m-0 flex items-center gap-3 text-[0.75rem] font-black tracking-[0.3em] uppercase">
+          <h2 className="text-accent-indigo-light m-0 flex items-center gap-3 text-[0.75rem] font-black tracking-[0.3em] uppercase">
             <div className="bg-accent-indigo h-2 w-2 rounded-full shadow-[0_0_10px_var(--accent-indigo)]" />
             Perspectiva Matemática &middot; <span className="text-text-muted">v7.0 GOLD</span>
-          </h3>
+          </h2>
           <p className="text-text-dim m-0 mt-1.5 max-w-md text-[0.6rem] leading-relaxed font-medium tracking-widest uppercase">
             Física da Decisão: Piso Dinâmico (EV_fold) e Dívida RIO
           </p>

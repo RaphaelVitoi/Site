@@ -67,6 +67,7 @@ export async function proxy(req: NextRequest) {
 
   const isOperatorRoute =
     pathname.startsWith('/dashboard') ||
+    pathname.startsWith('/templo') ||
     pathname.startsWith('/api/vitoi') ||
     pathname.startsWith('/api/sota/key-pools') ||
     pathname.startsWith('/api/sota/nexus-mesh') ||
@@ -115,6 +116,7 @@ export const config = {
     // Páginas (nonce/CSP O6) — APIs e estáticos fora; padrões de operador abaixo seguem ativos.
     '/((?!_next/static|_next/image|favicon.ico).*)',
     '/dashboard/:path*',
+    '/templo/:path*',
     '/api/vitoi/:path*',
     '/api/sota/key-pools/:path*',
     '/api/sota/nexus-mesh/:path*',

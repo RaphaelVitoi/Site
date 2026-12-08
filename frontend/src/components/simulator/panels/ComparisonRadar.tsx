@@ -69,9 +69,9 @@ export default function ComparisonRadar({
 				<div className="space-y-1.5">
 					<div className="flex items-center gap-3">
 						<div className="w-2.5 h-2.5 rounded-full bg-accent-indigo shadow-[0_0_12px_var(--color-accent-indigo)] animate-pulse" />
-						<h3 className="text-sm sm:text-base font-black text-white uppercase tracking-[0.25em] m-0 group-hover/radar:text-glow-indigo transition-all duration-500">
+						<h2 className="text-sm sm:text-base font-black text-white uppercase tracking-[0.25em] m-0 group-hover/radar:text-glow-indigo transition-all duration-500">
 							Radar Topológico & Tensões de Nash
-						</h3>
+						</h2>
 					</div>
 					<p className="text-[0.62rem] font-mono text-text-dim uppercase tracking-wider m-0">
 						Mapeamento multidimensional das distorções de ICM e do Fator Ψ · SOTA v8.0 GOLD
@@ -356,9 +356,9 @@ export default function ComparisonRadar({
 					</div>
 
 					<div>
-						<h4 className="text-base font-black text-white uppercase tracking-wider m-0">
+						<h3 className="text-base font-black text-white uppercase tracking-wider m-0">
 							{currentScenario?.name}
-						</h4>
+						</h3>
 						<p className="text-[0.65rem] text-text-dim m-0 mt-1">
 							{metricsA?.narrativeSubtitle || currentScenario?.narrativeTitle}
 						</p>
@@ -406,9 +406,9 @@ export default function ComparisonRadar({
 							</div>
 
 							<div>
-								<h4 className="text-base font-black text-white uppercase tracking-wider m-0">
+								<h3 className="text-base font-black text-white uppercase tracking-wider m-0">
 									{compareScenario?.name}
-								</h4>
+								</h3>
 								<p className="text-[0.65rem] text-text-dim m-0 mt-1">
 									{metricsB.narrativeSubtitle || compareScenario?.narrativeTitle}
 								</p>
@@ -442,9 +442,9 @@ export default function ComparisonRadar({
 								<i className="fa-solid fa-layer-group text-lg" />
 							</div>
 							<div className="space-y-1">
-								<h5 className="text-xs font-black uppercase tracking-[0.2em] text-text-muted m-0">
+								<h4 className="text-xs font-black uppercase tracking-[0.2em] text-text-muted m-0">
 									Nenhum Overlay Injetado
-								</h5>
+								</h4>
 								<p className="text-[0.65rem] text-text-dim max-w-xs mx-auto m-0 leading-relaxed">
 									Selecione um cenário no dropdown superior para projetar o polígono comparativo e analisar as rotações de Nash.
 								</p>

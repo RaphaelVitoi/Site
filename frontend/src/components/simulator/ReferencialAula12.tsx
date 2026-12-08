@@ -84,7 +84,7 @@ function LegendSection() {
       <div className="relative grid grid-cols-1 gap-6 overflow-hidden rounded-4xl border border-white/10 bg-slate-900/60 p-8 shadow-2xl md:grid-cols-2 lg:grid-cols-4">
         <div className="absolute top-0 left-0 h-1 w-full bg-linear-to-r from-emerald-500 via-indigo-500 to-rose-500 opacity-50" />
         <div className="space-y-2">
-          <h4 className="text-accent-indigo text-[0.7rem] font-black tracking-[0.3em] uppercase">HRC Context</h4>
+          <h3 className="text-accent-indigo text-[0.7rem] font-black tracking-[0.3em] uppercase">HRC Context</h3>
           <p className="text-text-muted text-[0.8rem] leading-relaxed font-medium">
             MTT Vanilla $11 · 126 Players
             <br />
@@ -94,7 +94,7 @@ function LegendSection() {
           </p>
         </div>
         <div className="space-y-2">
-          <h4 className="text-accent-amber text-[0.7rem] font-black tracking-[0.3em] uppercase">Bubble Factor</h4>
+          <h3 className="text-accent-amber text-[0.7rem] font-black tracking-[0.3em] uppercase">Bubble Factor</h3>
           <p className="text-text-muted text-[0.8rem] leading-relaxed font-medium">
             Dívida de Equidade.
             <br />
@@ -102,7 +102,7 @@ function LegendSection() {
           </p>
         </div>
         <div className="space-y-2">
-          <h4 className="text-accent-emerald text-[0.7rem] font-black tracking-[0.3em] uppercase">Risk Premium</h4>
+          <h3 className="text-accent-emerald text-[0.7rem] font-black tracking-[0.3em] uppercase">Risk Premium</h3>
           <p className="text-text-muted text-[0.8rem] leading-relaxed font-medium">
             Imposto do ICM.
             <br />
@@ -110,7 +110,7 @@ function LegendSection() {
           </p>
         </div>
         <div className="space-y-2">
-          <h4 className="text-accent-danger text-[0.7rem] font-black tracking-[0.3em] uppercase">Âncora SOTA</h4>
+          <h3 className="text-accent-danger text-[0.7rem] font-black tracking-[0.3em] uppercase">Âncora SOTA</h3>
           <p className="text-text-muted text-[0.8rem] leading-relaxed font-medium">
             BTN (39.9bb) vs BB (53.9bb)
             <br />
@@ -155,7 +155,7 @@ function LegendSection() {
             key={item.title}
             className={`rounded-3xl border p-6 transition-all ${item.color} ${item.active ? 'shadow-[0_0_30px_rgba(16,185,129,0.1)] ring-2 ring-emerald-500' : ''}`}
           >
-            <h5 className="mb-3 text-[0.75rem] font-black tracking-widest text-white">{item.title}</h5>
+            <h4 className="mb-3 text-[0.75rem] font-black tracking-widest text-white">{item.title}</h4>
             <p className="text-text-muted m-0 text-[0.7rem] leading-relaxed font-medium">{item.desc}</p>
           </div>
         ))}
@@ -176,7 +176,7 @@ function ActionRangeGrid({
   return (
     <div className="group/grid flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h4 className="m-0 text-[1.1rem] font-black tracking-tight text-white uppercase">{title}</h4>
+        <h3 className="m-0 text-[1.1rem] font-black tracking-tight text-white uppercase">{title}</h3>
         <p className="text-text-darker m-0 text-[0.7rem] font-bold tracking-[0.15em] uppercase">{subtitle}</p>
       </div>
       <div className="relative overflow-hidden rounded-4xl border border-white/10 bg-slate-950/60 p-3 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.8)] backdrop-blur-2xl transition-all duration-500 hover:border-white/20">
@@ -530,7 +530,7 @@ function RiskAndPrizesRight(
           <div className="flex items-start gap-6">
             <div className="bg-accent-indigo h-12 w-1.5 shrink-0 rounded-full" />
             <div className="space-y-2">
-              <h5 className="text-[0.8rem] font-black tracking-widest text-white uppercase">Sizing Drift Logic</h5>
+              <h4 className="text-[0.8rem] font-black tracking-widest text-white uppercase">Sizing Drift Logic</h4>
               <p className="text-text-muted m-0 text-[0.75rem] leading-relaxed font-medium">
                 No contexto de ICM severo, cbets elevadas migram para{' '}
                 <strong className="text-white">abordagens de menor sizing (20-50%)</strong>. Esta prática é quase
@@ -541,9 +541,9 @@ function RiskAndPrizesRight(
           <div className="flex items-start gap-6">
             <div className="bg-accent-emerald h-12 w-1.5 shrink-0 rounded-full" />
             <div className="space-y-2">
-              <h5 className="text-[0.8rem] font-black tracking-widest text-white uppercase">
+              <h4 className="text-[0.8rem] font-black tracking-widest text-white uppercase">
                 Nash Equilibrium Precision
-              </h5>
+              </h4>
               <p className="text-text-muted m-0 text-[0.75rem] leading-relaxed font-medium">
                 Simulações HRC apresentam um <strong className="text-white">e-Nash reduzido</strong>, eliminando os
                 ruídos operacionais comuns no GTO Wizard e garantindo maior estabilidade estratégica.
@@ -756,9 +756,9 @@ export default function ReferencialAula12() {
               <span className="text-accent-indigo-light text-[0.7rem] font-black tracking-[0.5em] uppercase opacity-80">
                 Reference Layer 01
               </span>
-              <h3 className="m-0 text-xl font-black tracking-tight text-white uppercase sm:text-2xl">
+              <h2 className="m-0 text-xl font-black tracking-tight text-white uppercase sm:text-2xl">
                 Âncora Científica SOTA v8.0 GOLD
-              </h3>
+              </h2>
             </div>
           </div>
           <div className="text-text-darker hidden items-center gap-8 text-[0.7rem] font-black uppercase md:flex">
@@ -789,9 +789,9 @@ export default function ReferencialAula12() {
           <div className="border-t border-white/5 pt-24">
             <div className="mb-12 flex items-center justify-center gap-4">
               <div className="h-px flex-1 bg-linear-to-r from-transparent to-white/10" />
-              <h3 className="m-0 text-center text-xl font-black tracking-[0.3em] text-white uppercase sm:text-2xl">
+              <h2 className="m-0 text-center text-xl font-black tracking-[0.3em] text-white uppercase sm:text-2xl">
                 Topological Range Equilibrium
-              </h3>
+              </h2>
               <div className="h-px flex-1 bg-linear-to-l from-transparent to-white/10" />
             </div>
 
@@ -906,17 +906,17 @@ export default function ReferencialAula12() {
               <div className="relative z-10 p-16 sm:p-20 lg:p-24">
                 <div className="mb-16 flex items-center gap-6">
                   <div className="bg-accent-indigo h-4 w-4 rounded-full shadow-[0_0_25px_var(--accent-indigo)]" />
-                  <h3 className="m-0 text-3xl font-black tracking-tight text-white uppercase sm:text-4xl">
+                  <h2 className="m-0 text-3xl font-black tracking-tight text-white uppercase sm:text-4xl">
                     Audit Protocol SOTA v8.0 GOLD
-                  </h3>
+                  </h2>
                 </div>
 
                 <div className="grid grid-cols-1 items-center gap-24 text-left lg:grid-cols-2">
                   <div className="flex flex-col justify-center gap-10">
                     <div className="space-y-3">
-                      <h4 className="text-[1rem] font-black tracking-[0.4em] text-white uppercase">
+                      <h3 className="text-[1rem] font-black tracking-[0.4em] text-white uppercase">
                         Risk Asymmetry Detection
-                      </h4>
+                      </h3>
                       <div className="bg-accent-indigo h-1.5 w-24 rounded-full" />
                     </div>
                     <p className="text-text-muted m-0 max-w-xl text-[1.1rem] leading-relaxed font-medium">
@@ -944,9 +944,9 @@ export default function ReferencialAula12() {
                   <div className="flex flex-col gap-10">
                     <div className="rounded-5xl shadow-3xl group/diag relative overflow-hidden border border-white/10 bg-white/5 p-12 transition-all hover:border-white/20 hover:bg-white/10">
                       <div className="bg-accent-amber absolute top-0 left-0 h-full w-3 opacity-50" />
-                      <h4 className="text-accent-amber mb-6 flex items-center gap-4 text-[0.9rem] leading-none font-black tracking-widest uppercase">
+                      <h3 className="text-accent-amber mb-6 flex items-center gap-4 text-[0.9rem] leading-none font-black tracking-widest uppercase">
                         <i className="fa-solid fa-triangle-exclamation text-2xl" /> Structural Vulnerability (RIO)
-                      </h4>
+                      </h3>
                       <p className="text-text-muted m-0 text-[1rem] leading-relaxed font-medium">
                         O range do BB contém mãos marginais que, apesar do acerto, sofrem de{' '}
                         <strong className="text-white">Reverse Implied Odds severas</strong>. O custo de colisão é
@@ -957,9 +957,9 @@ export default function ReferencialAula12() {
 
                     <div className="rounded-5xl shadow-3xl group/diag relative overflow-hidden border border-white/10 bg-white/5 p-12 transition-all hover:border-white/20 hover:bg-white/10">
                       <div className="bg-accent-emerald absolute top-0 left-0 h-full w-3 opacity-50" />
-                      <h4 className="text-accent-emerald mb-6 flex items-center gap-4 text-[0.9rem] leading-none font-black tracking-widest uppercase">
+                      <h3 className="text-accent-emerald mb-6 flex items-center gap-4 text-[0.9rem] leading-none font-black tracking-widest uppercase">
                         <i className="fa-solid fa-bullseye text-2xl" /> Exploitation Directive
-                      </h4>
+                      </h3>
                       <p className="text-text-muted m-0 text-[1rem] leading-relaxed font-medium">
                         O BB tem o menor Risk Premium ({rpBb.toFixed(1)}%) no confronto BTN→BB e,
                         portanto, a Vantagem de Risco direcional. Esse dado orienta a investigação de

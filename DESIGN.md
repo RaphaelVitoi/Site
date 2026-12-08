@@ -242,6 +242,16 @@ comparados rapidamente.
 agrupando opções; nunca remova uma ferramenta profissional apenas para
 simplificar visualmente a tela.
 
+**Matriz responsiva (M22 Goldfish, 2026-12-07).** Comportamento definido em
+390px por superfície, com gate visual mobile cobrindo cada linha:
+
+| Superfície                            | 390px                                                                                                                                       |
+| :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| Home / Biblioteca / Aulas (públicas)  | coluna única no `.sota-container` (gutter 24px); hero reduz por clamp, sem rolagem horizontal                                               |
+| Simulador                             | abas em trilho rolável com alvos de 44px; painéis empilham; sem scrollbar visível por decisão O6.1                                          |
+| Templo / Dashboard / Files (operador) | anônimo redireciona ao login com `callbackUrl` (guarda do proxy); autenticado: grade em coluna única, tabelas com rolagem contida no painel |
+| Login                                 | formulário em coluna única centrada                                                                                                         |
+
 ## Elevation & Depth
 
 O sistema combina superfícies tonais e vidro; `.glass-panel` é estrutural, com

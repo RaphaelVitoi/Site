@@ -61,9 +61,9 @@ export function WasmTelemetryWidget({ wasmLogs, resultCi, riskAdvantage = 0 }: R
 						<div className="absolute inset-0 bg-accent-emerald/20 blur-xl rounded-full" />
 					</div>
 					<div>
-						<h3 className="text-white font-black text-xl tracking-[0.3em] uppercase m-0">
+						<h2 className="text-white font-black text-xl tracking-[0.3em] uppercase m-0">
 							{LABELS.title} <span className="text-text-darker ml-1">{LABELS.wasm}</span>
-						</h3>
+						</h2>
 						<p className="text-text-darker text-[0.6rem] font-black tracking-[0.4em] uppercase mt-1.5 m-0">
 							Motor de Observabilidade SOTA v8.0 GOLD
 						</p>

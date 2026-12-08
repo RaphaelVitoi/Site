@@ -49,7 +49,7 @@ export default function BibliotecaIndexPage() {
     <div className="bg-bg-base text-text-bright font-body min-h-screen pb-24">
       <ContentPageHeader
         title="A Mente Coletiva"
-        subtitle="O repositório sagrado (Registro Akáshico) de toda a doutrina, laboratórios quânticos e manifestos arquiteturais de Raphael Vitoi."
+        subtitle="O repositório sagrado (Registro Akáshico) de toda a doutrina, laboratórios de simulação e manifestos arquiteturais de Raphael Vitoi."
         category="Biblioteca SOTA"
         icon="fa-book-open"
       />

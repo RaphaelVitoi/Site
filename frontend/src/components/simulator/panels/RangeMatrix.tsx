@@ -161,9 +161,9 @@ export default function RangeMatrix({
 				<div className="space-y-1">
 					<div className="flex items-center gap-2.5">
 						<div className="w-2.5 h-2.5 rounded-full bg-accent-emerald shadow-[0_0_12px_var(--color-accent-emerald)] animate-pulse" />
-						<h3 className="text-sm font-black text-white uppercase tracking-[0.2em] m-0">
+						<h2 className="text-sm font-black text-white uppercase tracking-[0.2em] m-0">
 							Matriz de Defesa 13&times;13 (169 Mãos Hold&apos;em)
-						</h3>
+						</h2>
 					</div>
 					<p className="m-0 text-[0.62rem] text-text-dim font-mono uppercase tracking-wider">
 						ReqEq = <span className="text-accent-amber font-bold">{summary.requiredEquity}%</span> &middot; Bubble Factor = <span className="text-accent-indigo font-bold">{summary.bubbleFactor}&times;</span> &middot; Risk Premium = <span className="text-white font-bold">{activeRp.toFixed(1)}%</span>
