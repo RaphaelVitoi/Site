@@ -8,7 +8,7 @@ escopo:
 ecossistema: nexus-sota
 autor: "Tinsel Alpha Free <noreply@opencode.ai>"
 criado_em: "2026-12-08T21:45:37-03:00"
-atualizado_em: "2026-12-08T21:56:09-03:00"
+atualizado_em: "2026-12-08T22:01:13-03:00"
 commit: HEAD
 classes:
   - interno
