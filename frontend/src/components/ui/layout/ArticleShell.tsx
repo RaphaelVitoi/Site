@@ -21,7 +21,8 @@ interface ArticleShellProps {
   backLinkHref?: string;
   backLinkText?: string;
   /**
-   * Largura do trilho de leitura: `full` (default histórico, container do site),
+   * Largura do trilho de leitura: `full` (default histórico) = trilho padrão
+   * da Biblioteca (`max-w-[75rem]`, coluna de artigo 804px em 1920 com TOC),
    * `reading` (4xl, prosa) ou `wide` (5xl, prosa + labs).
    * Precedência real: quando `toc` está presente e não-vazio, `width` é
    * ignorado e o trilho `max-w-[75rem]` assume (prosa + aside); sem TOC,
@@ -83,7 +84,7 @@ export function ArticleShell({
       ? 'relative z-10 mx-auto w-full max-w-4xl px-4 py-12 md:py-24'
       : width === 'wide'
         ? 'relative z-10 mx-auto w-full max-w-5xl px-4 py-12 md:py-24'
-        : 'sota-container relative z-10 py-12 md:py-24';
+        : 'relative z-10 mx-auto w-full max-w-[75rem] px-4 py-12 md:py-24';
   const hasPrevNext = prevNext !== undefined && (prevNext.prev !== undefined || prevNext.next !== undefined);
 
   return (

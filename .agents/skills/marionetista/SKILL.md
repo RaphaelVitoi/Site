@@ -100,7 +100,10 @@ entidade morta: não gera ROI para ela nem para o ecossistema.
   depende de coordinator vinculado **na sessão do disparo** (`run-current null`
   entre turnos → pergunta `dropped`, sem wake); `answered_at` segue
   não-verificado = atribuição parcial nomeada, nunca “provado”. Zero polling
-  entre disparo e wake.
+  entre disparo e wake. **Workaround operacional:** no mesmo turno do disparo,
+  `run-use` + `run-current` conferindo o run; se `run-current` voltar `null`,
+  declarar a pergunta `dropped` esperada (sem insistência) e decidir por
+  `sequence/created_at` + recibo da mutação.
 - **Idempotência**: `--retry-request` aceita o **UUID emitido pelo Orca** (chave
   inventada foi recusada); replay reproduz o mesmo task id/module outcome sem
   duplicar; `request-show absent` ≠ “nada aconteceu”.

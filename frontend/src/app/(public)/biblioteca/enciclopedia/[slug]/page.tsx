@@ -80,7 +80,7 @@ export default async function EncyclopediaSlugPage({ params }: EncyclopediaSlugP
         icon={entry.group === 'enciclopedia' ? 'fa-book-journal-whills' : 'fa-scroll'}
       />
 
-      <div className="sota-container flex flex-col gap-10 py-10 md:py-16">
+      <div className="mx-auto flex w-full max-w-[75rem] flex-col gap-10 px-4 py-12 md:py-24">
         <div className="reading-col mx-auto flex flex-col gap-8">
           {/* Breadcrumb + Telemetry */}
           <div className="flex flex-col gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-center sm:justify-between">

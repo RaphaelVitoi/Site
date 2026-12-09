@@ -77,7 +77,7 @@ export default async function DynamicArticlePage({ params }: PageProps) {
       shareTitle={`${content.title} | ${SITE_CONFIG.author}`}
       shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/${slug}`}
     >
-      <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-16 lg:grid-cols-[1fr_300px]">
+      <div className="mx-auto grid w-full grid-cols-1 items-start gap-16 lg:grid-cols-[1fr_300px]">
         <article className="animate-sota-in">
           <GlassPanel className="border-l-accent-indigo border-l-4 p-10 lg:p-20">
             <ArticleVoiceNarration title={content.title} content={content.body} />

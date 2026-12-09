@@ -221,7 +221,7 @@
     --simulator-header-height: 69px;
     --container-width: 1600px;
     /* Largura de leitura de artigos (O3 Goldfish) — substitui max-w-4xl/5xl avulsos nos templates. */
-    --reading-width: 64rem;
+    --reading-width: 50.25rem;
 
     /* SOTA Aliases: Retrocompatibilidade de Tokens Tailwind v4 para SVG, Recharts e inline styles */
     --accent-indigo: var(--color-accent-indigo);

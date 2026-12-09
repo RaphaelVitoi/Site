@@ -77,7 +77,7 @@ export default function EntendendoIcmPage() {
       />
 
       {/* Interactive Range Viewer & Toy Games Lab Embed */}
-      <div className="sota-container py-8">
+      <div className="mx-auto w-full max-w-[75rem] px-4 py-8">
         <PmevRangeViewer />
       </div>
 
@@ -88,9 +88,9 @@ export default function EntendendoIcmPage() {
         title="A Antevisão e a Fronteira do Edge Pós-Flop"
         description="Por que a vantagem competitiva real migrou do pré-flop mecânico para a interpretação do ICM pós-flop."
       />
-      <div className="sota-container pb-12">
+      <div className="mx-auto w-full max-w-[75rem] px-4 pb-12">
         <GlassPanel className="border-slate-800 bg-slate-900/40 p-8 sm:p-12 lg:p-16">
-          <div className="prose prose-invert prose-lg text-text-main font-body max-w-none space-y-6 leading-relaxed">
+          <div className="prose prose-invert prose-lg text-text-main font-body mx-auto max-w-[50.25rem] space-y-6 leading-relaxed">
             <blockquote className="my-6 rounded-r-2xl border-l-4 border-amber-500 bg-amber-500/5 p-4 pl-6 text-white italic">
               &quot;Nesta aula, Raphael Vitoi aborda de maneira clara e objetiva alguns conceitos essenciais do ICM
               (Independent Chip Model) utilizando toy-games sofisticados para destacar teorias de alto Risk Premium
@@ -142,9 +142,9 @@ export default function EntendendoIcmPage() {
         title="O Risk Premium (RP) e a Esperança Matemática"
         description="Cada stack reflete uma cota monetária do prizepool remanescente. Stacks colidem e influenciam toda a mesa."
       />
-      <div className="sota-container pb-12">
+      <div className="mx-auto w-full max-w-[75rem] px-4 pb-12">
         <GlassPanel className="border-slate-800 bg-slate-900/40 p-8 sm:p-12 lg:p-16">
-          <div className="prose prose-invert prose-lg text-text-main font-body max-w-none space-y-6 leading-relaxed">
+          <div className="prose prose-invert prose-lg text-text-main font-body mx-auto max-w-[50.25rem] space-y-6 leading-relaxed">
             <p>
               O <strong className="text-white">RP (Risk Premium)</strong> é a métrica central no ICM: representa a
               equity extra necessária para justificar uma jogada arriscada em virtude de as fichas perdidas valerem mais
@@ -179,9 +179,9 @@ export default function EntendendoIcmPage() {
         title="Parte I — Toy Games Clássicos: ChipEV vs. Vantagem de Risco"
         description="Estrutura do Toy Game: IP (AA, QQ, JJ - 18 combos) vs OOP (KK - 6 combos). Pote: 100 fichas. Aposta: 100 fichas. Board: 22223."
       />
-      <div className="sota-container pb-12">
+      <div className="mx-auto w-full max-w-[75rem] px-4 pb-12">
         <GlassPanel className="border-slate-800 bg-slate-900/40 p-8 sm:p-12 lg:p-16">
-          <div className="prose prose-invert prose-lg text-text-main font-body max-w-none space-y-8 leading-relaxed">
+          <div className="prose prose-invert prose-lg text-text-main font-body mx-auto max-w-[50.25rem] space-y-8 leading-relaxed">
             {/* Toy Game 1 */}
             <div className="border-b border-slate-800 pb-8">
               <h3 className="mb-2 text-xl font-black text-amber-400">1. Toy Game 1 (ChipEV Puro)</h3>
@@ -307,9 +307,9 @@ export default function EntendendoIcmPage() {
         title="Parte II — Invertendo o RP: O Paradoxo do Chip Leader"
         description="O que acontece quando o agressor IP tem RP ALTO e o defensor OOP tem RP BAIXO?"
       />
-      <div className="sota-container pb-12">
+      <div className="mx-auto w-full max-w-[75rem] px-4 pb-12">
         <GlassPanel className="border-slate-800 bg-slate-900/40 p-8 sm:p-12 lg:p-16">
-          <div className="prose prose-invert prose-lg text-text-main font-body max-w-none space-y-8 leading-relaxed">
+          <div className="prose prose-invert prose-lg text-text-main font-body mx-auto max-w-[50.25rem] space-y-8 leading-relaxed">
             <blockquote className="my-6 rounded-r-2xl border-l-4 border-rose-500 bg-rose-500/5 p-4 pl-6 text-white italic">
               &quot;Agora segura essa bomba que Raphael Vitoi aponta: Quando o IP tem RP maior, ele continua shovando o
               range levemente inclinado a blefe, mas o OOP COM MENOR RISK PREMIUM PAGA CADA VEZ MENOS!&quot;
@@ -393,9 +393,9 @@ export default function EntendendoIcmPage() {
         title="A Mesa Final como Organismo Vivo"
         description="Simulações do ICMIZER provam por que perder 20bb destrói o CL e como terceiros se beneficiam das colisões."
       />
-      <div className="sota-container pb-24">
+      <div className="mx-auto w-full max-w-[75rem] px-4 pb-24">
         <GlassPanel className="border-slate-800 bg-slate-900/40 p-8 sm:p-12 lg:p-16">
-          <div className="prose prose-invert prose-lg text-text-main font-body max-w-none space-y-8 leading-relaxed">
+          <div className="prose prose-invert prose-lg text-text-main font-body mx-auto max-w-[50.25rem] space-y-8 leading-relaxed">
             <p>
               Para compreender por que o jogador em vantagem de fichas e menor RP prefere desistir de mãos lucrativas em
               ChipEV, Raphael Vitoi analisa três estados da mesma Mesa Final no ICMIZER:
