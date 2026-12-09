@@ -83,6 +83,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import tempfile
@@ -725,6 +726,37 @@ def _executar_comando_pytest(cmd: list[str]) -> int:
     return subprocess.run(cmd, cwd=str(RAIZ), check=False).returncode
 
 
+def _contraprova_cdp_serial() -> int:
+    """Lane serial da contra-prova CDP (mediana de amostras do probe).
+
+    O teste funcional de amostragem se auto-pula sob xdist (CDP concorrente
+    entre workers contaminaria a mediana) e sem o perfil Measure em :9226.
+    Aqui ele roda FORA do xdist, como contra-prova: com :9226 e o dev server
+    :3000 ativos, e medicao de verdade e reprova a suite se falhar; sem
+    qualquer um dos instrumentos, o pulo e declarado e nao reprova.
+    """
+    ausentes: list[str] = []
+    for porta, nome in ((9226, "perfil Measure (:9226)"), (3000, "dev server (:3000)")):
+        with socket.socket() as sock:
+            sock.settimeout(0.4)
+            if sock.connect_ex(("127.0.0.1", porta)) != 0:
+                ausentes.append(nome)
+    if ausentes:
+        print(f"[SUITE] contra-prova CDP pulada -- ausente: {', '.join(ausentes)} (declarado)", flush=True)
+        return 0
+    alvo = "tests/test_cwv_gate_amostragem_ttfb.py::test_mediana_e_exata_e_todas_as_amostras_sao_publicadas"
+    cmd = [sys.executable, "-m", "pytest", "-q", "--no-cov", "-p", "no:xdist", alvo]
+    print(f"[SUITE] contra-prova CDP serial (fora de xdist) -- {' '.join(cmd[2:])}", flush=True)
+    removido = os.environ.pop("PYTEST_XDIST_WORKER", None)
+    try:
+        returncode = _executar_comando_pytest(cmd)
+    finally:
+        if removido is not None:
+            os.environ["PYTEST_XDIST_WORKER"] = removido
+    print(f"[SUITE] contra-prova CDP serial: {'verde' if returncode == 0 else 'REPROVADA'}", flush=True)
+    return returncode
+
+
 def rodar_suite(extra: list[str]) -> int:
     """Executa a suite e, se verde E a arvore continuar limpa, grava o marcador."""
     if (erro_ram := _verificar_ram_disponivel()) is not None:
@@ -750,6 +782,13 @@ def rodar_suite(extra: list[str]) -> int:
             MARCADOR_BUCKETS.unlink(missing_ok=True)
         print("[SUITE] REPROVADA -- nenhum marcador gravado", flush=True)
         return returncode
+    cdp_returncode = _contraprova_cdp_serial()
+    if cdp_returncode != 0:
+        MARCADOR.unlink(missing_ok=True)
+        if MARCADOR.parent == MARCADOR_BUCKETS.parent:
+            MARCADOR_BUCKETS.unlink(missing_ok=True)
+        print("[SUITE] REPROVADA -- contra-prova CDP serial falhou", flush=True)
+        return cdp_returncode
     pode, porque = cacheavel()
     if not pode:
         print(f"[SUITE] verde, mas o estado nao e cacheavel ({porque}) -- marcador NAO gravado", flush=True)
