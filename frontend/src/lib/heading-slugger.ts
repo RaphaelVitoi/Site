@@ -21,6 +21,26 @@ export function createHeadingSlugger() {
   };
 }
 
+/**
+ * Aproxima o texto renderizado de um heading para o TOC enumerar o mesmo
+ * slug do `rehype-slug`: spans matemáticos ($...$) são preservados verbatim
+ * (a anotação MathML do KaTeX contém o TeX-fonte, com underscores), e fora
+ * deles `*`, `` ` `` e `~` são formatação removível, enquanto underscores só
+ * são removidos nas bordas das palavras (delimitadores de ênfase) —
+ * underscores intrapalavra são texto literal no markdown renderizado.
+ */
+function stripHeadingFormatting(value: string): string {
+  const segments = value.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g);
+  return segments
+    .map((segment, index) => {
+      if (index % 2 === 1) return segment;
+      return segment
+        .replace(/[`*~]/g, '')
+        .replace(/(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, '');
+    })
+    .join('');
+}
+
 export interface MarkdownTocItem {
   readonly level: number;
   readonly text: string;
@@ -48,10 +68,7 @@ export function extractMarkdownToc(markdown: string): MarkdownTocItem[] {
     const match = /^(#{2,3})[ \t]+(\S[^\r\n]*)$/.exec(line);
     if (!match?.[1] || !match[2]) continue;
 
-    const text = match[2]
-      .replace(/\[([^[\]]*)\]\([^()]*\)/g, '$1')
-      .replace(/[`*_~]/g, '')
-      .trim();
+    const text = stripHeadingFormatting(match[2].replace(/\[([^[\]]*)\]\([^()]*\)/g, '$1')).trim();
     if (text) toc.push({ level: match[1].length, text, slug: nextSlug(text) });
   }
 

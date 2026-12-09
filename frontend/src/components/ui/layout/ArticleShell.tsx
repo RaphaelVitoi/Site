@@ -23,6 +23,9 @@ interface ArticleShellProps {
   /**
    * Largura do trilho de leitura: `full` (default histórico, container do site),
    * `reading` (4xl, prosa) ou `wide` (5xl, prosa + labs).
+   * Precedência real: quando `toc` está presente e não-vazio, `width` é
+   * ignorado e o trilho `max-w-[75rem]` assume (prosa + aside); sem TOC,
+   * `width` rege o trilho.
    */
   width?: 'full' | 'reading' | 'wide';
   /** Índice do artigo: aside sticky no desktop e `<details>` recolhível no mobile. */
@@ -69,14 +72,18 @@ export function ArticleShell({
     ...(icon !== undefined && { icon }),
   };
 
-  const mainClass =
-    width === 'reading'
+  const hasToc = toc !== undefined && toc.length > 0;
+
+  // Com TOC, o trilho precisa acomodar prosa + aside de 300px + gap (mesma
+  // geometria da rota dinâmica: grade 6xl com coluna de artigo ~800px);
+  // sem TOC, `width` continua regendo o trilho.
+  const mainClass = hasToc
+    ? 'relative z-10 mx-auto w-full max-w-[75rem] px-4 py-12 md:py-24'
+    : width === 'reading'
       ? 'relative z-10 mx-auto w-full max-w-4xl px-4 py-12 md:py-24'
       : width === 'wide'
         ? 'relative z-10 mx-auto w-full max-w-5xl px-4 py-12 md:py-24'
         : 'sota-container relative z-10 py-12 md:py-24';
-
-  const hasToc = toc !== undefined && toc.length > 0;
   const hasPrevNext = prevNext !== undefined && (prevNext.prev !== undefined || prevNext.next !== undefined);
 
   return (

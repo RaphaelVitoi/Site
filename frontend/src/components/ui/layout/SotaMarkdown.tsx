@@ -376,7 +376,7 @@ export function SotaMarkdown({ content, onRelativeLinkClick, demoteHeadings }: R
   const normalizedContent = content.replace(/<\/?(?:strong|b)>/gi, '**').replace(/<\/?(?:em|i)>/gi, '*');
 
   return (
-    <div className="text-text-main sota-markdown-content animate-fade-in max-w-full font-sans leading-relaxed [&_.katex-display]:scrollbar-thin [&_.katex-display]:scrollbar-thumb-white/20 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-2">
+    <div className="text-text-main sota-markdown-content animate-fade-in max-w-full font-sans leading-relaxed [&_.katex]:inline-block [&_.katex]:max-w-full [&_.katex]:overflow-x-auto [&_.katex]:overflow-y-hidden [&_.katex]:pb-0.5 [&_.katex-display]:scrollbar-thin [&_.katex-display]:scrollbar-thumb-white/20 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-2">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[rehypeSlug, [rehypeKatex, { strict: false }]]}
