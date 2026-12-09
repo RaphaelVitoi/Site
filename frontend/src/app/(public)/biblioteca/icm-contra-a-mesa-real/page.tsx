@@ -70,7 +70,7 @@ export default function IcmContraMesaRealPage() {
         icon="fa-flask-vial"
       />
 
-      <article className={`mx-auto w-full max-w-[75rem] px-4 ${styles['page']}`}>
+      <article className={`sota-container ${styles['page']}`}>
         <div className={`${styles['column']} ${styles['prose']}`}>
           <p>
             Todo estudo de ICM parte de uma promessa: numa mesa com prêmio escalonado, uma ficha não vale o mesmo que

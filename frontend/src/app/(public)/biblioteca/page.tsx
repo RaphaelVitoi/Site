@@ -76,7 +76,7 @@ export default function BibliotecaIndexPage() {
     <div className="bg-bg-base text-text-bright font-body min-h-screen pb-24">
       <ContentPageHeader
         title="A Mente Coletiva"
-        subtitle="O repositório sagrado (Registro Akáshico) de toda a doutrina, laboratórios de simulação e manifestos arquiteturais de Raphael Vitoi."
+        subtitle="O arquivo doutrinário de Raphael Vitoi — ensaios teóricos, laboratórios de simulação e manifestos arquiteturais da Perspectiva Matemática (PMev), do primeiro axioma ao instrumento interativo."
         category="Biblioteca SOTA"
         icon="fa-book-open"
       />
@@ -89,34 +89,38 @@ export default function BibliotecaIndexPage() {
             <div className="max-w-2xl space-y-4">
               <div className="flex items-center gap-3">
                 <span className="rounded-full bg-[#3730A3] px-3.5 py-1 text-[0.6rem] font-black tracking-[0.25em] text-white uppercase shadow-md">
-                  SOTA Pathfinding
+                  Trilha SOTA
                 </span>
                 <span className="text-accent-indigo-light font-mono text-[0.65rem] font-bold tracking-widest uppercase">
                   {manualArticlesCount} Ensaios · {totalLabs} Laboratórios
                 </span>
               </div>
               <h2 className="text-glow-indigo m-0 text-3xl font-black tracking-tighter text-white uppercase sm:text-4xl">
-                Trilha de Aprendizado Soberana
+                Trilha de Estudo Recomendada
               </h2>
               <p className="text-text-muted m-0 text-sm leading-relaxed font-normal sm:text-base">
-                Para neófitos e veteranos: siga a ordem exegética desenhada para a reconstrução geométrica da sua
-                percepção de risco, ICM e equidade.
+                Uma sequência de leitura desenhada para reconstruir, passo a passo, a percepção de risco, ICM e
+                equidade: primeiro o conceito, depois o cálculo — e, por fim, o laboratório onde ambos se verificam.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
               <PathBadge step="1" label="Manifesto" href="/biblioteca/manifesto-sota-axiomas" />
-              <PathBadge step="2" label="ICM Heuristics" href="/biblioteca/entendendo-o-icm-e-suas-heuristicas" />
-              <PathBadge step="3" label="Risk Geometry" href="/biblioteca/geometria-do-risco" />
-              <PathBadge step="4" label="Masterclass" href="/aulas/icm-masterclass" />
+              <PathBadge
+                step="2"
+                label="ICM &amp; Heurísticas"
+                href="/biblioteca/entendendo-o-icm-e-suas-heuristicas"
+              />
+              <PathBadge step="3" label="Geometria do Risco" href="/biblioteca/geometria-do-risco" />
+              <PathBadge step="4" label="Masterclass de ICM" href="/aulas/icm-masterclass" />
               <PathBadge step="5" label="Enciclopédia" href={ROUTES.ENCICLOPEDIA} />
             </div>
           </div>
 
           <div className="relative z-10 mt-6 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-5 sm:flex-row sm:items-center">
             <p className="text-text-muted m-0 text-xs sm:text-sm">
-              <strong className="text-white">Atlas Científico SSOT:</strong> acesse diretamente os {volumesCount}{' '}
-              volumes da Enciclopédia PMev (PKO, Mystery Bounty, Satélites, Rebuy) e os {treatisesCount} Tratados/Provas
-              Formais.
+              <strong className="text-white">Atlas Científico (SSOT):</strong> consulta direta aos {volumesCount}{' '}
+              volumes da Enciclopédia PMev — PKO, Mystery Bounty, Satélites e Rebuy — e aos {treatisesCount} tratados e
+              provas formais do acervo.
             </p>
             <Link
               href={ROUTES.ENCICLOPEDIA}
@@ -219,13 +223,13 @@ export default function BibliotecaIndexPage() {
                       Enciclopédia PMev
                     </h2>
                     <p className="text-text-dim m-0 mt-1 text-sm leading-relaxed">
-                      {volumesCount} volumes progressivos e {treatisesCount} tratados, provas formais e contratos
-                      reproduzíveis — com ponte para os laboratórios.
+                      {volumesCount} volumes progressivos, {treatisesCount} tratados e provas formais e contratos
+                      reproduzíveis, com ponte direta para os laboratórios.
                     </p>
                   </div>
                 </div>
                 <span className="text-accent-violet inline-flex shrink-0 items-center gap-2 text-xs font-black tracking-widest uppercase">
-                  Abrir o Atlas
+                  <span>Abrir o Atlas</span>
                   <i
                     className="fa-solid fa-arrow-right text-[10px] transition-transform group-hover:translate-x-1"
                     aria-hidden="true"

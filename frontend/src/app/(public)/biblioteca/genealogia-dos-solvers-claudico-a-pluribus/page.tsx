@@ -114,13 +114,12 @@ export default function GenealogiaSolversPage() {
       icon="fa-network-wired"
       shareTitle={`De Claudico a Pluribus | ${SITE_CONFIG.author}`}
       shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/genealogia-dos-solvers-claudico-a-pluribus`}
-      width="wide"
       toc={extractMarkdownToc(content)}
       prevNext={{ prev: { title: 'Validação Smart Sniper', href: '/biblioteca/validacao-smart-sniper' } }}
     >
       <JsonLd data={articleSchema} />
 
-      <GlassPanel className="border-l-accent-indigo border-l-4 p-8 shadow-2xl lg:p-14">
+      <GlassPanel className="border-l-accent-indigo border-l-4 p-8 shadow-2xl sm:p-12 lg:p-16">
         <SotaMarkdown content={content} demoteHeadings />
       </GlassPanel>
 

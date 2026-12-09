@@ -44,32 +44,32 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
       {
         title: 'Manifesto SOTA: Axiomas',
         slug: 'manifesto-sota-axiomas',
-        desc: 'Os pilares matemáticos da cosmovisão de Raphael Vitoi.',
+        desc: 'Os axiomas fundadores da cosmovisão matemática de Raphael Vitoi.',
       },
       {
         title: 'Hierarquia da Decisão',
         slug: 'hierarquia-da-decisao',
-        desc: 'Priorização lógica sob incerteza e árvores recursivas.',
+        desc: 'Como decidir sob incerteza: precedência lógica, árvores recursivas e o custo de cada nó.',
       },
       {
         title: 'Estado da Arte GOLD',
         slug: 'estado-da-arte',
-        desc: 'Donk bet, micro-stacks e a comparação IA vs. HRC no estado da arte do ICM pós-flop.',
+        desc: 'Donk bet, micro-stacks e o confronto entre IA e HRC na fronteira do ICM pós-flop.',
       },
       {
         title: 'Protocolo Smart Sniper',
         slug: 'smart-sniper',
-        desc: 'Detecção cirúrgica de assimetrias e exploração máxima.',
+        desc: 'Gestão de carreira e seleção cirúrgica de spots: eficiência matemática em lugar de volume.',
       },
       {
         title: 'Validação Smart Sniper',
         slug: 'validacao-smart-sniper',
-        desc: 'Evidências empíricas e calibração de dados ao vivo.',
+        desc: 'Simulações de alta fidelidade que validam o Protocolo Smart Sniper em dados reais.',
       },
       {
         title: 'De Claudico a Pluribus',
         slug: 'genealogia-dos-solvers-claudico-a-pluribus',
-        desc: 'Genealogia dos solvers, continual resolving e passivo multiway do PMev.',
+        desc: 'De Claudico a Pluribus: solvers, continual resolving e o passivo multiway que a PMev formaliza.',
       },
     ],
   },
@@ -83,7 +83,7 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
       {
         title: 'Downward Drift & Compressão',
         slug: 'downward-drift-sota',
-        desc: 'A transformação dimensional de sizings pós-flop.',
+        desc: 'Como os sizings se comprimem pós-flop quando o risco futuro entra na conta.',
         isLab: true,
       },
       {
@@ -94,7 +94,7 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
       {
         title: 'Entendendo o ICM e Heurísticas',
         slug: 'entendendo-o-icm-e-suas-heuristicas',
-        desc: 'Modelagem de stacks e equidade não-linear.',
+        desc: 'Stacks, payouts e equidade não-linear: a mecânica essencial do ICM, sem atalhos.',
       },
       {
         title: 'O ICM contra a mesa real',
@@ -105,16 +105,16 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
       {
         title: 'Heurística ICM Pós-Flop',
         slug: 'heuristica-icm-pos-flop-aula',
-        desc: 'A tomada de decisão além dos solvers pré-flop.',
+        desc: 'Decidir depois do flop além do mapa pré-flop: heurísticas de ICM em mesas reais.',
       },
-      { title: 'Motor de Diluição', slug: 'motor-diluicao', desc: 'Diluição de equidade e preservação de torneio.' },
+      { title: 'Motor de Diluição', slug: 'motor-diluicao', desc: 'Diluição de equidade entre streets e a preservação do valor de torneio.' },
       {
         title: 'Teto Equidade River ICM',
         slug: 'teto-equidade-river-icm',
-        desc: 'Limites assintóticos de aposta na última street.',
+        desc: 'O teto de equidade no river sob ICM: limites assintóticos da última aposta.',
         isLab: true,
       },
-      { title: 'Estruturas de Torneio', slug: 'estruturas-de-torneio', desc: 'Impacto dos payouts flat vs top-heavy.' },
+      { title: 'Estruturas de Torneio', slug: 'estruturas-de-torneio', desc: 'Payouts flat versus top-heavy: como a curva de prêmios reescreve cada decisão.' },
     ],
   },
   {
@@ -127,12 +127,12 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
       {
         title: 'Paradoxo da Valuation',
         slug: 'paradoxo-valuation',
-        desc: 'A divergência entre valor nominal e valor real em fichas.',
+        desc: 'Valor nominal versus valor real: quando o número de fichas mente sobre o prêmio.',
       },
       {
         title: 'Axioma do EV Fold Dinâmico',
         slug: 'axioma-ev-fold-dinamico',
-        desc: 'O custo de oportunidade de esperar por spots melhores.',
+        desc: 'O custo de oportunidade do fold: esperar pelo spot certo também custa.',
       },
       {
         title: 'Insolvência das Pot Odds',
@@ -142,12 +142,12 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
       {
         title: 'A Falácia das Pot Odds e a Perspectiva',
         slug: 'falacia-das-pot-odds-e-perspectiva',
-        desc: 'O abismo entre o EV do Fold, a armadilha das Reverse Implied Odds e a Amortização da Edge.',
+        desc: 'EV do fold, reverse implied odds e a amortização da edge: o abismo entre odds atrativas e valor real.',
       },
       {
         title: 'Risco de Ressurreição',
         slug: 'risco-de-ressurreicao',
-        desc: 'Probabilidade de sobrevida do adversário dobrado.',
+        desc: 'A probabilidade de o adversário dobrado sobreviver — e de punir quem o deixou vivo.',
       },
     ],
   },
@@ -161,17 +161,17 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
       {
         title: 'Fator Ψ (Maluquice Humana)',
         slug: 'fator-psi-maluquice-humana',
-        desc: 'Modelagem estocástica do desvio comportamental do field.',
+        desc: 'Um modelo estocástico para o desvio comportamental do field: quando o erro vira variável.',
       },
       {
         title: 'Hermenêutica do Blefe',
         slug: 'hermeneutica-blefe',
-        desc: 'Interpretação semiótica de linhas narrativas na mesa.',
+        desc: 'Ler linhas como texto: semiótica das narrativas que cada jogador conta à mesa.',
       },
       {
         title: 'Psicologia High Stakes',
         slug: 'psicologia-high-stakes',
-        desc: 'Neurofisiologia do tilt e tomada de decisão sob pressão extrema.',
+        desc: 'A neurofisiologia do tilt e a decisão sob pressão extrema nos torneios high stakes.',
       },
     ],
   },
@@ -185,41 +185,41 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
       {
         title: 'Exegese da Decisão',
         slug: 'exegese-da-decisao',
-        desc: 'Decomposição socrática de mãos e árvores de decisão.',
+        desc: 'Decomposição socrática de mãos ao vivo e das árvores de decisão que as sustentam.',
         isLab: true,
       },
       {
         title: 'A Amortização da Edge',
         slug: 'voce-aprende-poker-errado',
-        desc: 'Cálculo de sobrevida e taxa de retorno composta.',
+        desc: 'Sobrevida, variância e retorno composto: a matemática de durar no torneio.',
         isLab: true,
       },
       {
         title: 'Teoria da Perspectiva & PMev',
         slug: 'teoria-da-perspectiva',
-        desc: 'Arcabouço formal de 6 camadas, cadeia compositiva e ledger das 12 hipóteses.',
+        desc: 'Seis camadas formais, uma cadeia compositiva e o ledger das doze hipóteses da PMev.',
         isLab: true,
       },
       {
         title: 'Falácia do Equilíbrio',
         slug: 'falacia-equilibrio-pedagogia',
-        desc: 'Desmistificando o GTO ingênuo versus exploração real.',
+        desc: 'O GTO ingênuo versus a exploração real: onde o equilíbrio de livro falha na mesa.',
       },
       {
         title: 'Laboratório ChipEV vs ICMev',
         slug: 'laboratorio-chipev-vs-icmev',
-        desc: 'Comparador interativo de equidade de fichas e monetária.',
+        desc: 'Comparador interativo: a mesma mão em equidade de fichas e em equidade monetária.',
         isLab: true,
       },
       {
         title: 'Toy Games (Predator Mode)',
         slug: 'toy-games',
-        desc: 'Cenários simplificados de combate puro de stacks.',
+        desc: 'Toy games em modo predador: cenários mínimos onde só restam stacks, ICM e EV.',
       },
       {
         title: 'Nós de Calibração (Aula 1.2)',
         slug: 'nos-de-calibragem',
-        desc: 'Validação empírica dos 97 nós pareados da Aula 1.2 com o referencial visual interativo.',
+        desc: 'Validação empírica dos 97 nós pareados da Aula 1.2, com referencial visual interativo.',
         isLab: true,
       },
     ],

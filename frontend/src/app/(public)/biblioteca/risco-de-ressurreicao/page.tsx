@@ -49,30 +49,28 @@ Teste o laboratório abaixo. Modifique o Stack do Chip Leader e perceba como a b
 export default function RiscoRessurreicaoPage() {
   return (
     <ArticleShell
-  title="Risco de Ressurreição"
-  subtitle="A métrica invisível da Fear Equity: O custo catastrófico de dobrar um short stack e destruir o equilíbrio de pressão da mesa."
-  category="Valuation & Risco"
-  categoryHref="/biblioteca?categoria=valuation"
-  icon="fa-skull-crossbones"
-  shareTitle={`Risco de Ressurreição | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/risco-de-ressurreicao`}
-  width="wide"
-  toc={extractMarkdownToc(content)}
-  prevNext={{prev: { title: "A Falácia das Pot Odds e a Perspectiva", href: "/biblioteca/falacia-das-pot-odds-e-perspectiva" }}}
->
+      title="Risco de Ressurreição"
+      subtitle="A métrica invisível da Fear Equity: O custo catastrófico de dobrar um short stack e destruir o equilíbrio de pressão da mesa."
+      category="Valuation & Risco"
+      categoryHref="/biblioteca?categoria=valuation"
+      icon="fa-skull-crossbones"
+      shareTitle={`Risco de Ressurreição | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/risco-de-ressurreicao`}
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: {
+          title: 'A Falácia das Pot Odds e a Perspectiva',
+          href: '/biblioteca/falacia-das-pot-odds-e-perspectiva',
+        },
+      }}
+    >
+      <GlassPanel className="border-l-accent-amber group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
 
-      
-        
-          <GlassPanel className="border-l-accent-amber group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-
-          <div className="relative z-10 w-full">
-            <ResurrectionRiskSimulator />
-          </div>
-        
-      
-    
-</ArticleShell>
+      <div className="relative z-10 w-full">
+        <ResurrectionRiskSimulator />
+      </div>
+    </ArticleShell>
   );
 }

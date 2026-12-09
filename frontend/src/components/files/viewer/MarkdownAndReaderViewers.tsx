@@ -2,12 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
-import {
-  FONT_SIZE_TEXT_CLASS,
-  renderHighlightedText,
-  type MarkdownTabMode,
-  type ReaderFontSize,
-} from './types';
+import { FONT_SIZE_TEXT_CLASS, renderHighlightedText, type MarkdownTabMode, type ReaderFontSize } from './types';
 
 interface EditorialReaderViewerProps {
   readonly category: string;
@@ -306,7 +301,10 @@ export function MarkdownViewer({
                 ))}
               </div>
             )}
-            <SotaMarkdown content={body} onRelativeLinkClick={onNavigateRelativeLink} />
+            <SotaMarkdown
+              content={body}
+              {...(onNavigateRelativeLink ? { onRelativeLinkClick: onNavigateRelativeLink } : {})}
+            />
           </div>
         </>
       ) : (

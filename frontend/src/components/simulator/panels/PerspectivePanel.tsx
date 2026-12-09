@@ -409,6 +409,7 @@ export default function PerspectivePanel({
           <label htmlFor="perspective-payjump" className="group flex cursor-pointer items-start gap-3 active:scale-95">
             <input
               id="perspective-payjump"
+              aria-label={LABELS.nearPayjump}
               type="checkbox"
               checked={isNearPayjump}
               onChange={(e) => setIsNearPayjump(e.target.checked)}
@@ -426,6 +427,7 @@ export default function PerspectivePanel({
           <label htmlFor="perspective-blinds" className="group flex cursor-pointer items-start gap-3 active:scale-95">
             <input
               id="perspective-blinds"
+              aria-label={LABELS.blindsRising}
               type="checkbox"
               checked={blindsRising}
               onChange={(e) => setBlindsRising(e.target.checked)}
@@ -591,7 +593,7 @@ export default function PerspectivePanel({
         </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-14 bottom-4 left-[41px] hidden w-px bg-white/8 sm:block"
+          className="pointer-events-none absolute top-14 bottom-4 left-10.25 hidden w-px bg-white/8 sm:block"
         />
         <SotaTooltip
           fullWidth
@@ -847,7 +849,7 @@ export default function PerspectivePanel({
       </div>
 
       {/* DIAGNÓSTICO SOTA */}
-      <div className="group/diag border-accent-indigo/30 from-accent-indigo/10 hover:border-accent-indigo/40 relative overflow-hidden rounded-3xl border border-l-2 border-white/10 bg-linear-to-br via-black/40 to-black/60 p-6 text-[0.8rem] leading-relaxed text-indigo-100/90 shadow-xl backdrop-blur-xl transition-colors duration-300 lg:p-8">
+      <div className="group/diag border-accent-indigo/30 from-accent-indigo/10 hover:border-accent-indigo/40 relative overflow-hidden rounded-3xl border border-l-2 bg-linear-to-br via-black/40 to-black/60 p-6 text-[0.8rem] leading-relaxed text-indigo-100/90 shadow-xl backdrop-blur-xl transition-colors duration-300 lg:p-8">
         <div className="from-accent-indigo/5 pointer-events-none absolute inset-0 bg-radial-[at_center_center] to-transparent" />
         <div className="relative z-10 mb-2 flex items-center gap-3">
           <div className="bg-accent-indigo h-2 w-2 rounded-full shadow-[0_0_15px_var(--accent-indigo)]"></div>

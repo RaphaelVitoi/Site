@@ -60,7 +60,7 @@ export const PerspectiveChart = memo(({ chartData }: Readonly<PerspectiveChartPr
               borderRadius: '8px',
             }}
             formatter={(value) => [`${Number(value).toFixed(2)}%`, 'Perspectiva']}
-            labelFormatter={(label) => `Equity ${label}`}
+            labelFormatter={(label) => `Equity ${typeof label === 'string' || typeof label === 'number' ? label : '—'}`}
           />
           <ReferenceLine y={0} stroke="#475569" strokeDasharray="3 3" />
           <Line

@@ -59,29 +59,23 @@ O aprendizado soberano foca na **Adaptação Elástica**: quão longe você pode
 export default function FalaciaEquilibrioPage() {
   return (
     <ArticleShell
-  title="A Falácia do Equilíbrio"
-  subtitle="Por que o aprendizado tradicional de poker está falhando e como a visão sistêmica muda o jogo."
-  category="Laboratórios & Exegese"
-  categoryHref="/biblioteca?categoria=laboratorios"
-  icon="fa-graduation-cap"
-  shareTitle={`A Falácia do Equilíbrio | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/falacia-equilibrio-pedagogia`}
-  backLinkText="Voltar para Biblioteca"
-  width="reading"
-  toc={extractMarkdownToc(content)}
-  prevNext={{prev: { title: "Teoria da Perspectiva & PMev", href: "/biblioteca/teoria-da-perspectiva" }, next: { title: "Laboratório ChipEV vs ICMev", href: "/biblioteca/laboratorio-chipev-vs-icmev" }}}
->
-
-      
-        
-          <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-        
-      
-
-      
-    
-</ArticleShell>
+      title="A Falácia do Equilíbrio"
+      subtitle="Por que o aprendizado tradicional de poker está falhando e como a visão sistêmica muda o jogo."
+      category="Laboratórios & Exegese"
+      categoryHref="/biblioteca?categoria=laboratorios"
+      icon="fa-graduation-cap"
+      shareTitle={`A Falácia do Equilíbrio | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/falacia-equilibrio-pedagogia`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'Teoria da Perspectiva & PMev', href: '/biblioteca/teoria-da-perspectiva' },
+        next: { title: 'Laboratório ChipEV vs ICMev', href: '/biblioteca/laboratorio-chipev-vs-icmev' },
+      }}
+    >
+      <GlassPanel className="border-l-accent-indigo border-l-4 p-8 sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
+    </ArticleShell>
   );
 }

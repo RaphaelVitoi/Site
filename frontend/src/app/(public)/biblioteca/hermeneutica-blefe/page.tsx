@@ -44,30 +44,26 @@ Interaja com o laboratório bayesiano abaixo. Ajuste a probabilidade percebida d
 export default function HermeneuticaBlefePage() {
   return (
     <ArticleShell
-  title="A Hermenêutica do Blefe"
-  subtitle="A desconstrução bayesiana da agressão ilegítima e a exploração sistemática da entropia cognitiva do oponente."
-  category="Psicologia Preditiva"
-  categoryHref="/biblioteca?categoria=psicologia"
-  icon="fa-masks-theater"
-  shareTitle={`A Hermenêutica do Blefe | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/hermeneutica-blefe`}
-  width="wide"
-  toc={extractMarkdownToc(content)}
-  prevNext={{prev: { title: "Fator Ψ (Maluquice Humana)", href: "/biblioteca/fator-psi-maluquice-humana" }, next: { title: "Psicologia High Stakes", href: "/biblioteca/psicologia-high-stakes" }}}
->
+      title="A Hermenêutica do Blefe"
+      subtitle="A desconstrução bayesiana da agressão ilegítima e a exploração sistemática da entropia cognitiva do oponente."
+      category="Psicologia Preditiva"
+      categoryHref="/biblioteca?categoria=psicologia"
+      icon="fa-masks-theater"
+      shareTitle={`A Hermenêutica do Blefe | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/hermeneutica-blefe`}
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'Fator Ψ (Maluquice Humana)', href: '/biblioteca/fator-psi-maluquice-humana' },
+        next: { title: 'Psicologia High Stakes', href: '/biblioteca/psicologia-high-stakes' },
+      }}
+    >
+      <GlassPanel className="border-l-accent-rose group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
 
-      
-        
-          <GlassPanel className="border-l-accent-rose group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-
-          <div className="relative z-10 w-full">
-            <BayesianBeliefPanel initialRange="20.5%" label="Agressor (River Jam)" />
-          </div>
-        
-      
-    
-</ArticleShell>
+      <div className="relative z-10 w-full">
+        <BayesianBeliefPanel initialRange="20.5%" label="Agressor (River Jam)" />
+      </div>
+    </ArticleShell>
   );
 }

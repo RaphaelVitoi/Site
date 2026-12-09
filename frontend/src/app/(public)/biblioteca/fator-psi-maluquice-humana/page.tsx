@@ -50,30 +50,23 @@ Observe o **Perfil Preditivo** abaixo. Ele não é uma suposição; é o resulta
 export default function FatorPsiPage() {
   return (
     <ArticleShell
-  title="O Fator Ψ"
-  subtitle="A quantificação matemática da irracionalidade humana e a exploração sistemática de vieses cognitivos sob pressão."
-  category="Psicologia Preditiva"
-  categoryHref="/biblioteca?categoria=psicologia"
-  icon="fa-brain"
-  shareTitle={`O Fator Ψ | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/fator-psi-maluquice-humana`}
-  width="wide"
-  toc={extractMarkdownToc(content)}
-  prevNext={{next: { title: "Hermenêutica do Blefe", href: "/biblioteca/hermeneutica-blefe" }}}
->
+      title="O Fator Ψ"
+      subtitle="A quantificação matemática da irracionalidade humana e a exploração sistemática de vieses cognitivos sob pressão."
+      category="Psicologia Preditiva"
+      categoryHref="/biblioteca?categoria=psicologia"
+      icon="fa-brain"
+      shareTitle={`O Fator Ψ | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/fator-psi-maluquice-humana`}
+      toc={extractMarkdownToc(content)}
+      prevNext={{ next: { title: 'Hermenêutica do Blefe', href: '/biblioteca/hermeneutica-blefe' } }}
+    >
+      <GlassPanel className="border-l-accent-rose group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
 
-      
-        
-          <GlassPanel className="border-l-accent-rose group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-
-          <div className="relative z-10 w-full">
-            <PredictiveProfilePanel />
-          </div>
-        
-      
-    
-</ArticleShell>
+      <div className="relative z-10 w-full">
+        <PredictiveProfilePanel />
+      </div>
+    </ArticleShell>
   );
 }

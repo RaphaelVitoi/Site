@@ -64,29 +64,23 @@ Na camada de Perspectiva, a decisão é blindada contra os passivos estruturais 
 export default function HierarquiaDecisaoPage() {
   return (
     <ArticleShell
-  title="Hierarquia da Decisão"
-  subtitle="As 4 camadas de resolução do pensamento estratégico VITOI: Do snapshot estático à Métrica Soberana."
-  category="Fundamentos SOTA"
-  categoryHref="/biblioteca?categoria=fundamentos"
-  icon="fa-layer-group"
-  shareTitle={`Hierarquia da Decisão | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/hierarquia-da-decisao`}
-  backLinkText="Voltar para Biblioteca"
-  width="reading"
-  toc={extractMarkdownToc(content)}
-  prevNext={{prev: { title: "Manifesto SOTA: Axiomas", href: "/biblioteca/manifesto-sota-axiomas" }, next: { title: "Estado da Arte GOLD", href: "/biblioteca/estado-da-arte" }}}
->
-
-      
-        
-          <GlassPanel className="border-l-accent-indigo border-l-4 p-8 shadow-2xl lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-        
-      
-
-      
-    
-</ArticleShell>
+      title="Hierarquia da Decisão"
+      subtitle="As 4 camadas de resolução do pensamento estratégico VITOI: Do snapshot estático à Métrica Soberana."
+      category="Fundamentos SOTA"
+      categoryHref="/biblioteca?categoria=fundamentos"
+      icon="fa-layer-group"
+      shareTitle={`Hierarquia da Decisão | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/hierarquia-da-decisao`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'Manifesto SOTA: Axiomas', href: '/biblioteca/manifesto-sota-axiomas' },
+        next: { title: 'Estado da Arte GOLD', href: '/biblioteca/estado-da-arte' },
+      }}
+    >
+      <GlassPanel className="border-l-accent-indigo border-l-4 p-8 shadow-2xl sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
+    </ArticleShell>
   );
 }

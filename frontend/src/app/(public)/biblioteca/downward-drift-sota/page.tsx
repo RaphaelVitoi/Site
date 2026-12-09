@@ -63,32 +63,23 @@ Em 2026-09-18, o laboratório de pesquisa do ecossistema executou a medição re
 export default function DownwardDriftPage() {
   return (
     <ArticleShell
-  title="Downward Drift"
-  subtitle="Entenda a compressão mecânica de sizings em Mesas Finais e como a gravidade do prêmio altera a agressão."
-  category="Mecânica & ICM"
-  categoryHref="/biblioteca?categoria=mecanica"
-  icon="fa-arrow-down-wide-short"
-  shareTitle={`Downward Drift | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/downward-drift-sota`}
-  backLinkText="Voltar para Biblioteca"
-  width="reading"
-  toc={extractMarkdownToc(content)}
-  prevNext={{next: { title: "Geometria do Risco", href: "/biblioteca/geometria-do-risco" }}}
->
-
-      
-        
-          <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-          <div className="mt-16">
-            <DownwardDriftSimulator />
-          </div>
-        
-      
-
-      
-    
-</ArticleShell>
+      title="Downward Drift"
+      subtitle="Entenda a compressão mecânica de sizings em Mesas Finais e como a gravidade do prêmio altera a agressão."
+      category="Mecânica & ICM"
+      categoryHref="/biblioteca?categoria=mecanica"
+      icon="fa-arrow-down-wide-short"
+      shareTitle={`Downward Drift | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/downward-drift-sota`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{ next: { title: 'Geometria do Risco', href: '/biblioteca/geometria-do-risco' } }}
+    >
+      <GlassPanel className="border-l-accent-indigo border-l-4 p-8 sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
+      <div className="mt-16">
+        <DownwardDriftSimulator />
+      </div>
+    </ArticleShell>
   );
 }

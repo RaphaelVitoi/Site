@@ -23,7 +23,7 @@ export default function SmartSniperPage() {
         icon="fa-crosshairs"
       />
 
-      <div className="relative z-10 mx-auto -mt-16 flex w-full max-w-[75rem] flex-col gap-32 px-4">
+      <div className="sota-container relative z-10 -mt-16 flex flex-col gap-32">
         {/* Manifesto Section */}
         <section className="flex flex-col gap-12">
           <SectionHeader
@@ -33,10 +33,10 @@ export default function SmartSniperPage() {
             description="Focado em Lucro Líquido e Longevidade, não em gerar rake para os sites."
           />
 
-          <GlassPanel className="bg-bg-panel/60 group/manifesto relative mx-auto max-w-[50.25rem] overflow-hidden rounded-4xl border-white/5 p-10 shadow-2xl md:p-16">
+          <GlassPanel className="bg-bg-panel/60 group/manifesto relative w-full overflow-hidden rounded-4xl border-white/5 p-10 shadow-2xl md:p-16">
             <div className="bg-accent-indigo/10 group-hover/manifesto:bg-accent-indigo/15 pointer-events-none absolute -top-32 -right-32 h-80 w-80 rounded-full blur-[120px] transition-all duration-1000" />
 
-            <div className="prose prose-invert prose-indigo lg:prose-xl relative z-10 max-w-none">
+            <div className="prose prose-invert prose-indigo lg:prose-xl relative z-10 mx-auto max-w-(--measure-wide)">
               <p className="leading-loose text-indigo-100/80">
                 O &quot;Grind&quot; tradicional morreu. A velha escola ensinava que para vencer no poker você precisava
                 abrir 15 telas, jogar 12 horas por dia e aceitar uma variância brutal em nome do &quot;longo
@@ -145,7 +145,7 @@ export default function SmartSniperPage() {
             description="A aplicação prática da teoria Barbell: proteger o bankroll na semana, buscar a lua no domingo."
           />
 
-          <div className="glass-panel from-bg-panel/80 to-bg-deep shadow-3xl group/domingo relative mx-auto w-full max-w-[50.25rem] overflow-hidden rounded-4xl border-white/5 bg-linear-to-br p-10 md:p-16">
+          <div className="glass-panel from-bg-panel/80 to-bg-deep shadow-3xl group/domingo relative w-full overflow-hidden rounded-4xl border-white/5 bg-linear-to-br p-10 md:p-16">
             <div className="from-accent-indigo/5 pointer-events-none absolute inset-0 bg-radial-[at_center_center] to-transparent" />
             <div className="relative z-10 grid grid-cols-1 gap-12 md:grid-cols-2">
               <div className="space-y-6">
@@ -174,7 +174,7 @@ export default function SmartSniperPage() {
         </section>
 
         {/* Final CTA */}
-        <section className="mx-auto w-full max-w-[50.25rem] pb-24">
+        <section className="mx-auto w-full max-w-(--measure-wide) pb-24">
           <div className="glass-panel rounded-5xl border-accent-indigo/20 group/cta relative overflow-hidden border bg-slate-950/60 p-16 text-center shadow-[0_40px_80px_-20px_rgba(0,0,0,0.8)]">
             <div className="from-accent-indigo/10 pointer-events-none absolute inset-0 bg-radial-[at_bottom_center] to-transparent" />
             <div className="relative z-10 space-y-10">

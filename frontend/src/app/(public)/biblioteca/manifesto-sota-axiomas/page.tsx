@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   description: 'Os pilares matemáticos da Perspectiva: a união entre Teoria dos Jogos e Psicologia de Sistemas.',
 };
 
-const content = `
+const content = String.raw`
 # Manifesto SOTA: Axiomas da Perspectiva Matemática
 
 O paradigma proposto — a **Perspectiva Matemática** — desloca o eixo do poker de uma análise de "estado" (snapshot) para uma análise de "fluxo" (dinâmica sistêmica).
@@ -96,29 +96,20 @@ No ecossistema SOTA, o aprendizado não é volátil. Cada desvio (exploit) calcu
 export default function ManifestoAxiomasPage() {
   return (
     <ArticleShell
-  title="Manifesto SOTA"
-  subtitle="Axiomas da Perspectiva: A união entre Teoria dos Jogos e Psicologia de Sistemas."
-  category="Fundamentos SOTA"
-  categoryHref="/biblioteca?categoria=fundamentos"
-  icon="fa-scroll"
-  shareTitle={`Manifesto SOTA | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/manifesto-sota-axiomas`}
-  backLinkText="Voltar para Biblioteca"
-  width="reading"
-  toc={extractMarkdownToc(content)}
-  prevNext={{next: { title: "Hierarquia da Decisão", href: "/biblioteca/hierarquia-da-decisao" }}}
->
-
-      
-        
-          <GlassPanel className="border-t-accent-indigo border-t-8 p-10 lg:p-16">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-        
-      
-
-      
-    
-</ArticleShell>
+      title="Manifesto SOTA"
+      subtitle="Axiomas da Perspectiva: A união entre Teoria dos Jogos e Psicologia de Sistemas."
+      category="Fundamentos SOTA"
+      categoryHref="/biblioteca?categoria=fundamentos"
+      icon="fa-scroll"
+      shareTitle={`Manifesto SOTA | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/manifesto-sota-axiomas`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{ next: { title: 'Hierarquia da Decisão', href: '/biblioteca/hierarquia-da-decisao' } }}
+    >
+      <GlassPanel className="border-t-accent-indigo border-t-8 p-8 sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
+    </ArticleShell>
   );
 }

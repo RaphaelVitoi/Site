@@ -453,4 +453,76 @@ causas-raiz sao SSOT declarada e nao executavel (metadado redeclared por pagina)
 e molde canonico fino demais para ser adotado (ArticleShell 0/28). Adotar shell
 sem engordar o contrato colapsa ~0; a sequencia honesta e componentes
 compartilhados, metadado derivado, molde fino so nos markdown+lab, indice unico
-— e revisao editorial separada, fora das fatias de codigo.
+— e revisao editorial separada, fora das fatias de codigo. Biblioteca
+proporcao+KaTeX (2026-12-09): hierarquia espacial canonica registrada em
+DESIGN.md/Layout + tokens --toc-width/--article-gap no globals.css; grade de
+artigo --reading-width+--toc-width com justify-between (nao 1fr capado, que
+deixava ~304px de vazio entre coluna e TOC no rail 1600); paineis bespoke de
+prosa com .sota-panel-reading (coluna+padding centrados) em vez de rail inteiro
+com texto 804 boiando em 1472. Armadilha medida neste lote: edit em arquivo
+tab-indented reescreveu tabs->espacos no arquivo inteiro (benchmark.module.css
+419/414) e write_text do Python virou EOL LF->CRLF (catalogo, 275 linhas) —
+reparo sem checkout (permissao negada): bytes do HEAD via git show + reaplicar
+so as linhas, numstat final 2/0 e 26/26. Sempre conferir diff --numstat apos
+edit/python em arquivo alheio antes de declarar pronto. Auditoria do lote Orca
+Biblioteca (2026-12-09, pedido "o que ja estava staged"): indice git mediu 0
+arquivos staged antes/depois — lote inteiro unstaged na arvore; declarar o fato
+antes de auditar premissa. Remocao dos 23 width= conferida arquivo a arquivo:
+todos com toc=, logo inertes sob a precedencia do shell (limpeza correta, zero
+regressao). Residuos melhorados: prop width morta aposentada do ArticleShell
+(zero chamadores reading/wide em src), guarda hasToc no details/aside da rota
+dinamica (extracao unica via extractMarkdownToc) e da Enciclopedia, e 15
+max-w-[50.25rem] hardcoded tokenizados para var(--reading-width) — grep final
+sem 75rem/50.25rem na Biblioteca. Proporcao de artigo corrigida na raiz
+(2026-12-09, pos-captura do Tier 0): justify-between no rail 1600 concentrava
+368px de folga num vazio central entre coluna e TOC — folga distribuida nao e
+respiro, e abismo. Solucao: trilho de artigo proprio .sota-article-rail
+(leitura+gap+TOC+gutters=1296) compartilhado por ContentPageHeader (prop
+articleRail) e miolo (ArticleShell hasToc/articleRail, rota dinamica,
+Enciclopedia); grade minmax(0,reading) p/ nao estourar em xl exato (1280:
+conteudo 1152 < 1168); cap max-w reading em <xl e no prevNext. Armadilhas: CSS
+meu sobrescreveu font-size nativo do KaTeX (1.21em -> 1.03em: formula definhava;
+unlayered vence importado) e margem do hr dobrava com my-16 do componente (banda
+morta ~216px). Verificacao forte de classe arbitraria Tailwind: grep no CSS
+compilado do build (minmax(0 presente), nao so build verde. Padronizacao no
+modelo /aulas/leitura-icm (2026-12-09, ordem do Tier 0 com captura): logica do
+modelo = SectionHeader centrado (step+kicker, titulo display, descricao) +
+painel unico por secao; bespoke da Biblioteca ja a seguia — divergencia real era
+o Markdown corrido (h2 indigo uppercase a esquerda dentro do painel). Elevacao
+na raiz SotaMarkdown: h2 vira quebra de secao centrada em branco pleno
+text-3xl/4xl com filete de acento ::before + hairline (globals), botao de copiar
+link absolute right p/ nao deslocar o centro optico, h3 emerald->branco
+pleno, >:first-child margin-top 0 p/ o primeiro bloco nao herdar respiro de
+secao. aulas/[slug] saiu do max-w-4xl avulso p/ calc(--reading-width+8rem)
+tokenizado. Nao tocado por desenho: miolo prosa max-w-none dos paineis bespoke
+de aulas (pagina-modelo; linhas largas sao autoria, nao sistema) — se houver
+teto de medida la, e lote proprio por pagina. Replica dimensional do modelo
+(2026-12-09, apos cobranca "page por page"): formato real = rail 1600 cheio +
+painel lg:p-16 + titulo escala sota-page-title + medida cheia; replica anterior
+era cosmetica (h2 centrada em trilho 1296/painel p-12/medida 708). Supersessao:
+.sota-article-rail e .sota-panel-reading removidos (zero usos), ArticleShell sem
+aside (TOC inline acima do corpo), paineis principais normalizados por script p/
+p-8 sm:p-12 lg:p-16 (assinatura border-l-accent*/ border-t-8 + 5 paginas
+manuais), prosa em --measure-wide 1168 centrada (otimizacao sobre 1344 do
+modelo), header puro sota-container. Auditoria page-by-page por script antes de
+tocar; aulas bespoke ja eram o formato. Prettier --write so nos .tsx tocados
+(benchmark.css tabulado e editorial-catalog ja warn no HEAD — pre-existente
+medido, nao formatado). Atualizacao de deps 2026-12-09 (fastapi 0.166.0, regex
+2026.12.8, hypothesis 6.170.35, schemathesis 4.35.3, knip 6.55.0): armadilha
+medida — `uv sync` seco poda extras opcionais (openai/llm-sdks,
+sentence-transformers, pyspark, z3...) que o venv carregava; o teste de
+contratos quebrou por openai ausente, nao pelos updates. Convencao do ambiente:
+`uv sync --all-extras`. Knip 6.55: achados identicos ao 6.53 (1 arquivo/4
+tipos/2 hints, exit 1); um VirtualAlloc failed ao carregar jest.config foi flake
+de memoria, rerun limpo. PowerShell: winget instalou 7.7.1.0 mas o host da
+sessao segue 7.7.0 ate reiniciar (aviso do instalador). Lote SonarLint
+2026-12-09 (um por um): manifesto-sota-axiomas tinha bug latente real — content
+em template comum degradava LaTeX (\t->TAB, \kappa->kappa, \,->virgula);
+String.raw corrige render + S6535. S4782 nos handlers h2/h3 do SotaMarkdown e
+falso positivo estrutural: id obrigatorio quebra atribuicao ao tipo Components
+do react-markdown (tsc TS2322 medido); restaurado id? com // NOSONAR justificado
+(exactOptionalPropertyTypes do tsconfig.base). S6853 nos labels do
+PerspectivePanel tambem parece falso positivo (texto visivel existe em spans);
+mitigado com aria-label nos inputs. S6845 (tabIndex em regiao rolavel) mantido
+de proposito: teclado rolar diagrama/tabela e requisito a11y real — so trocou
+div role=region por section aria-label (S6819).

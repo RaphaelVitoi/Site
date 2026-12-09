@@ -40,7 +40,7 @@ const ReactPlayer = dynamic(() => import('react-player'), { ssr: false });
 
 interface SotaMarkdownProps {
   content: string;
-  onRelativeLinkClick?: ((href: string) => void) | undefined;
+  onRelativeLinkClick?: (href: string) => void;
   /** O3 Goldfish: todo `h1` do Markdown vira `h2` — use sob um header que já emite o H1 da página. */
   demoteHeadings?: boolean;
 }
@@ -78,15 +78,7 @@ const MermaidChart = ({ code }: { code: string }) => {
     'mermaid my-8 flex justify-center overflow-x-auto rounded-3xl border border-white/5 bg-black/40 p-6 shadow-inner [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full';
   if (svg) {
     // Saída de mermaid.render sob securityLevel 'strict' (sanitizada por DOMPurify).
-    return (
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label="Diagrama"
-        className={classe}
-        dangerouslySetInnerHTML={{ __html: svg }}
-      />
-    );
+    return <section tabIndex={0} aria-label="Diagrama" className={classe} dangerouslySetInnerHTML={{ __html: svg }} />;
   }
   return (
     <div className="my-8 rounded-3xl border border-white/5 bg-black/40 p-6 shadow-inner">
@@ -96,15 +88,14 @@ const MermaidChart = ({ code }: { code: string }) => {
           <span>Diagrama exibido em modo código</span>
         </div>
       )}
-      <pre
+      <section
         tabIndex={0}
-        role="region"
         aria-label="Diagrama em modo código"
         className="text-text-muted overflow-x-auto font-mono text-xs whitespace-pre"
         aria-busy={!falhou}
       >
         {code}
-      </pre>
+      </section>
     </div>
   );
 };
@@ -128,17 +119,21 @@ const HeadingWithCopy = ({ level, children, id }: { level: 2 | 3; children: Reac
     }
   };
 
+  // h2 = quebra de seção cerimonial centrada (padrão SectionHeader das aulas);
+  // h3 = degrau interno à esquerda, em branco pleno.
   const baseStyles =
     level === 2
-      ? 'text-2xl font-black text-accent-indigo mt-14 mb-6 tracking-tight uppercase'
-      : 'text-xl font-bold text-emerald-400 mt-10 mb-4 tracking-tight';
+      ? 'text-text-bright mt-14 mb-6 text-center text-[clamp(2.2rem,5vw,3.5rem)] leading-[1.05] font-black tracking-tight'
+      : 'text-text-bright mt-10 mb-4 text-xl font-bold tracking-tight';
 
   return (
-    <Tag id={id} className={`${baseStyles} group flex scroll-mt-32 items-center gap-4`}>
-      <span className="grow">{children}</span>
+    <Tag id={id} className={`${baseStyles} group relative flex scroll-mt-32 items-center gap-4`}>
+      <span className={level === 2 ? 'grow text-center' : 'grow'}>{children}</span>
       {id &&
         (copied ? (
-          <span className="animate-fade-in rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 font-mono text-[0.6rem] font-black tracking-[0.2em] text-emerald-400 uppercase shadow-lg">
+          <span
+            className={`animate-fade-in ${level === 2 ? 'absolute right-0' : ''} rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 font-mono text-[0.6rem] font-black tracking-[0.2em] text-emerald-400 uppercase shadow-lg`}
+          >
             Link Copiado
           </span>
         ) : (
@@ -147,7 +142,7 @@ const HeadingWithCopy = ({ level, children, id }: { level: 2 | 3; children: Reac
             onClick={handleCopy}
             aria-label="Copiar link para esta seção"
             title="Copiar link para esta seção"
-            className="text-text-muted hover:text-accent-indigo focus-visible:ring-accent-indigo/60 shrink-0 cursor-pointer rounded-full border border-transparent p-1.5 opacity-0 transition-all group-hover:opacity-60 hover:border-white/15 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
+            className={`text-text-muted hover:text-accent-indigo focus-visible:ring-accent-indigo/60 ${level === 2 ? 'absolute right-0' : 'shrink-0'} cursor-pointer rounded-full border border-transparent p-1.5 opacity-0 transition-all group-hover:opacity-60 hover:border-white/15 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none`}
           >
             <i className="fa-solid fa-link text-[0.6em]" aria-hidden="true"></i>
           </button>
@@ -168,11 +163,13 @@ const markdownComponents: Components = {
     </h1>
   ),
   h2: ({ children, id }: { children?: ReactNode; id?: string | undefined }) => (
+    // NOSONAR: id opcional exigido pelo tipo Components + exactOptionalPropertyTypes
     <HeadingWithCopy level={2} id={id}>
       {children}
     </HeadingWithCopy>
   ),
   h3: ({ children, id }: { children?: ReactNode; id?: string | undefined }) => (
+    // NOSONAR: id opcional exigido pelo tipo Components + exactOptionalPropertyTypes
     <HeadingWithCopy level={3} id={id}>
       {children}
     </HeadingWithCopy>
@@ -244,16 +241,15 @@ const markdownComponents: Components = {
       </code>
     );
   },
-  hr: () => <hr className="my-16 border-t border-white/5 opacity-50" />,
+  hr: () => <hr className="my-8 border-t border-white/5 opacity-50" />,
   table: ({ children }) => (
-    <div
+    <section
       tabIndex={0}
-      role="region"
       aria-label="Tabela rolável"
       className="focus-visible:ring-accent-indigo/60 relative my-10 w-full overflow-x-auto rounded-3xl border border-white/10 bg-black/40 shadow-2xl backdrop-blur-md focus-visible:ring-2 focus-visible:outline-none"
     >
       <table className="w-full border-collapse text-left text-[0.9rem]">{children}</table>
-    </div>
+    </section>
   ),
   thead: ({ children }) => <thead className="border-b border-white/10 bg-white/5">{children}</thead>,
   th: ({ children, align }) => (
@@ -352,6 +348,7 @@ function createMarkdownComponents(onRelativeLinkClick?: (href: string) => void, 
   return {
     ...withLinkHandler,
     h1: ({ children, id }: { children?: ReactNode; id?: string | undefined }) => (
+      // NOSONAR: id opcional exigido pelo tipo Components + exactOptionalPropertyTypes
       <HeadingWithCopy level={2} id={id}>
         {children}
       </HeadingWithCopy>
@@ -376,7 +373,7 @@ export function SotaMarkdown({ content, onRelativeLinkClick, demoteHeadings }: R
   const normalizedContent = content.replace(/<\/?(?:strong|b)>/gi, '**').replace(/<\/?(?:em|i)>/gi, '*');
 
   return (
-    <div className="text-text-main sota-markdown-content animate-fade-in max-w-full font-sans leading-relaxed [&_.katex]:inline-block [&_.katex]:max-w-full [&_.katex]:overflow-x-auto [&_.katex]:overflow-y-hidden [&_.katex]:pb-0.5 [&_.katex-display]:scrollbar-thin [&_.katex-display]:scrollbar-thumb-white/20 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-2">
+    <div className="text-text-main sota-markdown-content animate-fade-in mx-auto w-full max-w-(--measure-wide) min-w-0 font-sans leading-relaxed">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[rehypeSlug, [rehypeKatex, { strict: false }]]}

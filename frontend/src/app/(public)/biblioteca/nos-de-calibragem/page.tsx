@@ -87,68 +87,59 @@ O acúmulo de fichas no pote altera a relação de SPR, mas o motor preserva o c
 export default function NosDeCalibragemPage() {
   return (
     <ArticleShell
-  title="Nós de Calibração"
-  subtitle="A validação empírica e ancoragem matemática dos 97 nós da Aula 1.2 no Motor ICM."
-  category="Laboratórios & Exegese"
-  categoryHref="/biblioteca?categoria=laboratorios"
-  icon="fa-anchor"
-  shareTitle={`Nós de Calibração | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/nos-de-calibragem`}
-  backLinkText="Voltar para Biblioteca"
-  width="wide"
-  toc={extractMarkdownToc(content)}
-  prevNext={{prev: { title: "Toy Games (Predator Mode)", href: "/biblioteca/toy-games" }}}
->
+      title="Nós de Calibração"
+      subtitle="A validação empírica e ancoragem matemática dos 97 nós da Aula 1.2 no Motor ICM."
+      category="Laboratórios & Exegese"
+      categoryHref="/biblioteca?categoria=laboratorios"
+      icon="fa-anchor"
+      shareTitle={`Nós de Calibração | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/nos-de-calibragem`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{ prev: { title: 'Toy Games (Predator Mode)', href: '/biblioteca/toy-games' } }}
+    >
+      <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-cyan border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
 
-      
-        
-          <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-cyan border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
+      <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+        <div>
+          <span className="text-accent-indigo-light block font-mono text-[10px] font-bold uppercase">
+            Aprofundar no Ledger Oficial (SSOT)
+          </span>
+          <h2 className="m-0 mt-1 text-base font-black tracking-tight text-white uppercase">
+            Ledger de Evidência Científica da Aula 1.2
+          </h2>
+          <p className="text-text-muted m-0 mt-1 text-sm">
+            Veja os critérios de reprodutibilidade dos 7 pares HRC e o protocolo experimental H1–H12.
+          </p>
+        </div>
+        <Link
+          href={`${ROUTES.ENCICLOPEDIA}/ledger-evidencia-aula-1-2`}
+          className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 rounded-full border px-5 py-2.5 text-xs font-black tracking-widest text-white uppercase transition-colors"
+        >
+          <i className="fa-solid fa-scroll text-xs" aria-hidden="true" />
+          <span>Ler Ledger SSOT</span>
+        </Link>
+      </GlassPanel>
 
-          <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
-            <div>
-              <span className="text-accent-indigo-light block font-mono text-[10px] font-bold uppercase">
-                Aprofundar no Ledger Oficial (SSOT)
-              </span>
-              <h2 className="m-0 mt-1 text-base font-black tracking-tight text-white uppercase">
-                Ledger de Evidência Científica da Aula 1.2
-              </h2>
-              <p className="text-text-muted m-0 mt-1 text-sm">
-                Veja os critérios de reprodutibilidade dos 7 pares HRC e o protocolo experimental H1–H12.
-              </p>
-            </div>
-            <Link
-              href={`${ROUTES.ENCICLOPEDIA}/ledger-evidencia-aula-1-2`}
-              className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 rounded-full border px-5 py-2.5 text-xs font-black tracking-widest text-white uppercase transition-colors"
-            >
-              <i className="fa-solid fa-scroll text-xs" aria-hidden="true" />
-              <span>Ler Ledger SSOT</span>
-            </Link>
-          </GlassPanel>
-
-          <div className="mt-8">
-            <div className="mb-6 flex items-center justify-between border-b border-white/5 pb-4">
-              <div>
-                <h2 className="font-heading flex items-center gap-2 text-xl font-black tracking-tight text-white">
-                  <i className="fa-solid fa-microchip text-accent-indigo" /> Referencial Visual Interativo da Aula 1.2
-                </h2>
-                <p className="text-text-muted mt-1 text-xs">
-                  Mesa orbital 9-max, matrizes pareadas de Risk Premium / Bubble Factor e grids 13x13 de ranges de ação.
-                </p>
-              </div>
-              <span className="bg-accent-indigo/10 text-accent-indigo border-accent-indigo/20 rounded-full border px-3 py-1 font-mono text-[0.65rem] font-bold">
-                SOTA v8.0 GOLD
-              </span>
-            </div>
-
-            <ReferencialAula12 />
+      <div className="mt-8">
+        <div className="mb-6 flex items-center justify-between border-b border-white/5 pb-4">
+          <div>
+            <h2 className="font-heading flex items-center gap-2 text-xl font-black tracking-tight text-white">
+              <i className="fa-solid fa-microchip text-accent-indigo" /> Referencial Visual Interativo da Aula 1.2
+            </h2>
+            <p className="text-text-muted mt-1 text-xs">
+              Mesa orbital 9-max, matrizes pareadas de Risk Premium / Bubble Factor e grids 13x13 de ranges de ação.
+            </p>
           </div>
-        
-      
+          <span className="bg-accent-indigo/10 text-accent-indigo border-accent-indigo/20 rounded-full border px-3 py-1 font-mono text-[0.65rem] font-bold">
+            SOTA v8.0 GOLD
+          </span>
+        </div>
 
-      
-    
-</ArticleShell>
+        <ReferencialAula12 />
+      </div>
+    </ArticleShell>
   );
 }

@@ -21,10 +21,12 @@
 
 .column {
 	max-inline-size: 68ch;
+	margin-inline: auto;
 }
 
 .wide {
-	max-inline-size: 72rem;
+	max-inline-size: 73rem;
+	margin-inline: auto;
 }
 
 .prose {

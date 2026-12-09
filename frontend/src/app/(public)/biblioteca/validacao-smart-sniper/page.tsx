@@ -30,7 +30,7 @@ export default function ValidacaoSmartSniperPage() {
       <JsonLd data={articleSchema} />
 
       {/* Header Central de Página */}
-      <div className="mx-auto w-full max-w-[75rem] px-4 pt-12">
+      <div className="sota-container pt-12">
         <div className="mb-12 flex flex-col justify-between gap-8 md:flex-row md:items-center">
           <div>
             <h1 className="from-text-bright to-text-dim font-heading m-0 bg-linear-to-r bg-clip-text text-[clamp(2rem,5vw,3rem)] font-black tracking-tighter text-transparent">
@@ -68,9 +68,9 @@ export default function ValidacaoSmartSniperPage() {
         title="Resumo do Estudo"
         description="Investigação da eficácia matemática de diferentes abordagens de grind através de simulações de alta fidelidade."
       />
-      <div className="mx-auto w-full max-w-[75rem] px-4 pb-12">
+      <div className="sota-container pb-12">
         <GlassPanel className="p-8 sm:p-12 lg:p-16">
-          <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-[50.25rem]">
+          <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-(--measure-wide)">
             <p>
               Este estudo investiga a eficácia matemática de diferentes abordagens de grind em torneios multi-mesa (MTT)
               de No-Limit Hold&apos;em. Através de 10.000 simulações de Monte Carlo, comparamos a estratégia tradicional
@@ -91,9 +91,9 @@ export default function ValidacaoSmartSniperPage() {
         title="Fundamentação Teórica"
         description="A arbitragem do ICM no registro tardio, o custo da diluição e o fator Small Field."
       />
-      <div className="mx-auto w-full max-w-[75rem] px-4 pb-12">
+      <div className="sota-container pb-12">
         <GlassPanel className="p-8 sm:p-12 lg:p-16">
-          <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-[50.25rem]">
+          <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-(--measure-wide)">
             <h3 className="text-text-bright font-heading">1.1 A Arbitragem do ICM no Registro Tardio</h3>
             <p>
               A base matemática da estratégia reside em uma ineficiência estrutural do ICM (
@@ -164,7 +164,7 @@ export default function ValidacaoSmartSniperPage() {
         title="Performance Financeira"
         description="Simulações de Monte Carlo com 10.000 iterações revelam a estabilidade do Protocolo Sniper."
       />
-      <div className="mx-auto w-full max-w-[75rem] px-4 pb-12">
+      <div className="sota-container pb-12">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           <GlassPanel className="p-8">
             <h3 className="text-text-bright font-heading mb-6 text-lg font-bold">Vetor Semanal (Renda Fixa)</h3>
@@ -213,9 +213,9 @@ export default function ValidacaoSmartSniperPage() {
         title="A Estratégia Barbell"
         description="A eliminação do meio-termo medíocre e a busca pela convexidade positiva. Q.E.D."
       />
-      <div className="mx-auto w-full max-w-[75rem] px-4 pb-24">
+      <div className="sota-container pb-24">
         <GlassPanel className="p-8 sm:p-12 lg:p-16">
-          <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-[50.25rem]">
+          <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-(--measure-wide)">
             <p>
               A validação científica aponta que o sucesso do modelo reside na aplicação da{' '}
               <strong className="text-text-bright">Teoria da Convexidade de Nassim Taleb</strong> (Barbell Strategy) ao
@@ -252,7 +252,7 @@ export default function ValidacaoSmartSniperPage() {
         </GlassPanel>
       </div>
 
-      <div className="mx-auto w-full max-w-[75rem] px-4 pb-24">
+      <div className="sota-container pb-24">
         <div className="flex justify-between border-t border-white/5 pt-12">
           <Link
             href="/biblioteca/smart-sniper"

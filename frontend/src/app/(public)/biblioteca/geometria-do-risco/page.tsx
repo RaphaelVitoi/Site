@@ -51,29 +51,23 @@ O Operador Soberano não toma decisões em 2D. Ele identifica em qual arquétipo
 export default function GeometriaRiscoPage() {
   return (
     <ArticleShell
-  title="Geometria do Risco"
-  subtitle="Vá além do ganho e perda: entenda a estrutura tridimensional que governa cada decisão soberana."
-  category="Mecânica & ICM"
-  categoryHref="/biblioteca?categoria=mecanica"
-  icon="fa-cube"
-  shareTitle={`Geometria do Risco | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/geometria-do-risco`}
-  backLinkText="Voltar para Biblioteca"
-  width="reading"
-  toc={extractMarkdownToc(content)}
-  prevNext={{prev: { title: "Downward Drift & Compressão", href: "/biblioteca/downward-drift-sota" }, next: { title: "Entendendo o ICM e Heurísticas", href: "/biblioteca/entendendo-o-icm-e-suas-heuristicas" }}}
->
-
-      
-        
-          <GlassPanel className="border-t-accent-indigo border-t-8 p-8 lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-        
-      
-
-      
-    
-</ArticleShell>
+      title="Geometria do Risco"
+      subtitle="Vá além do ganho e perda: entenda a estrutura tridimensional que governa cada decisão soberana."
+      category="Mecânica & ICM"
+      categoryHref="/biblioteca?categoria=mecanica"
+      icon="fa-cube"
+      shareTitle={`Geometria do Risco | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/geometria-do-risco`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'Downward Drift & Compressão', href: '/biblioteca/downward-drift-sota' },
+        next: { title: 'Entendendo o ICM e Heurísticas', href: '/biblioteca/entendendo-o-icm-e-suas-heuristicas' },
+      }}
+    >
+      <GlassPanel className="border-t-accent-indigo border-t-8 p-8 sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
+    </ArticleShell>
   );
 }

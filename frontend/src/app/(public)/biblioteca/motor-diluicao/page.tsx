@@ -49,29 +49,23 @@ O Operador Soberano busca o isolamento. O objetivo é sempre simplificar a árvo
 export default function MotorDiluicaoPage() {
   return (
     <ArticleShell
-  title="Motor de Diluição de Edge"
-  subtitle="Como a vantagem técnica desaparece em cenários multiway e por que você deve evitar a entropia."
-  category="Mecânica & ICM"
-  categoryHref="/biblioteca?categoria=mecanica"
-  icon="fa-filter"
-  shareTitle={`Motor de Diluição de Edge | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/motor-diluicao`}
-  backLinkText="Voltar para Biblioteca"
-  width="reading"
-  toc={extractMarkdownToc(content)}
-  prevNext={{prev: { title: "Heurística ICM Pós-Flop", href: "/biblioteca/heuristica-icm-pos-flop-aula" }, next: { title: "Teto Equidade River ICM", href: "/biblioteca/teto-equidade-river-icm" }}}
->
-
-      
-        
-          <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-        
-      
-
-      
-    
-</ArticleShell>
+      title="Motor de Diluição de Edge"
+      subtitle="Como a vantagem técnica desaparece em cenários multiway e por que você deve evitar a entropia."
+      category="Mecânica & ICM"
+      categoryHref="/biblioteca?categoria=mecanica"
+      icon="fa-filter"
+      shareTitle={`Motor de Diluição de Edge | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/motor-diluicao`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'Heurística ICM Pós-Flop', href: '/biblioteca/heuristica-icm-pos-flop-aula' },
+        next: { title: 'Teto Equidade River ICM', href: '/biblioteca/teto-equidade-river-icm' },
+      }}
+    >
+      <GlassPanel className="border-l-accent-indigo border-l-4 p-8 sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
+    </ArticleShell>
   );
 }

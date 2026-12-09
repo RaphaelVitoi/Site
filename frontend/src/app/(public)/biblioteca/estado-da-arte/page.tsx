@@ -47,9 +47,9 @@ export default function EstadoDaArtePage() {
         title="O Organismo em Mutação"
         description="Como a elite mundial está encontrando brechas ofensivas na passividade imposta pelo ICM."
       />
-      <div className="mx-auto w-full max-w-[75rem] px-4 pb-12">
+      <div className="sota-container pb-12">
         <GlassPanel className="p-8 sm:p-12 lg:p-16">
-          <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-[50.25rem]">
+          <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-(--measure-wide)">
             <p>
               Ao observarmos as tendências mais recentes dos circuitos High Roller (Triton, SHRB) e a evolução
               exponencial das IAs em 2026, identificamos dinâmicas que refinam o entendimento sobre o ICM Pós-Flop. Não
@@ -66,9 +66,9 @@ export default function EstadoDaArtePage() {
         title="O Ataque Defensivo (Donk Bet)"
         description="Explorando a passividade forçada com lideranças minúsculas para roubar iniciativa."
       />
-      <div className="mx-auto w-full max-w-[75rem] px-4 pb-12">
+      <div className="sota-container pb-12">
         <GlassPanel className="p-8 sm:p-12 lg:p-16">
-          <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-[50.25rem]">
+          <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-(--measure-wide)">
             <p>
               Sob pressão de ICM, o agressor (IP) está frequentemente &quot;algemado&quot; pelo Risk Premium, forçado a
               dar check-back com mãos médias para realizar equidade gratuitamente. O Big Blind explora essa inércia com{' '}
@@ -93,9 +93,9 @@ export default function EstadoDaArtePage() {
         title="A Física dos Micro-Stacks"
         description="Como uma única stack agonizante impõe lei marcial em toda a mesa."
       />
-      <div className="mx-auto w-full max-w-[75rem] px-4 pb-12">
+      <div className="sota-container pb-12">
         <GlassPanel className="p-8 sm:p-12 lg:p-16">
-          <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-[50.25rem]">
+          <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-(--measure-wide)">
             <p>
               A presença de um jogador com menos de 5bb cria um{' '}
               <strong className="text-text-bright">campo de força</strong> que altera a matemática de todos os outros
@@ -119,11 +119,11 @@ export default function EstadoDaArtePage() {
         title="IA vs Precision Engine"
         description="O trade-off entre a velocidade das Redes Neurais e a transparência do e-Nash tradicional."
       />
-      <div className="mx-auto w-full max-w-[75rem] px-4 pb-24">
+      <div className="sota-container pb-24">
         <GtoCfrSimulator />
 
         <GlassPanel className="mt-12 p-8 sm:p-12 lg:p-16">
-          <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-[50.25rem]">
+          <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-(--measure-wide)">
             <div className="my-10 overflow-x-auto">
               <table className="bg-bg-elevated/20 w-full border-collapse overflow-hidden rounded-2xl text-left">
                 <thead>

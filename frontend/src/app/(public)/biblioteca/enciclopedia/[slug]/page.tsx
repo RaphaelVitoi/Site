@@ -80,8 +80,8 @@ export default async function EncyclopediaSlugPage({ params }: EncyclopediaSlugP
         icon={entry.group === 'enciclopedia' ? 'fa-book-journal-whills' : 'fa-scroll'}
       />
 
-      <div className="mx-auto flex w-full max-w-[75rem] flex-col gap-10 px-4 py-12 md:py-24">
-        <div className="reading-col mx-auto flex flex-col gap-8">
+      <div className="sota-container py-12 md:py-24">
+        <div className="flex min-w-0 flex-col gap-8">
           {/* Breadcrumb + Telemetry */}
           <div className="flex flex-col gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-center sm:justify-between">
             <nav aria-label="Trilha de navegação" className="text-text-muted flex flex-wrap items-center gap-2 text-xs">
@@ -116,8 +116,22 @@ export default async function EncyclopediaSlugPage({ params }: EncyclopediaSlugP
           </GlassPanel>
 
           {/* Document Body */}
-          <GlassPanel className="border-l-accent-indigo border-l-4 border-white/10 p-6 sm:p-10">
-            <TableOfContents toc={[...toc]} />
+          <GlassPanel className="border-l-accent-indigo border-l-4 border-white/10 p-8 sm:p-12 lg:p-16">
+            {toc.length > 0 && (
+              <details className="group/toc mb-10">
+                <summary className="text-text-muted mx-auto flex w-fit cursor-pointer list-none items-center gap-3 text-[0.65rem] font-black tracking-[0.25em] uppercase transition-colors hover:text-white">
+                  <i className="fa-solid fa-list-ul text-accent-indigo-light" aria-hidden="true" />
+                  <span>Índice do volume</span>
+                  <i
+                    className="fa-solid fa-chevron-down text-[0.55rem] transition-transform duration-300 group-open/toc:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <div className="mt-4">
+                  <TableOfContents toc={[...toc]} />
+                </div>
+              </details>
+            )}
             <div className="prose prose-invert max-w-none">
               <SotaMarkdown content={content} demoteHeadings />
             </div>

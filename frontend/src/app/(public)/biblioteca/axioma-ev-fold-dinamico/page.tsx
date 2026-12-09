@@ -55,30 +55,26 @@ Interaja com o laboratório abaixo. Ajuste o **Sunk Cost** e os modificadores de
 export default function AxiomaEvFoldPage() {
   return (
     <ArticleShell
-  title="Axioma do EV Fold Dinâmico"
-  subtitle="A matemática do Custo Afundado e a ancoragem da decisão no verdadeiro valor da abstenção."
-  category="Valuation & Risco"
-  categoryHref="/biblioteca?categoria=valuation"
-  icon="fa-anchor"
-  shareTitle={`Axioma do EV Fold Dinâmico | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/axioma-ev-fold-dinamico`}
-  width="wide"
-  toc={extractMarkdownToc(content)}
-  prevNext={{prev: { title: "Paradoxo da Valuation", href: "/biblioteca/paradoxo-valuation" }, next: { title: "Insolvência das Pot Odds", href: "/biblioteca/insolvencia-das-pot-odds" }}}
->
+      title="Axioma do EV Fold Dinâmico"
+      subtitle="A matemática do Custo Afundado e a ancoragem da decisão no verdadeiro valor da abstenção."
+      category="Valuation & Risco"
+      categoryHref="/biblioteca?categoria=valuation"
+      icon="fa-anchor"
+      shareTitle={`Axioma do EV Fold Dinâmico | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/axioma-ev-fold-dinamico`}
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'Paradoxo da Valuation', href: '/biblioteca/paradoxo-valuation' },
+        next: { title: 'Insolvência das Pot Odds', href: '/biblioteca/insolvencia-das-pot-odds' },
+      }}
+    >
+      <GlassPanel className="border-l-accent-amber group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
 
-      
-        
-          <GlassPanel className="border-l-accent-amber group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-
-          <div className="relative z-10 w-full">
-            <PmLensPanel />
-          </div>
-        
-      
-    
-</ArticleShell>
+      <div className="relative z-10 w-full">
+        <PmLensPanel />
+      </div>
+    </ArticleShell>
   );
 }

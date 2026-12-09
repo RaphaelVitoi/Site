@@ -59,35 +59,27 @@ Se você consegue manter seu Coeficiente de Credibilidade (κ) estável enquanto
 export default function PsicologiaHighStakesPage() {
   return (
     <ArticleShell
-  title="Psicologia High Stakes"
-  subtitle="A Fenomenologia da Incerteza: Exegese crítica das heurísticas de ICM e controle de tilt."
-  category="Psicologia Preditiva"
-  categoryHref="/biblioteca?categoria=psicologia"
-  icon="fa-brain"
-  shareTitle={`Psicologia High Stakes | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/psicologia-high-stakes`}
-  backLinkText="Voltar para Biblioteca"
-  width="reading"
-  toc={extractMarkdownToc(content)}
-  prevNext={{prev: { title: "Hermenêutica do Blefe", href: "/biblioteca/hermeneutica-blefe" }}}
->
+      title="Psicologia High Stakes"
+      subtitle="A Fenomenologia da Incerteza: Exegese crítica das heurísticas de ICM e controle de tilt."
+      category="Psicologia Preditiva"
+      categoryHref="/biblioteca?categoria=psicologia"
+      icon="fa-brain"
+      shareTitle={`Psicologia High Stakes | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/psicologia-high-stakes`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{ prev: { title: 'Hermenêutica do Blefe', href: '/biblioteca/hermeneutica-blefe' } }}
+    >
+      <SectionHeader
+        step="ENSAIO"
+        label="Mentalidade"
+        title="O Veredito Soberano"
+        description="Como o cérebro processa o risco quando as cifras tornam-se reais."
+      />
 
-      
-        <SectionHeader
-          step="ENSAIO"
-          label="Mentalidade"
-          title="O Veredito Soberano"
-          description="Como o cérebro processa o risco quando as cifras tornam-se reais."
-        />
-        
-          <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-        
-      
-
-      
-    
-</ArticleShell>
+      <GlassPanel className="border-l-accent-indigo border-l-4 p-8 sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
+    </ArticleShell>
   );
 }

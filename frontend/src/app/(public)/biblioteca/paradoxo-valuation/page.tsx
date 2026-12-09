@@ -51,30 +51,23 @@ Observe o calculador ICM abaixo. Ao modificar a estrutura de prêmios ou os stac
 export default function ParadoxoValuationPage() {
   return (
     <ArticleShell
-  title="Paradoxo da Valuation"
-  subtitle="A matemática do risco assimétrico: Por que fichas ganhas valem menos que fichas perdidas."
-  category="Valuation & Risco"
-  categoryHref="/biblioteca?categoria=valuation"
-  icon="fa-scale-unbalanced"
-  shareTitle={`Paradoxo da Valuation | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/paradoxo-valuation`}
-  width="wide"
-  toc={extractMarkdownToc(content)}
-  prevNext={{next: { title: "Axioma do EV Fold Dinâmico", href: "/biblioteca/axioma-ev-fold-dinamico" }}}
->
+      title="Paradoxo da Valuation"
+      subtitle="A matemática do risco assimétrico: Por que fichas ganhas valem menos que fichas perdidas."
+      category="Valuation & Risco"
+      categoryHref="/biblioteca?categoria=valuation"
+      icon="fa-scale-unbalanced"
+      shareTitle={`Paradoxo da Valuation | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/paradoxo-valuation`}
+      toc={extractMarkdownToc(content)}
+      prevNext={{ next: { title: 'Axioma do EV Fold Dinâmico', href: '/biblioteca/axioma-ev-fold-dinamico' } }}
+    >
+      <GlassPanel className="border-l-accent-amber group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
 
-      
-        
-          <GlassPanel className="border-l-accent-amber group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-
-          <div className="relative z-10 w-full">
-            <EquityCalculator />
-          </div>
-        
-      
-    
-</ArticleShell>
+      <div className="relative z-10 w-full">
+        <EquityCalculator />
+      </div>
+    </ArticleShell>
   );
 }

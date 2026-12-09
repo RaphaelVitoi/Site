@@ -78,29 +78,26 @@ Para um jogador de elite, as pot odds são apenas o esqueleto de uma decisão. A
 export default function InsolvenciaPotOddsPage() {
   return (
     <ArticleShell
-  title="Insolvência das Pot Odds"
-  subtitle="Por que focar no preço imediato é a rota mais rápida para a erosão de stack em Mesas Finais."
-  category="Valuation & Risco"
-  categoryHref="/biblioteca?categoria=valuation"
-  icon="fa-biohazard"
-  shareTitle={`Insolvência das Pot Odds | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/insolvencia-das-pot-odds`}
-  backLinkText="Voltar para Biblioteca"
-  width="reading"
-  toc={extractMarkdownToc(content)}
-  prevNext={{prev: { title: "Axioma do EV Fold Dinâmico", href: "/biblioteca/axioma-ev-fold-dinamico" }, next: { title: "A Falácia das Pot Odds e a Perspectiva", href: "/biblioteca/falacia-das-pot-odds-e-perspectiva" }}}
->
-
-      
-        
-          <GlassPanel className="border-l-accent-rose border-l-4 p-8 lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-        
-      
-
-      
-    
-</ArticleShell>
+      title="Insolvência das Pot Odds"
+      subtitle="Por que focar no preço imediato é a rota mais rápida para a erosão de stack em Mesas Finais."
+      category="Valuation & Risco"
+      categoryHref="/biblioteca?categoria=valuation"
+      icon="fa-biohazard"
+      shareTitle={`Insolvência das Pot Odds | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/insolvencia-das-pot-odds`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'Axioma do EV Fold Dinâmico', href: '/biblioteca/axioma-ev-fold-dinamico' },
+        next: {
+          title: 'A Falácia das Pot Odds e a Perspectiva',
+          href: '/biblioteca/falacia-das-pot-odds-e-perspectiva',
+        },
+      }}
+    >
+      <GlassPanel className="border-l-accent-rose border-l-4 p-8 sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
+    </ArticleShell>
   );
 }

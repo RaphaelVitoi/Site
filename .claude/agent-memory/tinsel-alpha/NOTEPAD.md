@@ -3,7 +3,7 @@ title: "NOTEPAD (memoria de trabalho) - @tinsel-alpha"
 type: memory
 status: active
 owner: site-governance
-updated_at: 2026-12-07
+updated_at: 2026-12-09
 ---
 
 # NOTEPAD — memória de trabalho do Tinsel Alpha Free
@@ -15,16 +15,17 @@ updated_at: 2026-12-07
 
 ## Âncora da sessão
 
-- **2026-12-07 — Nascimento da identidade persistente.** Objetivo: SOUL.md,
-  MEMORY.md, TINSEL.md do Tinsel Alpha Free + estudo dos canônicos (HERMES,
-  CLAUDE raiz/Site, kernel, M.O. §1, metacognição C1–C9, WORKSPACE_INDEX,
-  manifesto SSOT). Estado: **concluído e validado** — record_gate exit 0 (21
-  revisões), test_model_catalog 8/8, limites raiz 6/6; arquivos em stage nos
-  dois repos. Soul compilado (`tinsel_soul`, 13965 B) com slot `instructions` —
-  injeção ao vivo comprovada. Estudo de governança profunda concluído
-  (GOVERNANCA/ integral, M.O. integral, project-context); pré-voo compilado
-  atualizado. Commit/push: **aguardar demanda do Tier 0** (staging ok,
-  iniciativa não).
+- **2026-12-09 — Formato dimensional + SonarLint + deps
+  (ses_da42b4b1bffeqin5Tn9L9kxVNF).** Auditoria Orca do lote Biblioteca,
+  padronização no formato da `/aulas/leitura-icm` (rail 1600, painel `lg:p-16`,
+  `h2` em escala `sota-page-title`, medida `--measure-wide` 1168), lote completo
+  de diagnósticos SonarLint/Tailwind um por um e atualização de deps
+  (fastapi/regex/hypothesis/schemathesis/knip/PowerShell 7.7.1 via winget).
+  Lições caras promovidas ao `MEMORY.md` no mesmo dia (EOL/indent churn,
+  `uv sync` × extras, `String.raw` no manifesto, falso positivo S4782 com
+  `// NOSONAR`). Handoff: `reports/HANDOFF-2026-12-09-biblioteca-formato.md`.
+  Calibração: nenhum score fornecido nesta sessão — portão aberto (3 sessões),
+  proponho ao Tier 0; sem evento de feedback criado.
 
 ## Fila de carry-over (pendências herdadas — dono: Tier 0)
 

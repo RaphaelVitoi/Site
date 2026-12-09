@@ -392,7 +392,7 @@ export function ProspectRiskCorridorWidget({
           {viewMode === 'corridor' && (
             <div className="relative h-full w-full" role="img" aria-label="Gráfico do Corredor Estocástico">
               {/* Trilha de escala (-40% a +50%) */}
-              <div className="absolute inset-x-0 top-1/2 h-16 -translate-y-1/2 rounded-full border border-white/6 bg-white/[0.03]" />
+              <div className="absolute inset-x-0 top-1/2 h-16 -translate-y-1/2 rounded-full border border-white/6 bg-white/3" />
               {/* Banda 2σ (95% dos cenários) */}
               <div
                 className="absolute top-1/2 h-16 -translate-y-1/2 rounded-full"
@@ -450,11 +450,11 @@ export function ProspectRiskCorridorWidget({
               </span>
               {/* Tendência μ */}
               <div
-                className="absolute top-7 bottom-4 w-[3px] -translate-x-1/2 rounded-full"
+                className="absolute top-7 bottom-4 w-0.75 -translate-x-1/2 rounded-full"
                 style={{ left: `${xMu}%`, backgroundColor: statusTheme.strokeColor }}
               />
               <div
-                className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[4px] border-2 bg-white shadow-lg"
+                className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-sm border-2 bg-white shadow-lg"
                 style={{ left: `${xMu}%`, borderColor: statusTheme.strokeColor }}
               />
               <span
@@ -603,12 +603,12 @@ export function ProspectRiskCorridorWidget({
           <div className="mt-3 flex items-center justify-between text-[0.68rem]">
             <span className="text-text-muted flex items-center gap-2">
               <span className="bg-accent-rose h-2 w-2 rounded-full" />
-              Perdas pesam mais (λ)
+              <span>Perdas pesam mais (λ)</span>
             </span>
             <span className="text-text-darker font-mono">0</span>
             <span className="text-text-muted flex items-center gap-2">
               <span className="bg-accent-emerald h-2 w-2 rounded-full" />
-              Ganhos aliviam
+              <span>Ganhos aliviam</span>
             </span>
           </div>
         )}

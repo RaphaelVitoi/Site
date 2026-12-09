@@ -222,6 +222,13 @@
     --container-width: 1600px;
     /* Largura de leitura de artigos (O3 Goldfish) — substitui max-w-4xl/5xl avulsos nos templates. */
     --reading-width: 50.25rem;
+    /* Organização espacial do conteúdo (referência canônica — ver DESIGN.md, Layout):
+       rail do site (1600px) → painel cheio (padding 32/48/64) → medida de prosa
+       `--measure-wide` (1168px: leitura + respiro + TOC), o teto único de texto
+       das páginas de conteúdo. Largura avulsa fora desta escala é desvio. */
+    --toc-width: 18.75rem;
+    --article-gap: 4rem;
+    --measure-wide: calc(var(--reading-width) + var(--article-gap) + var(--toc-width));
 
     /* SOTA Aliases: Retrocompatibilidade de Tokens Tailwind v4 para SVG, Recharts e inline styles */
     --accent-indigo: var(--color-accent-indigo);
@@ -332,10 +339,123 @@
   margin-top: calc(var(--simulator-header-height) - var(--header-height));
 }
 
-/* Coluna de leitura tokenizada (O3 Goldfish). */
-.reading-col {
-  width: 100%;
-  max-width: var(--reading-width);
+/*
+ * Sistema editorial do Markdown da Biblioteca (.sota-markdown-content):
+ * refinamento tipográfico e moldura didática do KaTeX sobre os componentes
+ * de SotaMarkdown, sem mudar contratos nem textos.
+ */
+.sota-markdown-content {
+  text-wrap: pretty;
+}
+
+.sota-markdown-content ::selection {
+  background: rgb(67 56 202 / 0.55);
+  color: #fff;
+}
+
+/* Seções: quebra cerimonial centrada (padrão SectionHeader) — filete de
+   acento acima, equilíbrio de linha e hairline sob o título. */
+.sota-markdown-content h2,
+.sota-markdown-content h3 {
+  text-wrap: balance;
+}
+
+.sota-markdown-content h2 {
+  position: relative;
+  margin-block: 4.5rem 1.75rem;
+  padding-top: 2.25rem;
+  padding-bottom: 0.75em;
+  border-bottom: 1px solid rgb(255 255 255 / 0.07);
+}
+
+.sota-markdown-content h2::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3rem;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-accent-indigo), transparent);
+}
+
+/* Primeiro bloco do artefato dispensa o respiro de seção (o painel já respira). */
+.sota-markdown-content > :first-child {
+  margin-top: 0;
+}
+
+/* Citação em serifa editorial, sem margem residual do parágrafo interno. */
+.sota-markdown-content blockquote {
+  font-family: var(--font-garamond), Georgia, serif;
+  font-size: 1.12em;
+  line-height: 1.65;
+}
+
+.sota-markdown-content blockquote p {
+  margin-block: 0;
+}
+
+/* Marcadores na cor de acento; ordenadas em monoespaçada tabular. */
+.sota-markdown-content li::marker {
+  color: var(--color-accent-indigo-light);
+  font-weight: 700;
+}
+
+.sota-markdown-content ol li::marker {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Separador ornamental: três pontos centrados (asterismo contemporâneo). */
+.sota-markdown-content hr {
+  border: 0;
+  width: 8rem;
+  height: 0.5rem;
+  margin: 2rem auto;
+  opacity: 0.75;
+  background:
+    radial-gradient(circle 2px at 4px 50%, rgb(165 180 252 / 0.7), transparent 2.6px) left center / 33.34% 100%
+      no-repeat,
+    radial-gradient(circle 2px at 4px 50%, rgb(165 180 252 / 0.7), transparent 2.6px) center center / 33.34% 100%
+      no-repeat,
+    radial-gradient(circle 2px at 4px 50%, rgb(165 180 252 / 0.7), transparent 2.6px) right center / 33.34% 100%
+      no-repeat;
+}
+
+/* Tabela: zebra discreta para leitura densa. */
+.sota-markdown-content tbody tr:nth-child(even) {
+  background: rgb(255 255 255 / 0.02);
+}
+
+/* KaTeX embutido: respiro na linha, cor plena, rolagem contida. */
+.sota-markdown-content .katex {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0.12em;
+  /* Escala nativa do KaTeX (1.21em): abaixo disso a fórmula definha ante o texto. */
+  font-size: 1.21em;
+  color: var(--color-text-bright);
+}
+
+/* KaTeX em destaque: moldura didática com filete de acento à esquerda. */
+.sota-markdown-content .katex-display {
+  margin: 2.25rem 0;
+  padding: 1.75rem 1.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-left: 3px solid var(--color-accent-indigo);
+  border-radius: 1rem;
+  background: linear-gradient(180deg, rgb(99 102 241 / 0.07), rgb(255 255 255 / 0.02));
+}
+
+.sota-markdown-content .katex-display > .katex {
+  overflow: visible;
+  padding-bottom: 0;
+  font-size: 1.21em;
 }
 
 /* Card tonal de dados (O5 Goldfish): superfície sólida sem blur empilhado. */

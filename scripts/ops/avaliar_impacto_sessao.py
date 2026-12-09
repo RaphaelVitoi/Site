@@ -1545,6 +1545,31 @@ def _rec_memoria(memoria: dict[str, object]) -> list[dict[str, object]]:
     ]
 
 
+def _candidato_cdp(texto: str, amostragem: dict[str, object] | None) -> dict[str, object]:
+    evidencia_amostra = amostragem or {}
+    amostras = _int_ou_zero(evidencia_amostra.get("amostras_declaradas"))
+    if evidencia_amostra.get("disponivel") and amostras > 0:
+        substantivo = "amostra" if amostras == 1 else "amostras"
+        acao_cdp = (
+            f"Manter contra-prova CDP fora de xdist; artefato "
+            f"{evidencia_amostra.get('artefato', 'N/A')} declara {amostras} {substantivo} pela mediana"
+        )
+        evidencia_cdp = f"{texto}; artefato={evidencia_amostra.get('artefato', 'N/A')}, amostras={amostras}"
+    else:
+        acao_cdp = "Manter contra-prova CDP fora de xdist quando houver navegacao CDP nesta sessao"
+        evidencia_cdp = texto
+    return {
+        "status": "Aditiva",
+        "escopo": "scripts/ops/runtime_quality_probe.mjs",
+        "acao": acao_cdp,
+        "evidencia": evidencia_cdp,
+        "beneficio": 5,
+        "custo": 1,
+        "complexidade": 1,
+        "tempo": 1,
+    }
+
+
 def _rec_dificuldades(
     narr: dict[str, object],
     amostragem: dict[str, object] | None = None,
@@ -1566,30 +1591,7 @@ def _rec_dificuldades(
                 }
             )
         if "xdist" in lower or "cdp" in lower:
-            evidencia_amostra = amostragem or {}
-            amostras = _int_ou_zero(evidencia_amostra.get("amostras_declaradas"))
-            if evidencia_amostra.get("disponivel") and amostras > 0:
-                substantivo = "amostra" if amostras == 1 else "amostras"
-                acao_cdp = (
-                    f"Manter contra-prova CDP fora de xdist; artefato "
-                    f"{evidencia_amostra.get('artefato', 'N/A')} declara {amostras} {substantivo} pela mediana"
-                )
-                evidencia_cdp = f"{texto}; artefato={evidencia_amostra.get('artefato', 'N/A')}, amostras={amostras}"
-            else:
-                acao_cdp = "Manter contra-prova CDP fora de xdist quando houver navegacao CDP nesta sessao"
-                evidencia_cdp = texto
-            candidatos.append(
-                {
-                    "status": "Aditiva",
-                    "escopo": "scripts/ops/runtime_quality_probe.mjs",
-                    "acao": acao_cdp,
-                    "evidencia": evidencia_cdp,
-                    "beneficio": 5,
-                    "custo": 1,
-                    "complexidade": 1,
-                    "tempo": 1,
-                }
-            )
+            candidatos.append(_candidato_cdp(texto, amostragem))
         if "alias" in lower or "import" in lower:
             candidatos.append(
                 {

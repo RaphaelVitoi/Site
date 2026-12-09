@@ -83,56 +83,49 @@ Dados declarados do cenário didático:
 export default function EstruturasDeTorneioPage() {
   return (
     <ArticleShell
-  title="Arquétipos Estruturais"
-  subtitle="O framework de classificação e resposta mecânica perante curvas de premiação assimétricas."
-  category="Mecânica & ICM"
-  categoryHref="/biblioteca?categoria=mecanica"
-  icon="fa-chart-pie"
-  shareTitle={`Arquétipos Estruturais | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/estruturas-de-torneio`}
-  width="reading"
-  toc={extractMarkdownToc(content)}
-  prevNext={{prev: { title: "Teto Equidade River ICM", href: "/biblioteca/teto-equidade-river-icm" }}}
->
+      title="Arquétipos Estruturais"
+      subtitle="O framework de classificação e resposta mecânica perante curvas de premiação assimétricas."
+      category="Mecânica & ICM"
+      categoryHref="/biblioteca?categoria=mecanica"
+      icon="fa-chart-pie"
+      shareTitle={`Arquétipos Estruturais | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/estruturas-de-torneio`}
+      toc={extractMarkdownToc(content)}
+      prevNext={{ prev: { title: 'Teto Equidade River ICM', href: '/biblioteca/teto-equidade-river-icm' } }}
+    >
+      <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-cyan border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
 
-      
-        
-          <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-cyan border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-
-          <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
-            <div>
-              <span className="text-accent-indigo-light block font-mono text-[10px] font-bold uppercase">
-                Aprofundar na Enciclopédia PMev (SSOT)
-              </span>
-              <h2 className="m-0 mt-1 text-base font-black tracking-tight text-white uppercase">
-                Modelagem Formal de Satélites &amp; Torneios PKO
-              </h2>
-              <p className="text-text-muted m-0 mt-1 text-sm">
-                Estude a álgebra matricial de premiações flat em Satélites (Arco 09) e Bounties Progressivos (Arco 03).
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href={`${ROUTES.ENCICLOPEDIA}/arco-09-satelites-epstein-zin-e-renyi`}
-                className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-black tracking-widest text-white uppercase transition-colors"
-              >
-                <i className="fa-solid fa-book-journal-whills text-xs" aria-hidden="true" />
-                <span>Satélites (Arco 09)</span>
-              </Link>
-              <Link
-                href={`${ROUTES.ENCICLOPEDIA}/arco-03-pko-pmev-hjb-e-bregman`}
-                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-black tracking-widest text-white uppercase transition-colors hover:bg-white/10"
-              >
-                <i className="fa-solid fa-scroll text-xs" aria-hidden="true" />
-                <span>PKO (Arco 03)</span>
-              </Link>
-            </div>
-          </GlassPanel>
-        
-      
-    
-</ArticleShell>
+      <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+        <div>
+          <span className="text-accent-indigo-light block font-mono text-[10px] font-bold uppercase">
+            Aprofundar na Enciclopédia PMev (SSOT)
+          </span>
+          <h2 className="m-0 mt-1 text-base font-black tracking-tight text-white uppercase">
+            Modelagem Formal de Satélites &amp; Torneios PKO
+          </h2>
+          <p className="text-text-muted m-0 mt-1 text-sm">
+            Estude a álgebra matricial de premiações flat em Satélites (Arco 09) e Bounties Progressivos (Arco 03).
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`${ROUTES.ENCICLOPEDIA}/arco-09-satelites-epstein-zin-e-renyi`}
+            className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-black tracking-widest text-white uppercase transition-colors"
+          >
+            <i className="fa-solid fa-book-journal-whills text-xs" aria-hidden="true" />
+            <span>Satélites (Arco 09)</span>
+          </Link>
+          <Link
+            href={`${ROUTES.ENCICLOPEDIA}/arco-03-pko-pmev-hjb-e-bregman`}
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-black tracking-widest text-white uppercase transition-colors hover:bg-white/10"
+          >
+            <i className="fa-solid fa-scroll text-xs" aria-hidden="true" />
+            <span>PKO (Arco 03)</span>
+          </Link>
+        </div>
+      </GlassPanel>
+    </ArticleShell>
   );
 }

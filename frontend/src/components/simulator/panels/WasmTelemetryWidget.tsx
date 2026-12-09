@@ -70,7 +70,7 @@ export function WasmTelemetryWidget({ wasmLogs, resultCi, riskAdvantage = 0 }: R
         <div className="flex items-center gap-3">
           <span className="bg-accent-emerald/10 text-accent-emerald border-accent-emerald/20 flex items-center gap-3 rounded-xl border px-4 py-2 text-[0.6rem] font-black tracking-[0.3em] uppercase shadow-2xl">
             <span className="bg-accent-emerald h-2 w-2 animate-ping rounded-full" />
-            AO VIVO
+            <span>AO VIVO</span>
           </span>
         </div>
       </div>

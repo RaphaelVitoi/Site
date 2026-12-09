@@ -14,10 +14,7 @@ import { SITE_CONFIG } from '@/constants/site';
 import { ArticleShell } from '@/components/ui/layout/ArticleShell';
 import { extractMarkdownToc } from '@/lib/heading-slugger';
 
-const EquityCalculator = dynamic(
-	() => import('@/components/simulator/panels/EquityCalculator'),
-	{ ssr: false }
-);
+const EquityCalculator = dynamic(() => import('@/components/simulator/panels/EquityCalculator'), { ssr: false });
 
 const content = `
 # Laboratório: ChipEV vs ICMev
@@ -51,35 +48,29 @@ Utilize a Calculadora Malmuth-Harville abaixo. Modifique a estrutura de premiaç
 `;
 
 export default function ChipEvVsIcmEvPage() {
-	return (
-		<ArticleShell
-  title="Laboratório ChipEV vs ICMev"
-  subtitle="A distinção fundamental entre acumular plástico (fichas) e proteger patrimônio (valuation) na mesa final."
-  category="Laboratórios & Exegese"
-  categoryHref="/biblioteca?categoria=laboratorios"
-  icon="fa-scale-unbalanced"
-  shareTitle={`Laboratório ChipEV vs ICMev | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/laboratorio-chipev-vs-icmev`}
-  backLinkText="Voltar para Biblioteca"
-  width="wide"
-  toc={extractMarkdownToc(content)}
-  prevNext={{prev: { title: "Falácia do Equilíbrio", href: "/biblioteca/falacia-equilibrio-pedagogia" }, next: { title: "Toy Games (Predator Mode)", href: "/biblioteca/toy-games" }}}
->
+  return (
+    <ArticleShell
+      title="Laboratório ChipEV vs ICMev"
+      subtitle="A distinção fundamental entre acumular plástico (fichas) e proteger patrimônio (valuation) na mesa final."
+      category="Laboratórios & Exegese"
+      categoryHref="/biblioteca?categoria=laboratorios"
+      icon="fa-scale-unbalanced"
+      shareTitle={`Laboratório ChipEV vs ICMev | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/laboratorio-chipev-vs-icmev`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'Falácia do Equilíbrio', href: '/biblioteca/falacia-equilibrio-pedagogia' },
+        next: { title: 'Toy Games (Predator Mode)', href: '/biblioteca/toy-games' },
+      }}
+    >
+      <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-emerald border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
 
-			
-				
-					<GlassPanel className="p-8 lg:p-12 border-l-4 border-l-accent-indigo shadow-2xl group transition-colors hover:border-l-accent-emerald">
-						<SotaMarkdown content={content} demoteHeadings />
-					</GlassPanel>
-
-					<div className="w-full relative z-10">
-						<EquityCalculator />
-					</div>
-				
-			
-
-			
-		
-</ArticleShell>
-	);
+      <div className="relative z-10 w-full">
+        <EquityCalculator />
+      </div>
+    </ArticleShell>
+  );
 }

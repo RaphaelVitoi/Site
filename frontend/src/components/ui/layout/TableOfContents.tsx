@@ -23,7 +23,14 @@ function getLevelMarginClass(level: number): string {
 }
 
 export default function TableOfContents({ toc, content }: Readonly<TableOfContentsProps>) {
-  const finalToc: TocItem[] = toc ? [...toc] : content ? extractMarkdownToc(content) : [];
+  let finalToc: TocItem[];
+  if (toc) {
+    finalToc = [...toc];
+  } else if (content) {
+    finalToc = extractMarkdownToc(content);
+  } else {
+    finalToc = [];
+  }
 
   if (finalToc.length === 0) return null;
 

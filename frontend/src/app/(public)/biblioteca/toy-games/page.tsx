@@ -73,48 +73,44 @@ Em um toy game de ICM severo, uma frequência de fold muito alta contra o CL pod
 export default function ToyGamesPage() {
   return (
     <ArticleShell
-  title="Toy Games (Predator Mode)"
-  subtitle="A abstração laboratorial das dinâmicas GTO: Polarização, Vantagem de Nuts e Isolamento de Ranges."
-  category="Laboratórios & Exegese"
-  categoryHref="/biblioteca?categoria=laboratorios"
-  icon="fa-microscope"
-  shareTitle={`Toy Games (Predator Mode) | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/toy-games`}
-  width="wide"
-  toc={extractMarkdownToc(content)}
-  prevNext={{prev: { title: "Laboratório ChipEV vs ICMev", href: "/biblioteca/laboratorio-chipev-vs-icmev" }, next: { title: "Nós de Calibração (Aula 1.2)", href: "/biblioteca/nos-de-calibragem" }}}
->
+      title="Toy Games (Predator Mode)"
+      subtitle="A abstração laboratorial das dinâmicas GTO: Polarização, Vantagem de Nuts e Isolamento de Ranges."
+      category="Laboratórios & Exegese"
+      categoryHref="/biblioteca?categoria=laboratorios"
+      icon="fa-microscope"
+      shareTitle={`Toy Games (Predator Mode) | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/toy-games`}
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'Laboratório ChipEV vs ICMev', href: '/biblioteca/laboratorio-chipev-vs-icmev' },
+        next: { title: 'Nós de Calibração (Aula 1.2)', href: '/biblioteca/nos-de-calibragem' },
+      }}
+    >
+      <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
 
-      
-        
-          <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
+      <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="m-0 text-base font-black tracking-tight text-white uppercase">
+            Testar ao vivo no Laboratório Canônico
+          </h2>
+          <p className="text-text-muted m-0 mt-1 text-sm">
+            Simule AKQ, Clairvoyance [0, 1], Janda MDF e a matriz comparativa 13×13 ChipEV vs PMev.
+          </p>
+        </div>
+        <Link
+          href={ROUTES.SIMULADOR_CANONICO}
+          className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 rounded-full border px-5 py-2.5 text-xs font-black tracking-widest text-white uppercase transition-colors"
+        >
+          <i className="fa-solid fa-flask-vial text-xs" aria-hidden="true" />
+          <span>Abrir Lab Canônico</span>
+        </Link>
+      </GlassPanel>
 
-          <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="m-0 text-base font-black tracking-tight text-white uppercase">
-                Testar ao vivo no Laboratório Canônico
-              </h2>
-              <p className="text-text-muted m-0 mt-1 text-sm">
-                Simule AKQ, Clairvoyance [0, 1], Janda MDF e a matriz comparativa 13×13 ChipEV vs PMev.
-              </p>
-            </div>
-            <Link
-              href={ROUTES.SIMULADOR_CANONICO}
-              className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 rounded-full border px-5 py-2.5 text-xs font-black tracking-widest text-white uppercase transition-colors"
-            >
-              <i className="fa-solid fa-flask-vial text-xs" aria-hidden="true" />
-              <span>Abrir Lab Canônico</span>
-            </Link>
-          </GlassPanel>
-
-          <div className="relative z-10 w-full">
-            <PostFlopPanel scenarioId="toy_game_iso" activePlayers={2} heroIsIp={true} />
-          </div>
-        
-      
-    
-</ArticleShell>
+      <div className="relative z-10 w-full">
+        <PostFlopPanel scenarioId="toy_game_iso" activePlayers={2} heroIsIp={true} />
+      </div>
+    </ArticleShell>
   );
 }

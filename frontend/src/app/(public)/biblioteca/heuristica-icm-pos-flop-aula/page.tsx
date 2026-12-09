@@ -72,29 +72,23 @@ Em árvores multiway, cartas bloqueadas, ranges remanescentes e ações de jogad
 export default function MasterclassLessonPage() {
   return (
     <ArticleShell
-  title="Masterclass 1.2"
-  subtitle="Heurísticas de ICM no Pós-Flop: A ciência por trás da dissipação do Risk Premium."
-  category="Mecânica & ICM"
-  categoryHref="/biblioteca?categoria=mecanica"
-  icon="fa-chalkboard-user"
-  shareTitle={`Masterclass 1.2 | ${SITE_CONFIG.author}`}
-  shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/heuristica-icm-pos-flop-aula`}
-  backLinkText="Voltar para Biblioteca"
-  width="reading"
-  toc={extractMarkdownToc(content)}
-  prevNext={{prev: { title: "O ICM contra a mesa real", href: "/biblioteca/icm-contra-a-mesa-real" }, next: { title: "Motor de Diluição", href: "/biblioteca/motor-diluicao" }}}
->
-
-      
-        
-          <GlassPanel className="p-8 lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-        
-      
-
-      
-    
-</ArticleShell>
+      title="Masterclass 1.2"
+      subtitle="Heurísticas de ICM no Pós-Flop: A ciência por trás da dissipação do Risk Premium."
+      category="Mecânica & ICM"
+      categoryHref="/biblioteca?categoria=mecanica"
+      icon="fa-chalkboard-user"
+      shareTitle={`Masterclass 1.2 | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/heuristica-icm-pos-flop-aula`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'O ICM contra a mesa real', href: '/biblioteca/icm-contra-a-mesa-real' },
+        next: { title: 'Motor de Diluição', href: '/biblioteca/motor-diluicao' },
+      }}
+    >
+      <GlassPanel className="p-8 sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
+    </ArticleShell>
   );
 }
