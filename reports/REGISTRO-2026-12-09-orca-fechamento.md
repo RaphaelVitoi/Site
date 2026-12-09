@@ -8,7 +8,7 @@ escopo:
 ecossistema: nexus-sota
 autor: "Tinsel Alpha Free <noreply@opencode.ai>"
 criado_em: "2026-12-08T21:45:37-03:00"
-atualizado_em: "2026-12-08T22:01:13-03:00"
+atualizado_em: "2026-12-08T22:16:14-03:00"
 commit: HEAD
 classes:
   - interno
@@ -29,6 +29,10 @@ caminhos:
   - reports/orca-team-test-2026-12-08/marionetista-t6-matrix.md
   - reports/orca-team-test-2026-12-08/sprint2-t10-comparison.md
   - reports/orca-team-test-2026-12-08/t14-idempotency-evidence.md
+  - data/agents_manifest.json
+  - skills_library/index.json
+  - tests/test_skills_library_icm.py
+  - .claude/agents/chico.md
 verificado:
   - Biblioteca pos-Goldfish corrigida pela equipe Orca sob gate do Ars --
     ancoras TOC 15 quebradas para 0, KaTeX rolavel em 390px sob threshold
@@ -160,9 +164,125 @@ revisoes_de_ancora:
       - reports/orca-team-test-2026-12-08/marionetista-t6-matrix.md
       - reports/orca-team-test-2026-12-08/sprint2-t10-comparison.md
       - reports/orca-team-test-2026-12-08/t14-idempotency-evidence.md
+      - data/agents_manifest.json
+      - skills_library/index.json
+      - tests/test_skills_library_icm.py
+      - .claude/agents/chico.md
     parecer:
       "Auto-revisao do fechamento: este envelope declara os caminhos dos lotes
       lib/telemetry/docs e os revisa no mesmo commit de cada lote."
+  - registro: relatorio-fusao-cerebro-claude-quality-gate-2026-09-01
+    caminhos:
+      - data/agents_manifest.json
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: auditoria-2026-09-03-trabalho-do-gemini-3-8-flash
+    caminhos:
+      - data/agents_manifest.json
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: auditoria-2026-11-18-pools-chaves-observatorio-e-roteamento
+    caminhos:
+      - data/agents_manifest.json
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: handoff-2026-11-18-observatorio-chaves-roteamento-e-calibracao
+    caminhos:
+      - data/agents_manifest.json
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: handoff-2026-12-01-cosmovisao-modus-operandi-skills-hygiene
+    caminhos:
+      - data/agents_manifest.json
+      - skills_library/index.json
+      - tests/test_skills_library_icm.py
+      - .claude/agents/chico.md
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-09-22-skill-handoff-e-calibracao
+    caminhos:
+      - data/agents_manifest.json
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-09-25-teto-de-commits-e-push-obrigatorio
+    caminhos:
+      - data/agents_manifest.json
+      - .claude/agents/chico.md
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-10-06-strata-moe-125b-e-dashboard-nexus
+    caminhos:
+      - data/agents_manifest.json
+      - .claude/agents/chico.md
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-10-08-skill-sota-server-lifecycle-warmup
+    caminhos:
+      - data/agents_manifest.json
+      - .claude/agents/chico.md
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-10-20-harmonizacao-tier1-e-gemini-38
+    caminhos:
+      - data/agents_manifest.json
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-10-28-saneamento-reconciliacao-e-elevacao-dependencias-triade-montecarlo
+    caminhos:
+      - data/agents_manifest.json
+      - .claude/agents/chico.md
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-11-03-sincronizacao-e-correcao-frontmatter-skills-sota
+    caminhos:
+      - data/agents_manifest.json
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-11-06-reparo-manifestos-e-declaracao-chrysalis
+    caminhos:
+      - data/agents_manifest.json
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-11-22-icm-rules-ssot-e-roi-s1
+    caminhos:
+      - skills_library/index.json
+      - tests/test_skills_library_icm.py
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-11-24-overlay-s3776-e-deps-polars-openai-anthropic
+    caminhos:
+      - tests/test_skills_library_icm.py
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-11-28-saneamento-governanca-piramide-devin-cloud
+    caminhos:
+      - data/agents_manifest.json
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-11-29-files-hub-crud-viewers-busca-e-scrollbar
+    caminhos:
+      - .claude/agents/chico.md
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-12-05-calibracao-skills-sota
+    caminhos:
+      - data/agents_manifest.json
+      - skills_library/index.json
+      - tests/test_skills_library_icm.py
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-12-07-coherence-estado-arte-arquivados
+    caminhos:
+      - data/agents_manifest.json
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
+  - registro: registro-2026-12-08-skill-fractal-delegation
+    caminhos:
+      - data/agents_manifest.json
+      - skills_library/index.json
+      - .claude/agents/chico.md
+    parecer:
+      "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): declaracao da skill marionetista (manifesto, indice ICM, doc gerado) e contagem 16; declaracao anterior nao invalidada."
 ---
 
 # REGISTRO 2026-12-09 — Fechamento Orca (Biblioteca, lib, telemetria, processo)

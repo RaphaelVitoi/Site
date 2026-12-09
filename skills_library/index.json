@@ -228,8 +228,12 @@
         "solver": 4,
         "holdem": 4
       },
-      "explicit_aliases": ["pmev-game-theory-engine"],
-      "cookbooks": ["pmev-model-verification"],
+      "explicit_aliases": [
+        "pmev-game-theory-engine"
+      ],
+      "cookbooks": [
+        "pmev-model-verification"
+      ],
       "token_estimate": 760
     },
     "poker-pmev-knowledge-engine": {
@@ -245,8 +249,12 @@
         "study": 3,
         "drive": 2
       },
-      "explicit_aliases": ["poker-pmev-knowledge-engine"],
-      "cookbooks": ["pmev-model-verification"],
+      "explicit_aliases": [
+        "poker-pmev-knowledge-engine"
+      ],
+      "cookbooks": [
+        "pmev-model-verification"
+      ],
       "token_estimate": 958
     },
     "timesfm-forecasting": {
@@ -262,8 +270,12 @@
         "rio": 4,
         "variance": 3
       },
-      "explicit_aliases": ["timesfm-forecasting"],
-      "cookbooks": ["data-timeseries-forecast"],
+      "explicit_aliases": [
+        "timesfm-forecasting"
+      ],
+      "cookbooks": [
+        "data-timeseries-forecast"
+      ],
       "token_estimate": 1895
     },
     "sota-quality-gate": {
@@ -279,8 +291,12 @@
         "five phase": 4,
         "audit": 3
       },
-      "explicit_aliases": ["sota-quality-gate"],
-      "cookbooks": ["sota-release-quality-gate"],
+      "explicit_aliases": [
+        "sota-quality-gate"
+      ],
+      "cookbooks": [
+        "sota-release-quality-gate"
+      ],
       "token_estimate": 1042
     },
     "key-pool-audit": {
@@ -306,8 +322,12 @@
         "429": 4,
         "key rotation": 5
       },
-      "explicit_aliases": ["key-pool-audit"],
-      "cookbooks": ["credential-pool-harmonization"],
+      "explicit_aliases": [
+        "key-pool-audit"
+      ],
+      "cookbooks": [
+        "credential-pool-harmonization"
+      ],
       "token_estimate": 590
     },
     "sota-server-lifecycle-warmup": {
@@ -326,8 +346,12 @@
         "restart server": 5,
         "server lifecycle": 5
       },
-      "explicit_aliases": ["sota-server-lifecycle-warmup"],
-      "cookbooks": ["credential-pool-harmonization"],
+      "explicit_aliases": [
+        "sota-server-lifecycle-warmup"
+      ],
+      "cookbooks": [
+        "credential-pool-harmonization"
+      ],
       "token_estimate": 489
     },
     "fractal-delegation": {
@@ -344,9 +368,32 @@
         "mailbox reply": 4,
         "delegation": 4
       },
-      "explicit_aliases": ["fractal-delegation"],
-      "cookbooks": ["session-closure-handoff"],
-      "token_estimate": 1500
+      "explicit_aliases": [
+        "fractal-delegation"
+      ],
+      "cookbooks": [
+        "session-closure-handoff"
+      ],
+      "token_estimate": 3285
+    },
+    "marionetista": {
+      "domain": "governance-and-handoff",
+      "scope": "local",
+      "source_path": ".agents/skills/marionetista/SKILL.md",
+      "summary": "Tier 1 marionetista overlay over the canonical Orca pyramid: pipeline-3 anti-idle packages, register-measured unblocking, sprint gates run by Ars, and structured runtime primitives measured in the pilots.",
+      "keywords": {
+        "marionetista": 5,
+        "pipeline-3": 5,
+        "anti-idle": 4,
+        "orca team": 4,
+        "sprint gate": 4,
+        "virtus": 3
+      },
+      "explicit_aliases": [
+        "marionetista"
+      ],
+      "cookbooks": [],
+      "token_estimate": 2173
     },
     "chrome-devtools-agent-sota": {
       "domain": "browser-and-ui-design",
@@ -364,8 +411,12 @@
         "cls": 4,
         "dom": 4
       },
-      "explicit_aliases": ["chrome-devtools-agent-sota"],
-      "cookbooks": ["ui-design-to-cwv-verification"],
+      "explicit_aliases": [
+        "chrome-devtools-agent-sota"
+      ],
+      "cookbooks": [
+        "ui-design-to-cwv-verification"
+      ],
       "token_estimate": 3058
     },
     "computer-use-local": {
@@ -381,8 +432,12 @@
         "gui": 4,
         "screenshot": 3
       },
-      "explicit_aliases": ["computer-use-local"],
-      "cookbooks": ["ui-design-to-cwv-verification"],
+      "explicit_aliases": [
+        "computer-use-local"
+      ],
+      "cookbooks": [
+        "ui-design-to-cwv-verification"
+      ],
       "token_estimate": 1094
     },
     "google-stitch-design": {
@@ -400,8 +455,12 @@
         "upload_to_stitch": 5,
         "base64": 3
       },
-      "explicit_aliases": ["google-stitch-design"],
-      "cookbooks": ["ui-design-to-cwv-verification"],
+      "explicit_aliases": [
+        "google-stitch-design"
+      ],
+      "cookbooks": [
+        "ui-design-to-cwv-verification"
+      ],
       "token_estimate": 2644
     },
     "data-analyst-sota": {
@@ -422,8 +481,12 @@
         "metricas": 4,
         "pandas": 4
       },
-      "explicit_aliases": ["data-analyst-sota"],
-      "cookbooks": ["data-timeseries-forecast"],
+      "explicit_aliases": [
+        "data-analyst-sota"
+      ],
+      "cookbooks": [
+        "data-timeseries-forecast"
+      ],
       "token_estimate": 1148
     },
     "mcp-toolbox-database": {
@@ -442,8 +505,12 @@
         "schema": 4,
         "discovery_tree": 5
       },
-      "explicit_aliases": ["mcp-toolbox-database"],
-      "cookbooks": ["data-timeseries-forecast"],
+      "explicit_aliases": [
+        "mcp-toolbox-database"
+      ],
+      "cookbooks": [
+        "data-timeseries-forecast"
+      ],
       "token_estimate": 1107
     },
     "exa-search-engine": {
@@ -458,8 +525,12 @@
         "fetch": 3,
         "research": 3
       },
-      "explicit_aliases": ["exa-search-engine"],
-      "cookbooks": ["data-timeseries-forecast"],
+      "explicit_aliases": [
+        "exa-search-engine"
+      ],
+      "cookbooks": [
+        "data-timeseries-forecast"
+      ],
       "token_estimate": 1716
     },
     "session-impact-evaluator": {
@@ -474,9 +545,13 @@
         "scorecard": 4,
         "evaluator": 4
       },
-      "explicit_aliases": ["session-impact-evaluator"],
-      "cookbooks": ["session-closure-handoff"],
-      "token_estimate": 2024
+      "explicit_aliases": [
+        "session-impact-evaluator"
+      ],
+      "cookbooks": [
+        "session-closure-handoff"
+      ],
+      "token_estimate": 3371
     },
     "site-session-handoff": {
       "domain": "governance-and-handoff",
@@ -491,8 +566,12 @@
         "closure": 4,
         "anchor": 3
       },
-      "explicit_aliases": ["site-session-handoff"],
-      "cookbooks": ["session-closure-handoff"],
+      "explicit_aliases": [
+        "site-session-handoff"
+      ],
+      "cookbooks": [
+        "session-closure-handoff"
+      ],
       "token_estimate": 3150
     }
   },
@@ -521,56 +600,127 @@
       "domain": "pmev-and-quant",
       "path": "skills_library/cookbooks/pmev-model-verification.yaml",
       "summary": "Formulate, parity-check, and verify PMev math models.",
-      "skills": ["pmev-game-theory-engine", "poker-pmev-knowledge-engine"],
-      "keywords": ["pmev", "icm", "nash", "gto", "mtt", "poker", "bayesian"],
+      "skills": [
+        "pmev-game-theory-engine",
+        "poker-pmev-knowledge-engine"
+      ],
+      "keywords": [
+        "pmev",
+        "icm",
+        "nash",
+        "gto",
+        "mtt",
+        "poker",
+        "bayesian"
+      ],
       "token_estimate": 644
     },
     "sota-release-quality-gate": {
       "domain": "engineering-and-quality",
       "path": "skills_library/cookbooks/sota-release-quality-gate.yaml",
       "summary": "Five-phase static, scan, suite, and CWV verification before release.",
-      "skills": ["sota-quality-gate"],
-      "keywords": ["quality gate", "code scan", "dead code", "coverage", "release", "e2e", "ruff", "pyright"],
+      "skills": [
+        "sota-quality-gate"
+      ],
+      "keywords": [
+        "quality gate",
+        "code scan",
+        "dead code",
+        "coverage",
+        "release",
+        "e2e",
+        "ruff",
+        "pyright"
+      ],
       "token_estimate": 604
     },
     "credential-pool-harmonization": {
       "domain": "runtime-and-credentials",
       "path": "skills_library/cookbooks/credential-pool-harmonization.yaml",
       "summary": "Zero-plaintext credential audit, deduplication, and HKCU/HKLM synchronization.",
-      "skills": ["key-pool-audit", "sota-server-lifecycle-warmup"],
-      "keywords": ["hkcu", "hklm", "credential", "key pool", "openrouter", "sha8", "hf_credentials", "hf_key"],
+      "skills": [
+        "key-pool-audit",
+        "sota-server-lifecycle-warmup"
+      ],
+      "keywords": [
+        "hkcu",
+        "hklm",
+        "credential",
+        "key pool",
+        "openrouter",
+        "sha8",
+        "hf_credentials",
+        "hf_key"
+      ],
       "token_estimate": 632
     },
     "ui-design-to-cwv-verification": {
       "domain": "browser-and-ui-design",
       "path": "skills_library/cookbooks/ui-design-to-cwv-verification.yaml",
       "summary": "Stitch design alignment through live Chrome CDP DOM, a11y, and CWV verification.",
-      "skills": ["google-stitch-design", "chrome-devtools-agent-sota", "computer-use-local"],
-      "keywords": ["chrome", "cdp", "devtools", "stitch", "cwv", "lcp", "cls", "a11y", "dom"],
+      "skills": [
+        "google-stitch-design",
+        "chrome-devtools-agent-sota",
+        "computer-use-local"
+      ],
+      "keywords": [
+        "chrome",
+        "cdp",
+        "devtools",
+        "stitch",
+        "cwv",
+        "lcp",
+        "cls",
+        "a11y",
+        "dom"
+      ],
       "token_estimate": 563
     },
     "data-timeseries-forecast": {
       "domain": "data-and-knowledge",
       "path": "skills_library/cookbooks/data-timeseries-forecast.yaml",
       "summary": "Read-only SQL data extraction and TimesFM 2.5 zero-shot forecasting.",
-      "skills": ["data-analyst-sota", "mcp-toolbox-database", "timesfm-forecasting"],
-      "keywords": ["sql", "sqlite", "postgres", "bigquery", "toolbox", "timesfm", "forecast", "analytics"],
+      "skills": [
+        "data-analyst-sota",
+        "mcp-toolbox-database",
+        "timesfm-forecasting"
+      ],
+      "keywords": [
+        "sql",
+        "sqlite",
+        "postgres",
+        "bigquery",
+        "toolbox",
+        "timesfm",
+        "forecast",
+        "analytics"
+      ],
       "token_estimate": 578
     },
     "session-closure-handoff": {
       "domain": "governance-and-handoff",
       "path": "skills_library/cookbooks/session-closure-handoff.yaml",
       "summary": "Session impact scoring, pre-commit record gate, and formal HANDOFF/REGISTRO emission.",
-      "skills": ["session-impact-evaluator", "site-session-handoff"],
-      "keywords": ["handoff", "registro", "session impact", "record_gate", "closure", "encerramento"],
+      "skills": [
+        "session-impact-evaluator",
+        "site-session-handoff"
+      ],
+      "keywords": [
+        "handoff",
+        "registro",
+        "session impact",
+        "record_gate",
+        "closure",
+        "encerramento"
+      ],
       "token_estimate": 561
     }
   },
   "stats": {
-    "local_skill_count": 14,
+    "local_skill_count": 16,
     "harness_skill_count": 3,
     "domain_count": 6,
     "cookbook_count": 6,
-    "full_library_tokens": 26880
+    "full_library_tokens": 33685
   }
 }
