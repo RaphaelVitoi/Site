@@ -26,7 +26,7 @@ dependencies = [
     "numpy>=2.5.5",
     "pandas>=3.1.2",
     "networkx>=3.7",
-    "scikit-learn>=1.9.1",
+    "scikit-learn>=1.10.0",
     # ── RAG & MEMORIA VETORIAL ─────────────────────────────────────────
     # SEGURANCA: chromadb carrega CINCO advisories abertas, nenhuma com versao
     # de correcao publicada (medido com `pip-audit -r requirements.txt` em
@@ -57,7 +57,9 @@ dependencies = [
     # Movido para extra opcional `legacy-chroma` na Onda 1C (operacao padrao LanceDB-first).
     "lancedb>=0.42.1,<1.0.0",  # 0.42.1: atualizado na Onda 1C (operacao primaria LanceDB-first sem chromadb)
     "pyarrow>=26.0.1",
-    "onnxruntime>=1.32.0",
+    # Sem wheels cp315 ate o upstream publicar (latest 1.32.0 so traz cp312-cp314):
+    # em 3.15 o spectral.py degrada para HashProjectionEmbedder (ORT_AVAILABLE=False).
+    "onnxruntime>=1.32.0; python_version < '3.15'",
     # ── CLIENTES LLM ──────────────────────────────────────────────────
     "google-genai>=3.8.0",
     "google-antigravity>=0.1.24",
@@ -207,7 +209,7 @@ embeddings = [
 # SDKs oficiais opcionais (runtime usa aiohttp REST direto em engine/llm_api.py e llm/anthropic.py).
 llm-sdks = [
     "openai>=3.66.0",
-    "anthropic>=2.18.0",
+    "anthropic>=2.19.0",
 ]
 
 # Suite completa de extensoes opcionais
@@ -230,7 +232,7 @@ all = [
     "seaborn>=0.13.2",
     "sentence-transformers>=6.3.0",
     "openai>=3.66.0",
-    "anthropic>=2.18.0",
+    "anthropic>=2.19.0",
 ]
 
 [dependency-groups]

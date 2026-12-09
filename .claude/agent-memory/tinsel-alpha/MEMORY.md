@@ -525,4 +525,20 @@ do react-markdown (tsc TS2322 medido); restaurado id? com // NOSONAR justificado
 PerspectivePanel tambem parece falso positivo (texto visivel existe em spans);
 mitigado com aria-label nos inputs. S6845 (tabIndex em regiao rolavel) mantido
 de proposito: teclado rolar diagrama/tabela e requisito a11y real — so trocou
-div role=region por section aria-label (S6819).
+div role=region por section aria-label (S6819). Migracao Python 3.15.3
+(2026-12-09, arbitragem Tier 0): SO ja era 3.15.3; Site destravou por marcador
+PEP 508 python_version<'3.15' no onnxruntime direto (import unico e guardado no
+spectral.py, fallback hash) espelhado no requirements.txt, sync sem
+legacy-chroma (chromadb extinto, LanceDB 0.42.1 ja latest). Venvs vivos seguram
+o diretorio no Windows: padrao = construir ao lado, parar processos por PID com
+comando registrado, renomear, relancar — funcionou em Site (5 procs), raiz
+(cockpit :9224) e bridge (:9225). Hermes: freeze reconstruido com overrides
+(httpx2/httpcore2>=2.16.2, filelock>=4.3.1, certifi>=2026.11.20, pillow==13.0.0
+fidelidade, pywin32==312 furando o teto <312 do hermes-agent local,
+mnemosyne-memory>=4.0.0 sem [embeddings]) e drop de onnxruntime/fastembed (sem
+wheel cp315 em nenhuma versao; voz lazy-install degrada) — smoke verde nos 4
+environments. Antigravity: venv quebrado (stub p/ pythoncore-3.14-64
+inexistente) refeito bare. PowerShell 7.7.1.0: MSIX staged nao registra com
+hosts vivos (0x80073D02); ativacao armada via
+scripts/ops/ativar-powershell-771.ps1 + tarefa de logon
+SOTA-AtivarPowerShell771.

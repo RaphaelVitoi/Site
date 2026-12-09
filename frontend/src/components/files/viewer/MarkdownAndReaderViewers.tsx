@@ -239,6 +239,8 @@ export function MarkdownViewer({
     }
   };
 
+  const markdownLinkProps = onNavigateRelativeLink ? { onRelativeLinkClick: onNavigateRelativeLink } : {};
+
   return (
     <div className="flex grow flex-col space-y-2">
       {mdTab === 'formatted' ? (
@@ -301,10 +303,7 @@ export function MarkdownViewer({
                 ))}
               </div>
             )}
-            <SotaMarkdown
-              content={body}
-              {...(onNavigateRelativeLink ? { onRelativeLinkClick: onNavigateRelativeLink } : {})}
-            />
+            <SotaMarkdown content={body} {...markdownLinkProps} />
           </div>
         </>
       ) : (

@@ -78,7 +78,7 @@ const MermaidChart = ({ code }: { code: string }) => {
     'mermaid my-8 flex justify-center overflow-x-auto rounded-3xl border border-white/5 bg-black/40 p-6 shadow-inner [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full';
   if (svg) {
     // Saída de mermaid.render sob securityLevel 'strict' (sanitizada por DOMPurify).
-    return <section tabIndex={0} aria-label="Diagrama" className={classe} dangerouslySetInnerHTML={{ __html: svg }} />;
+    return <section tabIndex={0} aria-label="Diagrama" className={classe} dangerouslySetInnerHTML={{ __html: svg }} />; // NOSONAR: regiao rolavel focavel por teclado e o padrao axe (scrollable-region-focusable)
   }
   return (
     <div className="my-8 rounded-3xl border border-white/5 bg-black/40 p-6 shadow-inner">
@@ -89,7 +89,7 @@ const MermaidChart = ({ code }: { code: string }) => {
         </div>
       )}
       <section
-        tabIndex={0}
+        tabIndex={0} // NOSONAR: regiao rolavel focavel por teclado e o padrao axe (scrollable-region-focusable); remover quebraria o acesso por teclado
         aria-label="Diagrama em modo código"
         className="text-text-muted overflow-x-auto font-mono text-xs whitespace-pre"
         aria-busy={!falhou}
@@ -244,7 +244,7 @@ const markdownComponents: Components = {
   hr: () => <hr className="my-8 border-t border-white/5 opacity-50" />,
   table: ({ children }) => (
     <section
-      tabIndex={0}
+      tabIndex={0} // NOSONAR: regiao rolavel focavel por teclado e o padrao axe (scrollable-region-focusable); remover quebraria o acesso por teclado
       aria-label="Tabela rolável"
       className="focus-visible:ring-accent-indigo/60 relative my-10 w-full overflow-x-auto rounded-3xl border border-white/10 bg-black/40 shadow-2xl backdrop-blur-md focus-visible:ring-2 focus-visible:outline-none"
     >

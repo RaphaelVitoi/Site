@@ -76,7 +76,8 @@ export default function ValidacaoSmartSniperPage() {
               de No-Limit Hold&apos;em. Através de 10.000 simulações de Monte Carlo, comparamos a estratégia tradicional
               de alto volume (<em>Mass Multitabling</em>) com o{' '}
               <strong className="text-text-bright">Protocolo Smart Sniper</strong>, caracterizado por seleção de Small
-              Fields, entrada tardia estratégica (<em>Late Reg</em>) e alocação assimétrica de capital aos domingos (
+              Fields, entrada tardia estratégica (<em>Late Reg</em>) e alocação assimétrica de capital aos domingos{' '}
+              {'('}
               <em>Capped Spend, High ABI</em>). Os resultados demonstram que o Protocolo Sniper oferece um{' '}
               <strong className="text-accent-emerald">Índice de Sharpe 8x superior</strong> à estratégia de volume puro,
               reduzindo o risco de prejuízo para &lt;3% enquanto mantém potencial de lucros de seis dígitos anuais.
@@ -96,7 +97,7 @@ export default function ValidacaoSmartSniperPage() {
           <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-(--measure-wide)">
             <h3 className="text-text-bright font-heading">1.1 A Arbitragem do ICM no Registro Tardio</h3>
             <p>
-              A base matemática da estratégia reside em uma ineficiência estrutural do ICM (
+              A base matemática da estratégia reside em uma ineficiência estrutural do ICM {'('}
               <em>Independent Chip Model</em>) durante o período de registro tardio. Conforme jogadores são eliminados e
               o torneio avança, a equidade do prize pool é redistribuída passivamente entre as stacks ainda ativas.
             </p>
