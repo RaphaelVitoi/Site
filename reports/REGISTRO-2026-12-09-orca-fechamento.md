@@ -8,7 +8,7 @@ escopo:
 ecossistema: nexus-sota
 autor: "Tinsel Alpha Free <noreply@opencode.ai>"
 criado_em: "2026-12-08T21:45:37-03:00"
-atualizado_em: "2026-12-08T21:45:37-03:00"
+atualizado_em: "2026-12-08T21:56:09-03:00"
 commit: HEAD
 classes:
   - interno
@@ -147,6 +147,22 @@ revisoes_de_ancora:
     parecer:
       "Fechamento Orca 2026-12-09 (ordem direta do Tier 0 ao Tier 1): mesma
       revisao KaTeX da auditoria; declaracao anterior nao invalidada."
+  - registro: registro-2026-12-09-orca-fechamento
+    caminhos:
+      - frontend/src/lib/markdown-url-policy.ts
+      - frontend/src/lib/markdown-url-policy.test.ts
+      - frontend/src/lib/telemetry-client.test.ts
+      - .agents/skills/marionetista/SKILL.md
+      - reports/orca-team-test-2026-12-08/biblioteca-correcao-run.md
+      - reports/orca-team-test-2026-12-08/marionetista-board.md
+      - reports/orca-team-test-2026-12-08/marionetista-sprint1-index.md
+      - reports/orca-team-test-2026-12-08/marionetista-t20-skeleton-draft.md
+      - reports/orca-team-test-2026-12-08/marionetista-t6-matrix.md
+      - reports/orca-team-test-2026-12-08/sprint2-t10-comparison.md
+      - reports/orca-team-test-2026-12-08/t14-idempotency-evidence.md
+    parecer:
+      "Auto-revisao do fechamento: este envelope declara os caminhos dos lotes
+      lib/telemetry/docs e os revisa no mesmo commit de cada lote."
 ---
 
 # REGISTRO 2026-12-09 — Fechamento Orca (Biblioteca, lib, telemetria, processo)
