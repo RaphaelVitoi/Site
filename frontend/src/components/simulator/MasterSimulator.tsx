@@ -30,6 +30,7 @@ import useSWR from 'swr';
 import { fetchJson } from '@/lib/client-fetch';
 
 import { ScenarioQuickSelector } from './ui/ScenarioQuickSelector';
+import type { Scenario } from './solver/types';
 import { generateDynamicICMQuiz } from '../quiz/icmQuizGenerator';
 
 // SOTA: Dynamic imports with ssr: false for WASM/Worker safety
@@ -51,10 +52,12 @@ const fetcher = (url: string) => fetchJson<PredictivePayload>(url, { timeoutMs: 
 
 export type { ActiveTool } from './ui/ToolContent';
 
-export default function MasterSimulator() {
+export default function MasterSimulator({
+  cenariosIniciais,
+}: Readonly<{ cenariosIniciais?: readonly Scenario[] }> = {}) {
   const isMounted = useMounted();
   const { physics, updatePhysics, isHydrated: isSyncHydrated } = useSotaSync();
-  const { scenario, setScenario, scenarios } = useScenario();
+  const { scenario, setScenario, scenarios } = useScenario(cenariosIniciais);
   const [isPending, startTransition] = useTransition();
   const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<'laboratorio' | 'dashboard' | 'referencial' | 'lente'>(
     'laboratorio',

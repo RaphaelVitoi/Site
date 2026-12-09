@@ -21,6 +21,7 @@ import { useCallback, use, useEffect, useState } from 'react';
 import type { HeroPosition, NodelockConstraint } from '../solver/types';
 import { SotaWasmContext } from '../SotaContext';
 import { SniperBadge } from './SniperBadge';
+import { KAPPA_HM2, resumoKappaHm2 } from '@/lib/kappaCalibration';
 
 const DEFAULT_PLAYERS = ['UTG', 'EP', 'MP1', 'MP2', 'HJ', 'CO', 'BU', 'SB', 'BB'];
 const DEFAULT_STACKS = [9.4, 52.4, 22.2, 7, 44.3, 24.3, 40, 13.4, 55];
@@ -118,7 +119,7 @@ const InsightBanner = ({ insights }: { readonly insights: InsightAlert[] }) => {
       </div>
     </div>
   );
-}
+};
 
 interface EquationData {
   handEquity: number;
@@ -139,13 +140,13 @@ const InteractiveEquation = ({ s }: { readonly s: EquationData }) => {
   return (
     <button
       type="button"
-      className="group/eq mt-2 flex cursor-help flex-col gap-2 border-t border-white/5 pt-4 select-none w-full text-left bg-transparent p-0 outline-none border-x-0 border-b-0"
+      className="group/eq mt-2 flex w-full cursor-help flex-col gap-2 border-x-0 border-t border-b-0 border-white/5 bg-transparent p-0 pt-4 text-left outline-none select-none"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
     >
-      <div className="flex items-center justify-between w-full">
+      <div className="flex w-full items-center justify-between">
         <span className="text-text-muted flex items-center gap-1 text-[0.6rem] font-black tracking-[0.2em] uppercase transition-colors group-hover/eq:text-white">
           {hovered ? LABELS.dynamicEq : LABELS.perspective}
           <i className="fa-solid fa-circle-question text-[0.6rem] opacity-40" />
@@ -158,10 +159,16 @@ const InteractiveEquation = ({ s }: { readonly s: EquationData }) => {
       </div>
 
       {hovered ? (
-        <div className="text-text-dim animate-fade-in rounded-xl border border-white/10 bg-black/80 p-2.5 font-mono text-[0.6rem] leading-relaxed shadow-inner backdrop-blur-md w-full">
+        <div className="text-text-dim animate-fade-in w-full rounded-xl border border-white/10 bg-black/80 p-2.5 font-mono text-[0.6rem] leading-relaxed shadow-inner backdrop-blur-md">
           <div className="mb-1.5 flex justify-between border-b border-white/5 pb-1.5 font-bold tracking-wider text-white uppercase">
-            <span>{LABELS.expectationPrefix}{expectationVal}%</span>
-            <span>{LABELS.totalCostPrefix}{costVal}%</span>
+            <span>
+              {LABELS.expectationPrefix}
+              {expectationVal}%
+            </span>
+            <span>
+              {LABELS.totalCostPrefix}
+              {costVal}%
+            </span>
           </div>
           <div className="text-right text-white/95">
             ({s.handEquity.toFixed(0)}% Eq × {s.realizationFactor.toFixed(2)} R × {s.valuation.toFixed(2)} Val) - (|
@@ -170,7 +177,7 @@ const InteractiveEquation = ({ s }: { readonly s: EquationData }) => {
           </div>
         </div>
       ) : (
-        <p className="text-text-darker group-hover/eq:text-text-muted m-0 text-right text-[0.6rem] leading-tight font-black tracking-widest uppercase transition-colors w-full">
+        <p className="text-text-darker group-hover/eq:text-text-muted m-0 w-full text-right text-[0.6rem] leading-tight font-black tracking-widest uppercase transition-colors">
           {LABELS.formulaCollapsed}
         </p>
       )}
@@ -204,6 +211,7 @@ export default function PmLensPanel({
   const primaryVillainIdx = villainIndices[0] ?? Math.min(6, Math.max(0, initialStacks.length - 3));
   const simulatedActivePlayers = 1 + villainIndices.length;
   const [kappa, setKappa] = useState(0.5);
+  const [usandoKappaHm2, setUsandoKappaHm2] = useState(false);
   const [deltaHabilidade] = useDebouncedLocalStorage<number>('vitoi_pm_delta_habilidade', 50);
   const [activeNodelock, setActiveNodelock] = useState<NodelockConstraint | null>(null);
 
@@ -390,13 +398,14 @@ export default function PmLensPanel({
       <div className="flex flex-col gap-4 border-b border-white/5 pb-10">
         <div className="flex flex-col items-start justify-between gap-8 sm:flex-row sm:items-center">
           <div className="flex items-center gap-6">
-            <div className="bg-accent-indigo h-3 w-3 rounded-full shadow-[0_0_20px_var(--accent-indigo)] animate-pulse" />
+            <div className="bg-accent-indigo h-3 w-3 animate-pulse rounded-full shadow-[0_0_20px_var(--accent-indigo)]" />
             <div>
-              <h2 className="text-white m-0 text-[0.9rem] font-black tracking-[0.45em] uppercase">
+              <h2 className="m-0 text-[0.9rem] font-black tracking-[0.45em] text-white uppercase">
                 {LABELS.frameworkPm} <span className="text-text-darker ml-2">{LABELS.lensSubtitle}</span>
               </h2>
               <p className="text-text-muted m-0 mt-2 text-[0.6rem] font-black tracking-[0.3em] uppercase">
-                {LABELS.telemetryTitle}<span className="text-accent-indigo-light">{LABELS.sotaGold}</span>
+                {LABELS.telemetryTitle}
+                <span className="text-accent-indigo-light">{LABELS.sotaGold}</span>
               </p>
             </div>
           </div>
@@ -560,7 +569,7 @@ export default function PmLensPanel({
           </div>
         </div>
 
-        <div className="group/sidebar relative flex flex-col gap-10 overflow-hidden rounded-5xl border border-white/10 bg-black/60 p-10 shadow-3xl backdrop-blur-2xl">
+        <div className="group/sidebar rounded-5xl shadow-3xl relative flex flex-col gap-10 overflow-hidden border border-white/10 bg-black/60 p-10 backdrop-blur-2xl">
           <div className="from-accent-indigo/10 pointer-events-none absolute inset-0 bg-radial-[at_center_center] to-transparent" />
 
           <div className="relative z-10 space-y-10">
@@ -600,9 +609,27 @@ export default function PmLensPanel({
                   max={1}
                   step={0.05}
                   value={kappa}
-                  onChange={(e) => setKappa(Number.parseFloat(e.target.value))}
+                  onChange={(e) => {
+                    setKappa(Number.parseFloat(e.target.value));
+                    setUsandoKappaHm2(false);
+                  }}
                   className="accent-accent-pink h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/5"
                 />
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={!KAPPA_HM2}
+                    onClick={() => {
+                      if (!KAPPA_HM2) return;
+                      setKappa(KAPPA_HM2.kappa);
+                      setUsandoKappaHm2(true);
+                    }}
+                    className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] font-bold text-white uppercase transition-colors hover:bg-white/10 disabled:opacity-40"
+                  >
+                    Calibrar κ via hm2
+                  </button>
+                  {usandoKappaHm2 && <span className="text-text-dim text-[10px]">{resumoKappaHm2()}</span>}
+                </div>
               </div>
             </div>
 
@@ -659,7 +686,7 @@ export default function PmLensPanel({
                       aria-label="Tamanho da Aposta"
                       value={betSizing}
                       onChange={(e) => setBetSizing(Number(e.target.value))}
-                      className="w-full cursor-pointer appearance-none rounded-xl border border-white/5 bg-slate-900/80 px-4 py-3 text-center font-mono text-[0.75rem] font-black text-white outline-none transition-all hover:border-white/20"
+                      className="w-full cursor-pointer appearance-none rounded-xl border border-white/5 bg-slate-900/80 px-4 py-3 text-center font-mono text-[0.75rem] font-black text-white transition-all outline-none hover:border-white/20"
                     >
                       <option value="0.33">33%</option>
                       <option value="0.5">50%</option>
@@ -699,7 +726,7 @@ export default function PmLensPanel({
         {streetMetrics.map((s) => (
           <div
             key={s.name}
-            className="hover:border-accent-indigo/40 group/card relative flex flex-col gap-8 overflow-hidden rounded-4xl border border-white/5 bg-black/40 p-10 shadow-3xl backdrop-blur-2xl transition-all duration-700 hover:-translate-y-2 hover:bg-black/60"
+            className="hover:border-accent-indigo/40 group/card shadow-3xl relative flex flex-col gap-8 overflow-hidden rounded-4xl border border-white/5 bg-black/40 p-10 backdrop-blur-2xl transition-all duration-700 hover:-translate-y-2 hover:bg-black/60"
           >
             <div className="via-accent-indigo/30 absolute top-0 left-0 h-1.5 w-full bg-linear-to-r from-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover/card:opacity-100" />
 

@@ -174,6 +174,16 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+/**
+ * Itens de navegação visíveis: o grupo Inteligência (/templo*, /dashboard*)
+ * é a porta da área do operador — sem sessão, anunciar o menu só produz
+ * bounce para /login?motivo=restrito. Com sessão, o proxy decide o acesso.
+ */
+function visibleNavItems(hasSession: boolean): NavItem[] {
+  if (hasSession) return NAV_ITEMS;
+  return NAV_ITEMS.filter((item) => item.href !== ROUTES.TEMPLO.INDEX);
+}
+
 const HEADER_STRINGS = {
   motorIcm: 'Simulador Mestre',
   author: 'O Autor',
@@ -192,7 +202,7 @@ function useHeaderState() {
   const [activeSubmenu, setActiveSubmenu] = useState<string | null>(null);
   const [gemmaOnline, setGemmaOnline] = useState(false);
   const pathname = usePathname();
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
 
   const isLightPage = useSurface() === 'editorial';
   const isContentPage = isReadingContentPage(pathname);
@@ -284,6 +294,11 @@ function useHeaderState() {
     pathname,
     isLightPage,
     isContentPage,
+    // O menu Inteligência aponta para a área do operador (/templo,
+    // /dashboard): anônimo não o vê (auditoria de routing 2026-12-09).
+    // 'loading' conta como visível para não piscar o menu a cada navegação;
+    // a autorização real continua no proxy (sessão + e-mail de operador).
+    hasSession: sessionStatus !== 'unauthenticated',
   };
 }
 
@@ -352,7 +367,8 @@ const HeaderDesktopNav: React.FC<{
   isLightPage: boolean;
   activeSubmenu: string | null;
   setActiveSubmenu: (label: string | null) => void;
-}> = ({ pathname, isLightPage, activeSubmenu, setActiveSubmenu }) => {
+  hasSession: boolean;
+}> = ({ pathname, isLightPage, activeSubmenu, setActiveSubmenu, hasSession }) => {
   const menuPillClass = isLightPage
     ? 'flex items-center p-1 xl:p-1.5 bg-light-surface border border-light-border rounded-full gap-1 xl:gap-1.5 backdrop-blur-2xl shadow-[0_4px_20px_rgba(0,0,0,0.01)]'
     : 'flex items-center p-1 xl:p-1.5 sota-glass-pill gap-1 xl:gap-1.5 backdrop-blur-2xl';
@@ -407,7 +423,7 @@ const HeaderDesktopNav: React.FC<{
   return (
     <nav aria-label="Navegação principal" className="hidden items-center justify-center justify-self-center lg:flex">
       <ul className={menuPillClass}>
-        {NAV_ITEMS.map((item) => {
+        {visibleNavItems(hasSession).map((item) => {
           const isActive =
             pathname === item.href ||
             pathname.startsWith(`${item.href}/`) ||
@@ -703,7 +719,7 @@ const HeaderMobileDrawer: React.FC<{
       </button>
 
       <nav aria-label="Menu móvel" className="flex flex-col gap-8">
-        {NAV_ITEMS.map((item) => (
+        {visibleNavItems(status !== 'unauthenticated').map((item) => (
           <MobileNavItemRow
             key={item.label}
             item={item}
@@ -765,6 +781,7 @@ const Header: React.FC = () => {
     pathname,
     isLightPage,
     isContentPage,
+    hasSession,
   } = useHeaderState();
 
   const isSimulatorPage = pathname === ROUTES.SIMULADOR;
@@ -793,6 +810,7 @@ const Header: React.FC = () => {
             isLightPage={isLightPage}
             activeSubmenu={activeSubmenu}
             setActiveSubmenu={setActiveSubmenu}
+            hasSession={hasSession}
           />
 
           <div className="flex shrink-0 items-center justify-end gap-3 justify-self-end xl:gap-4">

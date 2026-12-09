@@ -5,6 +5,11 @@ habilidade, estrutura futura ou justica normativa da regra de registro; mede a
 identidade contabil que uma transicao conservativa precisa satisfazer.
 """
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como especificação de late-registration PMev sustentada por teste de spec.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from __future__ import annotations
 
 from dataclasses import dataclass

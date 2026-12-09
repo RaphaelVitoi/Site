@@ -35,6 +35,11 @@ ninguem leia um verde como "o benchmark inteiro foi revalidado".
 Sai com codigo 1 se qualquer verificacao falhar, para servir de portao.
 """
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como harness ICM de composição PMev sustentado por testes.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from __future__ import annotations
 
 import argparse

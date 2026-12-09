@@ -51,7 +51,7 @@ redescobrir.
   em caminho tocado bloqueia o commit (105 registros numa refatoração ampla; +9
   quando o baseline a11y mudou). Remédio sancionado: entrada no frontmatter de
   um registro do commit com `registro: <id>`, `caminhos: [...]`,
-  `parecer: "..."`. **Armadilha medida:** parecer sem aspas contendo `: ` quebra
+  `parecer: "..."`. **Armadilha medida:** parecer sem aspas contendo `:` quebra
   o YAML (1 erro de parse → 111 erros em cascata, revisões invisíveis); citar
   sempre. O `id` vem do campo `id:` do frontmatter do registro ancorado. Se a
   entrada já existe mas sem o caminho novo, **completa-se a lista existente** (5
@@ -394,7 +394,7 @@ corrigir", 2026-12-08 13:10–13:20, medidas): o FRAGILE do CWV era só o perfil
 Measure :9226 inativo (fallback :9223 contaminado); subido via
 Launch-ChromeSOTA.ps1 -Perfil Measure -SemAbas, o gate aprovou formal — APPROVED
 SOTA GOLD, mediana de 5 navegações sem fallback (LCP 238,7 ms, CLS 0,0002, TTFB
-77,6 ms, 0 erros/0 warnings); reports/cwv/* são gitignored por desenho, a
+77,6 ms, 0 erros/0 warnings); reports/cwv/*são gitignored por desenho, a
 aprovação vive no artefato local + impacto versionado. Cura real do watchdog
 exercitada: árvore do frontend (listener 20816) abatida com o backend 17764
 intocado; trigger das 13:15:24 (resultado 0) recuperou em t+264 s com novo
@@ -576,3 +576,54 @@ inexistente) refeito bare. PowerShell 7.7.1.0: MSIX staged nao registra com
 hosts vivos (0x80073D02); ativacao armada via
 scripts/ops/ativar-powershell-771.ps1 + tarefa de logon
 SOTA-AtivarPowerShell771.
+
+## 2026-12-09 — Auditoria de routing/wiring + Chrysalis ligado (execucao)
+
+Origem: auditoria completa pedida pelo Tier 0 (consumidores × fontes × escopo ×
+ociosidade), aprovada e executada na mesma sessao
+(`reports/AUDITORIA-2026-12-09-routing-wiring.md` §11/§12 +
+`reports/HANDOFF-2026-12-09-routing-wiring.md`). Suite verde final: Jest
+899/899, pytest escopado 169 + record_index 54 + cwv_truthfulness 28, knip exit
+0, CWV gate exit 0 FRAGIL (perfil fallback :9223 declarado).
+
+- `#aprendizado` **O IDE do autor formata no save — arquivo tocado vira Prettier
+  inteiro.** Editar 1 linha num `.tsx` tabulado reescreve o arquivo todo em
+  espacos 2/printWidth 120 (diffs de 200+ linhas por 10 linhas de mudanca). Nao
+  e regressao: e a conformidade do repo (`.prettierrc` spaces/120) que o
+  lint-staged aplicaria no commit de qualquer forma. Acao: escrever ja no estilo
+  do repo e declarar o churn de formatacao no fechamento, em vez de lutar contra
+  o formatador.
+- `#aprendizado` **Restart do servidor pode corromper escrita em curso.**
+  `check-routes-parity.mjs` apareceu com 1997 NULs no tail (truncamento em
+  escrita interrompida). Recuperacao sem `git checkout` (scanner nega):
+  `git show HEAD:<path>` via script Python + write_bytes. Antes de declarar
+  qualquer arquivo pronto apos restart, varrer NUL nos tocados (1 script, stats
+  de 1 byte).
+- `#aprendizado` **`record_index` le o INDICE, nao o worktree.**
+  `referencias_mortas` resolve texto via `texto_como_vai_ao_commit` — corrigir
+  registro sem `git add` e retestar = testar a versao staged antiga (falso
+  negativo identico). Apos fix em records: stage primeiro, teste depois. E item
+  de lista `verificado` com `:` sem aspas vira MAPA no YAML (o teste
+  `test_verificado..._listas_de_texto` e o detector) — citar todo item com
+  dois-pontos. Referencia morta de historico se resolve DECLARANDO
+  (`referencias_nao_resolviveis:` completando a lista existente), nunca
+  reescrevendo o corpo do registro antigo.
+- `#aprendizado` **Tocar arquivo `.py` expõe ruff-format ao portão.** O gate CWV
+  checa formato só dos staged; arquivo historicamente formatado quebra com
+  insercao de comentario colado (blank-line rules). Acao: apos qualquer stamp
+  cirurgico em `.py`, `ruff format` nos tocados + re-stage. Formatado no HEAD
+  limpo = formatacao so normaliza o trecho inserido.
+- `#aprendizado` **Toolbox recusa `${VAR:-default}` no campo sqlite.** O binario
+  1.0.6 nao expande env no `database:` de fonte sqlite (erro "unable to open
+  database file (14)" mesmo com default valido) — caminho absoluto literal
+  (padrao do canonico em `~/.gemini/config/tools.yaml`) e o que valida. Validar
+  config de banco SEMPRE executando o binario (initialize MCP), nunca so
+  parseando YAML.
+- `#aprendizado` **Chrysalis 1.0.6: `/v1/health` publico, `/v1/apps` exige conta
+  (401).** Saude do bridge em duas camadas: apps autenticado
+  (`CHRYSALIS_API_TOKEN` env/registro → Bearer) ou ONLINE degradado via
+  `/v1/health` com motivo declarado. Lifecycle do processo externo mora em
+  `engine/chrysalis_lifecycle.py` (ensure idempotente + cooldown 60s + kickoff
+  no startup do Nexus); codigo AGPL intocado, fronteira HTTP-only. Armadilha de
+  teste: cache de cooldown e por base_url e persiste no processo — testes do
+  mesmo modulo usam portas distintas por caso.

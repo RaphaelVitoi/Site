@@ -1,43 +1,63 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { calculateScalarPosteriorWin } from '@/lib/bayesianRangeEngine';
 
 /**
  * IDENTITY: SOTA Bayesian Range Inference API
  * PATH: src/app/api/sota/bayesian-range/route.ts
  * ROLE: Processa atualização Bayesiana P(Win | Action) em tempo real.
+ *
+ * ESCOPO (declarado): computação pública sem estado e sem segredo — tier
+ * público do namespace /api/sota/*, reservado a cálculo puro sobre os
+ * parâmetros do corpo (ver ROUTES.md). A matemática vive em
+ * `lib/bayesianRangeEngine.calculateScalarPosteriorWin` (fonte TS única);
+ * aqui só entram validação de tipos/finitude e o envelope HTTP.
  */
 
+const BayesianRangeBodySchema = z
+  .object({
+    prior_equity: z.number().finite().optional(),
+    action_strength: z.number().finite().optional(),
+    range_density: z.number().finite().optional(),
+    pot_odd_pressure: z.number().finite().optional(),
+  })
+  .loose();
+
 export async function POST(req: Request) {
-	try {
-		const body = await req.json();
-		const prior_equity = Math.max(0.01, Math.min(0.99, Number(body.prior_equity ?? 0.5)));
-		const action_strength = Math.max(0.01, Math.min(0.99, Number(body.action_strength ?? 0.5)));
-		const range_density = Math.max(0.01, Math.min(1.0, Number(body.range_density ?? 0.5)));
-		const pot_odd_pressure = Math.max(0.0, Math.min(1.0, Number(body.pot_odd_pressure ?? 0.3)));
+  try {
+    const raw: unknown = await req.json().catch(() => ({}));
+    const body = BayesianRangeBodySchema.parse(raw ?? {});
+    const result = calculateScalarPosteriorWin({
+      priorEquity: body.prior_equity ?? 0.5,
+      actionStrength: body.action_strength ?? 0.5,
+      rangeDensity: body.range_density ?? 0.5,
+      potOddPressure: body.pot_odd_pressure ?? 0.3,
+    });
 
-		// P(Action | Win) vs P(Action | Loss)
-		const p_action_given_win = 1 - (1 - action_strength) * (1 - range_density * 0.5);
-		const p_action_given_loss = action_strength * Math.max(0.1, 1 - pot_odd_pressure);
-
-		const numerator = p_action_given_win * prior_equity;
-		const denominator = numerator + p_action_given_loss * (1 - prior_equity);
-		const posterior_win_prob = denominator > 0 ? numerator / denominator : prior_equity;
-
-		return NextResponse.json({
-			success: true,
-			prior_equity,
-			posterior_win_prob: Number(posterior_win_prob.toFixed(4)),
-			p_action_given_win: Number(p_action_given_win.toFixed(4)),
-			p_action_given_loss: Number(p_action_given_loss.toFixed(4)),
-			timestamp: new Date().toISOString(),
-		});
-	} catch (error) {
-		return NextResponse.json(
-			{
-				success: false,
-				error: error instanceof Error ? error.message : 'Unknown Bayesian error',
-				posterior_win_prob: 0.5,
-			},
-			{ status: 500 }
-		);
-	}
+    return NextResponse.json({
+      success: true,
+      prior_equity: result.priorEquity,
+      action_strength: result.actionStrength,
+      range_density: result.rangeDensity,
+      pot_odd_pressure: result.potOddPressure,
+      posterior_win_prob: Number(result.posteriorWinProb.toFixed(4)),
+      p_action_given_win: Number(result.pActionGivenWin.toFixed(4)),
+      p_action_given_loss: Number(result.pActionGivenLoss.toFixed(4)),
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    const isValidation = error instanceof z.ZodError;
+    return NextResponse.json(
+      {
+        success: false,
+        error: isValidation
+          ? 'Parâmetros devem ser números finitos (prior_equity, action_strength, range_density, pot_odd_pressure).'
+          : error instanceof Error
+            ? error.message
+            : 'Unknown Bayesian error',
+        posterior_win_prob: 0.5,
+      },
+      { status: isValidation ? 400 : 500 },
+    );
+  }
 }

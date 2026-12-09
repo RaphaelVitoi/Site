@@ -29,26 +29,12 @@
   width: var(--fa-width, 1.25em);
 }
 
-:is(.fas,
-.far,
-.fab,
-.fa-solid,
-.fa-regular,
-.fa-brands,
-.fa-classic,
-.fa)::before {
-  content: var(--fa)/"";
+:is(.fas, .far, .fab, .fa-solid, .fa-regular, .fa-brands, .fa-classic, .fa)::before {
+  content: var(--fa) / '';
 }
 
-@supports not (content: ""/"") {
-  :is(.fas,
-  .far,
-  .fab,
-  .fa-solid,
-  .fa-regular,
-  .fa-brands,
-  .fa-classic,
-  .fa)::before {
+@supports not (content: ''/'') {
+  :is(.fas, .far, .fab, .fa-solid, .fa-regular, .fa-brands, .fa-classic, .fa)::before {
     content: var(--fa);
   }
 }
@@ -93,39 +79,63 @@
 }
 
 .fa-2xs {
-  font-size: calc(10 / 16 * 1em); /* converts a 10px size into an em-based value that's relative to the scale's 16px base */
+  font-size: calc(
+    10 / 16 * 1em
+  ); /* converts a 10px size into an em-based value that's relative to the scale's 16px base */
   line-height: calc(1 / 10 * 1em); /* sets the line-height of the icon back to that of it's parent */
-  vertical-align: calc((6 / 10 - 0.375) * 1em); /* vertically centers the icon taking into account the surrounding text's descender */
+  vertical-align: calc(
+    (6 / 10 - 0.375) * 1em
+  ); /* vertically centers the icon taking into account the surrounding text's descender */
 }
 
 .fa-xs {
-  font-size: calc(12 / 16 * 1em); /* converts a 12px size into an em-based value that's relative to the scale's 16px base */
+  font-size: calc(
+    12 / 16 * 1em
+  ); /* converts a 12px size into an em-based value that's relative to the scale's 16px base */
   line-height: calc(1 / 12 * 1em); /* sets the line-height of the icon back to that of it's parent */
-  vertical-align: calc((6 / 12 - 0.375) * 1em); /* vertically centers the icon taking into account the surrounding text's descender */
+  vertical-align: calc(
+    (6 / 12 - 0.375) * 1em
+  ); /* vertically centers the icon taking into account the surrounding text's descender */
 }
 
 .fa-sm {
-  font-size: calc(14 / 16 * 1em); /* converts a 14px size into an em-based value that's relative to the scale's 16px base */
+  font-size: calc(
+    14 / 16 * 1em
+  ); /* converts a 14px size into an em-based value that's relative to the scale's 16px base */
   line-height: calc(1 / 14 * 1em); /* sets the line-height of the icon back to that of it's parent */
-  vertical-align: calc((6 / 14 - 0.375) * 1em); /* vertically centers the icon taking into account the surrounding text's descender */
+  vertical-align: calc(
+    (6 / 14 - 0.375) * 1em
+  ); /* vertically centers the icon taking into account the surrounding text's descender */
 }
 
 .fa-lg {
-  font-size: calc(20 / 16 * 1em); /* converts a 20px size into an em-based value that's relative to the scale's 16px base */
+  font-size: calc(
+    20 / 16 * 1em
+  ); /* converts a 20px size into an em-based value that's relative to the scale's 16px base */
   line-height: calc(1 / 20 * 1em); /* sets the line-height of the icon back to that of it's parent */
-  vertical-align: calc((6 / 20 - 0.375) * 1em); /* vertically centers the icon taking into account the surrounding text's descender */
+  vertical-align: calc(
+    (6 / 20 - 0.375) * 1em
+  ); /* vertically centers the icon taking into account the surrounding text's descender */
 }
 
 .fa-xl {
-  font-size: calc(24 / 16 * 1em); /* converts a 24px size into an em-based value that's relative to the scale's 16px base */
+  font-size: calc(
+    24 / 16 * 1em
+  ); /* converts a 24px size into an em-based value that's relative to the scale's 16px base */
   line-height: calc(1 / 24 * 1em); /* sets the line-height of the icon back to that of it's parent */
-  vertical-align: calc((6 / 24 - 0.375) * 1em); /* vertically centers the icon taking into account the surrounding text's descender */
+  vertical-align: calc(
+    (6 / 24 - 0.375) * 1em
+  ); /* vertically centers the icon taking into account the surrounding text's descender */
 }
 
 .fa-2xl {
-  font-size: calc(32 / 16 * 1em); /* converts a 32px size into an em-based value that's relative to the scale's 16px base */
+  font-size: calc(
+    32 / 16 * 1em
+  ); /* converts a 32px size into an em-based value that's relative to the scale's 16px base */
   line-height: calc(1 / 32 * 1em); /* sets the line-height of the icon back to that of it's parent */
-  vertical-align: calc((6 / 32 - 0.375) * 1em); /* vertically centers the icon taking into account the surrounding text's descender */
+  vertical-align: calc(
+    (6 / 32 - 0.375) * 1em
+  ); /* vertically centers the icon taking into account the surrounding text's descender */
 }
 
 .fa-width-auto {
@@ -403,11 +413,13 @@
     animation-timing-function: var(--fa-animation-timing);
   }
   14% {
-    transform: scale(var(--fa-bounce-start-scale-x, 1.06), var(--fa-bounce-start-scale-y, 0.94)) translateY(var(--fa-bounce-anticipation, 3px));
+    transform: scale(var(--fa-bounce-start-scale-x, 1.06), var(--fa-bounce-start-scale-y, 0.94))
+      translateY(var(--fa-bounce-anticipation, 3px));
     animation-timing-function: cubic-bezier(0.33, 0, 0.66, 0.33);
   }
   32% {
-    transform: scale(var(--fa-bounce-jump-scale-x, 0.94), var(--fa-bounce-jump-scale-y, 1.12)) translateY(calc(-1 * var(--fa-bounce-height, 0.5em)));
+    transform: scale(var(--fa-bounce-jump-scale-x, 0.94), var(--fa-bounce-jump-scale-y, 1.12))
+      translateY(calc(-1 * var(--fa-bounce-height, 0.5em)));
     animation-timing-function: cubic-bezier(0.33, 0.66, 0.66, 1);
   }
   52% {
@@ -474,23 +486,33 @@
     animation-timing-function: cubic-bezier(0.2, 0, 0.4, 1);
   }
   8% {
-    transform: perspective(2em) scale(var(--fa-flip-anticipation-scale, 0.95)) rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), 0deg);
+    transform: perspective(2em) scale(var(--fa-flip-anticipation-scale, 0.95))
+      rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), 0deg);
     animation-timing-function: cubic-bezier(0.33, 0, 0.66, 0.33);
   }
   35% {
-    transform: perspective(2em) scale(1) rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), calc(var(--fa-flip-angle, -360deg) * 0.6));
+    transform: perspective(2em) scale(1)
+      rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), calc(var(--fa-flip-angle, -360deg) * 0.6));
     animation-timing-function: linear;
   }
   65% {
-    transform: perspective(2em) scale(1) rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), calc(var(--fa-flip-angle, -360deg) * 0.5));
+    transform: perspective(2em) scale(1)
+      rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), calc(var(--fa-flip-angle, -360deg) * 0.5));
     animation-timing-function: cubic-bezier(0.33, 0.66, 0.66, 1);
   }
   92% {
-    transform: perspective(2em) scale(1) rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), calc(var(--fa-flip-angle, -360deg) * var(--fa-flip-overshoot, 1.04)));
+    transform: perspective(2em) scale(1)
+      rotate3d(
+        var(--fa-flip-x, 0),
+        var(--fa-flip-y, 1),
+        var(--fa-flip-z, 0),
+        calc(var(--fa-flip-angle, -360deg) * var(--fa-flip-overshoot, 1.04))
+      );
     animation-timing-function: cubic-bezier(0.33, 0, 0.66, 1);
   }
   100% {
-    transform: perspective(2em) scale(1) rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), var(--fa-flip-angle, -360deg));
+    transform: perspective(2em) scale(1)
+      rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), var(--fa-flip-angle, -360deg));
   }
 }
 @keyframes fa-flip-360 {
@@ -499,19 +521,28 @@
     animation-timing-function: cubic-bezier(0.2, 0, 0.4, 1);
   }
   8% {
-    transform: perspective(2em) scale(var(--fa-flip-anticipation-scale, 0.95)) rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), 0deg);
+    transform: perspective(2em) scale(var(--fa-flip-anticipation-scale, 0.95))
+      rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), 0deg);
     animation-timing-function: cubic-bezier(0.33, 0, 0.66, 0.33);
   }
   50% {
-    transform: perspective(2em) scale(1) rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), calc(var(--fa-flip-angle, -360deg) * 0.6));
+    transform: perspective(2em) scale(1)
+      rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), calc(var(--fa-flip-angle, -360deg) * 0.6));
     animation-timing-function: cubic-bezier(0.33, 0.66, 0.66, 1);
   }
   80% {
-    transform: perspective(2em) scale(1) rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), calc(var(--fa-flip-angle, -360deg) * var(--fa-flip-overshoot, 1.04)));
+    transform: perspective(2em) scale(1)
+      rotate3d(
+        var(--fa-flip-x, 0),
+        var(--fa-flip-y, 1),
+        var(--fa-flip-z, 0),
+        calc(var(--fa-flip-angle, -360deg) * var(--fa-flip-overshoot, 1.04))
+      );
     animation-timing-function: cubic-bezier(0.33, 0, 0.66, 1);
   }
   100% {
-    transform: perspective(2em) scale(1) rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), var(--fa-flip-angle, -360deg));
+    transform: perspective(2em) scale(1)
+      rotate3d(var(--fa-flip-x, 0), var(--fa-flip-y, 1), var(--fa-flip-z, 0), var(--fa-flip-angle, -360deg));
   }
 }
 @keyframes fa-shake {
@@ -785,31 +816,38 @@
 }
 @keyframes fa-float {
   0% {
-    transform: translateY(0) translateX(0) rotate(0deg) scale(var(--fa-float-squash-x, 1.02), var(--fa-float-squash-y, 0.98));
+    transform: translateY(0) translateX(0) rotate(0deg)
+      scale(var(--fa-float-squash-x, 1.02), var(--fa-float-squash-y, 0.98));
     animation-timing-function: cubic-bezier(0.33, 0, 0.66, 0.33);
   }
   15% {
-    transform: translateY(calc(-0.4 * var(--fa-float-height, 6px))) translateX(var(--fa-float-drift, 1px)) rotate(var(--fa-float-tilt, 1deg)) scale(1, 1);
+    transform: translateY(calc(-0.4 * var(--fa-float-height, 6px))) translateX(var(--fa-float-drift, 1px))
+      rotate(var(--fa-float-tilt, 1deg)) scale(1, 1);
     animation-timing-function: cubic-bezier(0.33, 0.66, 0.66, 1);
   }
   35% {
-    transform: translateY(calc(-1 * var(--fa-float-height, 6px))) translateX(0) rotate(0deg) scale(var(--fa-float-stretch-x, 0.98), var(--fa-float-stretch-y, 1.03));
+    transform: translateY(calc(-1 * var(--fa-float-height, 6px))) translateX(0) rotate(0deg)
+      scale(var(--fa-float-stretch-x, 0.98), var(--fa-float-stretch-y, 1.03));
     animation-timing-function: cubic-bezier(0.5, 0, 0.5, 0);
   }
   50% {
-    transform: translateY(calc(-0.92 * var(--fa-float-height, 6px))) translateX(calc(-0.5 * var(--fa-float-drift, 1px))) rotate(calc(-0.5 * var(--fa-float-tilt, 1deg))) scale(0.995, 1.01);
+    transform: translateY(calc(-0.92 * var(--fa-float-height, 6px))) translateX(calc(-0.5 * var(--fa-float-drift, 1px)))
+      rotate(calc(-0.5 * var(--fa-float-tilt, 1deg))) scale(0.995, 1.01);
     animation-timing-function: cubic-bezier(0.33, 0, 0.66, 0.33);
   }
   70% {
-    transform: translateY(calc(-0.3 * var(--fa-float-height, 6px))) translateX(calc(-1 * var(--fa-float-drift, 1px))) rotate(calc(-1 * var(--fa-float-tilt, 1deg))) scale(1, 1);
+    transform: translateY(calc(-0.3 * var(--fa-float-height, 6px))) translateX(calc(-1 * var(--fa-float-drift, 1px)))
+      rotate(calc(-1 * var(--fa-float-tilt, 1deg))) scale(1, 1);
     animation-timing-function: cubic-bezier(0.33, 0.66, 0.66, 1);
   }
   90% {
-    transform: translateY(calc(0.05 * var(--fa-float-height, 6px))) translateX(0) rotate(0deg) scale(var(--fa-float-squash-x, 1.02), var(--fa-float-squash-y, 0.98));
+    transform: translateY(calc(0.05 * var(--fa-float-height, 6px))) translateX(0) rotate(0deg)
+      scale(var(--fa-float-squash-x, 1.02), var(--fa-float-squash-y, 0.98));
     animation-timing-function: cubic-bezier(0.33, 0, 0.66, 1);
   }
   100% {
-    transform: translateY(0) translateX(0) rotate(0deg) scale(var(--fa-float-squash-x, 1.02), var(--fa-float-squash-y, 0.98));
+    transform: translateY(0) translateX(0) rotate(0deg)
+      scale(var(--fa-float-squash-x, 1.02), var(--fa-float-squash-y, 0.98));
   }
 }
 @keyframes fa-swing {
@@ -862,11 +900,17 @@
     animation-timing-function: cubic-bezier(0.3, 0, 0.7, 1);
   }
   36% {
-    transform: scale(calc(1 + (var(--fa-jello-scale-x, 1.15) - 1) * 0.5), calc(2 - (1 + (var(--fa-jello-scale-x, 1.15) - 1) * 0.5)));
+    transform: scale(
+      calc(1 + (var(--fa-jello-scale-x, 1.15) - 1) * 0.5),
+      calc(2 - (1 + (var(--fa-jello-scale-x, 1.15) - 1) * 0.5))
+    );
     animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
   }
   48% {
-    transform: scale(calc(2 - (1 + (var(--fa-jello-scale-y, 1.12) - 1) * 0.3)), calc(1 + (var(--fa-jello-scale-y, 1.12) - 1) * 0.3));
+    transform: scale(
+      calc(2 - (1 + (var(--fa-jello-scale-y, 1.12) - 1) * 0.3)),
+      calc(1 + (var(--fa-jello-scale-y, 1.12) - 1) * 0.3)
+    );
     animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
   }
   58% {
@@ -943,2536 +987,711 @@
 /* Font Awesome uses the Unicode Private Use Area (PUA) to ensure screen
    readers do not read off random characters that represent icons */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 .fa-percent {
-  --fa: "\%";
+  --fa: '\%';
 }
-
-
 
 .fa-plus {
-  --fa: "\+";
+  --fa: '\+';
 }
-
-
 
 .fa-equals {
-  --fa: "\=";
+  --fa: '\=';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-people-arrows {
-  --fa: "\e068";
+  --fa: '\e068';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-virus {
-  --fa: "\e074";
+  --fa: '\e074';
 }
-
-
-
-
-
 
 .fa-arrow-trend-up {
-  --fa: "\e098";
+  --fa: '\e098';
 }
-
-
-
-
 
 .fa-bolt-lightning {
-  --fa: "\e0b7";
+  --fa: '\e0b7';
 }
-
-
-
 
 .fa-chart-column {
-  --fa: "\e0e3";
+  --fa: '\e0e3';
 }
-
-
-
-
 
 .fa-code-compare {
-  --fa: "\e13a";
+  --fa: '\e13a';
 }
-
-
-
-
 
 .fa-display {
-  --fa: "\e163";
+  --fa: '\e163';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-wand-magic-sparkles {
-  --fa: "\e2ca";
+  --fa: '\e2ca';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-chart-simple {
-  --fa: "\e473";
+  --fa: '\e473';
 }
-
-
-
-
-
-
 
 .fa-file-circle-plus {
-  --fa: "\e494";
+  --fa: '\e494';
 }
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-arrow-up-right-dots {
-  --fa: "\e4b7";
+  --fa: '\e4b7';
 }
-
-
-
-
 
 .fa-arrows-split-up-and-left {
-  --fa: "\e4bc";
+  --fa: '\e4bc';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-flask-vial {
-  --fa: "\e4f3";
+  --fa: '\e4f3';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-person-falling-burst {
-  --fa: "\e547";
+  --fa: '\e547';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-users-viewfinder {
-  --fa: "\e595";
+  --fa: '\e595';
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 .fa-music {
-  --fa: "\f001";
+  --fa: '\f001';
 }
 
 .fa-magnifying-glass {
-  --fa: "\f002";
+  --fa: '\f002';
 }
-
-
-
-
-
-
-
-
-
 
 .fa-table-cells-large {
-  --fa: "\f009";
+  --fa: '\f009';
 }
-
 
 .fa-table-cells {
-  --fa: "\f00a";
+  --fa: '\f00a';
 }
 
-
-
-
 .fa-check {
-  --fa: "\f00c";
+  --fa: '\f00c';
 }
 
 .fa-xmark {
-  --fa: "\f00d";
+  --fa: '\f00d';
 }
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-gear {
-  --fa: "\f013";
+  --fa: '\f013';
 }
-
 
 .fa-house {
-  --fa: "\f015";
+  --fa: '\f015';
 }
-
-
-
 
 .fa-clock {
-  --fa: "\f017";
+  --fa: '\f017';
 }
-
-
 
 .fa-download {
-  --fa: "\f019";
+  --fa: '\f019';
 }
-
-
-
-
-
 
 .fa-arrows-rotate {
-  --fa: "\f021";
+  --fa: '\f021';
 }
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-volume-high {
-  --fa: "\f028";
+  --fa: '\f028';
 }
-
-
-
-
-
-
-
-
 
 .fa-camera {
-  --fa: "\f030";
+  --fa: '\f030';
 }
 
-
-
 .fa-bold {
-  --fa: "\f032";
+  --fa: '\f032';
 }
 
 .fa-italic {
-  --fa: "\f033";
+  --fa: '\f033';
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 .fa-play {
-  --fa: "\f04b";
+  --fa: '\f04b';
 }
 
 .fa-pause {
-  --fa: "\f04c";
+  --fa: '\f04c';
 }
 
 .fa-stop {
-  --fa: "\f04d";
+  --fa: '\f04d';
 }
 
-
-
-
-
-
-
 .fa-chevron-left {
-  --fa: "\f053";
+  --fa: '\f053';
 }
 
 .fa-chevron-right {
-  --fa: "\f054";
+  --fa: '\f054';
 }
-
-
 
 .fa-circle-minus {
-  --fa: "\f056";
+  --fa: '\f056';
 }
-
 
 .fa-circle-xmark {
-  --fa: "\f057";
+  --fa: '\f057';
 }
-
-
 
 .fa-circle-check {
-  --fa: "\f058";
+  --fa: '\f058';
 }
-
 
 .fa-circle-question {
-  --fa: "\f059";
+  --fa: '\f059';
 }
-
 
 .fa-circle-info {
-  --fa: "\f05a";
+  --fa: '\f05a';
 }
 
-
 .fa-crosshairs {
-  --fa: "\f05b";
+  --fa: '\f05b';
 }
 
 .fa-ban {
-  --fa: "\f05e";
+  --fa: '\f05e';
 }
 
-
 .fa-arrow-left {
-  --fa: "\f060";
+  --fa: '\f060';
 }
 
 .fa-arrow-right {
-  --fa: "\f061";
+  --fa: '\f061';
 }
 
 .fa-arrow-up {
-  --fa: "\f062";
+  --fa: '\f062';
 }
-
-
-
-
-
 
 .fa-minus {
-  --fa: "\f068";
+  --fa: '\f068';
 }
-
 
 .fa-circle-exclamation {
-  --fa: "\f06a";
+  --fa: '\f06a';
 }
 
-
-
-
-
 .fa-eye {
-  --fa: "\f06e";
+  --fa: '\f06e';
 }
 
 .fa-eye-slash {
-  --fa: "\f070";
+  --fa: '\f070';
 }
 
 .fa-triangle-exclamation {
-  --fa: "\f071";
+  --fa: '\f071';
 }
 
-
-
-
-
-
-
-
-
-
 .fa-chevron-up {
-  --fa: "\f077";
+  --fa: '\f077';
 }
 
 .fa-chevron-down {
-  --fa: "\f078";
+  --fa: '\f078';
 }
-
-
-
 
 .fa-folder {
-  --fa: "\f07b";
+  --fa: '\f07b';
 }
-
 
 .fa-folder-open {
-  --fa: "\f07c";
+  --fa: '\f07c';
 }
-
-
 
 .fa-arrows-left-right {
-  --fa: "\f07e";
+  --fa: '\f07e';
 }
 
-
-
-
-
 .fa-key {
-  --fa: "\f084";
+  --fa: '\f084';
 }
 
 .fa-gears {
-  --fa: "\f085";
+  --fa: '\f085';
 }
-
-
-
-
-
-
-
 
 .fa-arrow-up-right-from-square {
-  --fa: "\f08e";
+  --fa: '\f08e';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-globe {
-  --fa: "\f0ac";
+  --fa: '\f0ac';
 }
-
 
 .fa-list-check {
-  --fa: "\f0ae";
+  --fa: '\f0ae';
 }
-
 
 .fa-filter {
-  --fa: "\f0b0";
+  --fa: '\f0b0';
 }
 
-
-
-
 .fa-users {
-  --fa: "\f0c0";
+  --fa: '\f0c0';
 }
 
 .fa-link {
-  --fa: "\f0c1";
+  --fa: '\f0c1';
 }
 
-
 .fa-cloud {
-  --fa: "\f0c2";
+  --fa: '\f0c2';
 }
 
 .fa-flask {
-  --fa: "\f0c3";
+  --fa: '\f0c3';
 }
 
-
-
 .fa-copy {
-  --fa: "\f0c5";
+  --fa: '\f0c5';
 }
 
 .fa-paperclip {
-  --fa: "\f0c6";
+  --fa: '\f0c6';
 }
 
 .fa-floppy-disk {
-  --fa: "\f0c7";
+  --fa: '\f0c7';
 }
-
-
 
 .fa-bars {
-  --fa: "\f0c9";
+  --fa: '\f0c9';
 }
-
 
 .fa-list-ul {
-  --fa: "\f0ca";
+  --fa: '\f0ca';
 }
-
 
 .fa-list-ol {
-  --fa: "\f0cb";
+  --fa: '\f0cb';
 }
-
-
 
 .fa-strikethrough {
-  --fa: "\f0cc";
+  --fa: '\f0cc';
 }
-
 
 .fa-table {
-  --fa: "\f0ce";
+  --fa: '\f0ce';
 }
-
-
-
-
-
-
-
 
 .fa-caret-right {
-  --fa: "\f0da";
+  --fa: '\f0da';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-bolt {
-  --fa: "\f0e7";
+  --fa: '\f0e7';
 }
-
 
 .fa-sitemap {
-  --fa: "\f0e8";
+  --fa: '\f0e8';
 }
-
-
-
 
 .fa-lightbulb {
-  --fa: "\f0eb";
+  --fa: '\f0eb';
 }
-
-
-
-
-
 
 .fa-cloud-arrow-up {
-  --fa: "\f0ee";
+  --fa: '\f0ee';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-quote-left {
-  --fa: "\f10d";
+  --fa: '\f10d';
 }
-
 
 .fa-quote-right {
-  --fa: "\f10e";
+  --fa: '\f10e';
 }
 
-
 .fa-spinner {
-  --fa: "\f110";
+  --fa: '\f110';
 }
 
 .fa-circle {
-  --fa: "\f111";
+  --fa: '\f111';
 }
 
-
-
-
-
-
-
-
-
-
 .fa-terminal {
-  --fa: "\f120";
+  --fa: '\f120';
 }
 
 .fa-code {
-  --fa: "\f121";
+  --fa: '\f121';
 }
-
-
-
-
-
 
 .fa-link-slash {
-  --fa: "\f127";
+  --fa: '\f127';
 }
-
-
-
-
-
-
-
-
 
 .fa-microphone {
-  --fa: "\f130";
+  --fa: '\f130';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-anchor {
-  --fa: "\f13d";
+  --fa: '\f13d';
 }
-
-
 
 .fa-bullseye {
-  --fa: "\f140";
+  --fa: '\f140';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-compass {
-  --fa: "\f14e";
+  --fa: '\f14e';
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 .fa-file {
-  --fa: "\f15b";
+  --fa: '\f15b';
 }
 
 .fa-file-lines {
-  --fa: "\f15c";
+  --fa: '\f15c';
 }
-
-
-
-
-
-
-
 
 .fa-arrow-down-wide-short {
-  --fa: "\f160";
+  --fa: '\f160';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-arrow-right-long {
-  --fa: "\f178";
+  --fa: '\f178';
 }
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-circle-dot {
-  --fa: "\f192";
+  --fa: '\f192';
 }
-
-
-
 
 .fa-shuttle-space {
-  --fa: "\f197";
+  --fa: '\f197';
 }
-
-
-
-
-
-
-
-
 
 .fa-graduation-cap {
-  --fa: "\f19d";
+  --fa: '\f19d';
 }
-
-
-
-
-
-
 
 .fa-cube {
-  --fa: "\f1b2";
+  --fa: '\f1b2';
 }
 
-
-
-
-
-
-
-
 .fa-database {
-  --fa: "\f1c0";
+  --fa: '\f1c0';
 }
 
 .fa-file-pdf {
-  --fa: "\f1c1";
+  --fa: '\f1c1';
 }
-
 
 .fa-file-excel {
-  --fa: "\f1c3";
+  --fa: '\f1c3';
 }
 
-
 .fa-file-image {
-  --fa: "\f1c5";
+  --fa: '\f1c5';
 }
 
 .fa-file-zipper {
-  --fa: "\f1c6";
+  --fa: '\f1c6';
 }
 
-
-
 .fa-file-video {
-  --fa: "\f1c8";
+  --fa: '\f1c8';
 }
 
 .fa-file-code {
-  --fa: "\f1c9";
+  --fa: '\f1c9';
 }
-
 
 .fa-circle-notch {
-  --fa: "\f1ce";
+  --fa: '\f1ce';
 }
-
-
-
-
-
-
 
 .fa-sliders {
-  --fa: "\f1de";
+  --fa: '\f1de';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-wifi {
-  --fa: "\f1eb";
+  --fa: '\f1eb';
 }
-
-
 
 .fa-calculator {
-  --fa: "\f1ec";
+  --fa: '\f1ec';
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
+.fa-chart-area {
+  --fa: '\f1fe';
+}
 
 .fa-chart-pie {
-  --fa: "\f200";
+  --fa: '\f200';
 }
-
 
 .fa-chart-line {
-  --fa: "\f201";
+  --fa: '\f201';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-server {
-  --fa: "\f233";
+  --fa: '\f233';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-scale-balanced {
-  --fa: "\f24e";
+  --fa: '\f24e';
 }
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-hand {
-  --fa: "\f256";
+  --fa: '\f256';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-handshake {
-  --fa: "\f2b5";
+  --fa: '\f2b5';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-microchip {
-  --fa: "\f2db";
+  --fa: '\f2db';
 }
-
-
-
-
-
 
 .fa-rotate-left {
-  --fa: "\f2ea";
+  --fa: '\f2ea';
 }
-
-
-
 
 .fa-trash-can {
-  --fa: "\f2ed";
+  --fa: '\f2ed';
 }
-
-
-
-
-
-
 
 .fa-right-to-bracket {
-  --fa: "\f2f6";
+  --fa: '\f2f6';
 }
-
 
 .fa-rotate-right {
-  --fa: "\f2f9";
+  --fa: '\f2f9';
 }
-
-
-
-
-
-
 
 .fa-pen {
-  --fa: "\f304";
+  --fa: '\f304';
 }
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-file-pen {
-  --fa: "\f31c";
+  --fa: '\f31c';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-gem {
-  --fa: "\f3a5";
+  --fa: '\f3a5';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-shield-halved {
-  --fa: "\f3ed";
+  --fa: '\f3ed';
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 .fa-chess-board {
-  --fa: "\f43c";
+  --fa: '\f43c';
 }
 
 .fa-chess-king {
-  --fa: "\f43f";
+  --fa: '\f43f';
 }
 
 .fa-chess-knight {
-  --fa: "\f441";
+  --fa: '\f441';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-dna {
-  --fa: "\f471";
+  --fa: '\f471';
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 .fa-user-astronaut {
-  --fa: "\f4fb";
+  --fa: '\f4fb';
 }
 
 .fa-user-check {
-  --fa: "\f4fc";
+  --fa: '\f4fc';
 }
-
 
 .fa-user-gear {
-  --fa: "\f4fe";
+  --fa: '\f4fe';
 }
-
-
-
 
 .fa-user-group {
-  --fa: "\f500";
+  --fa: '\f500';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-scale-unbalanced {
-  --fa: "\f515";
+  --fa: '\f515';
 }
 
-
-
-
-
 .fa-book-open {
-  --fa: "\f518";
+  --fa: '\f518';
 }
 
 .fa-tower-broadcast {
-  --fa: "\f519";
+  --fa: '\f519';
 }
-
-
-
-
 
 .fa-chalkboard-user {
-  --fa: "\f51c";
+  --fa: '\f51c';
 }
-
-
 
 .fa-coins {
-  --fa: "\f51e";
+  --fa: '\f51e';
 }
 
-
-
 .fa-crown {
-  --fa: "\f521";
+  --fa: '\f521';
 }
 
 .fa-dice {
-  --fa: "\f522";
+  --fa: '\f522';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-memory {
-  --fa: "\f538";
+  --fa: '\f538';
 }
-
-
-
-
-
-
-
-
-
 
 .fa-palette {
-  --fa: "\f53f";
+  --fa: '\f53f';
 }
-
-
 
 .fa-diagram-project {
-  --fa: "\f542";
+  --fa: '\f542';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-bars-staggered {
-  --fa: "\f550";
+  --fa: '\f550';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-file-export {
-  --fa: "\f56e";
+  --fa: '\f56e';
 }
-
-
-
 
 .fa-file-invoice {
-  --fa: "\f570";
+  --fa: '\f570';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-headset {
-  --fa: "\f590";
+  --fa: '\f590';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-stamp {
-  --fa: "\f5bf";
+  --fa: '\f5bf';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-atom {
-  --fa: "\f5d2";
+  --fa: '\f5d2';
 }
-
 
 .fa-book-open-reader {
-  --fa: "\f5da";
+  --fa: '\f5da';
 }
-
 
 .fa-brain {
-  --fa: "\f5dc";
+  --fa: '\f5dc';
 }
-
-
-
-
-
-
-
-
-
-
 
 .fa-draw-polygon {
-  --fa: "\f5ee";
+  --fa: '\f5ee';
 }
-
-
 
 .fa-layer-group {
-  --fa: "\f5fd";
+  --fa: '\f5fd';
 }
-
-
-
 
 .fa-microscope {
-  --fa: "\f610";
+  --fa: '\f610';
 }
-
-
 
 .fa-shapes {
-  --fa: "\f61f";
+  --fa: '\f61f';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-masks-theater {
-  --fa: "\f630";
+  --fa: '\f630';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-folder-plus {
-  --fa: "\f65e";
+  --fa: '\f65e';
 }
-
-
-
-
-
-
-
 
 .fa-book-journal-whills {
-  --fa: "\f66a";
+  --fa: '\f66a';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-square-root-variable {
-  --fa: "\f698";
+  --fa: '\f698';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-book-skull {
-  --fa: "\f6b7";
+  --fa: '\f6b7';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-network-wired {
-  --fa: "\f6ff";
+  --fa: '\f6ff';
 }
 
-
-
-
-
 .fa-scroll {
-  --fa: "\f70e";
+  --fa: '\f70e';
 }
 
 .fa-skull-crossbones {
-  --fa: "\f714";
+  --fa: '\f714';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-water {
-  --fa: "\f773";
+  --fa: '\f773';
 }
-
-
-
 
 .fa-biohazard {
-  --fa: "\f780";
+  --fa: '\f780';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-heart-crack {
-  --fa: "\f7a9";
+  --fa: '\f7a9';
 }
-
-
-
-
-
-
-
 
 .fa-radiation {
-  --fa: "\f7b9";
+  --fa: '\f7b9';
 }
-
-
-
-
 
 .fa-satellite-dish {
-  --fa: "\f7c0";
+  --fa: '\f7c0';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-fire-flame-curved {
-  --fa: "\f7e4";
+  --fa: '\f7e4';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-wave-square {
-  --fa: "\f83e";
+  --fa: '\f83e';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /*!
  * Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com
  * License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License)
  * Copyright 2026 Fonticons, Inc.
  */
-:root, :host {
+:root,
+:host {
   --fa-family-brands: 'Font Awesome 7 Brands';
   --fa-font-brands: normal 400 1em/1 var(--fa-family-brands);
 }
 
 @font-face {
-  font-family: "Font Awesome 7 Brands";
+  font-family: 'Font Awesome 7 Brands';
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url("./fa-brands-400.woff2");
+  src: url('./fa-brands-400.woff2');
 }
 .fab,
 .fa-brands,
@@ -3481,650 +1700,52 @@
   --fa-style: 400;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 .fa-twitter {
-  --fa: "\f099";
+  --fa: '\f099';
 }
-
-
-
-
-
-
-
-
 
 .fa-linkedin-in {
-  --fa: "\f0e1";
+  --fa: '\f0e1';
 }
-
-
-
-
-
 
 .fa-youtube {
-  --fa: "\f167";
+  --fa: '\f167';
 }
-
-
-
-
-
 
 .fa-instagram {
-  --fa: "\f16d";
+  --fa: '\f16d';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-google {
-  --fa: "\f1a0";
+  --fa: '\f1a0';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-twitch {
-  --fa: "\f1e8";
+  --fa: '\f1e8';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-whatsapp {
-  --fa: "\f232";
+  --fa: '\f232';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-discord {
-  --fa: "\f392";
+  --fa: '\f392';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .fa-markdown {
-  --fa: "\f60f";
+  --fa: '\f60f';
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 .fa-umbraco {
-  --fa: "\f8e8";
+  --fa: '\f8e8';
 }
 /*!
  * Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com
  * License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License)
  * Copyright 2026 Fonticons, Inc.
  */
-:root, :host {
+:root,
+:host {
   --fa-family-classic: 'Font Awesome 7 Free';
   --fa-font-regular: normal 400 1em/1 var(--fa-family-classic);
   /* deprecated: this older custom property will be removed next major release */
@@ -4132,11 +1753,11 @@
 }
 
 @font-face {
-  font-family: "Font Awesome 7 Free";
+  font-family: 'Font Awesome 7 Free';
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url("./fa-regular-400.woff2");
+  src: url('./fa-regular-400.woff2');
 }
 .far {
   --fa-family: var(--fa-family-classic);
@@ -4155,7 +1776,8 @@
  * License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License)
  * Copyright 2026 Fonticons, Inc.
  */
-:root, :host {
+:root,
+:host {
   --fa-family-classic: 'Font Awesome 7 Free';
   --fa-font-solid: normal 900 1em/1 var(--fa-family-classic);
   /* deprecated: this older custom property will be removed next major release */
@@ -4163,11 +1785,11 @@
 }
 
 @font-face {
-  font-family: "Font Awesome 7 Free";
+  font-family: 'Font Awesome 7 Free';
   font-style: normal;
   font-weight: 900;
   font-display: block;
-  src: url("./fa-solid-900.woff2");
+  src: url('./fa-solid-900.woff2');
 }
 .fas {
   --fa-family: var(--fa-family-classic);

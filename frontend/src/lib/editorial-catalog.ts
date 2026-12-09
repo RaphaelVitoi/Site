@@ -107,14 +107,22 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
         slug: 'heuristica-icm-pos-flop-aula',
         desc: 'Decidir depois do flop além do mapa pré-flop: heurísticas de ICM em mesas reais.',
       },
-      { title: 'Motor de Diluição', slug: 'motor-diluicao', desc: 'Diluição de equidade entre streets e a preservação do valor de torneio.' },
+      {
+        title: 'Motor de Diluição',
+        slug: 'motor-diluicao',
+        desc: 'Diluição de equidade entre streets e a preservação do valor de torneio.',
+      },
       {
         title: 'Teto Equidade River ICM',
         slug: 'teto-equidade-river-icm',
         desc: 'O teto de equidade no river sob ICM: limites assintóticos da última aposta.',
         isLab: true,
       },
-      { title: 'Estruturas de Torneio', slug: 'estruturas-de-torneio', desc: 'Payouts flat versus top-heavy: como a curva de prêmios reescreve cada decisão.' },
+      {
+        title: 'Estruturas de Torneio',
+        slug: 'estruturas-de-torneio',
+        desc: 'Payouts flat versus top-heavy: como a curva de prêmios reescreve cada decisão.',
+      },
     ],
   },
   {
@@ -267,8 +275,6 @@ export const EDITORIAL_ARTICLES = MANUAL_CATEGORIES.flatMap((category) =>
     physical: !(NON_PHYSICAL_ARTICLE_SLUGS as readonly string[]).includes(article.slug),
   })),
 );
-
-export type EditorialArticle = (typeof EDITORIAL_ARTICLES)[number];
 
 export function articlePath(slug: string): string {
   return `/biblioteca/${slug}`;

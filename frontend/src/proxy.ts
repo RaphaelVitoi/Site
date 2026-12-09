@@ -71,7 +71,8 @@ export async function proxy(req: NextRequest) {
     pathname.startsWith('/api/vitoi') ||
     pathname.startsWith('/api/sota/key-pools') ||
     pathname.startsWith('/api/sota/nexus-mesh') ||
-    pathname.startsWith('/api/sota/chrysalis');
+    pathname.startsWith('/api/sota/chrysalis') ||
+    pathname.startsWith('/api/sota/laya');
 
   if (isOperatorRoute && !token) {
     // API responde com status, não com redirect: um `fetch` não segue para a página de login.
@@ -121,5 +122,6 @@ export const config = {
     '/api/sota/key-pools/:path*',
     '/api/sota/nexus-mesh/:path*',
     '/api/sota/chrysalis/:path*',
+    '/api/sota/laya/:path*',
   ],
 };

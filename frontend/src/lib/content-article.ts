@@ -4,7 +4,8 @@
  *
  * Matriz de estados: publicado na seção → retorna; ausente ou não publicado →
  * `null` (a página responde `notFound()`); erro de banco **propaga** para o
- * error boundary — nunca rotulado como inexistente.
+ * error boundary — nunca rotulado como inexistente. Em `aulas`, `Content`
+ * ausente cai para a `Lesson` homônima (fonte pré-O4 ainda published no banco).
  */
 
 import { extractMarkdownToc } from './heading-slugger';
@@ -47,7 +48,28 @@ export async function getPublishedContent(section: ArticleSection, slug: string)
     },
   });
 
-  return content ?? null;
+  if (content) return content;
+
+  // Fallback declarado (auditoria de routing 2026-12-09): o modelo `Lesson`
+  // pré-O4 ainda guarda aulas publicadas no banco. Só a seção `aulas` lê
+  // dele — `biblioteca` jamais vaza para o namespace de aulas.
+  if (section !== 'aulas') return null;
+
+  const lesson = await prisma.lesson.findFirst({
+    where: { slug },
+    select: { slug: true, title: true, markdown_body: true, createdAt: true, updatedAt: true },
+  });
+  if (!lesson) return null;
+
+  return {
+    slug: lesson.slug,
+    title: lesson.title,
+    category: 'aulas',
+    description: null,
+    body: lesson.markdown_body,
+    createdAt: lesson.createdAt,
+    updatedAt: lesson.updatedAt,
+  };
 }
 
 export interface TocItem {

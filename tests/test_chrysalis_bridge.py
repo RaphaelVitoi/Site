@@ -141,7 +141,12 @@ def test_list_apps_parses_documented_shape() -> None:
     assert apps[0]["name"] == "Solver"
 
 
-def test_get_health_offline_on_connection_error() -> None:
+def test_get_health_offline_on_connection_error(monkeypatch) -> None:
+    # Hermético: ensure mockado para o teste nunca spawnar o binário real.
+    monkeypatch.setattr(
+        "engine.chrysalis_lifecycle.ensure_chrysalis_service",
+        lambda base_url: {"status": "OFFLINE", "started": False, "reason": "binary-not-found"},
+    )
     client = ChrysalisClient(base_url="http://127.0.0.1:8788")
     with patch("engine.chrysalis_bridge.urllib.request.urlopen", side_effect=urllib.error.URLError("refused")):
         health = client.get_health()
@@ -149,6 +154,71 @@ def test_get_health_offline_on_connection_error() -> None:
     assert health.status == "OFFLINE"
     assert health.fallback_used is True
     assert "provenia" in health.to_dict()
+
+
+def _resp(body: bytes):
+    response = MagicMock()
+    response.read.return_value = body
+    response.__enter__.return_value = response
+    response.__exit__.return_value = False
+    return response
+
+
+def test_get_health_online_via_v1_health_quando_apps_exige_auth(monkeypatch) -> None:
+    """Binário 1.0.6: /v1/health público 200, /v1/apps 401 sem conta.
+
+    O bridge sondava só o endpoint autenticado e declarava OFFLINE um
+    serviço perfeitamente vivo (medido ao vivo em 2026-12-09)."""
+    monkeypatch.setattr(
+        "engine.chrysalis_lifecycle.ensure_chrysalis_service",
+        lambda base_url: {"status": "ONLINE", "started": False, "reason": "already-serving"},
+    )
+
+    def fake_urlopen(req, timeout=None):
+        url = req.full_url
+        if url.endswith("/v1/apps"):
+            import io
+
+            raise urllib.error.HTTPError(url, 401, "Unauthorized", {}, io.BytesIO(b'{"error":"unauthorized"}'))
+        if url.endswith("/v1/health"):
+            return _resp(json.dumps({"ok": True, "version": "1.0.6"}).encode())
+        raise AssertionError(url)
+
+    client = ChrysalisClient(base_url="http://127.0.0.1:8788")
+    with patch("engine.chrysalis_bridge.urllib.request.urlopen", side_effect=fake_urlopen):
+        health = client.get_health()
+    assert health.status == "ONLINE"
+    assert health.apps_count == 0
+    assert health.fallback_used is True
+    assert "requer autenticacao" in health.reason
+
+
+def test_api_token_do_ambiente_vira_header_bearer(monkeypatch) -> None:
+    monkeypatch.setenv("CHRYSALIS_API_TOKEN", "segredo-de-teste")
+    client = ChrysalisClient(base_url="http://127.0.0.1:8788")
+    captured = {}
+
+    def fake_urlopen(req, timeout=None):
+        captured.update(dict(req.headers))
+        return _resp(b'{"apps": []}')
+
+    with patch("engine.chrysalis_bridge.urllib.request.urlopen", side_effect=fake_urlopen):
+        client.list_apps()
+    assert captured.get("Authorization") == "Bearer segredo-de-teste"
+
+
+def test_sem_token_nao_envia_authorization(monkeypatch) -> None:
+    monkeypatch.delenv("CHRYSALIS_API_TOKEN", raising=False)
+    client = ChrysalisClient(base_url="http://127.0.0.1:8788")
+    captured = {}
+
+    def fake_urlopen(req, timeout=None):
+        captured.update(dict(req.headers))
+        return _resp(b'{"apps": []}')
+
+    with patch("engine.chrysalis_bridge.urllib.request.urlopen", side_effect=fake_urlopen):
+        client.list_apps()
+    assert "Authorization" not in captured
 
 
 def test_delegate_readonly_returns_plan_enforced() -> None:

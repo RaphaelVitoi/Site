@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
+import { useSession } from 'next-auth/react';
 import Header from '@/components/ui/layout/Header';
 
 jest.mock('next/navigation', () => ({
@@ -8,11 +9,13 @@ jest.mock('next/navigation', () => ({
 }));
 
 jest.mock('next-auth/react', () => ({
-  useSession: () => ({ data: null, status: 'unauthenticated' }),
+  useSession: jest.fn(() => ({ data: null, status: 'unauthenticated' })),
   signIn: jest.fn(),
   signOut: jest.fn(),
   getProviders: jest.fn(async () => ({})),
 }));
+
+const mockUseSession = useSession as jest.MockedFunction<typeof useSession>;
 
 jest.mock('next/link', () => {
   const MockLink = React.forwardRef<HTMLAnchorElement, React.AnchorHTMLAttributes<HTMLAnchorElement>>(
@@ -115,4 +118,26 @@ test('ArrowDown no trigger abre e foca o primeiro item', () => {
   fireEvent.keyDown(trigger, { key: 'ArrowDown' });
   expect(panel.classList.contains('block')).toBe(true);
   expect(document.activeElement).toBe(firstItem);
+});
+
+describe('escopo do menu Inteligência (área do operador)', () => {
+  afterEach(() => {
+    mockUseSession.mockReturnValue({ data: null, status: 'unauthenticated' } as never);
+  });
+
+  test('anônimo não vê o menu Inteligência (links do operador)', () => {
+    render(<Header />);
+    const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
+    expect(within(nav).queryByRole('link', { name: 'Inteligência' })).toBeNull();
+  });
+
+  test('usuário autenticado vê o menu Inteligência', () => {
+    mockUseSession.mockReturnValue({
+      data: { user: { email: 'leitor@exemplo.com' } },
+      status: 'authenticated',
+    } as never);
+    render(<Header />);
+    const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
+    expect(within(nav).getByRole('link', { name: 'Inteligência' })).toBeTruthy();
+  });
 });

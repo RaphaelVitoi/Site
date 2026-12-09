@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSession } from 'next-auth/react';
 import { useSurface } from '@/components/ui/layout/SurfaceContext';
 import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
@@ -175,6 +176,13 @@ function FooterBranding({ isLightPage }: Readonly<{ isLightPage: boolean }>) {
 
 function FooterNav({ isLightPage }: Readonly<{ isLightPage: boolean }>) {
   const navColorClass = isLightPage ? 'text-[var(--color-light-text-muted)]' : 'text-text-dim';
+  const { status: sessionStatus } = useSession();
+  // Atalhos do operador (/templo*, /dashboard*) só com sessão — mesma regra
+  // do Header (auditoria de routing 2026-12-09); o proxy decide o acesso.
+  const visibleLinks =
+    sessionStatus !== 'unauthenticated'
+      ? FOOTER_NAV_LINKS
+      : FOOTER_NAV_LINKS.filter((link) => !link.href.startsWith('/templo') && !link.href.startsWith('/dashboard'));
 
   return (
     <nav
@@ -182,7 +190,7 @@ function FooterNav({ isLightPage }: Readonly<{ isLightPage: boolean }>) {
       className={`relative mb-16 flex flex-wrap justify-center gap-x-10 gap-y-6 text-[0.65rem] font-black tracking-[0.3em] uppercase ${navColorClass}`}
     >
       <div className="pointer-events-none absolute -inset-x-20 inset-y-0 rounded-full bg-white/2 opacity-0 blur-2xl transition-opacity group-hover:opacity-100" />
-      {FOOTER_NAV_LINKS.map((link) => (
+      {visibleLinks.map((link) => (
         <Link
           key={link.href}
           href={link.href}

@@ -4,6 +4,11 @@ Protocol Chico SOTA v7.0 GOLD - Link-Time Pooling & Binary Footprint Minimizatio
 Author: Raphael Vitoi & Chico SOTA (Inspired by Andrew Grieve / Chromium JNI Zero)
 """
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como pool de metadados SOTA sustentado por teste de engines core.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from typing import Any
 
 

@@ -1,6 +1,38 @@
-# MCP Toolbox for Databases - Configuration
-# Documentation: https://github.com/googleapis/mcp-toolbox
+# ==============================================================================
+# MCP TOOLBOX FOR DATABASES — FONTE LOCAL DO PROJETO SITE
+# Documentation: https://mcp-toolbox.dev/ & https://github.com/googleapis/mcp-toolbox
+#
+# Antes esqueleto vazio (`sources: {} / tools: {}`); populado em 2026-12-09
+# (auditoria de routing) sobre o banco Prisma real do frontend. Todas as
+# ferramentas são SELECT com limite — leitura analítica para agentes,
+# nunca escrita fora do app. A configuração canônica multiprojeto continua
+# em ~/.gemini/config/tools.yaml; este arquivo é o recorte do Site.
+# ==============================================================================
 
-sources: {}
+sources:
+  site_prisma_sqlite:
+    type: sqlite
+    database: 'C:/Users/rapha/.gemini/Site/frontend/prisma/dev.db'
 
-tools: {}
+tools:
+  contar_conteudo_publicado:
+    type: sqlite-sql
+    source: site_prisma_sqlite
+    description: 'Conta o conteúdo publicado por categoria (Content.isPublished) — prova viva do loader /aulas e /biblioteca dinâmicos.'
+    statement: 'SELECT category, count(*) AS total FROM Content WHERE isPublished = 1 GROUP BY category ORDER BY total DESC;'
+
+  listar_metricas_perspectiva_recentes:
+    type: sqlite-sql
+    source: site_prisma_sqlite
+    description: 'Lista as métricas de perspectiva mais recentes (utility e coeficiente de insolência) gravadas pela telemetria do simulador.'
+    parameters:
+      - name: limit
+        type: integer
+        description: 'Quantidade máxima de registros a retornar.'
+    statement: 'SELECT perspectiveUtility, insolvencyCoefficient, createdAt FROM VitoiPerspectiveMetric ORDER BY createdAt DESC LIMIT :limit;'
+
+  contar_eventos_telemetria:
+    type: sqlite-sql
+    source: site_prisma_sqlite
+    description: 'Conta os eventos de telemetria registrados (QuizEngine + motor quântico) por usuário.'
+    statement: 'SELECT userId, count(*) AS total FROM TelemetryEvent GROUP BY userId ORDER BY total DESC LIMIT 20;'

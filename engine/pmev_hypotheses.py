@@ -12,6 +12,11 @@ O campo `estado_evidencia` existe para impedir que implementar uma formula seja
 lido como testar a hipotese. Hoje nenhuma hipotese tem evidencia reproduzivel.
 """
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como ledger executável H1-H12 — evidência por teste, não por painel.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from __future__ import annotations
 
 from dataclasses import dataclass

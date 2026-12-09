@@ -139,7 +139,23 @@ function evidenceLabel(
   return { text: t.noEvidence, toneClass: 'border-white/10 bg-white/5 text-text-muted' };
 }
 
-export function BenchmarkPmevContent({ data }: Readonly<{ data: BenchmarkHubPayload }>) {
+export interface EstudoHrcBenchmark {
+  source: string;
+  scenarioName: string;
+  stackBb: number;
+  bubbleFactor: number;
+  icmReqEquity: number;
+  pmevReqEquity: number;
+  deltaEquity: number;
+  hrcEvBb: number;
+  pmevEvBb: number;
+  monteCarloRuns: number;
+}
+
+export function BenchmarkPmevContent({
+  data,
+  estudoHrc,
+}: Readonly<{ data: BenchmarkHubPayload; estudoHrc?: EstudoHrcBenchmark }>) {
   const [locale, setLocale] = useState<Locale>('pt');
   const [stackFilter, setStackFilter] = useState<string>('all');
   const [posFilter, setPosFilter] = useState<string>('all');
@@ -576,6 +592,46 @@ export function BenchmarkPmevContent({ data }: Readonly<{ data: BenchmarkHubPayl
           </Link>
         </div>
       </section>
+
+      {estudoHrc && (
+        <section aria-label="Estudo HRC × PMev" className="space-y-4">
+          <h2 className="m-0 text-xl font-black tracking-tight text-white uppercase">
+            Estudo HRC × PMev <span className="text-text-muted text-sm">(banco de estudos)</span>
+          </h2>
+          <GlassPanel className="p-6">
+            <p className="text-text-muted m-0 text-sm">
+              Cenário persistido em `PmevBenchmarkStudy` —{' '}
+              <strong className="text-white">{estudoHrc.scenarioName}</strong> (stack {estudoHrc.stackBb} BB, bubble
+              factor {estudoHrc.bubbleFactor}), fonte: <span className="font-mono text-white">{estudoHrc.source}</span>,
+              verificados com {estudoHrc.monteCarloRuns.toLocaleString('pt-BR')} rodadas Monte Carlo.
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-3 font-mono text-xs sm:grid-cols-4">
+              <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3">
+                <span className="text-text-muted block text-[10px] uppercase">ICMev req</span>
+                <span className="mt-1 block text-base font-black text-white">{estudoHrc.icmReqEquity.toFixed(4)}</span>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3">
+                <span className="text-text-muted block text-[10px] uppercase">PMev req</span>
+                <span className="mt-1 block text-base font-black text-emerald-200">
+                  {estudoHrc.pmevReqEquity.toFixed(4)}
+                </span>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3">
+                <span className="text-text-muted block text-[10px] uppercase">Δ equidade (p.p.)</span>
+                <span className="mt-1 block text-base font-black text-amber-200">
+                  {(estudoHrc.deltaEquity * 100).toFixed(2)}
+                </span>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3">
+                <span className="text-text-muted block text-[10px] uppercase">EV HRC → PMev (BB)</span>
+                <span className="mt-1 block text-base font-black text-white">
+                  {estudoHrc.hrcEvBb.toFixed(2)} → {estudoHrc.pmevEvBb.toFixed(2)}
+                </span>
+              </div>
+            </div>
+          </GlassPanel>
+        </section>
+      )}
 
       {/* Section IV: Frontier Engines & API Parity */}
       <section aria-label={t.frontierTitle} className="space-y-4">

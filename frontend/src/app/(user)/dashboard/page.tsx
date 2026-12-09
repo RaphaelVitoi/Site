@@ -8,6 +8,7 @@ import { ChrysalisLiveEnginePanel } from '@/components/analytics/ChrysalisLiveEn
 import { NexusWarmupMeshPanel } from '@/components/analytics/NexusWarmupMeshPanel';
 import { NexusKeyPoolsPanel } from '@/components/analytics/NexusKeyPoolsPanel';
 import { buildNexusServerUrl } from '@/lib/api-contract';
+import { buscarPerfilPreditivoDoOperador } from '@/lib/server/predictive-profile';
 import { shouldQueryDashboardOrchestrator } from '@/lib/server/dashboard-orchestrator';
 import Link from 'next/link';
 import { ROUTES } from '@/constants/routes';
@@ -31,33 +32,9 @@ function isNetworkRefused(error: unknown): boolean {
   return false;
 }
 
-const ASCII_TO_UTF8_MAP = new Map<string, string>([
-  ['Aversao ao Risco', 'Aversão ao Risco'],
-  ['Pot Entrapment', 'Pot Entrapment'],
-  ['Miopia de Payjump', 'Miopia de Payjump'],
-  ['Excesso de Agressao', 'Excesso de Agressão'],
-  ['Passivo Estrutural (RIO)', 'Passivo Estrutural (RIO)'],
-  ['Desvio de Nash', 'Desvio de Nash'],
-]);
-
-function parseProfileMap(rawData: unknown): Map<string, number> {
-  const profile = new Map<string, number>();
-  if (typeof rawData !== 'object' || rawData === null || !('profile' in rawData)) {
-    return profile;
-  }
-  const rawProfile = (rawData as { profile?: unknown }).profile;
-  if (typeof rawProfile !== 'object' || rawProfile === null) {
-    return profile;
-  }
-
-  for (const [key, value] of Object.entries(rawProfile as Record<string, unknown>)) {
-    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
-    const mappedKey = ASCII_TO_UTF8_MAP.get(key) ?? key;
-    const numValue = typeof value === 'number' && Number.isFinite(value) ? value : 0;
-    profile.set(mappedKey, numValue);
-  }
-  return profile;
-}
+// O mapa ASCII→UTF-8 e a leitura do perfil vivem em
+// `lib/server/predictive-profile.ts` (fonte única, mesma da rota
+// `/api/v1/predictive`) — este dashboard não mantém parser paralelo.
 
 async function getOrchestratorTelemetry(requestId: string) {
   if (!shouldQueryDashboardOrchestrator()) {
@@ -118,41 +95,18 @@ async function getPredictiveProfile(requestId: string) {
     return { available: false, topVazamento: 'Indisponível' };
   }
 
-  try {
-    // SOTA: Fricção Zero. Substitui o subprocesso CLI pesado por um fetch direto
-    // ao motor aiohttp, unificando a topologia de comunicação no SSR.
-    const token = process.env['API_SECRET_TOKEN'] || '';
-    const res = await fetch(buildNexusServerUrl('/predictive-profile'), {
-      headers: {
-        'X-Request-Id': requestId,
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      signal: AbortSignal.timeout(6_000),
-      cache: 'no-store',
-    });
-
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-
-    const profile = parseProfileMap(data);
-    const sortedEntries = Array.from(profile.entries()).sort((a, b) => b[1] - a[1]);
-    const topLeak = sortedEntries[0]?.[0] ?? null;
-
-    return {
-      available: true,
-      topVazamento: topLeak,
-    };
-  } catch (error: unknown) {
-    if (isNetworkRefused(error)) {
-      if (process.env['NODE_ENV'] !== 'production' || process.env['DEBUG']) {
-        console.warn('[Predictive SOTA] Orquestrador offline (ECONNREFUSED) - usando fallback.');
-      }
-    } else {
-      console.error('[Predictive SOTA] Falha na inferência preditiva:', error);
-    }
-    // Fallback silencioso (Fricção Zero) para evitar ruptura em tela caso o modelo preditivo não esteja treinado
+  // Leitura única via lib compartilhada (mesma da rota /api/v1/predictive):
+  // perfil vazio/indisponível vira `available: false` + aviso na tela —
+  // nunca um top vazamento fabricado.
+  const profile = await buscarPerfilPreditivoDoOperador(requestId, 6_000);
+  if (!profile) {
     return { available: false, topVazamento: 'Indisponível' };
   }
+  const sortedEntries = Object.entries(profile).sort((a, b) => b[1] - a[1]);
+  return {
+    available: true,
+    topVazamento: sortedEntries[0]?.[0] ?? null,
+  };
 }
 
 export default async function DashboardPage() {

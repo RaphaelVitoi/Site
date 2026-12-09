@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { executeMatrixFreeEquilibrium, type EquilibriumAlgorithm } from '@/lib/matrixFreeEquilibrium';
+import { createPublicBeliefState } from '@/lib/pbsContract';
+import { pseudoHarmonicMapping } from '@/lib/claudicoTranslate';
 
 interface MatrixFreeApiPayload {
   readonly status?: string;
@@ -66,6 +68,52 @@ interface SolverPortfolioApiPayload {
     readonly game_value?: number;
   } | null;
 }
+
+interface DeepStackApiPayload {
+  readonly status?: string;
+  readonly street: string;
+  readonly gadget_game_bounds: Readonly<Record<string, number>>;
+  readonly aggregated_action_frequencies: Readonly<Record<string, number>>;
+  readonly iterations_run: number;
+}
+
+interface RebelApiPayload {
+  readonly status?: string;
+  readonly hero_range_entropy: number;
+  readonly villain_range_entropy: number;
+  readonly is_terminal: boolean;
+  readonly board_card_count: number;
+  readonly normalized_ranges_valid: boolean;
+  readonly entropy_delta_alert: string | null;
+}
+
+interface ClaudicoApiPayload {
+  readonly status?: string;
+  readonly mapped_distribution: Readonly<Record<string, number>>;
+  readonly target_bet: number;
+}
+
+const DEFAULT_DEEPSTACK_PAYLOAD = {
+  street: 'flop',
+  pot: 12,
+  ranges_ip: { AA: 0.4, AKs: 0.35, QQ: 0.25 },
+  ranges_oop: { KK: 0.45, JJ: 0.3, TT: 0.25 },
+  opponent_cfvs: {},
+  iterations: 100,
+} as const;
+
+const DEFAULT_REBEL_PAYLOAD = {
+  board: ['Ah', 'Kd', '2c'],
+  pot: 12.5,
+  hero_range: { AA: 0.5, KK: 0.3, AKs: 0.2 },
+  villain_range: { QQ: 0.4, JJ: 0.35, AKo: 0.25 },
+} as const;
+
+const DEFAULT_CLAUDICO_PAYLOAD = {
+  actual_bet: 50,
+  allowed_bets: [25, 75, 150],
+  pot_size: 100,
+} as const;
 
 interface EngineCallState<T> {
   readonly data: T | null;
@@ -170,15 +218,14 @@ const STATUS_TAG_TONE_CLASSES: Record<EngineCallState<unknown>['mode'], string> 
   unavailable: 'border-white/10 bg-white/5 text-text-muted',
 };
 
-function StatusTag({
-  mode,
-  text,
-}: Readonly<{ mode: EngineCallState<unknown>['mode']; text: string }>) {
+function StatusTag({ mode, text }: Readonly<{ mode: EngineCallState<unknown>['mode']; text: string }>) {
   const toneClass = STATUS_TAG_TONE_CLASSES[mode];
   const icon = mode === 'backend' ? 'fa-bolt' : 'fa-calculator';
 
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] ${toneClass}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] ${toneClass}`}
+    >
       <i className={`fa-solid ${icon} text-[9px]`} aria-hidden="true" />
       <span>{text}</span>
     </span>
@@ -188,6 +235,7 @@ function StatusTag({
 export function FrontierPmevLabPanel() {
   // 1. Matrix-Free OGDA/PDHG
   const [algo, setAlgo] = useState<EquilibriumAlgorithm>('pdhg');
+  const [localRuntime, setLocalRuntime] = useState<'typescript' | 'wasm'>('typescript');
   const [matrixState, setMatrixState] = useState<EngineCallState<MatrixFreeApiPayload>>(() => {
     const local = executeMatrixFreeEquilibrium({
       payoffs: DEFAULT_PAYOFF_MATRIX,
@@ -248,6 +296,27 @@ export function FrontierPmevLabPanel() {
     statusText: 'Aguardando sonda...',
   });
 
+  // 6. DeepStack Continual Resolving (sem gêmeo TS — backend ou indisponível)
+  const [deepstackState, setDeepstackState] = useState<EngineCallState<DeepStackApiPayload>>({
+    data: null,
+    mode: 'pending',
+    statusText: 'Aguardando execução...',
+  });
+
+  // 7. Rebel PBS (fallback local via contrato pbsContract)
+  const [rebelState, setRebelState] = useState<EngineCallState<RebelApiPayload>>({
+    data: null,
+    mode: 'pending',
+    statusText: 'Aguardando avaliação...',
+  });
+
+  // 8. Claudico Translate (fallback local harmônico em lib/claudicoTranslate)
+  const [claudicoState, setClaudicoState] = useState<EngineCallState<ClaudicoApiPayload>>({
+    data: null,
+    mode: 'pending',
+    statusText: 'Aguardando tradução...',
+  });
+
   const runMatrixFree = useCallback(async () => {
     const res = await postCanonicalSolver<MatrixFreeApiPayload>('matrix-free', {
       payoffs: DEFAULT_PAYOFF_MATRIX,
@@ -261,14 +330,28 @@ export function FrontierPmevLabPanel() {
       setMatrixState({ data: res.data, mode: 'backend', statusText: 'Backend Python SOTA' });
       return;
     }
-    const local = executeMatrixFreeEquilibrium({
-      payoffs: DEFAULT_PAYOFF_MATRIX,
-      rows: 2,
-      cols: 2,
-      algorithm: algo,
-      maxIters: 2000,
-      tol: 1e-6,
-    });
+    // Runtime local opt-in: WASM (Rust via wasm-pack) só carrega sob demanda
+    // do operador; TS puro é o default e o fallback do envelope decide.
+    let wasmExecutor = null;
+    if (localRuntime === 'wasm') {
+      try {
+        const mod = await import('@/lib/equilibriumWasmRuntime.browser');
+        wasmExecutor = await mod.createEquilibriumBrowserWasmExecutor();
+      } catch {
+        wasmExecutor = null;
+      }
+    }
+    const local = executeMatrixFreeEquilibrium(
+      {
+        payoffs: DEFAULT_PAYOFF_MATRIX,
+        rows: 2,
+        cols: 2,
+        algorithm: algo,
+        maxIters: 2000,
+        tol: 1e-6,
+      },
+      wasmExecutor ? { wasm: wasmExecutor, preferredRuntimes: ['wasm', 'typescript'] } : undefined,
+    );
     setMatrixState({
       data: {
         algorithm: local.result.algorithm,
@@ -281,9 +364,9 @@ export function FrontierPmevLabPanel() {
         villain_strategy: local.result.villainStrategy,
       },
       mode: 'local-fallback',
-      statusText: `Local (${local.runtimeUsed}) · HTTP ${res.status}`,
+      statusText: `Local (${local.runtimeUsed}${local.fallbackUsed ? ' · fallback' : ''}) · HTTP ${res.status}`,
     });
-  }, [algo]);
+  }, [algo, localRuntime]);
 
   const runMfg1d = useCallback(async () => {
     const res = await postCanonicalSolver<Mfg1DApiPayload>('mfg-1d', {
@@ -339,6 +422,73 @@ export function FrontierPmevLabPanel() {
     }
   }, [problemClass]);
 
+  const runDeepStack = useCallback(async () => {
+    const res = await postCanonicalSolver<DeepStackApiPayload>('deepstack-resolve', {
+      ...DEFAULT_DEEPSTACK_PAYLOAD,
+    });
+    if (res.ok) {
+      setDeepstackState({ data: res.data, mode: 'backend', statusText: 'Backend Python SOTA' });
+    } else {
+      setDeepstackState({ data: null, mode: 'unavailable', statusText: res.message });
+    }
+  }, []);
+
+  const runRebel = useCallback(async () => {
+    const res = await postCanonicalSolver<RebelApiPayload>('rebel-pbs', { ...DEFAULT_REBEL_PAYLOAD });
+    if (res.ok) {
+      setRebelState({ data: res.data, mode: 'backend', statusText: 'Backend Python SOTA' });
+      return;
+    }
+    // Fallback local: o contrato PBS computa as mesmas entropias no browser.
+    const pbs = createPublicBeliefState({
+      board: [...DEFAULT_REBEL_PAYLOAD.board],
+      pot: DEFAULT_REBEL_PAYLOAD.pot,
+      effectiveStack: 120,
+      heroRange: { ...DEFAULT_REBEL_PAYLOAD.hero_range },
+      villainRange: { ...DEFAULT_REBEL_PAYLOAD.villain_range },
+    });
+    const heroTotal = Object.values(DEFAULT_REBEL_PAYLOAD.hero_range).reduce((a, b) => a + b, 0);
+    const villainTotal = Object.values(DEFAULT_REBEL_PAYLOAD.villain_range).reduce((a, b) => a + b, 0);
+    setRebelState({
+      data: {
+        hero_range_entropy: Number(pbs.heroRangeEntropyBits.toFixed(4)),
+        villain_range_entropy: Number(pbs.villainRangeEntropyBits.toFixed(4)),
+        is_terminal: pbs.isTerminal,
+        board_card_count: pbs.board.length,
+        normalized_ranges_valid: Math.abs(heroTotal - 1) <= 0.05 && Math.abs(villainTotal - 1) <= 0.05,
+        entropy_delta_alert:
+          pbs.villainRangeEntropyBits < 1.0 && Object.keys(DEFAULT_REBEL_PAYLOAD.villain_range).length > 3
+            ? 'ALERTA: Range do adversario altamente polarizado (entropia < 1.0 bit).'
+            : null,
+      },
+      mode: 'local-fallback',
+      statusText: `Fallback local PBS · HTTP ${res.status}`,
+    });
+  }, []);
+
+  const runClaudico = useCallback(async () => {
+    const res = await postCanonicalSolver<ClaudicoApiPayload>('claudico-translate', {
+      ...DEFAULT_CLAUDICO_PAYLOAD,
+    });
+    if (res.ok) {
+      setClaudicoState({ data: res.data, mode: 'backend', statusText: 'Backend Python SOTA' });
+      return;
+    }
+    const dist = pseudoHarmonicMapping({
+      actualBet: DEFAULT_CLAUDICO_PAYLOAD.actual_bet,
+      allowedBets: DEFAULT_CLAUDICO_PAYLOAD.allowed_bets,
+      potSize: DEFAULT_CLAUDICO_PAYLOAD.pot_size,
+    });
+    setClaudicoState({
+      data: {
+        mapped_distribution: Object.fromEntries(Object.entries(dist).map(([k, v]) => [k, Number(v.toFixed(4))])),
+        target_bet: DEFAULT_CLAUDICO_PAYLOAD.actual_bet,
+      },
+      mode: 'local-fallback',
+      statusText: `Fallback harmônico local · HTTP ${res.status}`,
+    });
+  }, []);
+
   useEffect(() => {
     void runMatrixFree();
   }, [runMatrixFree]);
@@ -373,6 +523,16 @@ export function FrontierPmevLabPanel() {
           >
             <option value="pdhg">PDHG (Chambolle-Pock)</option>
             <option value="ogda">OGDA (Optimistic GDA)</option>
+          </select>
+          <select
+            aria-label="Runtime local Matrix-Free"
+            value={localRuntime}
+            onChange={(e) => setLocalRuntime(e.target.value as 'typescript' | 'wasm')}
+            className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 font-mono text-xs text-white uppercase"
+            title="WASM (Rust) só carrega sob demanda; TypeScript é o fallback do envelope"
+          >
+            <option value="typescript">Local: TypeScript</option>
+            <option value="wasm">Local: WASM (Rust)</option>
           </select>
           <button
             type="button"
@@ -479,7 +639,9 @@ export function FrontierPmevLabPanel() {
                 </span>
               </div>
               <div className="rounded-lg border border-white/10 bg-slate-950/60 p-2.5">
-                <span className="text-text-muted block text-[10px]">Bust Terminal ({mfgState.data.iterations_run} it)</span>
+                <span className="text-text-muted block text-[10px]">
+                  Bust Terminal ({mfgState.data.iterations_run} it)
+                </span>
                 <span className="text-white">{(mfgState.data.bust_mass_terminal * 100).toFixed(2)}%</span>
               </div>
             </div>
@@ -531,7 +693,9 @@ export function FrontierPmevLabPanel() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="m-0 text-base font-black text-white uppercase">PMev v3 · E-Graph Equality Saturation</h3>
-              <p className="text-text-muted m-0 mt-1 text-xs">Extração global de custo sobre operadores simbólicos PMev.</p>
+              <p className="text-text-muted m-0 mt-1 text-xs">
+                Extração global de custo sobre operadores simbólicos PMev.
+              </p>
             </div>
             <StatusTag mode={egraphState.mode} text={egraphState.statusText} />
           </div>
@@ -641,6 +805,129 @@ export function FrontierPmevLabPanel() {
           )}
         </GlassPanel>
       </div>
+
+      {/* 6. DeepStack Continual Resolving */}
+      <GlassPanel className="border-white/10 p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="m-0 text-base font-black text-white uppercase">
+              DeepStack Continual Resolving (Gadget Bounds)
+            </h3>
+            <p className="text-text-muted m-0 mt-1 text-xs">
+              Re-resolução contínua do subgame no flop com limites de contra-valor. Sem gêmeo TS: offline = indisponível
+              declarado.
+            </p>
+          </div>
+          <StatusTag mode={deepstackState.mode} text={deepstackState.statusText} />
+        </div>
+        <button
+          type="button"
+          onClick={() => void runDeepStack()}
+          className="bg-accent-indigo-surface rounded-lg border border-white/15 px-3.5 py-2 font-mono text-xs font-bold text-white uppercase"
+        >
+          Resolver DeepStack
+        </button>
+        {deepstackState.data && (
+          <div className="mt-4 space-y-2 font-mono text-xs">
+            <div className="rounded-lg border border-white/10 bg-slate-950/60 p-2.5">
+              <span className="text-text-muted">Frequências agregadas: </span>
+              <strong className="text-emerald-200">
+                {Object.entries(deepstackState.data.aggregated_action_frequencies)
+                  .map(([a, f]) => `${a} ${(f * 100).toFixed(1)}%`)
+                  .join(' · ')}
+              </strong>
+              <span className="text-text-muted"> · {deepstackState.data.iterations_run} iters</span>
+            </div>
+            <div className="rounded-lg border border-white/10 bg-slate-950/60 p-2.5">
+              <span className="text-text-muted">Gadget bounds: </span>
+              <span className="text-white">
+                {Object.entries(deepstackState.data.gadget_game_bounds)
+                  .map(([k, v]) => `${k}=${v.toFixed(3)}`)
+                  .join(' · ')}
+              </span>
+            </div>
+          </div>
+        )}
+      </GlassPanel>
+
+      {/* 7. Rebel PBS */}
+      <GlassPanel className="border-white/10 p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="m-0 text-base font-black text-white uppercase">
+              Rebel PBS · Entropia do Public Belief State
+            </h3>
+            <p className="text-text-muted m-0 mt-1 text-xs">
+              Entropias de Shannon dos ranges público no board Ah Kd 2c. Fallback local computa as mesmas entropias pelo
+              contrato PBS.
+            </p>
+          </div>
+          <StatusTag mode={rebelState.mode} text={rebelState.statusText} />
+        </div>
+        <button
+          type="button"
+          onClick={() => void runRebel()}
+          className="bg-accent-indigo-surface rounded-lg border border-white/15 px-3.5 py-2 font-mono text-xs font-bold text-white uppercase"
+        >
+          Avaliar PBS
+        </button>
+        {rebelState.data && (
+          <div className="mt-4 space-y-2 font-mono text-xs">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-lg border border-white/10 bg-slate-950/60 p-2.5">
+                <span className="text-text-muted block text-[10px]">Entropia Hero (bits)</span>
+                <span className="text-emerald-200">{rebelState.data.hero_range_entropy.toFixed(4)}</span>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-slate-950/60 p-2.5">
+                <span className="text-text-muted block text-[10px]">Entropia Villain (bits)</span>
+                <span className="text-amber-200">{rebelState.data.villain_range_entropy.toFixed(4)}</span>
+              </div>
+            </div>
+            {rebelState.data.entropy_delta_alert && (
+              <div className="rounded-lg border border-rose-500/30 bg-rose-950/30 p-2.5 text-rose-200">
+                {rebelState.data.entropy_delta_alert}
+              </div>
+            )}
+          </div>
+        )}
+      </GlassPanel>
+
+      {/* 8. Claudico Translate */}
+      <GlassPanel className="border-white/10 p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="m-0 text-base font-black text-white uppercase">
+              Claudico · Tradução Harmônica de Aposta Off-Tree
+            </h3>
+            <p className="text-text-muted m-0 mt-1 text-xs">
+              Aposta real de 50 BB fora da árvore distribuída nos nós vizinhos (25/75) pela relação harmônica
+              pseudo-harmônica do Claudico.
+            </p>
+          </div>
+          <StatusTag mode={claudicoState.mode} text={claudicoState.statusText} />
+        </div>
+        <button
+          type="button"
+          onClick={() => void runClaudico()}
+          className="bg-accent-indigo-surface rounded-lg border border-white/15 px-3.5 py-2 font-mono text-xs font-bold text-white uppercase"
+        >
+          Traduzir Aposta
+        </button>
+        {claudicoState.data && (
+          <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-xs">
+            {Object.entries(claudicoState.data.mapped_distribution)
+              .sort(([a], [b]) => Number(a) - Number(b))
+              .map(([bet, w]) => (
+                <span
+                  key={bet}
+                  className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-200"
+                >
+                  {bet}bb → {(w * 100).toFixed(1)}%
+                </span>
+              ))}
+          </div>
+        )}
+      </GlassPanel>
     </div>
   );
 }

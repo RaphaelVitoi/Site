@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import type { Scenario } from '@/components/simulator/solver/types';
 
 const MasterSimulatorDynamic = dynamic(() => import('@/components/simulator/MasterSimulator'), {
   ssr: false,
@@ -26,6 +27,8 @@ function SimulatorSkeleton() {
   );
 }
 
-export default function MasterSimulatorLoader() {
-  return <MasterSimulatorDynamic />;
+export default function MasterSimulatorLoader({
+  cenariosIniciais,
+}: Readonly<{ cenariosIniciais?: readonly Scenario[] }> = {}) {
+  return <MasterSimulatorDynamic cenariosIniciais={cenariosIniciais} />;
 }

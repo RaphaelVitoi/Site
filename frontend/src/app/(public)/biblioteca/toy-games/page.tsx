@@ -14,6 +14,7 @@ import { ROUTES } from '@/constants/routes';
 import { ArticleShell } from '@/components/ui/layout/ArticleShell';
 import { extractMarkdownToc } from '@/lib/heading-slugger';
 import { SITE_CONFIG } from '@/constants/site';
+import ToyGamesLab from '@/content/interativo/toy_games_page';
 
 export const metadata: Metadata = {
   title: 'Toy Games (Predator Mode)',
@@ -89,6 +90,11 @@ export default function ToyGamesPage() {
       <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
         <SotaMarkdown content={content} demoteHeadings />
       </GlassPanel>
+
+      {/* Laboratório interativo: cenários-extremo com Risk Premiums declarados.
+          O modelo de deslocamento é didático-linear (declarado no palco);
+          o cálculo de equilíbrio real está no Laboratório Canônico abaixo. */}
+      <ToyGamesLab />
 
       <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
         <div>

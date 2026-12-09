@@ -9,6 +9,11 @@ Conexao fractal com o Voice Nexus Orchestrator (127.0.0.1:9333), provendo:
 4. Interface assincrona (aiohttp) e sincrona (urllib) com timeouts estritos e resiliencia.
 """
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como cliente legado de voz; a voz real entra pelo gateway :9333 via BFF /api/v1/voice/*.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from __future__ import annotations
 
 import base64

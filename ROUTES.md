@@ -14,8 +14,9 @@ updated_at: 2026-12-07
 > `frontend/scripts/check-routes-parity.mjs` (`npm run check:routes` em
 > `frontend/`): rota física, handler de API, redirect, versão ou catálogo
 > editorial (`frontend/src/lib/editorial-catalog.ts` × diretórios de
-> frontend/src/app/(public)/biblioteca/*) divergente derruba o script. Não criar rota sem o filesystem +
-> este mapa concordarem; não editar rotas à mão aqui sem tocar os dois.
+> frontend/src/app/(public)/biblioteca/*) divergente derruba o script. Não criar
+> rota sem o filesystem + este mapa concordarem; não editar rotas à mão aqui sem
+> tocar os dois.
 
 ## Stack
 
@@ -24,8 +25,10 @@ updated_at: 2026-12-07
 - Cada rota = pasta com `page.tsx` dentro de `frontend/src/app/`; grupos
   `(public)`, `(lab)`, `(user)`, `(auth)` não aparecem na URL
 - Handlers de API = `route.ts`/`route.tsx` sob `frontend/src/app/api/`
-- Inventário medido em 2026-12-07: **55 `page.tsx`** e **39 handlers de API** (a
-  O4 removeu `GET /api/v1/content/[slug]`, sem consumidores)
+- Inventário medido em 2026-12-09: **55 `page.tsx`** e **37 handlers de API** (a
+  O4 removeu `GET /api/v1/content/[slug]`, sem consumidores; a auditoria de
+  routing de 2026-12-09 arquivou `/api/og` e `/api/sota/laya` bare — ver "Rotas
+  removidas")
 
 ## Rotas de página (55)
 
@@ -84,10 +87,10 @@ updated_at: 2026-12-07
 ```
 
 > Nota de inventário: `/biblioteca/falacia-das-pot-odds-e-perspectiva` consta de
-> `frontend/src/constants/routes.ts e do índice, mas **não tem page.tsx` física** — resolve
-> via `/biblioteca/[slug]` com conteúdo publicado (verificado na O4: publicado
-> no banco, categoria `biblioteca`). Os 28 artigos físicos acima coexistem com o
-> canal dinâmico pelo loader único da O4.
+> `frontend/src/constants/routes.ts e do índice, mas **não tem page.tsx`
+> física** — resolve via `/biblioteca/[slug]` com conteúdo publicado (verificado
+> na O4: publicado no banco, categoria `biblioteca`). Os 28 artigos físicos
+> acima coexistem com o canal dinâmico pelo loader único da O4.
 
 ### Laboratórios — `(lab)`
 
@@ -113,10 +116,9 @@ updated_at: 2026-12-07
 /login                                Autenticação (auth)
 ```
 
-## Rotas de API (39)
+## Rotas de API (37)
 
 ```text
-/api/og                               OG image generator (route.tsx)
 /api/auth/[...nextauth]               NextAuth
 /api/v1/engine-capabilities           Capacidades do motor
 /api/v1/gemma                         Gemma
@@ -134,7 +136,6 @@ updated_at: 2026-12-07
 /api/sota/counterfactual              Contrafactual
 /api/sota/icm-transitions             Transições ICM
 /api/sota/key-pools                   Pools de chaves
-/api/sota/laya                        Laya
 /api/sota/laya/predict                Predição Laya
 /api/sota/laya/solve                  Solução Laya
 /api/sota/laya/status                 Status Laya
@@ -177,19 +178,21 @@ updated_at: 2026-12-07
 
 ### Rotas removidas sem destino válido (histórico, sem redirect)
 
-| Rota antiga          | Motivo                                          |
-| :------------------- | :---------------------------------------------- |
-| `/tools/icm`         | Componente legado arquivado, sem destino válido |
-| `/tools/masterclass` | Redirect órfão deletado                         |
-| `/tools/toy-games`   | Redirect órfão deletado                         |
+| Rota antiga          | Motivo                                                                                |
+| :------------------- | :------------------------------------------------------------------------------------ |
+| `/tools/icm`         | Componente legado arquivado, sem destino válido                                       |
+| `/tools/masterclass` | Redirect órfão deletado                                                               |
+| `/tools/toy-games`   | Redirect órfão deletado                                                               |
+| `/api/og`            | Arquivada 2026-12-09 (zero consumidores; OG é `frontend/src/app/opengraph-image.tsx`) |
+| `/api/sota/laya`     | Arquivada 2026-12-09 (bare sem consumidor; vivem `laya/predict\|solve\|status`)       |
 
 ## Regras de Routing
 
 1. **Aulas** vivem em `/aulas/`. Não criar aulas na raiz do app.
 2. **Artigos e ensaios** vivem em `/biblioteca/`.
-3. **Laboratórios são rotas** sob os grupos do App Router (/simulador/*,
-   `/quiz`, /templo/*) — exceção registrada; a regra anterior ("ferramentas
-   não são rotas separadas") está revogada por contradizer a arquitetura real.
+3. **Laboratórios são rotas** sob os grupos do App Router (/simulador/_,
+   `/quiz`, /templo/_) — exceção registrada; a regra anterior ("ferramentas não
+   são rotas separadas") está revogada por contradizer a arquitetura real.
 4. **Redirects** moram em `frontend/next.config.js` e são espelhados na tabela
    acima; o script de paridade confere os dois lados.
 5. **Rotas dinâmicas** (`[slug]`): contrato único server-side em
@@ -201,6 +204,24 @@ updated_at: 2026-12-07
    próprias rotas `[slug]`.
 6. **Paridade obrigatória:** `npm run check:routes` (em `frontend/`) deve passar
    antes de qualquer mudança de rota/redirect/versão ser considerada concluída.
+7. **Escopo tem quatro tiers declarados** (auditoria de routing 2026-12-09) — o
+   nome do grupo ou do namespace não decide o tier, esta tabela decide:
+
+   | Tier                  | Páginas                                 | APIs                                                                                                                               | Guarda                                                                                              |
+   | :-------------------- | :-------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+   | Público editorial     | `(public)`                              | `health` (probe), `og` via `opengraph-image.tsx`                                                                                   | nenhuma                                                                                             |
+   | Público-computacional | `/simulador/*`, `/quiz` (grupo `(lab)`) | `bayesian-range`, `counterfactual`, `icm-transitions`, `pmev-pdf`, `voice/*`                                                       | nenhuma (cálculo puro sem estado/segredo; corpo validado)                                           |
+   | Sessão                | —                                       | proxies Nexus (`canonical`, `pluribus`, `s1/*`, `timesfm`, `heatmap`, `logs`), `gemma`, `rag`, `search`, `predictive`, `telemetry` | sessão (`auth()`/token na rota)                                                                     |
+   | Operador              | `/templo*`, `/dashboard*`               | `vitoi/*`, `key-pools`, `nexus-mesh`, `chrysalis`, `laya/*`, `engine-capabilities`                                                 | `frontend/src/proxy.ts`: sessão **e** e-mail em `NEXUS_OPERATOR_EMAILS` (lista vazia falha fechado) |
+
+8. **Gate único no `proxy.ts`** (Next 16): CSP com nonce por tipo de rota + tier
+   operador acima. O sitemap exclui a área do operador (`/templo*` e
+   `/dashboard*` — crawler só receberia redirect-login); Header e Footer só
+   anunciam o menu/links do operador com sessão. A autorização real é sempre do
+   proxy/rota, nunca da ocultação visual.
+9. **Saúde de probe:** `GET /api/v1/health` não tem consumidor in-repo por
+   desenho — é o contrato de sonda externa (infra/CI) do Next, que por sua vez
+   reporta o backend Nexus `:17042`. Não remover sem substituir a sonda.
 
 ## Componentes de Layout
 
@@ -210,4 +231,6 @@ updated_at: 2026-12-07
   cada segmento (O2): `(public)` com superfície `auto`, `(lab)` com o
   `SotaGlobalSyncProvider`, `(user)`/`(auth)` sem sync
 - `frontend/src/components/ui/layout/Header.tsx` — navegação principal; links
-  via `frontend/src/constants/routes.ts`
+  via `frontend/src/constants/routes.ts`; menu do operador só com sessão
+- `frontend/src/proxy.ts` — gate de borda (Next 16): CSP por nonce + tier
+  operador (regra 7 acima); substitui o antigo `middleware.ts`

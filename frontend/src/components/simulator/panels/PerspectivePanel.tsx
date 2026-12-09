@@ -18,6 +18,7 @@ import { useSotaSync } from '@/components/simulator/hooks/useSotaSync';
 import { ProspectRiskCorridorWidget } from '@/components/simulator/ui/ProspectRiskCorridorWidget';
 import type { CanonicalAnchor } from '@/lib/prospectCorridor';
 import type { PerspectiveWorkerRequest, SimulatorWorkerResponse } from '../workers/insolvencyProtocol';
+import { KAPPA_HM2, resumoKappaHm2 } from '@/lib/kappaCalibration';
 
 const DEFAULT_STACKS = [9.4, 52.4, 22.2, 7, 44.3, 24.3, 40, 13.4, 55];
 const DEFAULT_PRIZES = [237.34, 170.96, 135.17, 109.99, 90.28, 73.95, 59.92, 47.56, 36.47];
@@ -145,6 +146,7 @@ export default function PerspectivePanel({
   const [isNearPayjump, setIsNearPayjump] = useState(initialIsNearPayjump);
   const [blindsRising, setBlindsRising] = useState(initialBlindsRising);
   const [kappa, setKappa] = useState(0.5);
+  const [usandoKappaHm2, setUsandoKappaHm2] = useState(false);
   const [humanNoiseFactor, setHumanNoiseFactor] = useState(0);
   const [activeAnchorId, setActiveAnchorId] = useState<string>('custom');
 
@@ -466,9 +468,27 @@ export default function PerspectivePanel({
             max="1"
             step="0.05"
             value={kappa}
-            onChange={(e) => setKappa(Number.parseFloat(e.target.value))}
+            onChange={(e) => {
+              setKappa(Number.parseFloat(e.target.value));
+              setUsandoKappaHm2(false);
+            }}
             className="sota-range-slider sota-slider-indigo cursor-pointer"
           />
+          <div className="flex items-center gap-3 px-1">
+            <button
+              type="button"
+              disabled={!KAPPA_HM2}
+              onClick={() => {
+                if (!KAPPA_HM2) return;
+                setKappa(KAPPA_HM2.kappa);
+                setUsandoKappaHm2(true);
+              }}
+              className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] font-bold text-white uppercase transition-colors hover:bg-white/10 disabled:opacity-40"
+            >
+              Calibrar κ via hm2
+            </button>
+            {usandoKappaHm2 && <span className="text-text-dim text-[10px]">{resumoKappaHm2()}</span>}
+          </div>
         </div>
 
         <div className="flex flex-col justify-center gap-1 rounded-2xl border border-white/6 bg-slate-950/40 p-5 shadow-inner transition-colors duration-300 hover:border-white/10">

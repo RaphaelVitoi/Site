@@ -15,7 +15,7 @@ import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { TemploHubNavbar } from '@/components/analytics/TemploHubNavbar';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaButton } from '@/components/ui/layout/SotaButton';
-import { CANONICAL_LAYA_MODEL, CANONICAL_LAYA_REPO, type LayaSolverBridgePayload } from '@/lib/laya';
+import { CANONICAL_LAYA_MODEL, CANONICAL_LAYA_REPO, speculativeSolve, type LayaSolverBridgePayload } from '@/lib/laya';
 
 type LayaTab = 'workbench' | 'telemetria' | 'deploy';
 
@@ -335,6 +335,7 @@ interface LayaWorkbenchTabProps {
   readonly error: string | null;
   readonly activeSolver: SolverConfig;
   readonly bridgeResult: LayaSolverBridgePayload | null;
+  readonly speculativePreview: boolean;
   readonly serviceStatus: ServiceStatus;
   readonly onExecuteBridge: () => void;
   readonly onRefreshStatus: () => void;
@@ -351,6 +352,7 @@ function LayaWorkbenchTab({
   error,
   activeSolver,
   bridgeResult,
+  speculativePreview,
   serviceStatus,
   onExecuteBridge,
   onRefreshStatus,
@@ -464,6 +466,16 @@ function LayaWorkbenchTab({
       <div className="space-y-6 lg:col-span-7">
         {bridgeResult ? (
           <>
+            {speculativePreview && (
+              <div
+                role="status"
+                className="rounded-lg border border-amber-500/40 bg-amber-950/40 p-3 text-xs text-amber-200"
+              >
+                <i className="fa-solid fa-bolt mr-1.5" />
+                Pré-visualização especulativa S1 (heurística local, sem pesos do checkpoint) — aguardando a liquidação
+                no gateway Laya. Os sinais abaixo serão substituídos pelo resultado liquidado.
+              </div>
+            )}
             {/* Top Gauges: RLCD Signals */}
             <GlassPanel className="border-cyan-500/30 bg-cyan-950/10 p-6">
               <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
@@ -875,6 +887,7 @@ export default function LayaSolverBridgePage() {
   const [stateInput, setStateInput] = useState<string>(PRESET_SCENARIOS[0]?.state || '');
   const [loading, setLoading] = useState<boolean>(false);
   const [bridgeResult, setBridgeResult] = useState<LayaSolverBridgePayload | null>(null);
+  const [speculativePreview, setSpeculativePreview] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<LayaTab>('workbench');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -909,31 +922,35 @@ export default function LayaSolverBridgePage() {
   const handleExecuteBridge = async () => {
     setLoading(true);
     setError(null);
+    // Execução especulativa S1: a prévia heurística aparece no ato e a
+    // liquidação (gateway :8192 via rota) a substitui. Se a liquidação
+    // falhar, `settledPromise` devolve o próprio objeto especulativo —
+    // referência idêntica é o sinal honesto de "não liquidou".
+    const { speculativeResult, settledPromise } = speculativeSolve(
+      selectedSolverId,
+      stateInput,
+      activeSolver.defaultParams,
+      undefined,
+      { timeoutMs: 20_000 },
+    );
+    setBridgeResult(speculativeResult);
+    setSpeculativePreview(true);
     try {
-      const json = await fetchJson<{
-        status?: string;
-        error?: string;
-        bridge_result?: LayaSolverBridgePayload;
-      }>('/api/sota/laya/solve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          solver_name: selectedSolverId,
-          state: stateInput,
-          base_parameters: activeSolver.defaultParams,
-        }),
-        timeoutMs: 20_000,
-      });
-
-      if (!json || json.status === 'ERROR' || !json.bridge_result) {
-        throw new Error(json?.error || 'Resposta inválida do gateway Laya.');
+      const settled = await settledPromise;
+      if (settled === speculativeResult) {
+        setError(
+          'Gateway Laya indisponível ou timeout — exibindo a modulação especulativa S1 (sem pesos). Verifique o microserviço :8192 e tente de novo.',
+        );
+      } else {
+        setBridgeResult(settled);
+        setSpeculativePreview(false);
       }
-      setBridgeResult(json.bridge_result);
       // Atualiza o indicador de status em tempo real após a modulação
       void refreshServiceStatus();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Falha na requisição da rota /api/sota/laya/solve';
       setError(msg);
+      setSpeculativePreview(true);
     } finally {
       setLoading(false);
     }
@@ -971,6 +988,7 @@ export default function LayaSolverBridgePage() {
             error={error}
             activeSolver={activeSolver}
             bridgeResult={bridgeResult}
+            speculativePreview={speculativePreview}
             serviceStatus={serviceStatus}
             onExecuteBridge={handleExecuteBridge}
             onRefreshStatus={refreshServiceStatus}

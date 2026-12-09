@@ -4,6 +4,10 @@
 # ==============================================================================
 
 # 1. INFRAESTRUTURA E RUNTIME (DENSIDADE ZERO) ────────────────────────────────
+# JSONL de memoria runtime gerado em execucao pelo S1 (append-only):
+# nao e fonte versionavel e nao deve bloquear suite_verde (marcador de arvore).
+# Os datasets data/vegaml_pseudo_*.jsonl versionados permanecem rastreados.
+data/vegaml_gold_memory-rag.jsonl
 node_modules/
 .venv/
 __pycache__/
@@ -263,6 +267,10 @@ frontend/src/projects/subagents/
 frontend/.claude/
 /history/
 .grepai/
+
+# Resto de scratch local sem dono (auditoria de routing 2026-12-09):
+# 2 arquivos untracked, nao versionar por acidente.
+/queue/
 
 # Estado e memoria do harness WorkBuddy (2026-12-04). Fica FORA do versionamento:
 # a memoria de curto/medio prazo do harness nao e fonte de verdade do produto, e

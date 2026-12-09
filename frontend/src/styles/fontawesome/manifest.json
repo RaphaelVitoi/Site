@@ -31,6 +31,7 @@
     "camera",
     "caret-right",
     "chalkboard-user",
+    "chart-area",
     "chart-column",
     "chart-line",
     "chart-pie",
@@ -173,22 +174,12 @@
     "wifi",
     "xmark"
   ],
-  "marcas": [
-    "discord",
-    "google",
-    "instagram",
-    "linkedin-in",
-    "markdown",
-    "twitch",
-    "twitter",
-    "whatsapp",
-    "youtube"
-  ],
+  "marcas": ["discord", "google", "instagram", "linkedin-in", "markdown", "twitch", "twitter", "whatsapp", "youtube"],
   "fontes": {
     "fa-solid-900": {
-      "glifos": 171,
+      "glifos": 172,
       "bytes_origem": 119488,
-      "bytes_recorte": 16216
+      "bytes_recorte": 16284
     },
     "fa-regular-400": {
       "glifos": 31,

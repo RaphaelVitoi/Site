@@ -2,7 +2,7 @@
   "version": "8.0.0",
   "protocol": "CHICO_SOTA_v8_GOLD",
   "governance": "Raphael Vitoi",
-  "last_audit": "2026-08-24T22:16:00-03:00",
+  "last_audit": "2026-12-09T20:03:18-03:00",
   "sota_guard": {
     "tri_state_policy": {
       "SUCESSO": {
@@ -68,6 +68,13 @@
           "description": "Extrator de telemetria em tempo real para o dashboard executivo.",
           "command": "python scripts/ops/get_dashboard_telemetry.py",
           "sla_seconds": 2.0
+        },
+        "scripts/ops/atualizar_catalogo_scripts.py": {
+          "utility": "UTIL",
+          "runtime": "Python 3.14",
+          "description": "Regenera o SCRIPTS_CATALOG.json a partir da árvore viva: remove entradas mortas, atualiza last_audit e publica a cobertura (rastreados × catalogados).",
+          "command": "python scripts/ops/atualizar_catalogo_scripts.py",
+          "sla_seconds": 5.0
         }
       }
     },
@@ -199,5 +206,12 @@
         }
       }
     }
+  },
+  "coverage": {
+    "tracked_scripts": 160,
+    "cataloged": 18,
+    "uncovered": 142,
+    "note": "Catálogo curado das entradas críticas; scripts fora dele seguem descobertos por git ls-files/pela CLI nexus. Cobertura é medida, não presumida — regenerar com scripts/ops/atualizar_catalogo_scripts.py.",
+    "removed_dead_entries": []
   }
 }

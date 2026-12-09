@@ -7,6 +7,9 @@
     Inicia, monitora e mantem ativo o servico externo AGPL Chrysalis Live Engine
     em loopback restrito (127.0.0.1:8788). Nenhum codigo AGPL e copiado para o repositorio;
     o servico e consumido estritamente via HTTP no adapter engine/chrysalis_bridge.py.
+    Desde 2026-12-09 o runtime Nexus tambem sobe o servico sozinho
+    (engine/chrysalis_lifecycle.py, idempotente, CHRYSALIS_AUTOSTART=false
+    desliga); este script segue como override manual equivalente.
 
 .PARAMETER Port
     Porta TCP do servico (Padrao: 8788).

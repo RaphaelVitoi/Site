@@ -43,11 +43,57 @@ const apis = files
   .sort();
 
 const errors = [];
+
+// Match por token exato (fronteira de whitespace/backtick): `includes`
+// aceitava '/templo' documentado só via '/templo/analytics' — fantasma
+// passava. Token exato fecha essa classe (auditoria de routing 2026-12-09).
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const documentada = (rota) => new RegExp(`(^|[\\s\`])${escapeRegExp(rota)}(?=$|[\\s\`])`, 'm').test(routesDoc);
+
 for (const p of pages) {
-  if (p !== '/' && !routesDoc.includes(p)) errors.push(`rota não documentada: ${p}`);
+  if (p !== '/' && !documentada(p)) errors.push(`rota não documentada: ${p}`);
 }
 for (const a of apis) {
-  if (!routesDoc.includes(a)) errors.push(`API não documentada: ${a}`);
+  if (!documentada(a)) errors.push(`API não documentada: ${a}`);
+}
+
+// Reverso anti-fantasma: toda rota listada nos blocos ```text das seções de
+// páginas/APIs do ROUTES.md precisa existir no filesystem (documentar rota
+// morta reprova tanto quanto omitir uma viva).
+function secao(heading) {
+  const i = routesDoc.indexOf(heading);
+  if (i < 0) return '';
+  const rest = routesDoc.slice(i + heading.length);
+  const next = rest.search(/\n## /);
+  return next < 0 ? rest : rest.slice(0, next);
+}
+
+function tokensDeBloco(texto) {
+  return [...texto.matchAll(/```text\r?\n([\s\S]*?)```/g)].flatMap((m) =>
+    m[1]
+      .split('\n')
+      .map((l) => l.trim().split(/\s+/)[0])
+      .filter((t) => t && t.startsWith('/')),
+  );
+}
+
+for (const p of new Set(tokensDeBloco(secao('## Rotas de página')))) {
+  if (!pages.includes(p)) errors.push(`rota documentada sem page.tsx: ${p}`);
+}
+for (const a of new Set(tokensDeBloco(secao('## Rotas de API')))) {
+  if (!apis.includes(a)) errors.push(`API documentada sem handler: ${a}`);
+}
+
+// Contagens declaradas nos títulos das seções conferem com o filesystem.
+const contagemDeclarada = (heading) => {
+  const m = new RegExp(`## ${escapeRegExp(heading)} \\((\\d+)\\)`).exec(routesDoc);
+  return m ? Number(m[1]) : null;
+};
+if (contagemDeclarada('Rotas de página') !== pages.length) {
+  errors.push(`contagem declarada de páginas diverge do filesystem (${pages.length})`);
+}
+if (contagemDeclarada('Rotas de API') !== apis.length) {
+  errors.push(`contagem declarada de APIs diverge do filesystem (${apis.length})`);
 }
 
 const nextVersion = pkg.dependencies?.next;
@@ -59,10 +105,18 @@ const redirectsBlock = nextConfig.slice(nextConfig.indexOf('async redirects()'),
 const redirectSources = [...redirectsBlock.matchAll(/source:\s*'([^']+)'/g)].map((m) => m[1]);
 const redirectDest = [...redirectsBlock.matchAll(/destination:\s*'([^']+)'/g)].map((m) => m[1]);
 for (const s of redirectSources) {
-  if (!routesDoc.includes(s)) errors.push(`redirect não espelhado em ROUTES.md: ${s}`);
+  if (!documentada(s)) errors.push(`redirect não espelhado em ROUTES.md: ${s}`);
 }
 for (const d of redirectDest) {
-  if (!routesDoc.includes(d)) errors.push(`destino de redirect não espelhado: ${d}`);
+  if (!documentada(d)) errors.push(`destino de redirect não espelhado: ${d}`);
+}
+
+// Política do espelho atual: todos os redirects são permanentes (a tabela
+// do ROUTES.md declara a coluna para os 13). Divergência exige atualizar
+// script + tabela juntos — nunca um dos dois sozinho.
+const permanentes = [...redirectsBlock.matchAll(/permanent:\s*true/g)].length;
+if (permanentes !== redirectSources.length) {
+  errors.push(`redirects não-permanentes detectados (${permanentes}/${redirectSources.length} permanentes)`);
 }
 
 // Catálogo editorial SSOT (O3): slugs do catálogo == ROUTES.LIBRARY == diretórios físicos.

@@ -5,11 +5,7 @@ import { FileEditorPanel } from './viewer/FileEditorPanel';
 import { CodeTextViewer, HtmlDocumentViewer, JsonTreeViewer } from './viewer/JsonAndHtmlViewers';
 import { EditorialReaderViewer, MarkdownViewer } from './viewer/MarkdownAndReaderViewers';
 import { PdfVisualViewer } from './viewer/PdfVisualViewer';
-import {
-  MediaOrArchiveViewer,
-  SpreadsheetViewer,
-  StructuredDocumentViewer,
-} from './viewer/StructuredAndDataViewers';
+import { MediaOrArchiveViewer, SpreadsheetViewer, StructuredDocumentViewer } from './viewer/StructuredAndDataViewers';
 import {
   computeCsvChartData,
   computeViewerFileFlags,
@@ -33,15 +29,12 @@ import {
 export { formatFileSize } from './viewer/types';
 export type {
   ChartDataPoint,
-  DocxBlock,
   FileCategory,
   FileContent,
   FileItem,
   MarkdownTabMode,
   PdfTabMode,
-  PptxSlide,
   ReaderFontSize,
-  StructuredDocument,
   UniversalDocumentViewerProps,
 } from './viewer/types';
 
@@ -93,7 +86,14 @@ function ReaderContent({
   setFontSize,
 }: Pick<
   ViewerContentPanelProps,
-  'selectedFile' | 'fileContent' | 'docViewTab' | 'setDocViewTab' | 'docSearch' | 'setDocSearch' | 'fontSize' | 'setFontSize'
+  | 'selectedFile'
+  | 'fileContent'
+  | 'docViewTab'
+  | 'setDocViewTab'
+  | 'docSearch'
+  | 'setDocSearch'
+  | 'fontSize'
+  | 'setFontSize'
 >) {
   const structured = fileContent?.structured;
   if (!structured) {
@@ -292,7 +292,7 @@ export function UniversalDocumentViewer({
     flags.isDelimitedEditable,
     flags.rawUrl,
     fileContent,
-    onSaveContent
+    onSaveContent,
   );
   const find = useViewerFind(viewerRootRef, editor.isEditing, selectedFile.path);
 

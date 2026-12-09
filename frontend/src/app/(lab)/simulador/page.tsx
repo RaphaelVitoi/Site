@@ -6,6 +6,9 @@
  */
 
 import type { Metadata } from 'next';
+import prisma from '@/lib/prisma';
+import { mapearCenarioDoBanco } from '@/lib/dbScenarioMapper';
+import type { Scenario } from '@/components/simulator/solver/types';
 import { ErrorBoundary } from '@/components/analytics/ErrorBoundary';
 import { SotaHubNavbar } from '@/components/simulator/SotaHubNavbar';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
@@ -17,7 +20,22 @@ export const metadata: Metadata = {
     'Laboratório completo de Perspectiva Matemática (PMev), Risk Premium, Bubble Factor, Downward Drift e execução WASM.',
 };
 
-export default function MotorPage() {
+export default async function MotorPage() {
+  // Cenários publicados no banco abrem o Atlas (mapper falha-fechado por
+  // linha); banco offline degrada para os fixtures TS com aviso em log.
+  let cenariosIniciais: Scenario[] = [];
+  try {
+    const rows = await prisma.icmScenario.findMany({
+      where: { isPublished: true },
+      include: { quizzes: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    cenariosIniciais = rows
+      .map((row) => mapearCenarioDoBanco(row))
+      .filter((c): c is NonNullable<typeof c> => c !== null);
+  } catch (error) {
+    console.warn('[SIMULADOR] IcmScenario indisponível — usando fixtures TS:', error);
+  }
   return (
     <div
       className="simulator-immersive bg-bg-base text-text-bright font-body min-h-screen overflow-x-hidden pt-3"
@@ -37,7 +55,7 @@ export default function MotorPage() {
 
       {/* O Simulador Mestre ICM Unificado (full-width) */}
       <ErrorBoundary>
-        <MasterSimulatorLoader />
+        <MasterSimulatorLoader cenariosIniciais={cenariosIniciais} />
       </ErrorBoundary>
     </div>
   );

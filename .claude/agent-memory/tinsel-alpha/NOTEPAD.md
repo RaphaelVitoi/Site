@@ -15,17 +15,26 @@ updated_at: 2026-12-09
 
 ## Âncora da sessão
 
-- **2026-12-09 — Formato dimensional + SonarLint + deps
-  (ses_da42b4b1bffeqin5Tn9L9kxVNF).** Auditoria Orca do lote Biblioteca,
-  padronização no formato da `/aulas/leitura-icm` (rail 1600, painel `lg:p-16`,
-  `h2` em escala `sota-page-title`, medida `--measure-wide` 1168), lote completo
-  de diagnósticos SonarLint/Tailwind um por um e atualização de deps
-  (fastapi/regex/hypothesis/schemathesis/knip/PowerShell 7.7.1 via winget).
-  Lições caras promovidas ao `MEMORY.md` no mesmo dia (EOL/indent churn,
-  `uv sync` × extras, `String.raw` no manifesto, falso positivo S4782 com
-  `// NOSONAR`). Handoff: `reports/HANDOFF-2026-12-09-biblioteca-formato.md`.
-  Calibração: nenhum score fornecido nesta sessão — portão aberto (3 sessões),
-  proponho ao Tier 0; sem evento de feedback criado.
+- **2026-12-09 — Auditoria de routing/wiring + Chrysalis ligado ao runtime
+  (ses_da31c10c6ffeG6aDZblVkUKt1Z).** Auditoria completa (55 páginas, 39→37
+  APIs, ~55 endpoints Nexus, 30 capacidades, Prisma, engines TS/Py/WASM)
+  aprovada pelo Tier 0 e executada como evolução integrada em TDD por pacotes:
+  honestidade (mock fora do InsolvencyMatrix), escopo em 4 tiers declarados no
+  ROUTES.md, arquivamentos com ponteiro, integrações (Toy Games vivo, WASM
+  opt-in, DeepStack/Rebel/Claudico, Lesson fallback, quiz Prisma+fixture,
+  IcmScenario no Atlas, VitoiMetric lido, PmevBenchmarkStudy sincronizado,
+  hm2→κ=0,8068 medido de 60 mil mãos), paridade fortalecida e provada por
+  mutação. Chrysalis :8788 ganhou lifecycle idempotente no Nexus + saúde em duas
+  camadas (401 real do binário 1.0.6) e foi subido ao vivo. Lições caras
+  promovidas ao `MEMORY.md` (format-on-save do IDE, NUL pós-restart,
+  record_index lê o índice, ruff-format ao tocar .py, env-substitution do
+  Toolbox). Registros: `reports/AUDITORIA-2026-12-09-routing-wiring.md`
+  (§11/§12) + `reports/HANDOFF-2026-12-09-routing-wiring.md`. Calibração: nenhum
+  score fornecido nesta sessão — sem evento criado (portão §8.3 aguarda o Tier
+  0). Pendência operacional declarada: instância Nexus em execução assume o
+  kickoff Chrysalis no próximo restart natural;
+  `data/vegaml_gold_memory-rag.jsonl` untracked é artefato runtime/teste, fora
+  do commit.
 
 ## Fila de carry-over (pendências herdadas — dono: Tier 0)
 

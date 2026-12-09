@@ -1,3 +1,7 @@
+# Stack do APLICATIVO Site (backend Nexus :17042 + frontend Next).
+# Fronteira declarada (auditoria de routing 2026-12-09): NAO confundir com
+# infra/docker-compose.yml — stack distinta de integrações da malha
+# (n8n/RAGFlow, servicos chico-mesh-infra). Nada se importa entre elas.
 services:
   backend:
     build:

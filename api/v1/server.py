@@ -279,6 +279,28 @@ async def start_api_server(manager: QueueManager, port: int = 17042):
             bind_host,
             bind_port,
         )
+        # Chrysalis (:8788): kickoff fire-and-forget do ensure idempotente —
+        # o serviço externo sobe junto com o runtime em vez de depender de
+        # start manual (adaptação 2026-12-09; desligável com
+        # CHRYSALIS_AUTOSTART=false). Nunca bloqueia nem derruba a API.
+        try:
+            from engine.chrysalis_bridge import ChrysalisClient  # noqa: PLC0415 - kickoff tardio, fora do grafo de import do módulo
+            from engine.chrysalis_lifecycle import ensure_chrysalis_service  # noqa: PLC0415
+
+            _chrysalis_task = asyncio.create_task(
+                asyncio.to_thread(ensure_chrysalis_service, ChrysalisClient().base_url)
+            )
+
+            def _log_chrysalis_kickoff(task: asyncio.Task) -> None:
+                exc = task.exception()
+                if exc is not None:
+                    logger.warning("Chrysalis ensure falhou no startup: %s", exc)
+                else:
+                    logger.info("Chrysalis ensure no startup: %s", task.result())
+
+            _chrysalis_task.add_done_callback(_log_chrysalis_kickoff)
+        except Exception as exc:  # kickoff é best-effort por construção
+            logger.warning("Chrysalis ensure não agendado no startup: %s", exc)
         # Roda indefinidamente
         await asyncio.Event().wait()
     except OSError:
