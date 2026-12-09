@@ -94,10 +94,34 @@ from typing import BinaryIO, NamedTuple
 import psutil
 
 RAIZ = Path(__file__).resolve().parents[2]
-MARCADOR = RAIZ / ".git" / "sota-suite-verde"
-MARCADOR_BUCKETS = RAIZ / ".git" / "sota-suite-buckets.json"
+
+
+def _git_dir_comum() -> Path:
+    # Em worktree linkado, .git e arquivo-ponteiro (gitdir: ...) — o diretorio
+    # comum (onde vivem lock e marcador) e o da arvore principal. Sem isso o
+    # hook quebra em worktree filho com FileNotFoundError no lock (medido em
+    # orca/workspaces/Site/lobster, 2026-12-09).
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--git-common-dir"],
+            cwd=str(RAIZ),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    comum = Path(out) if out else RAIZ / ".git"
+    return comum if comum.is_absolute() else RAIZ / comum
+
+
+GIT_DIR_COMUM = _git_dir_comum()
+MARCADOR = GIT_DIR_COMUM / "sota-suite-verde"
+MARCADOR_BUCKETS = GIT_DIR_COMUM / "sota-suite-buckets.json"
 VERSAO_DO_CONTRATO = 1
-ARQUIVO_TRAVA = RAIZ / ".git" / "sota-suite-verde.lock"
+ARQUIVO_TRAVA = GIT_DIR_COMUM / "sota-suite-verde.lock"
 OUTLIER_TEST_FILES: tuple[str, ...] = (
     "tests/test_record_index.py",
     "tests/test_timesfm_agent_calibration.py",
