@@ -1,0 +1,24 @@
+S6-F3 conjunto minimo declarado — reproduzibilidade ambiente (teste targeted laya)
+Data/hop: S5-F3 reprodutibilidade (Sprint 6), executor Artifex, dispatch ctx_fc3c30cad3e4.
+
+BASE
+- Clone limpo: git clone de C:\Users\rapha\.gemini\Site para C:\Users\rapha\AppData\Local\Temp\opencode\s6f3-clone (TEMP, fora da arvore), HEAD 175c3d7c786280c52ee29820bb04abdacf9d02a1, status limpo apos o hop. Clone nao contem diffs nao-commitados da arvore principal (por desenho do clone git).
+- Interpretador do clone: CPython 3.13.18 via uv venv --python 3.13 (3.7s). Decisao nomeada: 3.13 dentro de requires-python >=3.12 (pyproject.toml:12); o .venv principal roda 3.15.3, onde o bloqueio cp315 de wheels torch/onnxruntime foi registrado no qualificador do Aeris — usar 3.13 elimina essa classe de desvio para este targeted.
+
+CONJUNTO DECLARADO (unico install executado, sem uv sync simples):
+  uv pip install --python <clone>\.venv\Scripts\python.exe pytest pytest-cov pytest-asyncio "laya==0.6.0"
+  Tempo medido: 20.5s (cache uv quente do host; frio nao medido).
+  Resolvidos observados (selecao): torch==2.15.0, transformers==5.27.0, safetensors==0.8.0, vegaml==0.20.8, numpy (via deps), typer/rich (via pytest-cov/deps).
+RUNBOOK: uv sync SIMPLES esta PROIBIDO como passo de aceite deste hop (traz o conjunto inteiro do pyproject e mascara o minimo); o caminho aceito e venv novo + uv pip install do conjunto acima. Repetir do zero: apagar o clone em TEMP, clonar de novo do HEAD corrente, recriar a venv 3.13 e reinstalar exatamente este conjunto.
+
+TARGETED NO CLONE
+- Comando: <clone>\.venv\Scripts\python.exe -m pytest tests/test_laya_bridge.py -q (cwd = clone)
+- Resultado: 24 passed, 0 failed, 0 skipped, exit 0, 17.12s.
+- Resolucao no clone: importlib.metadata.version("laya") = 0.6.0; laya.__file__ = <clone>\.venv\Lib\site-packages\laya\__init__.py; sys.path[6] = <clone>\.venv\Lib\site-packages; PYTHONPATH ausente; VIRTUAL_ENV do host (raiz .gemini) presente mas ignorado pelo prefixo do executavel.
+
+DESVIOS RESTANTES (um a um: pacote + descricao + dono)
+1. Versoes resolvidas latest em vez dos pins do uv.lock da arvore principal (ex.: torch 2.15.0/transformers 5.27.0 observados) — uv pip install ignora o lock; reprodutibilidade estrita de versao exigiria constraints derivadas do uv.lock. Dono: coordenacao (decidir se o manifesto vira constraints pinadas).
+2. onnxruntime (extra "onnx" do laya, METADATA linha 47) NAO instalado por desenho — nao e dependencia core nem do targeted; em Python 3.15 ele e o bloqueio cp315 nomeado. Dono: hop futuro que exercitar o extra onnx (gate proprio).
+3. Python 3.13.18 (uv managed) diverge do 3.15.3 da .venv principal: o verde aqui prova reproduzibilidade do targeted na familia >=3.12 com wheels, nao a bitola 3.15. Dono: S6-F1/F2 ja cobrem o ambiente 3.15 principal.
+4. Cache quente do uv no host (install em 20.5s) — duracao de install frio nao medida. Dono: proxima repeticao em host frio ou runner limpo.
+5. Clone TEMP descartavel: nada disto toca a arvore principal nem o diff nao-commitado Farol/S2/S3. Dono: n/a (descartavel por desenho).
