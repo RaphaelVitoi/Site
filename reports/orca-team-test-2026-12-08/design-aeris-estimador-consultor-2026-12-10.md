@@ -4,10 +4,13 @@
   do Tier 0 na reunião de feedback com a Virtus (2026-12-10).
 - Direção: Tier 0 (transferir ETAs ao Aeris como transversal + consultor, com
   canal direto ao Tier 1). Guardrails da Virtus aceitos integralmente (ver §2).
-- Estado: **v1.4** — submetido a Virtus e Ars em 2026-12-10; ambos responderam
-  no ato (ver §Entrega). Ajustes deles + aditivo de vice-liderança do Ars (§2.1,
-  direção do Tier 0) incorporados abaixo. Piloto aguarda a Virtus nomear a
-  missão candidata (plano da Sprint 4 do Ars ao fechar a Sprint 3).
+- Estado: **v1.5** — v1.4 submetido a Virtus e Ars em 2026-12-10 (ambos
+  responderam; ver §Entrega). Pilotos executados: Sprint 4 (retroativo reprovado
+  por observabilidade; estimador vivo exercido em 6 hops) e Sprint 5
+  (prospectivo: precisão **não aprovada** no F5 — circuito sim, calibração não;
+  veredito do Ars em `sprint5-processo-log.md`). Calibração v1.1 do estimador
+  (§§4–5) incorporada pós-Sprint 5. Escrita em charter/skill segue aguardando
+  veredito incorporado + ordem expressa do Tier 0 (§8).
 - Não é alteração de skill, de `fractal-delegation` nem do texto T20 (gate
   próprio). Nenhum commit/push sob este design sem ordem do Tier 0.
 
@@ -106,7 +109,12 @@ que já tem (modelo aditivo, T20 regra 7; ritual 23:30, `fractal-delegation`
    dispatch.
 3. **Durante**: se o desvio real sair da faixa, o Aeris recalibra e publica a
    revisão como registro novo (o anterior não é editado); alerta de travamento
-   segue o gatilho de guarda já vigente (§12 do fractal), direto ao Tier 1.
+   segue o gatilho de guarda já vigente (§12 do fractal), direto ao Tier 1. A
+   coordinator confere o dispatch-show nos marcos ETA e ETA+2σ do compromisso e
+   nomeia a anomalia **no cruzamento** (progress_note passivo não acorda o
+   coordinator — dever explícito dela, medido na Sprint 5 F3); o status por
+   marco ao Tier 1 é o timer primário do acompanhamento (vigia orientada a
+   evento, sem polling).
 4. **Fechamento do salto**: linha declarado×real entra no dataset append-only;
    anomalia nomeada se real > previsto + 2σ (σ definido em §5).
 
@@ -125,6 +133,16 @@ Estimador (publicado por salto, sem caixa-preta):
   fora dele.)
 - Servidor quente/frio é dimensão do backtest, não ruído: hop frio não compõe
   célula quente em silêncio — ou célula própria, ou OOD (condição do Ars, §7).
+- **Fator dual-executor (calibração Sprint 5, provisório n=1):** hop com mais de
+  um executor (lead + co-executor) multiplica a mediana da célula por **≥1,6×**,
+  com o termo de coordenação nomeado no `metodo` (evidência: Sprint 5 F1 —
+  célula de executor único 83s, real dual 185s; nem o compromisso divergente de
+  130s cobriu). Fator é piso até n≥3 dual, nunca teto silencioso.
+- **Fator tentativas em aceite repetitivo:** hop cujo aceite exige N execuções
+  integrais/consecutivas prevê **total = piso × tentativas declaradas** (mínimo
+  exigido + margem de repetição nomeada no `metodo`), nunca o piso de uma
+  execução (evidência: Sprint 5 F3 — piso 240s, real 1.846s com 5 integrais
+  medidas até as 2 consecutivas verdes).
 
 Schema v2 (JSONL diário, estende o atual `id/direcao/created_at/chars/erro`):
 

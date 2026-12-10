@@ -173,7 +173,19 @@ def test_o_guard_le_e_sai_com_once(nx, tmp_path):
     entra em loop -- que e o que torna o guard testavel."""
     from typer.testing import CliRunner  # noqa: PLC0415
 
-    resultado = CliRunner().invoke(nx.app, ["ops", "guard", "--once"])
+    # Leitura abaixo de todos os tetos: o contrato deste teste e o laco sair
+    # com --once, nao as acoes reais de camada. Sem o mock, a pressao viva da
+    # maquina (commit > teto sob carga da suite) disparava acoes reais
+    # (keepalive do Ollama, GC/trim) dentro do CliRunner — nao-determinismo
+    # medido na integral (ValueError: I/O operation on closed file no teardown).
+    leitura = {
+        "ram": {"valor": 50.0, "teto": 98.0, "unidade": "%", "pressao": 0.51},
+        "commit": {"valor": 50.0, "teto": 92.0, "unidade": "%", "pressao": 0.54},
+        "vram": {"valor": None, "teto": 85.0, "unidade": "%", "pressao": None},
+        "cache": {"valor": 0.0, "teto": 4096.0, "unidade": "MB", "pressao": 0.0},
+    }
+    with patch.object(nx, "_medir_pressao", return_value=leitura):
+        resultado = CliRunner().invoke(nx.app, ["ops", "guard", "--once"])
     assert resultado.exit_code == 0, resultado.output
 
 

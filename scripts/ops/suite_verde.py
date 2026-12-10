@@ -91,9 +91,39 @@ import threading
 import time
 from typing import BinaryIO, NamedTuple
 
-import psutil
+try:
+    import psutil
+except ImportError:  # interpretador errado: a guarda no main() nomeia o erro antes de qualquer uso
+    psutil = None  # type: ignore[assignment]
 
 RAIZ = Path(__file__).resolve().parents[2]
+
+
+def _interpretadores_esperados(raiz: Path) -> tuple[Path, Path]:
+    return (raiz / ".venv" / "Scripts" / "python.exe", raiz / ".venv" / "bin" / "python")
+
+
+def erro_interpretador(executable: str | Path, raiz: Path | None = None) -> str | None:
+    """None se o interpretador e a .venv do repo; senao erro nomeando atual vs esperado.
+
+    Medido na Sprint 5 (F1): o python do PATH resolve a venv RAIZ (laya 0.5.13)
+    e o da .venv do Site resolve o pin declarado (laya 0.6.0) -- a mesma arvore
+    passava ou falhava conforme quem invocava. Interpretador errado e erro de
+    invocacao, nao de codigo: falha cedo, nomeando os dois lados. Sem .venv no
+    disco (clone/CI sem ambiente pinado) nao ha o que guardar -- nao bloqueia.
+    """
+    base = (raiz or RAIZ).resolve()
+    esperados = [p.resolve() for p in _interpretadores_esperados(base)]
+    if not any(e.exists() for e in esperados):
+        return None
+    atual = Path(executable).resolve()
+    if any(str(atual).lower() == str(e).lower() for e in esperados):
+        return None
+    return (
+        f"interpretador errado: atual={atual} esperado={esperados[0]}"
+        f" (alternativa: {esperados[1]}); rode com a .venv do Site "
+        "(uv run / .venv/Scripts/python.exe), nunca o python do PATH"
+    )
 
 
 def _git_dir_comum() -> Path:
@@ -1035,6 +1065,10 @@ def main(argv: list[str]) -> int:
 
     if acao == "invalidate":
         return _acao_invalidar()
+    erro = erro_interpretador(sys.executable)
+    if erro is not None:
+        print(f"[SUITE] {erro}", file=sys.stderr)
+        return 2
     if acao == "check":
         return _acao_check()
     if acao == "check-head":

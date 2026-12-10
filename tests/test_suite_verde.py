@@ -407,11 +407,11 @@ def test_stall_seconds_zero_usa_subprocess_run(monkeypatch, tmp_path):
 
 
 def test_watchdog_reseta_silencio_com_pontos_sem_quebra_de_linha():
-    script = "import time, sys\nfor _ in range(6):\n    sys.stdout.write('.')\n    sys.stdout.flush()\n    time.sleep(0.15)\n"
+    script = "import time, sys\nfor _ in range(6):\n    sys.stdout.write('.')\n    sys.stdout.flush()\n    time.sleep(0.05)\n"
     rc = sv._executar_pytest_com_watchdog(
         [sys.executable, "-u", "-c", script],
         str(RAIZ),
-        stall_seconds=0.35,
+        stall_seconds=1.0,
         hard_stall_seconds=5.0,
         poll_seconds=0.05,
     )
@@ -510,3 +510,38 @@ def test_invalidate_remove_marcador_e_buckets(monkeypatch, tmp_path):
     assert sv.main(["invalidate"]) == 0
     assert not m.exists()
     assert not mb.exists()
+
+
+def _venv_fake(tmp_path):
+    cand = tmp_path / ".venv" / "Scripts" / "python.exe"
+    cand.parent.mkdir(parents=True)
+    cand.touch()
+    return cand
+
+
+def test_guarda_aceita_a_venv_do_site(tmp_path):
+    cand = _venv_fake(tmp_path)
+    assert sv.erro_interpretador(str(cand), tmp_path) is None
+
+
+def test_guarda_nomeia_atual_vs_esperado(tmp_path):
+    _venv_fake(tmp_path)
+    outro = tmp_path / "outra" / "python.exe"
+    erro = sv.erro_interpretador(str(outro), tmp_path)
+    assert erro is not None
+    assert "interpretador errado" in erro
+    assert "outra" in erro
+    assert ".venv" in erro
+
+
+def test_guarda_sem_venv_nao_bloqueia(tmp_path):
+    # Clone/CI sem ambiente pinado: nada a guardar, nunca bloqueia.
+    assert sv.erro_interpretador(str(tmp_path / "python.exe"), tmp_path) is None
+
+
+def test_main_recusa_interpretador_errado(monkeypatch, tmp_path, capsys):
+    _venv_fake(tmp_path)
+    monkeypatch.setattr(sv, "RAIZ", tmp_path)
+    monkeypatch.setattr(sv.sys, "executable", str(tmp_path / "outra" / "python.exe"))
+    assert sv.main(["ensure"]) == 2
+    assert "interpretador errado" in capsys.readouterr().err

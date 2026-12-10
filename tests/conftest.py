@@ -21,6 +21,31 @@ from typing import Any
 import pytest
 
 
+def _guardar_interpretador_do_repo() -> None:
+    """Falha na coleta se o pytest nao rodou com o interpretador deste checkout.
+
+    Sem a guarda, um `python` do PATH resolve para outra venv (ex.: a da raiz
+    do monorepo) e dependencias divergentes (laya 0.5.x vs pin 0.6) vazam
+    para a suite como falhas de contrato opacas. O caminho canonico e o
+    .venv do proprio checkout (hospedeiro ou worktree apos setup).
+    """
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parent.parent
+    esperado = raiz / ".venv" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+    atual = Path(sys.executable).absolute()
+    if os.path.normcase(str(atual)) != os.path.normcase(str(esperado)):
+        raise RuntimeError(
+            "Interpretador incorreto para a suite deste repo: "
+            f"atual={atual} esperado={esperado}. "
+            "Rode a partir da raiz do repo com .venv\\Scripts\\python.exe -m pytest (Windows) "
+            "ou uv run pytest (cria/usa o .venv do checkout)."
+        )
+
+
+_guardar_interpretador_do_repo()
+
+
 def _configurar_safetensors_pread_windows() -> None:
     """Evita access violation de `mmap` em `torch/storage.py` sob xdist no Windows."""
     if sys.platform != "win32" or not os.environ.get("PYTEST_XDIST_WORKER"):
