@@ -19,7 +19,8 @@ estimativa; (3) backtest retroativo honesto — retroativo não finge
 (Aeris prevê cada hop, Virtus compromete) e da vice-liderança (consulta
 registrada + drill de failover); (5) tudo sob os gates existentes sem tocar no
 que já fechou (T18 executada em 2026-12-09,
-`REGISTRO-2026-12-09-orca-fechamento.md`; texto T20 com gate próprio, intacto).
+`reports/REGISTRO-2026-12-09-orca-fechamento.md`; texto T20 com gate próprio,
+intacto).
 
 ## Fases
 
@@ -38,13 +39,17 @@ que já fechou (T18 executada em 2026-12-09,
   os de 2026-12-08 não são editados). Regras de honestidade:
   `fila_s`/`execucao_s` separados só onde os três carimbos existirem — senão
   `parede_s` + fila `unknown` explícito; `prev_aeris_s=null` no retroativo (não
-  houve Aeris prevendo), `eta_executor_s` = ETA literal do dispatch com msg id
+  houve Aeris prevendo) e `compromisso_virtus_s` também null (não houve
+  compromisso registrado nas missões antigas) — honestidade simétrica dos dois
+  lados da chave dupla; `eta_executor_s` = ETA literal do dispatch com msg id
   citado onde ele exista. Ao final, a **tabela de abertura v0** (mediana/faixa/n
   por classe×executor onde n permitir; OOD declarado onde não permitir).
 - **F3 Validador (Artifex, código escopado fora de produto):** script que valida
   o dataset — campos/tipos do schema, ids citados existentes nas fontes,
   `fila+execução ≈ parede` onde ambos existem — com relatório de violações.
-  Nenhum código de produto é tocado.
+  Nenhum código de produto é tocado. O caminho do validador — arquivo novo em
+  `reports/orca-team-test-2026-12-08/`, fora de produto — é nomeado em F0 para o
+  target lock ser conferível (ajuste da Virtus).
 - **F4 Validação independente (Sentinela):** re-deriva amostra do dataset por
   conta própria, confere zero-invenção (todo `unknown` tem motivo na fonte),
   declara N/A com motivo onde couber.
@@ -53,11 +58,19 @@ que já fechou (T18 executada em 2026-12-09,
   parte, não disfarçada); viés/erro medidos só sobre hops com ETA literal;
   spot-check estratificado máx(5, ⌈20%⌉) com re-medição de carimbos. Veredito
   por item: dataset aprovado ou reprovado para sustentar a tabela de abertura.
+  Adaptação arbitrada pelo Ars: recuperabilidade é métrica separada da cobertura
+  do piloto vivo — nunca fundir as duas (cobertura só vale com `prev_aeris`
+  registrado antes do dispatch, verificável no spot); célula sem n não vira
+  número silencioso (regra do estimador §5).
 - **F6 Drill de failover (Virtus + Ars, simulado):** transferência e devolução
-  de coordenação num run de teste — snapshots `run-show --full` antes/depois,
-  registros `acting-coordinator`, notificação ao Tier 1 — **sem** stall real e
-  sem fingir incidente. A Sentinela observa e registra as fricções. Exercita o
-  §2.1 antes da primeira ativação real (dívida predita na avaliação do design).
+  de coordenação num run **novo e descartável** (não o run de missões reais:
+  `run-use` cerca o outro coordinator por `consumer_fenced`, medido na S3) —
+  snapshots `run-show --full` antes/depois, registros `acting-coordinator`,
+  notificação ao Tier 1 — **sem** stall real e sem fingir incidente. A Sentinela
+  observa e registra as fricções. Exercita o §2.1 antes da primeira ativação
+  real (dívida predita na avaliação do design). O drill prova só o caminho
+  mecânico: ativação real segue exigindo validação independente da Sentinela
+  antes do veredito do Ars + declaração-cabeçalho (condição do aditivo §2.1).
 
 ## Fluxo, ETAs e envelope
 
@@ -88,7 +101,8 @@ veredito do Ars → Tier 1, com residuais nomeados.
 - Escrita só em arquivos novos desta missão (`benchmarks-v2-*`, validador,
   relatórios em `reports/orca-team-test-2026-12-08/`) e nas memórias dos bots.
 - Zero edição em código de produto, skill, design v1.4 ou texto T20.
-- Zero commit/push da equipe sem ordem expressa registrada (Tier 0/Tier 1).
+- Zero commit/push da equipe sem ordem expressa do Tier 0 (ordem do Tier 1 não
+  autoriza commit — condição do Ars, design §10/charter).
 - Trabalho lateral só pelas regras do design §6 (janela com TTL, disjunto ou
   somente-leitura, aprovação da Virtus).
 - Listener `:3000`/`:17042` intocados — esta missão não precisa de servidor.
@@ -98,3 +112,13 @@ veredito do Ars → Tier 1, com residuais nomeados.
 - Proposta à Virtus: `msg_3a9fdec08334` · ao Ars: `msg_5d70fb05d9b5`
   (2026-12-10, sem hops despachados; respostas no mailbox do remetente do
   design).
+- Respostas (2026-12-10): Virtus `msg_667a13064f35` (09:41:13Z) — **ACEITO como
+  candidata, nomeação condicional ao F0** (moldura do Ars ou este brief;
+  critérios da Sentinela antes do F1; limiares retroativos antes do F5), com
+  ajustes incorporados acima (F2 `compromisso_virtus_s=null`, F3 caminho nomeado
+  em F0, F6 run novo descartável). Ars `msg_a3dbb485fc48` (09:41:41Z) — **ACEITE
+  PARA O PLANO DA SPRINT 4 COM AJUSTES**: condições de adaptação do F5
+  arbitradas e incorporadas; ajustes (a) commit só sob ordem expressa do Tier 0,
+  (b) caminho exato do registro de fechamento em `reports/` (não no subdiretório
+  da equipe), (c) drill limitado ao caminho mecânico — todos incorporados nesta
+  revisão do brief.
