@@ -202,6 +202,21 @@ digest das 23:30 vão ao mailbox do Tier 1 sem transitar pela líder (cópia
 informativa a ela quando operante) — se ela travar, o alerta e a coletânea já
 estão fora dela, e o Tier 1 desonera a líder desse tráfego.
 
+### Aeris estimador-consultor (formalizado 2026-12-10, Sprints 4–5)
+
+Transversal fora do ciclo decisório; prevê por classe×executor
+(mediana/faixa/método/n/OOD declarados) _antes_ do dispatch, append-only; o
+compromisso é do coordinator (divergência só com fator medido distinto do
+qualificador embutido na previsão, registrada como `motivo_divergencia`); sem
+previsão no timer, vale o fallback caseiro registrado — consultar nunca
+bloqueia; publica a janela de status (quem/arquivos/dependências/até quando, TTL
+= teto da faixa; expirada = desconhecido); backtest periódico com denominadores
+explícitos e spot-check do Ars; retroativo nunca é preenchido por inferência
+(`started_at` ausente ⇒ fila/execução null declarados). **Precisão pontual não é
+garantida:** a estreia viva reprovou viés/erro nos limiares da régua do Ars (n=3
+declarado); os limiares seguem como critério de calibração continuada no
+backtest.
+
 ## 13. Aprendizagem por reforço calibrada (não agressiva)
 
 O loop não pune — **reforça o padrão medido e corrige o desvio nomeado**:

@@ -324,6 +324,98 @@ revisoes_de_ancora:
       afirmaca o datada deste registro e alterada: o que ele afirmou sobre esses
       arquivos c ontinua verdadeiro nos pontos e datas em que afirmou; a revisao
       registra a m udanca sobancora para o portao.
+  - registro: registro-2026-12-08-canal-direto-aeris
+    caminhos:
+      - .agents/skills/fractal-delegation/SKILL.md
+    parecer: >-
+      Ancora revisada na formalizacao Sprint 5 (2026-12-10): acrescimo aditivo
+      no 
+      paragrafo 12 da skill fractal-delegation (Aeris estimador-consultor),
+      aprova do no veredito F5 do Ars + ordem expressa do Tier 0; nenhuma linha
+      preexiste nte alterada no significado. As afirmacoes datadas deste
+      registro seguem ver dadeiras nos pontos e datas em que as afirmou.
+  - registro: registro-2026-12-08-criterio-skill-metacognicao
+    caminhos:
+      - .agents/skills/fractal-delegation/SKILL.md
+    parecer: >-
+      Ancora revisada na formalizacao Sprint 5 (2026-12-10): acrescimo aditivo
+      no 
+      paragrafo 12 da skill fractal-delegation (Aeris estimador-consultor),
+      aprova do no veredito F5 do Ars + ordem expressa do Tier 0; nenhuma linha
+      preexiste nte alterada no significado. As afirmacoes datadas deste
+      registro seguem ver dadeiras nos pontos e datas em que as afirmou.
+  - registro: registro-2026-12-08-emenda-e-tier1-orca
+    caminhos:
+      - .agents/skills/fractal-delegation/SKILL.md
+    parecer: >-
+      Ancora revisada na formalizacao Sprint 5 (2026-12-10): acrescimo aditivo
+      no 
+      paragrafo 12 da skill fractal-delegation (Aeris estimador-consultor),
+      aprova do no veredito F5 do Ars + ordem expressa do Tier 0; nenhuma linha
+      preexiste nte alterada no significado. As afirmacoes datadas deste
+      registro seguem ver dadeiras nos pontos e datas em que as afirmou.
+  - registro: registro-2026-12-08-farol-guarda-aeris
+    caminhos:
+      - .agents/skills/fractal-delegation/SKILL.md
+    parecer: >-
+      Ancora revisada na formalizacao Sprint 5 (2026-12-10): acrescimo aditivo
+      no 
+      paragrafo 12 da skill fractal-delegation (Aeris estimador-consultor),
+      aprova do no veredito F5 do Ars + ordem expressa do Tier 0; nenhuma linha
+      preexiste nte alterada no significado. As afirmacoes datadas deste
+      registro seguem ver dadeiras nos pontos e datas em que as afirmou.
+  - registro: registro-2026-12-08-reforco-calibrado
+    caminhos:
+      - .agents/skills/fractal-delegation/SKILL.md
+    parecer: >-
+      Ancora revisada na formalizacao Sprint 5 (2026-12-10): acrescimo aditivo
+      no 
+      paragrafo 12 da skill fractal-delegation (Aeris estimador-consultor),
+      aprova do no veredito F5 do Ars + ordem expressa do Tier 0; nenhuma linha
+      preexiste nte alterada no significado. As afirmacoes datadas deste
+      registro seguem ver dadeiras nos pontos e datas em que as afirmou.
+  - registro: registro-2026-12-08-ritual-2330-aeris
+    caminhos:
+      - .agents/skills/fractal-delegation/SKILL.md
+    parecer: >-
+      Ancora revisada na formalizacao Sprint 5 (2026-12-10): acrescimo aditivo
+      no 
+      paragrafo 12 da skill fractal-delegation (Aeris estimador-consultor),
+      aprova do no veredito F5 do Ars + ordem expressa do Tier 0; nenhuma linha
+      preexiste nte alterada no significado. As afirmacoes datadas deste
+      registro seguem ver dadeiras nos pontos e datas em que as afirmou.
+  - registro: registro-2026-12-08-skill-fractal-delegation
+    caminhos:
+      - .agents/skills/fractal-delegation/SKILL.md
+    parecer: >-
+      Ancora revisada na formalizacao Sprint 5 (2026-12-10): acrescimo aditivo
+      no 
+      paragrafo 12 da skill fractal-delegation (Aeris estimador-consultor),
+      aprova do no veredito F5 do Ars + ordem expressa do Tier 0; nenhuma linha
+      preexiste nte alterada no significado. As afirmacoes datadas deste
+      registro seguem ver dadeiras nos pontos e datas em que as afirmou.
+  - registro: registro-2026-12-08-snapshot-saude-e-paralelismo
+    caminhos:
+      - .agents/skills/fractal-delegation/SKILL.md
+    parecer: >-
+      Ancora revisada na formalizacao Sprint 5 (2026-12-10): acrescimo aditivo
+      no 
+      paragrafo 12 da skill fractal-delegation (Aeris estimador-consultor),
+      aprova do no veredito F5 do Ars + ordem expressa do Tier 0; nenhuma linha
+      preexiste nte alterada no significado. As afirmacoes datadas deste
+      registro seguem ver dadeiras nos pontos e datas em que as afirmou.
+  - registro: registro-2026-12-09-orca-fechamento
+    caminhos:
+      - reports/orca-team-test-2026-12-08/marionetista-t20-skeleton-draft.md
+    parecer: >-
+      Ancora revisada na formalizacao Sprint 5 (2026-12-10): a regra 7 do
+      rascunho
+       T20 ganhou a clausula de vice-lideranca do Ars (pacote F5 aprovado com
+      cond
+      icoes pelo Ars + ordem expressa do Tier 0); demais regras intactas. As
+      afirm acoes datadas deste registro seguem verdadeiras nos pontos e datas
+      em que as
+       afirmou.
 ---
 
 # Processo Sprint 5 — envelope log (acompanhamento do Tier 1)
@@ -486,6 +578,19 @@ revisoes_de_ancora:
   provada (calibração continuada); `started_at` ausente; `answered_at` de ask;
   `coordinator_handle` null + geração extra do drill; escrita em charter aguarda
   as duas condições do §6.
+
+## Formalização executada (2026-12-10)
+
+- Ordem do Tier 0 ("prossiga") após o veredito favorável do Ars no F5 —
+  condições do §6 do pacote cumpridas (veredito por item + ordem expressa).
+- Escrita aplicada exatamente nos dois pontos do pacote (com as frases do Ars
+  incorporadas): acréscimo do Aeris estimador-consultor no §12 de
+  `.agents/skills/fractal-delegation/SKILL.md` (precisão pontual não garantida;
+  n=3 declarado; limiares como calibração continuada) e acréscimo da
+  vice-liderança do Ars na regra 7 do rascunho T20 (consulta registrada +
+  failover regulado; gate sobre acting-coordinator exige validação independente
+  prévia + declaração no cabeçalho). Design atualizado para v1.6. Nenhum outro
+  ponto de skill/substrato tocado.
 
 ## Correções e otimizações pós-Sprint 5 (Tier 1, 2026-12-10)
 

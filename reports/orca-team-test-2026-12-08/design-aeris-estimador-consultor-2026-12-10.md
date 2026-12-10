@@ -4,15 +4,20 @@
   do Tier 0 na reunião de feedback com a Virtus (2026-12-10).
 - Direção: Tier 0 (transferir ETAs ao Aeris como transversal + consultor, com
   canal direto ao Tier 1). Guardrails da Virtus aceitos integralmente (ver §2).
-- Estado: **v1.5** — v1.4 submetido a Virtus e Ars em 2026-12-10 (ambos
+- Estado: **v1.6** — v1.4 submetido a Virtus e Ars em 2026-12-10 (ambos
   responderam; ver §Entrega). Pilotos executados: Sprint 4 (retroativo reprovado
   por observabilidade; estimador vivo exercido em 6 hops) e Sprint 5
   (prospectivo: precisão **não aprovada** no F5 — circuito sim, calibração não;
   veredito do Ars em `sprint5-processo-log.md`). Calibração v1.1 do estimador
-  (§§4–5) incorporada pós-Sprint 5. Escrita em charter/skill segue aguardando
-  veredito incorporado + ordem expressa do Tier 0 (§8).
-- Não é alteração de skill, de `fractal-delegation` nem do texto T20 (gate
-  próprio). Nenhum commit/push sob este design sem ordem do Tier 0.
+  (§§4–5) incorporada pós-Sprint 5. **Formalização executada em 2026-12-10**: as
+  duas condições do §6 do pacote F5 cumpridas (veredito favorável do Ars por
+  item, `msg_594ad6e76df4` via `msg_67304c2ef15a`; ordem expressa do Tier 0
+  nesta data) — texto de estimador-consultor escrito no §12 de
+  `fractal-delegation` e vice-liderança na regra 7 do T20, com as frases do Ars
+  incorporadas.
+- O texto T20 (v2) segue rascunho com gate próprio; este design, até a
+  formalização acima, não era alteração de skill — a partir dela, é a fonte do
+  texto escrito nos dois pontos.
 
 ## 1. Problema medido
 

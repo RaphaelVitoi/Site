@@ -97,10 +97,17 @@
    idle evitado ~88,9% vs serial. Em micro-tarefa de um hop, o pacote e
    cerimonia — nao usar.
 7. **Modelo aditivo de funcoes:** nenhuma funcao e trocada por outra. Ars
-   acumula planejamento sobre o gate bloqueante; Sentinela acumula curadoria
-   sobre a validacao independente; Aeris acumula consulta sob demanda sobre o
-   longitudinal + digest; Argus acumula pre-voo/verificacao sobre
-   inventario/auditoria; Artifex acumula hop supervisionado sobre a
+   acumula planejamento sobre o gate bloqueante e a vice-lideranca (canal direto
+   lider↔lider de consulta decisoria registrada e failover temporario regulado:
+   gate sobre decisoes tomadas sob acting-coordinator exige validacao
+   independente previa + declaracao no cabecalho do veredito listando as
+   decisoes sob revisao); Sentinela acumula curadoria sobre a validacao
+   independente; Aeris acumula estimativa/consulta sob demanda sobre o
+   longitudinal + digest (estimador-consultor: preve antes do dispatch,
+   compromisso do coordinator, fallback sem bloqueio, janela de status com TTL,
+   backtest com spot-check do Ars; precisao pontual nao e garantida — limiares
+   sao criterio de calibracao continuada); Argus acumula pre-voo/verificacao
+   sobre inventario/auditoria; Artifex acumula hop supervisionado sobre a
    implementacao escopada. A sprint e a unidade; o Ars e o filtro entre sprints
    e planeja a seguinte, curado pela Sentinela e informado pelo Aeris sob
    demanda.
