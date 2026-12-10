@@ -80,7 +80,7 @@ dependencies = [
     "tqdm>=4.70.1,<5.0.0",
     "rich>=15.0.0,<16.0.0",
     "python-dateutil>=4.0.0,<5.0.0",
-    "tenacity>=9.1.4",  # teto <9.2.0 caiu com o google-genai 3.9.0 (Requires-Dist afrouxado upstream; reverificado no uv lock)
+    "tenacity>=9.1.4",  # teto <9.2.0 permanece upstream no google-genai 3.9.0 (Requires-Dist tenacity<9.2.0,>=8.2.3; medido 2026-12-10) — lock segura 9.1.4 ate upstream afrouxar
     "orjson>=3.13.0",
     "defusedxml>=0.7.1",
     # ── FILESYSTEM & CLOUD ────────────────────────────────────────────
