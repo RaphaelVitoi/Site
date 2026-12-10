@@ -1,0 +1,398 @@
+
+====================================================================
+  AVALIACAO DE IMPACTO DE SESSAO (QUANTITATIVO + QUALITATIVO)
+====================================================================
+* Entregas Git (12.0h):      9 commits | 203 arq. | +19449/-8156
+* Economia Tokens MCP (S1):    -40.56% (288.0 us)
+* Ingress Fast-Path S1:        0.068 ms (68.0 us)
+* Passivo de Pendencias:       0 abertas (0 vencidas)
+* Ledger & Portao (8.3):       113 reg | 4 sessoes (ref 2026-12-09)
+* Fila SQLite / Pools OR:      100.0% fila | 32 chaves OR ativas
+--------------------------------------------------------------------
+  POSTURA QUALITATIVA: ATENCAO
+  - [ATENCAO ] entrega_git: 9 commit(s) na janela, mas 2 item(ns) pendente(s) no working tree.
+  - [OTIMO   ] qualidade_cwv: SOTA GOLD aprovado (LCP 289.3ms, CLS 0.0019, 0 axe, 0 CVE).
+  - [OTIMO   ] governanca_malha: Zero pendencias abertas e malha sem alertas graves.
+  - [ATENCAO ] calibracao_timesfm: Portao 8.3 ABERTO (4 sessoes elegiveis; TimesFM 0/4).
+  - [OTIMO   ] infra_mcp_pools: Fila 100.0% resolvida; poda MCP -40.56%; pools 32/32 ativos.
+  - [OTIMO   ] memoria_dreaming: 63 notas consolidadas; repo memoria limpo (commit 2026-12-10).
+  - [OTIMO   ] fidelidade_handoff: HEAD eba6ab7e assinado; 4 itens de handoff; CWV com 5 amostra(s); 0 revisoes de ancora
+--------------------------------------------------------------------
+  RESUMO ESCRITO DA SESSAO:
+Na janela das ultimas 12h na branch `master` (HEAD `e3a5eebb`), foram consolidados 9 commit(s) por Tinsel Alpha Free <noreply@opencode.ai>, alterando 203 arquivo(s) unico(s) (+19449/-8156 linhas). A telemetria local S1 sustenta poda MCP de -40.56% (288.0 us) e triagem Ingress Fast-Path em 0.068 ms.
+
+No plano de qualidade e governanca, a ultima auditoria CWV/A11y/CVE registra status APROVADO (SOTA GOLD) (LCP=289.3ms, CLS=0.0019, axe=0) com marcador `.git/sota-suite-verde` no HEAD atual. O passivo formal contabiliza 0 pendencia(s) aberta(s) (0 vencida(s)), enquanto o ledger append-only soma 113 registros com 4 sessao(oes) elegivel(is) no lastro de 2026-12-09 (postura geral classificada como `ATENCAO`).
+====================================================================
+
+{
+  "timestamp": "2026-12-10T04:04:28.723105+00:00",
+  "pendencias": {
+    "abertas": 0,
+    "vencidas": 0,
+    "itens_abertos": [],
+    "inicio_declarado": 0,
+    "reducao_pct": 0.0
+  },
+  "ledger": {
+    "total_registros": 113,
+    "tail_hash": "fe9f8330ba967917ba9903e9568f8957e872bf77deab1f6a32452d52e8cb918f",
+    "ultimo_tipo": "feedback",
+    "data_referencia": "2026-12-09",
+    "sessoes_acumuladas": 4,
+    "sessoes_faltantes": 0,
+    "eligible_feedback_count": 5,
+    "excluded_feedback_count": 0,
+    "gate_passed": true,
+    "calibracao_pendente": false,
+    "timesfm_status": "PROJECTION_ACTIVE",
+    "timesfm_available_points": 0,
+    "timesfm_required_points": 4,
+    "score_mean": 9.76
+  },
+  "fila_tarefas": {
+    "pending": 0,
+    "running": 0,
+    "completed": 0,
+    "failed": 0,
+    "total_tarefas": 0,
+    "taxa_resolucao_pct": 100.0
+  },
+  "interceptador_mcp": {
+    "fonte": "benchmark_regime",
+    "total_eventos": 4,
+    "economia_media_tokens_pct": 40.56,
+    "overhead_latencia_us": 288.0,
+    "status": "Capacidade S1 em regime (warmup descartado, 32 ferramentas)"
+  },
+  "ingress_fast_path": {
+    "latencia_s1_ms": 0.068,
+    "latencia_s1_us": 68.0
+  },
+  "pools_openrouter": {
+    "total_chaves": 32,
+    "tier1_count": 5,
+    "tier2_count": 10,
+    "tier3_count": 5,
+    "tier4_count": 12,
+    "ativas": 32,
+    "bloqueadas": 0,
+    "revogadas": 0,
+    "score_medio": 80.0,
+    "paridade_registro": "100% HKCU/HKLM"
+  },
+  "eficiencia_economica_infra": {
+    "prioridade_tier1_assinaturas_pro": "Ativa (Faixa.FLAT_FEE tem precedencia sobre API Paga)",
+    "modelos_cloud_zero_ram_count": 0,
+    "modelos_locais_quantizados_count": 21,
+    "identidades_canonicas": {
+      "total": 23,
+      "tier_1": 22,
+      "tier_2": 1
+    },
+    "runtimes_mitigacao_infraestrutura": [
+      "Ollama (somente execucao local; modelos ':cloud' descontinuados em 2026-11-10)",
+      "llama.cpp (Familia Qwen quantizada local de alta taxa tokens/watt; harness/condutor, nao identidade)",
+      "Hermes Agent (harness/condutor router; modelos servidos ocupam tier natural + sufixo 'b', blindados da calibracao)"
+    ],
+    "mitigacao_custo_servidores": "Eliminacao de VMs e servidores pagos via inferencia free em nuvem e edge"
+  },
+  "memoria_agentica_devin": {
+    "timestamp": "2026-12-10T04:04:28.051027+00:00",
+    "superficies": {
+      "site_memory": {
+        "rotulo": "Site/memory",
+        "notas_md": 53,
+        "subdirs": {
+          "(raiz)": 6,
+          "feedback": 17,
+          "project": 6,
+          "prompt-de-continuidade": 24
+        },
+        "nota_mais_recente": "2026-11-18"
+      },
+      "gemini_memoria": {
+        "rotulo": "~/.gemini/memoria",
+        "notas_md": 10,
+        "subdirs": {
+          "(raiz)": 3,
+          "diario": 7
+        },
+        "nota_mais_recente": "2026-12-06"
+      }
+    },
+    "total_notas_md": 63,
+    "nota_mais_recente": "2026-12-06",
+    "memoria_repo_git": {
+      "e_repo_git": true,
+      "dirty_files": 0,
+      "ultimo_commit": "2026-12-10"
+    },
+    "devin_insights": null
+  },
+  "atividade_git": {
+    "janela_horas": 12.0,
+    "branch_atual": "master",
+    "head_sha": "e3a5eebb",
+    "working_tree_dirty": 2,
+    "commits_count": 9,
+    "autores": [
+      "Tinsel Alpha Free <noreply@opencode.ai>"
+    ],
+    "arquivos_unicos_tocados": 203,
+    "insercoes": 19449,
+    "delecoes": 8156,
+    "areas_impactadas": {
+      "frontend": 136,
+      "reports": 26,
+      "(raiz)": 19,
+      "engine": 15,
+      "scripts": 13,
+      ".claude": 7
+    },
+    "marcos_commits": [
+      "[c09e0e6e] feat(biblioteca): formato dimensional leitura-icm, lote sonarlint e deps 2026-12-09",
+      "[2f2faf34] fix(site): alertas residuais, deps latest e automacoes 23:30/23:59 (pos-handoff)",
+      "[9b5d9687] fix(site): lane CDP serial, allowlist opencode e score 9.3 no ledger",
+      "[2aae8399] docs(site): envelope pos-handoff das recomendacoes do avaliador avancado",
+      "[649fce45] fix(nucleo): trava e marcador da suite resolvem o git-common-dir",
+      "[bef8fcf1] docs(site): envelope do hop S3.3/lobster e regra de visibilidade",
+      "[c3704c84] feat(site): auditoria de routing aplicada e Chrysalis ligado ao runtime",
+      "[ed054995] fix(site): diagnosticos SonarLint pos-push e bumps de dependencias",
+      "[e3a5eebb] docs(site): artefatos do avaliador de impacto modo avancado (2026-12-10)"
+    ]
+  },
+  "qualidade_cwv": {
+    "cwv_report": {
+      "disponivel": true,
+      "arquivo": "reports/cwv/cwv_report_20261210_010353.md",
+      "timestamp_relatorio": "2026-12-10 01:03:53",
+      "aprovado": true,
+      "lcp_ms": 289.304999999702,
+      "cls": 0.00191091176221143,
+      "tbt_ms": 32.496,
+      "ttfb_ms": 109.064999997616,
+      "max_heap_mb": 22.9544286727905,
+      "axe_violations": 0,
+      "axe_incomplete": 1,
+      "critical_cve": 0,
+      "high_cve": 0,
+      "total_cve": 0,
+      "py_cve_abertas": 0
+    },
+    "suite_verde": {
+      "disponivel": true,
+      "atualizado_no_head": true,
+      "em": "2026-12-10T01:02:14-03:00",
+      "arvore": "eba6ab7e",
+      "head_na_medicao": "ed054995"
+    }
+  },
+  "saude_malha": {
+    "status": "info",
+    "total_sinais": 1,
+    "graves": 0,
+    "infos": 1,
+    "sinais": [
+      {
+        "grave": false,
+        "titulo": "Portao de calibracao ABERTO",
+        "detalhe": "4 sessoes distintas com feedback (limiar 3), medido em 2026-12-09. Aberto significa que ha base para planejar calibracao, nao que ela foi feita.",
+        "acao": "Propor a calibracao ao Tier 0; o registro no ledger exige arbitragem dele."
+      }
+    ]
+  },
+  "avancado": {
+    "fidelidade_commit": {
+      "assinatura_presente": true,
+      "modelo": "tinsel-alpha-free",
+      "condutor": "opencode",
+      "sessao": "ses_da31c10c6ffeG6aDZblVkUKt1Z",
+      "sha_declarado": "eba6ab7e",
+      "sha_real": "eba6ab7e",
+      "sha_conferido": true
+    },
+    "handoff": {
+      "presente": true,
+      "itens": 4,
+      "campos_ausentes": []
+    },
+    "amostragem_cwv": {
+      "disponivel": true,
+      "artefato": "cwv_report_20261210_010353.md",
+      "cdp_porta": "9226",
+      "amostras_declaradas": 5,
+      "fallback_declarado": false,
+      "veredito_por_mediana": true
+    },
+    "governanca_ancoras": {
+      "revisoes_contadas": 0,
+      "artefato": "AUDITORIA-2026-12-09-routing-wiring.md"
+    }
+  },
+  "qualitativo": {
+    "saude_geral": "ATENCAO",
+    "eixos": {
+      "entrega_git": {
+        "nivel": "ATENCAO",
+        "sinal": "9 commit(s) na janela, mas 2 item(ns) pendente(s) no working tree."
+      },
+      "qualidade_cwv": {
+        "nivel": "OTIMO",
+        "sinal": "SOTA GOLD aprovado (LCP 289.3ms, CLS 0.0019, 0 axe, 0 CVE)."
+      },
+      "governanca_malha": {
+        "nivel": "OTIMO",
+        "sinal": "Zero pendencias abertas e malha sem alertas graves."
+      },
+      "calibracao_timesfm": {
+        "nivel": "ATENCAO",
+        "sinal": "Portao 8.3 ABERTO (4 sessoes elegiveis; TimesFM 0/4)."
+      },
+      "infra_mcp_pools": {
+        "nivel": "OTIMO",
+        "sinal": "Fila 100.0% resolvida; poda MCP -40.56%; pools 32/32 ativos."
+      },
+      "memoria_dreaming": {
+        "nivel": "OTIMO",
+        "sinal": "63 notas consolidadas; repo memoria limpo (commit 2026-12-10)."
+      },
+      "fidelidade_handoff": {
+        "nivel": "OTIMO",
+        "sinal": "HEAD eba6ab7e assinado; 4 itens de handoff; CWV com 5 amostra(s); 0 revisoes de ancora"
+      }
+    },
+    "fortalezas": [
+      "Entregas registradas na janela (9 commit(s), 203 arquivo(s) unico(s)).",
+      "Qualidade frontend e seguranca verdes: LCP=289.3ms, CLS=0.0019, 0 axe e 0 CVEs abertas.",
+      "Governanca higienizada: 0 pendencias formais abertas e 0 alertas graves na malha.",
+      "Lastro de calibracao atingiu quorum (4 sessoes distintas).",
+      "Infraestrutura S1/SQLite/Pools nominal: poda MCP -40.56% e 100.0% da fila resolvida.",
+      "Memoria agentica sincronizada (63 notas, repo limpo).",
+      "Fechamento verificavel em eba6ab7e"
+    ],
+    "dificuldades_detectadas": [
+      "Working tree contem 2 arquivo(s) com alteracoes nao commitadas.",
+      "Portao de calibracao esta aberto aguardando arbitragem formal do Tier 0."
+    ],
+    "proximos_passos_factuais": [
+      "Revisar e commitar ou descartar alteracoes pendentes no workspace.",
+      "Propor ou registrar decisao de calibracao no ledger junto ao Tier 0."
+    ]
+  },
+  "narrativa": {
+    "sintese_executiva": "Na janela das ultimas 12h na branch `master` (HEAD `e3a5eebb`), foram consolidados 9 commit(s) por Tinsel Alpha Free <noreply@opencode.ai>, alterando 203 arquivo(s) unico(s) (+19449/-8156 linhas). A telemetria local S1 sustenta poda MCP de -40.56% (288.0 us) e triagem Ingress Fast-Path em 0.068 ms.\n\nNo plano de qualidade e governanca, a ultima auditoria CWV/A11y/CVE registra status APROVADO (SOTA GOLD) (LCP=289.3ms, CLS=0.0019, axe=0) com marcador `.git/sota-suite-verde` no HEAD atual. O passivo formal contabiliza 0 pendencia(s) aberta(s) (0 vencida(s)), enquanto o ledger append-only soma 113 registros com 4 sessao(oes) elegivel(is) no lastro de 2026-12-09 (postura geral classificada como `ATENCAO`).",
+    "marcos": [
+      "[Declarado] Gate CWV verde em paridade plena com perfil Measure :9226 (contra-prova CDP serial aprovada); artefatos do avaliador commitados (e3a5eebb)",
+      "[Git] [c09e0e6e] feat(biblioteca): formato dimensional leitura-icm, lote sonarlint e deps 2026-12-09",
+      "[Git] [2f2faf34] fix(site): alertas residuais, deps latest e automacoes 23:30/23:59 (pos-handoff)",
+      "[Git] [9b5d9687] fix(site): lane CDP serial, allowlist opencode e score 9.3 no ledger",
+      "[Git] [2aae8399] docs(site): envelope pos-handoff das recomendacoes do avaliador avancado",
+      "[Git] [649fce45] fix(nucleo): trava e marcador da suite resolvem o git-common-dir",
+      "[Git] [bef8fcf1] docs(site): envelope do hop S3.3/lobster e regra de visibilidade",
+      "[Git] [c3704c84] feat(site): auditoria de routing aplicada e Chrysalis ligado ao runtime",
+      "[Git] [ed054995] fix(site): diagnosticos SonarLint pos-push e bumps de dependencias",
+      "[Git] [e3a5eebb] docs(site): artefatos do avaliador de impacto modo avancado (2026-12-10)"
+    ],
+    "dificuldades": [
+      "[Declarado] Calibracao 8.3 aguarda arbitragem do Tier 0 (4 sessoes elegiveis, nenhum score fornecido nesta sessao)",
+      "[Medido] Working tree contem 2 arquivo(s) com alteracoes nao commitadas.",
+      "[Medido] Portao de calibracao esta aberto aguardando arbitragem formal do Tier 0."
+    ],
+    "conclusoes": [
+      "[Declarado] Recomendacoes do avaliador executadas: dirty zerado por commit, gate CWV verde medido, lint revarrido; proximo passo: Tier 0 revisa e arbitra a calibracao 8.3",
+      "[Medido] Revisar e commitar ou descartar alteracoes pendentes no workspace.",
+      "[Medido] Propor ou registrar decisao de calibracao no ledger junto ao Tier 0."
+    ],
+    "conclusao_condensada": "Em sintese, o fechamento em `master` consolidou 9 commit(s), 203 arquivo(s) e +19449/-8156 linhas; com 0 pendencia(s) aberta(s), 0 vencida(s) e CWV APROVADO=True (TTFB 109.06 ms); o lastro conferiu HEAD eba6ab7e; 0 revisoes de ancora; resultando em ROI qualitativo NEUTRO de 0.00; os marcos declarados foram Gate CWV verde em paridade plena com perfil Measure :9226 (contra-prova CDP serial aprovada); artefatos do avaliador commitados (e3a5eebb)."
+  },
+  "impacto_roi": {
+    "baseline_artefato": "",
+    "dimensoes": [],
+    "pontos_beneficio": 0,
+    "linhas_tocadas": 27605,
+    "custo_normalizado": 159.33,
+    "roi_indice": 0.0,
+    "classificacao": "NEUTRO",
+    "impacto_qualitativo": {
+      "entrega": {
+        "nivel": "ALTO",
+        "evidencia": "9 commit(s), 203 arquivo(s), +19449/-8156 linhas"
+      },
+      "governanca": {
+        "nivel": "ALTO",
+        "evidencia": "0 aberta(s), 0 vencida(s), reducao declarada 0.0%"
+      },
+      "eficiencia": {
+        "nivel": "ALTO",
+        "evidencia": "poda -40.56%, S1 0.068 ms"
+      },
+      "qualidade": {
+        "nivel": "ALTO",
+        "evidencia": "APROVADO=True, TTFB=109.06 ms"
+      }
+    },
+    "formula": "ROI = soma(pesos das dimensoes melhoradas - pioradas) / (1 + linhas/200 + arquivos/10)"
+  },
+  "recomendacoes": [
+    {
+      "status": "Alta",
+      "escopo": "Site/working-tree",
+      "acao": "Commitar ou descartar alteracoes pendentes antes do handoff final",
+      "evidencia": "dirty=2",
+      "beneficio": 8,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 5,
+      "roi_esperado": 20.0
+    },
+    {
+      "status": "Alta",
+      "escopo": "calibracao/Tier 0",
+      "acao": "Registrar decisao de calibracao no ledger junto ao Tier 0 (gate aberto por quorum)",
+      "evidencia": "sessoes=4, faltam=0, gate_passed=True, pendente=False",
+      "beneficio": 8,
+      "custo": 2,
+      "complexidade": 3,
+      "tempo": 2,
+      "balance": 1,
+      "roi_esperado": 10.0
+    },
+    {
+      "status": "Aditiva",
+      "escopo": "agents/ llm/ scripts/",
+      "acao": "Manter varredura de lint e complexidade logo apos cada leva de correcoes",
+      "evidencia": "escopo declarado na narrativa da sessao",
+      "beneficio": 4,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 1,
+      "roi_esperado": 10.0
+    },
+    {
+      "status": "Aditiva",
+      "escopo": "scripts/ops/runtime_quality_probe.mjs",
+      "acao": "Sustentar a mediana de 5 navegacoes e a declaracao de fallback no gate CWV",
+      "evidencia": "escopo declarado na narrativa da sessao",
+      "beneficio": 4,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 1,
+      "roi_esperado": 10.0
+    },
+    {
+      "status": "Informacional",
+      "escopo": ".agents/skills/session-impact-evaluator/",
+      "acao": "Reexecutar o avaliador no proximo fechamento para consolidar a serie antes/depois",
+      "evidencia": "escopo declarado na narrativa da sessao",
+      "beneficio": 4,
+      "custo": 1,
+      "complexidade": 1,
+      "tempo": 1,
+      "balance": 1,
+      "roi_esperado": 10.0
+    }
+  ]
+}
