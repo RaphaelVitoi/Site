@@ -47,7 +47,7 @@ const errors = [];
 // Match por token exato (fronteira de whitespace/backtick): `includes`
 // aceitava '/templo' documentado só via '/templo/analytics' — fantasma
 // passava. Token exato fecha essa classe (auditoria de routing 2026-12-09).
-const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 const documentada = (rota) => new RegExp(`(^|[\\s\`])${escapeRegExp(rota)}(?=$|[\\s\`])`, 'm').test(routesDoc);
 
 for (const p of pages) {
@@ -73,7 +73,7 @@ function tokensDeBloco(texto) {
     m[1]
       .split('\n')
       .map((l) => l.trim().split(/\s+/)[0])
-      .filter((t) => t && t.startsWith('/')),
+      .filter((t) => t?.startsWith('/')),
   );
 }
 
@@ -86,7 +86,7 @@ for (const a of new Set(tokensDeBloco(secao('## Rotas de API')))) {
 
 // Contagens declaradas nos títulos das seções conferem com o filesystem.
 const contagemDeclarada = (heading) => {
-  const m = new RegExp(`## ${escapeRegExp(heading)} \\((\\d+)\\)`).exec(routesDoc);
+  const m = new RegExp(String.raw`## ${escapeRegExp(heading)} \((\d+)\)`).exec(routesDoc);
   return m ? Number(m[1]) : null;
 };
 if (contagemDeclarada('Rotas de página') !== pages.length) {

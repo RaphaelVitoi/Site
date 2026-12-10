@@ -398,7 +398,7 @@ def _tem_xdist() -> bool:
 
 def paralelismo(extra: list[str]) -> list[str]:
     """Limita workers a 6 (ou SOTA_SUITE_WORKERS) pela RAM livre se quem chamou nao escolheu `-n`."""
-    if any(a.startswith("-n") or a == "no:xdist" for a in extra):
+    if any(a.startswith("-n") or a == _NO_XDIST for a in extra):
         return []
     if not _tem_xdist():
         return []
@@ -412,6 +412,7 @@ def paralelismo(extra: list[str]) -> list[str]:
 
 
 _PYTEST_LOG_CLI_OFF = "log_cli=false"
+_NO_XDIST = "no:xdist"
 
 
 def silencio(extra: list[str]) -> list[str]:
@@ -421,7 +422,7 @@ def silencio(extra: list[str]) -> list[str]:
 
 def _xdist_com_workers(args: list[str]) -> bool:
     """True quando a linha de comando liga o xdist com paralelismo real."""
-    if "no:xdist" in args:
+    if _NO_XDIST in args:
         return False
     for i, a in enumerate(args):
         if a == "-n" and i + 1 < len(args):
@@ -769,7 +770,7 @@ def _contraprova_cdp_serial() -> int:
         print(f"[SUITE] contra-prova CDP pulada -- ausente: {', '.join(ausentes)} (declarado)", flush=True)
         return 0
     alvo = "tests/test_cwv_gate_amostragem_ttfb.py::test_mediana_e_exata_e_todas_as_amostras_sao_publicadas"
-    cmd = [sys.executable, "-m", "pytest", "-q", "--no-cov", "-p", "no:xdist", alvo]
+    cmd = [sys.executable, "-m", "pytest", "-q", "--no-cov", "-p", _NO_XDIST, alvo]
     print(f"[SUITE] contra-prova CDP serial (fora de xdist) -- {' '.join(cmd[2:])}", flush=True)
     removido = os.environ.pop("PYTEST_XDIST_WORKER", None)
     try:

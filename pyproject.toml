@@ -61,7 +61,7 @@ dependencies = [
     # em 3.15 o spectral.py degrada para HashProjectionEmbedder (ORT_AVAILABLE=False).
     "onnxruntime>=1.32.0; python_version < '3.15'",
     # ── CLIENTES LLM ──────────────────────────────────────────────────
-    "google-genai>=3.8.0",
+    "google-genai>=3.9.0",
     "google-antigravity>=0.1.24",
     # openai/anthropic movidos para extra opcional `llm-sdks` (runtime usa aiohttp REST direto).
     "httpx>=0.29.0",
@@ -80,7 +80,7 @@ dependencies = [
     "tqdm>=4.70.1,<5.0.0",
     "rich>=15.0.0,<16.0.0",
     "python-dateutil>=4.0.0,<5.0.0",
-    "tenacity>=9.1.4,<9.2.0",  # limitado em <9.2.0 por compatibilidade estrita upstream do google-genai 3.8.0 (Requires-Dist: tenacity<9.2.0,>=8.2.3); tenacity 9.2.1 existe mas e barrada por essa constraint
+    "tenacity>=9.1.4",  # teto <9.2.0 caiu com o google-genai 3.9.0 (Requires-Dist afrouxado upstream; reverificado no uv lock)
     "orjson>=3.13.0",
     "defusedxml>=0.7.1",
     # ── FILESYSTEM & CLOUD ────────────────────────────────────────────
@@ -101,7 +101,7 @@ dependencies = [
     # (choice/score/noul). transformers 5.x compat verified via zero-download
     # route() smoke test (en->english, hi/de->multilingual), 2026-09-20.
     # accelerate enables the cuda/multi-gpu device path via transformers.
-    "laya>=0.5.13",
+    "laya>=0.6.0",
     "vegaml>=0.20.8",
     "accelerate>=1.16.0",
     "timesfm[torch]==3.0.2",
@@ -130,7 +130,7 @@ legacy-chroma = [
 # Instalado com: uv sync --extra dev (ou pip install -e .[dev])
 dev = [
     "ruff>=0.17.6",
-    "pylint>=4.1.5",
+    "pylint>=4.2.0",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
@@ -146,7 +146,7 @@ dev = [
     "types-psutil>=7.2.2.20261206",
     "types-defusedxml>=0.7.0.20260504",
     "types-PyYAML>=6.0.12.20261206",
-    "hypothesis>=6.170.35",
+    "hypothesis>=6.170.36",
     "pytest-benchmark>=5.3.1",
     "schemathesis>=4.35.3",
 ]
@@ -241,7 +241,7 @@ all = [
 # As duas listas DEVEM permanecer identicas; "deduplicar" quebra um dos lados.
 dev = [
     "ruff>=0.17.6",
-    "pylint>=4.1.5",
+    "pylint>=4.2.0",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
@@ -257,7 +257,7 @@ dev = [
     "types-psutil>=7.2.2.20261206",
     "types-defusedxml>=0.7.0.20260504",
     "types-PyYAML>=6.0.12.20261206",
-    "hypothesis>=6.170.35",
+    "hypothesis>=6.170.36",
     "pytest-benchmark>=5.3.1",
     "schemathesis>=4.35.3",
 ]

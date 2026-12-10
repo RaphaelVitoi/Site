@@ -24,6 +24,11 @@ interface OpcaoBanco {
   isCorrect?: unknown;
 }
 
+function rotuloDaOpcao(o: OpcaoBanco): string | null {
+  if (typeof o.text === 'string') return o.text;
+  return typeof o.label === 'string' ? o.label : null;
+}
+
 function mapearOpcoes(raw: string): { options: QuizQuestion['options']; correctOptionId: string } | null {
   let parsed: unknown;
   try {
@@ -38,7 +43,7 @@ function mapearOpcoes(raw: string): { options: QuizQuestion['options']; correctO
   for (const [i, item] of parsed.entries()) {
     const o = item as OpcaoBanco;
     const id = typeof o.id === 'string' && o.id ? o.id : String(i + 1);
-    const label = typeof o.text === 'string' ? o.text : typeof o.label === 'string' ? o.label : null;
+    const label = rotuloDaOpcao(o);
     if (!label) return null;
     options.push({ id, label });
     if (o.isCorrect === true && correctOptionId === null) correctOptionId = id;

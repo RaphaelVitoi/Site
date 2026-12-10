@@ -22,7 +22,7 @@ export function pseudoHarmonicMapping(input: ClaudicoTranslateInput): Record<num
 
   if (sortedBets.length === 0) return { [actualBet]: 1 };
   const first = sortedBets[0] as number;
-  const last = sortedBets[sortedBets.length - 1] as number;
+  const last = sortedBets.at(-1) as number;
   if (actualBet <= first) return { [first]: 1 };
   if (actualBet >= last) return { [last]: 1 };
 

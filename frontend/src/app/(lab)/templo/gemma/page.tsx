@@ -38,21 +38,21 @@ export interface ChatAttachment {
   name: string;
   size: string;
   type: 'image' | 'video' | 'audio' | 'doc';
-  previewUrl?: string | undefined;
-  base64?: string | undefined;
-  textContent?: string | undefined;
-  keyframes?: VideoKeyframe[] | undefined;
+  previewUrl?: string;
+  base64?: string;
+  textContent?: string;
+  keyframes?: VideoKeyframe[];
 }
 
 export interface Message {
   id: string;
   role: 'user' | 'assistant' | 'telemetry';
   content: string;
-  snapshot?: PhysicsSnapshot | undefined;
-  attachments?: ChatAttachment[] | undefined;
-  sources?: WebSearchSource[] | undefined;
-  telemetry?: StreamTelemetry | undefined;
-  modelUsed?: string | undefined;
+  snapshot?: PhysicsSnapshot;
+  attachments?: ChatAttachment[];
+  sources?: WebSearchSource[];
+  telemetry?: StreamTelemetry;
+  modelUsed?: string;
 }
 
 const MODELS_CONFIG = [

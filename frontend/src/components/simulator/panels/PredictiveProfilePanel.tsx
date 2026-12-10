@@ -79,7 +79,7 @@ export default function PredictiveProfilePanel() {
   if (!profile) {
     const semSessao = source === 'sem-sessao';
     return (
-      <div role="status" className="rounded-3xl border border-white/10 bg-black/20 p-8 text-center">
+      <output aria-live="polite" className="block rounded-3xl border border-white/10 bg-black/20 p-8 text-center">
         <p className="text-text-muted m-0 text-[0.75rem] font-black tracking-[0.25em] uppercase">
           {semSessao ? 'Perfil Preditivo — sem sessão' : 'Perfil Preditivo — sem modelo individual'}
         </p>
@@ -88,7 +88,7 @@ export default function PredictiveProfilePanel() {
             ? 'Entre para ver a sua telemetria de decisões. O perfil preditivo individual é calculado apenas para a sessão autenticada.'
             : 'O modelo preditivo global é o do operador; ainda não há modelo preditivo individual treinado para esta conta. Suas decisões registradas alimentam a telemetria, sem perfil inventado.'}
         </p>
-      </div>
+      </output>
     );
   }
 

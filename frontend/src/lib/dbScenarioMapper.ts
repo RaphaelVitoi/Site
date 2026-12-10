@@ -100,6 +100,23 @@ function sprStages(raw: string | null): SprStage[] {
   return out;
 }
 
+function textoDaOpcao(rec: Record<string, unknown>): string | null {
+  if (typeof rec['text'] === 'string') return rec['text'];
+  return typeof rec['label'] === 'string' ? rec['label'] : null;
+}
+
+function opcaoDoBanco(item: unknown, indice: number): ScenarioQuiz['options'][number] | null {
+  if (!item || typeof item !== 'object') return null;
+  const rec = item as Record<string, unknown>;
+  const text = textoDaOpcao(rec);
+  if (!text) return null;
+  return {
+    id: typeof rec['id'] === 'string' ? rec['id'] : String(indice + 1),
+    text,
+    isCorrect: rec['isCorrect'] === true,
+  };
+}
+
 function quizDoBanco(row: CenarioBancoRow): ScenarioQuiz {
   const first = row.quizzes?.[0];
   if (!first) return { question: '', options: [], explanation: '' };
@@ -107,16 +124,8 @@ function quizDoBanco(row: CenarioBancoRow): ScenarioQuiz {
   const options: ScenarioQuiz['options'] = [];
   if (Array.isArray(parsed)) {
     for (const [i, item] of parsed.entries()) {
-      if (!item || typeof item !== 'object') continue;
-      const rec = item as Record<string, unknown>;
-      const text =
-        typeof rec['text'] === 'string' ? rec['text'] : typeof rec['label'] === 'string' ? rec['label'] : null;
-      if (!text) continue;
-      options.push({
-        id: typeof rec['id'] === 'string' ? rec['id'] : String(i + 1),
-        text,
-        isCorrect: rec['isCorrect'] === true,
-      });
+      const opcao = opcaoDoBanco(item, i);
+      if (opcao) options.push(opcao);
     }
   }
   return { question: first.question, options, explanation: first.explanation ?? '' };

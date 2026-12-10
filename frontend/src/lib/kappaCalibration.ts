@@ -32,8 +32,8 @@ function validar(raw: unknown): KappaCalibration | null {
   const hands = r.source?.tournament_hands_analyzed;
   const aggression = r.metrics?.aggression_preflop;
   const baseline = r.derivation?.baseline_aggression;
-  if (typeof kappa !== 'number' || !(kappa > 0) || kappa > 1) return null;
-  if (typeof hands !== 'number' || !(hands > 0)) return null;
+  if (typeof kappa !== 'number' || kappa <= 0 || kappa > 1) return null;
+  if (typeof hands !== 'number' || hands <= 0) return null;
   if (typeof aggression !== 'number' || !Number.isFinite(aggression)) return null;
   if (typeof baseline !== 'number' || !Number.isFinite(baseline)) return null;
   return {

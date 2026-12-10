@@ -32,11 +32,11 @@ pyarrow>=26.0.1
 onnxruntime>=1.32.0; python_version < '3.15'
 
 # ── CLIENTES LLM, AGENTES & MCP ──────────────────────────────────────────────
-google-genai>=3.8.0
+google-genai>=3.9.0
 google-antigravity>=0.1.24
 httpx>=0.29.0
 mcp>=2.3.0
-laya>=0.5.13
+laya>=0.6.0
 vegaml>=0.20.8
 
 # ── SERIES TEMPORAIS & INFERENCIA ────────────────────────────────────────────
@@ -64,7 +64,7 @@ PyYAML>=6.0.4,<7.0.0
 tqdm>=4.70.1,<5.0.0
 rich>=15.0.0,<16.0.0
 python-dateutil>=4.0.0,<5.0.0
-tenacity>=9.1.4,<9.2.0
+tenacity>=9.1.4
 orjson>=3.13.0
 
 # ── FILESYSTEM & CLOUD ───────────────────────────────────────────────────────

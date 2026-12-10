@@ -14,14 +14,24 @@ import { calculateScalarPosteriorWin } from '@/lib/bayesianRangeEngine';
  * aqui só entram validação de tipos/finitude e o envelope HTTP.
  */
 
+// zod v4: número finito é o default de `z.number()` (params removidos).
+const numeroFinito = () => z.number();
+
 const BayesianRangeBodySchema = z
   .object({
-    prior_equity: z.number().finite().optional(),
-    action_strength: z.number().finite().optional(),
-    range_density: z.number().finite().optional(),
-    pot_odd_pressure: z.number().finite().optional(),
+    prior_equity: numeroFinito().optional(),
+    action_strength: numeroFinito().optional(),
+    range_density: numeroFinito().optional(),
+    pot_odd_pressure: numeroFinito().optional(),
   })
   .loose();
+
+function mensagemDeErro(error: unknown, isValidation: boolean): string {
+  if (isValidation) {
+    return 'Parâmetros devem ser números finitos (prior_equity, action_strength, range_density, pot_odd_pressure).';
+  }
+  return error instanceof Error ? error.message : 'Unknown Bayesian error';
+}
 
 export async function POST(req: Request) {
   try {
@@ -50,11 +60,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         success: false,
-        error: isValidation
-          ? 'Parâmetros devem ser números finitos (prior_equity, action_strength, range_density, pot_odd_pressure).'
-          : error instanceof Error
-            ? error.message
-            : 'Unknown Bayesian error',
+        error: mensagemDeErro(error, isValidation),
         posterior_win_prob: 0.5,
       },
       { status: isValidation ? 400 : 500 },

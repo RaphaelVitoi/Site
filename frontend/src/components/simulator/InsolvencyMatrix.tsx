@@ -64,8 +64,8 @@ export function InsolvencyMatrix({ streetMetrics }: Readonly<InsolvencyMatrixPro
 
   if (!streetMetrics || streetMetrics.length === 0 || isLoading) {
     return (
-      <div
-        role="status"
+      <output
+        aria-live="polite"
         className="flex h-64 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-950/40 p-6 text-center"
       >
         <i className="fa-solid fa-chart-area text-text-dim text-2xl" aria-hidden="true" />
@@ -77,7 +77,7 @@ export function InsolvencyMatrix({ streetMetrics }: Readonly<InsolvencyMatrixPro
             ? 'O motor de perspectiva está calculando PM e teto RIO por street. Nenhum valor é exibido antes da medição.'
             : 'Ajuste stacks, prêmios e frequências para o motor calcular PM e teto RIO por street. Dado ilustrativo nunca substitui medição.'}
         </p>
-      </div>
+      </output>
     );
   }
 

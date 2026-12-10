@@ -106,6 +106,53 @@ def _port_serving(host: str, port: int) -> bool:
         return False
 
 
+def _offline(reason: str) -> dict[str, object]:
+    return {"status": "OFFLINE", "started": False, "reason": reason}
+
+
+def _await_ready(
+    probe: Callable[[], bool],
+    *,
+    now: Callable[[], float],
+    deadline: float,
+    poll_interval_s: float,
+) -> bool:
+    while True:
+        if probe():
+            return True
+        if now() >= deadline:
+            return False
+        if poll_interval_s > 0:
+            time.sleep(poll_interval_s)
+
+
+def _spawn_under_lock(
+    base_url: str,
+    port: int,
+    *,
+    probe: Callable[[], bool],
+    resolve: Callable[[], str | None],
+    spawn_fn: Callable[[list[str]], None],
+    now: Callable[[], float],
+    poll_interval_s: float,
+    ready_timeout_s: float,
+    cooldown_s: float,
+) -> dict[str, object]:
+    last = _last_failure_at.get(base_url)
+    if last is not None and now() - last < cooldown_s:
+        return _offline("spawn-cooldown")
+    binary = resolve()
+    if not binary:
+        _last_failure_at[base_url] = now()
+        return _offline("binary-not-found")
+    spawn_fn(build_spawn_command(binary, port))
+    if _await_ready(probe, now=now, deadline=now() + ready_timeout_s, poll_interval_s=poll_interval_s):
+        _last_failure_at.pop(base_url, None)
+        return {"status": "ONLINE", "started": True, "reason": "spawned"}
+    _last_failure_at[base_url] = now()
+    return _offline("spawn-timeout")
+
+
 def ensure_chrysalis_service(
     base_url: str,
     *,
@@ -132,32 +179,21 @@ def ensure_chrysalis_service(
         if probe():
             return {"status": "ONLINE", "started": False, "reason": "already-serving"}
         if parsed.scheme != "http" or host not in _LOOPBACK_HOSTS:
-            return {"status": "OFFLINE", "started": False, "reason": "non-loopback-base-url"}
+            return _offline("non-loopback-base-url")
         if not enabled():
-            return {"status": "OFFLINE", "started": False, "reason": "autostart-disabled"}
-
+            return _offline("autostart-disabled")
         with _lock:
-            last = _last_failure_at.get(base_url)
-            if last is not None and now() - last < cooldown_s:
-                return {"status": "OFFLINE", "started": False, "reason": "spawn-cooldown"}
-
-            binary = resolve()
-            if not binary:
-                _last_failure_at[base_url] = now()
-                return {"status": "OFFLINE", "started": False, "reason": "binary-not-found"}
-
-            spawn_fn(build_spawn_command(binary, port))
-            deadline = now() + ready_timeout_s
-            while True:
-                if probe():
-                    _last_failure_at.pop(base_url, None)
-                    return {"status": "ONLINE", "started": True, "reason": "spawned"}
-                if now() >= deadline:
-                    break
-                if poll_interval_s > 0:
-                    time.sleep(poll_interval_s)
-            _last_failure_at[base_url] = now()
-            return {"status": "OFFLINE", "started": False, "reason": "spawn-timeout"}
+            return _spawn_under_lock(
+                base_url,
+                port,
+                probe=probe,
+                resolve=resolve,
+                spawn_fn=spawn_fn,
+                now=now,
+                poll_interval_s=poll_interval_s,
+                ready_timeout_s=ready_timeout_s,
+                cooldown_s=cooldown_s,
+            )
     except Exception as exc:  # lifecycle jamais derruba o chamador
         try:
             with _lock:

@@ -174,7 +174,17 @@
     "wifi",
     "xmark"
   ],
-  "marcas": ["discord", "google", "instagram", "linkedin-in", "markdown", "twitch", "twitter", "whatsapp", "youtube"],
+  "marcas": [
+    "discord",
+    "google",
+    "instagram",
+    "linkedin-in",
+    "markdown",
+    "twitch",
+    "twitter",
+    "whatsapp",
+    "youtube"
+  ],
   "fontes": {
     "fa-solid-900": {
       "glifos": 172,

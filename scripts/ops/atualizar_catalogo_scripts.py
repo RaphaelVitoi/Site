@@ -49,7 +49,7 @@ def main() -> int:
     removed: list[str] = []
     for category in taxonomy.values():
         scripts = category.setdefault("scripts", {})
-        for rel in list(scripts):
+        for rel in tuple(scripts):
             if (ROOT / rel).exists():
                 cataloged.add(rel)
             else:

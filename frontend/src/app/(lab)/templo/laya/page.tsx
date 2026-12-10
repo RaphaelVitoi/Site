@@ -467,14 +467,14 @@ function LayaWorkbenchTab({
         {bridgeResult ? (
           <>
             {speculativePreview && (
-              <div
-                role="status"
-                className="rounded-lg border border-amber-500/40 bg-amber-950/40 p-3 text-xs text-amber-200"
+              <output
+                aria-live="polite"
+                className="block rounded-lg border border-amber-500/40 bg-amber-950/40 p-3 text-xs text-amber-200"
               >
-                <i className="fa-solid fa-bolt mr-1.5" />
-                Pré-visualização especulativa S1 (heurística local, sem pesos do checkpoint) — aguardando a liquidação
-                no gateway Laya. Os sinais abaixo serão substituídos pelo resultado liquidado.
-              </div>
+                <i className="fa-solid fa-bolt mr-1.5" aria-hidden="true" /> Pré-visualização especulativa S1
+                (heurística local, sem pesos do checkpoint) — aguardando a liquidação no gateway Laya. Os sinais abaixo
+                serão substituídos pelo resultado liquidado.
+              </output>
             )}
             {/* Top Gauges: RLCD Signals */}
             <GlassPanel className="border-cyan-500/30 bg-cyan-950/10 p-6">

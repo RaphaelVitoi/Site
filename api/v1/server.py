@@ -284,7 +284,7 @@ async def start_api_server(manager: QueueManager, port: int = 17042):
         # start manual (adaptação 2026-12-09; desligável com
         # CHRYSALIS_AUTOSTART=false). Nunca bloqueia nem derruba a API.
         try:
-            from engine.chrysalis_bridge import ChrysalisClient  # noqa: PLC0415 - kickoff tardio, fora do grafo de import do módulo
+            from engine.chrysalis_bridge import ChrysalisClient  # noqa: PLC0415
             from engine.chrysalis_lifecycle import ensure_chrysalis_service  # noqa: PLC0415
 
             _chrysalis_task = asyncio.create_task(

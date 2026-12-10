@@ -147,8 +147,10 @@ export function ChrysalisLiveEnginePanel() {
           Validar plano de alteração
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="text-text-muted flex flex-col gap-1 text-xs font-bold" htmlFor="chrysalis-path">
-            Caminho no workspace
+          <div className="flex flex-col gap-1">
+            <label className="text-text-muted text-xs font-bold" htmlFor="chrysalis-path">
+              Caminho no workspace
+            </label>
             <input
               id="chrysalis-path"
               type="text"
@@ -157,9 +159,11 @@ export function ChrysalisLiveEnginePanel() {
               placeholder="docs/plano.md"
               className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 font-mono text-sm text-white"
             />
-          </label>
-          <label className="text-text-muted flex flex-col gap-1 text-xs font-bold" htmlFor="chrysalis-mode">
-            Modo
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-text-muted text-xs font-bold" htmlFor="chrysalis-mode">
+              Modo
+            </label>
             <select
               id="chrysalis-mode"
               value={mode}
@@ -170,9 +174,11 @@ export function ChrysalisLiveEnginePanel() {
               <option value="accept">accept (exige aprovação)</option>
               <option value="full">full</option>
             </select>
-          </label>
-          <label className="text-text-muted flex flex-col gap-1 text-xs font-bold" htmlFor="chrysalis-current">
-            Conteúdo atual
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-text-muted text-xs font-bold" htmlFor="chrysalis-current">
+              Conteúdo atual
+            </label>
             <textarea
               id="chrysalis-current"
               value={currentContent}
@@ -180,9 +186,11 @@ export function ChrysalisLiveEnginePanel() {
               rows={3}
               className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 font-mono text-sm text-white"
             />
-          </label>
-          <label className="text-text-muted flex flex-col gap-1 text-xs font-bold" htmlFor="chrysalis-new-content">
-            Novo conteúdo
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-text-muted text-xs font-bold" htmlFor="chrysalis-new-content">
+              Novo conteúdo
+            </label>
             <textarea
               id="chrysalis-new-content"
               value={newContent}
@@ -190,18 +198,20 @@ export function ChrysalisLiveEnginePanel() {
               rows={3}
               className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 font-mono text-sm text-white"
             />
-          </label>
+          </div>
         </div>
         <div className="mt-3 flex items-center gap-4">
-          <label className="text-text-muted flex items-center gap-2 text-xs font-bold" htmlFor="chrysalis-approved">
+          <div className="flex items-center gap-2">
             <input
               id="chrysalis-approved"
               type="checkbox"
               checked={approved}
               onChange={(e) => setApproved(e.target.checked)}
             />
-            Aprovado pelo operador
-          </label>
+            <label className="text-text-muted text-xs font-bold" htmlFor="chrysalis-approved">
+              Aprovado pelo operador
+            </label>
+          </div>
           <button
             type="submit"
             disabled={validating || !workspacePath.trim() || !newContent.trim()}
