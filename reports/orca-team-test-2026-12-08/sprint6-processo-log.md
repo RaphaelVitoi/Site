@@ -56,7 +56,7 @@
 - 2026-12-10T22:38:31Z (Virtus `msg_db0ebd2f37b8`): **F1 despachado** — Aeris
   93s [47,185] σ47 (inventario×Argus n=6 direta); Virtus aceitou 93s **sem
   divergir** (fator dual já na base da célula — regra calibrada aplicada).
-- 2026-12-10T11:49:24Z→22:49:34Z (Virtus `msg_99abf9af87c7` + correção
+- 2026-12-10T22:42:54Z→22:49:34Z (Virtus `msg_99abf9af87c7` + correção
   `msg_b38a223e5c24`): **F1 fechado** — hipótese arbitrada: **resolução
   sombreada pela invocação** (`.venv` do Site resolve 0.6.0; PATH resolve venv
   raiz 0.5.13; site-packages da raiz na frente do sys.path reproduz o 0.5.13 sob
@@ -117,3 +117,48 @@
   `started_at` ausente (fila/exec só onde `brief_fetched_at` existe — F1/F2/F4
   da S6); `answered_at`; `coordinator_handle` null; gen4 do drill S4 sem causa;
   elapsed so-setup não exposto.
+
+## Correções forenses pós-fechamento (Tier 1, 2026-12-10)
+
+Resolução dos residuais por records (`orca orchestration run-list/run-show`),
+sob a ordem "resolva os residuais":
+
+- **Run real da Sprint 6 = `run_7d4f2e28b308`** (criado 22:36:15Z, geração 1) —
+  os status da Virtus repetiram o id/mutation da Sprint 5
+  (`run_0807ed12c04b`/`e7cd82cb`) por transcrição entre sprints. Tasks da S6
+  conferem com o DAG registrado aqui.
+- **Compromisso do F5-S6:** o registro do dispatch (`msg_ca0e0f87998f`) fixou
+  **aceito 64s sem divergir** (timer 32–128s); o “100” da tabela de fechamento é
+  o compromisso do F5-S5 transcrito. Real 97s dentro dos dois timers — sem
+  anomalia em qualquer leitura.
+- **Fila/execução do F1-S6 disputados:** o coletor reportou 21s/164s (soma 185s
+  ≠ parede 218s dispatch→completed dos records) — provável pareamento com reply
+  intermediário. Parede 218s prevalece; fila/exec do F1-S6 não usados como
+  evidência até re-derivação.
+- **Gen4 do drill (S4) estreitada, não resolvida:** records mostram `updated_at`
+  congelado em 10:10:05Z com geração final 4 — o incremento ocorreu na janela
+  10:10:03→10:10:05Z (devolução→snapshot final), sem itemização de ator por
+  geração no `run-show`. Causa segue NÃO VERIFICADA.
+- **Backtest consolidado S5+S6 (11 hops):** ver artefato
+  `calibracao-backtest-consolidado-2026-12-10.md` — viés mediano 1,120 PASS,
+  erro mediano 0,392 PASS, dentro-da-faixa 63,6% PASS, cobertura/fallback PASS;
+  anomalia 18,2% FAIL e OOD 54,5% FAIL; células todas n<5 → item por célula NÃO
+  AVALIÁVEL. Pacote submetido ao gate do Ars (`msg_17a05d816bdb`) para veredito
+  sobre precisão/fatores v1.1.
+- 2026-12-10T23:39:08Z (Ars `msg_ec33854142a3`): **veredito sobre o backtest
+  consolidado** — recomputo próprio das 11 linhas confere: (1) precisão segue
+  **NÃO APROVADA** nestes denominadores (viés 1,120 PASS, erro 0,392 PASS,
+  dentro-da-faixa 7/11 PASS, cobertura/fallback PASS; anomalia 2/11 = 18,2% FAIL
+  — só S6-F1 218>187 e S6-F3 1.846>540 na base prev+2σ; OOD 6/11 = 54,5% FAIL;
+  células todas n<5, máx. consolidação×Aeris n=3, NÃO AVALIÁVEL; globais PASS
+  com n=11 não aprovam alegação por classe nem precisão formalizada); (2)
+  fatores v1.1 **provisórios** até ≥3 hops dual E ≥3 de aceite repetitivo, com
+  critério de saída (subconjunto ≥3 prospectivos com o fator declarado no método
+  antes do dispatch, viés mediano do subconjunto em [0,80–1,25] e zero anomalia
+  prev+2σ dentro dele; contrafactuais pós-hoc rotulados ilustrativos não
+  contam); (3) **nenhuma escrita adicional em charter** além do formalizado na
+  S5 até limiares vivos + ordem expressa do Tier 0 — o texto formalizado
+  permanece. Forense confirmada por ele em run-show próprio: run real S6
+  `run_7d4f2e28b308` (gen 1, 5 tasks completed); compromisso F5-S6 = dispatch
+  aceito 64s; par fila/exec do F1-S6 segue DISPUTADO e não usado como evidência;
+  gen4 estreitada sem ator itemizado, causa NÃO VERIFICADA, impacto nulo aceito.

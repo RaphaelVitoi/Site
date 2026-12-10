@@ -59,3 +59,21 @@ R-OBS-1 (destrava fila×execução e o estimador prospectivo) → R-OBS-2 (barat
 destrava auditoria de failover) → R-OBS-3/4 (atribuição) → R-OBS-5 (fecho da
 família). Nenhum deles bloqueia a operação atual — bloqueiam a _medição_ fina
 dela, como a Sprint 4 provou com 12,8% de recuperabilidade retroativa.
+
+## Adendo Sprint 6 (2026-12-10) — evidência do censo F1
+
+- **R-OBS-1 (started_at)**: o censo F1-S6 mediu a cobertura real das fontes nos
+  records existentes: `dispatched_at` em 17/17 dispatches; `brief_fetched_at`
+  não-null em **7/17** (fonte-2 utilizável quando não-null, como no F1/F2/F4 da
+  Sprint 6); `completed_at` de task/result em 17/22. `progress_updated_at` é
+  valor único sobrescrito — usá-lo como início seria dedução de checkpoint,
+  proibida pelo protocolo. Uma divergência de pareamento foi medida (F1-S6:
+  fila/exec do coletor somaram 185s contra parede 218s dos records) — reforça
+  que só carimbo de início de runtime resolve a identidade sem ambiguidade.
+- **R-OBS-2/3/4**: o drill F6-S4 seguiu sem itemização por geração nos records —
+  a janela do incremento extra (gen4) estreitou-se a 10:10:03→10:10:05Z por
+  `updated_at` congelado, sem ator nomeado. Recibos concisos seguem sem
+  `consumer_generation`/`mutation.requestId` (FR1/FR2).
+- A Sprint 6 operou integralmente com esses limites declarados (nulls com
+  código+motivo+fonte tentada); nada do retroativo foi preenchido por
+  inferência. A prioridade de implementação permanece R-OBS-1 → R-OBS-2.
