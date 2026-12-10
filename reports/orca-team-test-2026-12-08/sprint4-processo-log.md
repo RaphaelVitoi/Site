@@ -194,3 +194,37 @@ limiares da régua. Dependência de runtime já nomeada: expor `started_at` por 
 - Pareamento: protocolo especificado acima (execução = coleta futura).
 - Commit dos artefatos da missão: sob a autorização do Tier 0 nesta data ("pode
   prosseguir para os pendentes"), registrado no corpo do commit.
+
+## Pós-Sprint 4 — residuais executados e proposta Sprint 5 (2026-12-10)
+
+- **Reforço acusado pelos três nós**: Ars `msg_806ddc37ee3e` (padrão da régua
+  registrado; item de formalização confirmado como dele); Virtus
+  `msg_c8f4fd67abc9` (correção do buffer aceita e registrada no substrato dela,
+  seção "Buffer de compromisso" em `memory/substrato-minimo.md`); Aeris
+  `msg_b3022af65bd4` (padrão no digest + fato datado no MEMORY; regra de
+  classe-nova registrada).
+- **Veredito de sprint do Ars** (`msg_046a798b1a83`): Sprint 4 **FECHADA como
+  rehearsal honesto, sem aprovar o estimador nem a formalização** — dataset
+  aprovado como inventário e reprovado como tabela v0; drill provou só a
+  mecânica; formalizar exige o backtest **vivo** do piloto prospectivo.
+- **R2 template prospectivo concluído**: despacho da Virtus ao Aeris
+  `msg_06581af7b5aa`, conclusão conferida `msg_3b4f14a9bcfe`, formato em
+  `memory/benchmarks-2026-12-08.md` seção "R2 Sprint 4" (campos de 3 carimbos
+  - ids por payload estruturado, identidade fila+exec=parede tol ≤1s, exemplo
+    sintético marcado; retroativo intocado). Definição operacional de `t_start`
+    medida: `started_at` ausente em todas as fontes; `brief_fetched_at` existe
+    mas null nos conferidos (`ctx_a186…`/`ctx_bd2a…`); `progress_updated_at`
+    **não** serve como início (seria dedução de checkpoint, proibida). Sem fonte
+    não-null: `t_start`/fila/execução null declarados — o template está ativo
+    como definição, com essa limitação nomeada até o runtime expor a fonte (spec
+    em `observability-runtime-asks-2026-12-10.md`, R-OBS-1).
+- **Sprint 5 proposta**: brief
+  `task-sprint5-laya-determinismo-formalizacao-2026-12-10.md` enviado à Virtus
+  (`msg_7c0f87e8e80c`) e ao Ars (`msg_e649f81b400e`). Respostas: Virtus
+  `msg_01f748e58732` — **ACEITO como candidata nomeada, condicional ao F0**
+  (moldura, critérios da Sentinela antes do F1, template ativo confirmado); Ars
+  `msg_046a798b1a83` §2 — **ACEITO para o plano, gate por fase** (F1 hipótese
+  arbitrada com fonte primária; F4 sob a régua viva; F5 pacote de formalização
+  só com veredito favorável + ordem do Tier 0). F0 da Sprint 5 é o próximo
+  movimento formal (Virtus/Ars/Sentinela); nenhum hop da Sprint 5 despachado até
+  lá.
