@@ -46,6 +46,22 @@ def _guardar_interpretador_do_repo() -> None:
 _guardar_interpretador_do_repo()
 
 
+@pytest.fixture(autouse=True)
+def _isola_env_servico_laya(monkeypatch):
+    """Sem o servico Laya HTTP ambientado, o predict e hermetico por teste.
+
+    A cadeia llm.orchestrator importa llm.antigravity_sdk_bridge, que chama
+    load_dotenv(.env) na importacao -- e o .env do Site declara
+    LAYA_SERVICE_URL. Sem este isolamento, o ramo opt-in de
+    laya_predict (servico quando a env esta declarada) dispara nos testes
+    historicos que esperam o caminho in-process/fallback. Testes do
+    caminho remoto declaram a env explicitamente via monkeypatch.
+    """
+    for chave in ("CHICO_LAYA_SERVICE_URL", "LAYA_SERVICE_URL", "CHICO_LAYA_SERVICE_TIMEOUT_MS"):
+        monkeypatch.delenv(chave, raising=False)
+    return
+
+
 def _configurar_safetensors_pread_windows() -> None:
     """Evita access violation de `mmap` em `torch/storage.py` sob xdist no Windows."""
     if sys.platform != "win32" or not os.environ.get("PYTEST_XDIST_WORKER"):

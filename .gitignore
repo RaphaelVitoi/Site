@@ -10,6 +10,7 @@
 data/vegaml_gold_memory-rag.jsonl
 node_modules/
 .venv/
+.venv-laya-gpu/
 __pycache__/
 *.pyc
 *.pyo

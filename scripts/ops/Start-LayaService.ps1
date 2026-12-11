@@ -26,6 +26,9 @@ $ErrorActionPreference = 'Stop'
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SiteRoot = (Resolve-Path "$ScriptDir\..\..").Path
 $VenvPython = "$SiteRoot\.venv\Scripts\python.exe"
+$GpuVenvPython = "$SiteRoot\.venv-laya-gpu\Scripts\python.exe"
+$UsingGpuVenv = Test-Path $GpuVenvPython
+if ($UsingGpuVenv) { $VenvPython = $GpuVenvPython }
 $HomologarScript = "$SiteRoot\scripts\ops\homologar_laya_gpu.py"
 $HealthUrl = "http://127.0.0.1:$Port/health"
 
@@ -98,10 +101,27 @@ $env:CHICO_LAYA_PREDICT_ALLOW_CPU = "1"
 [Environment]::SetEnvironmentVariable("CHICO_LAYA_PREDICT_ALLOW_CPU", "1", "User")
 [Environment]::SetEnvironmentVariable("CHICO_LAYA_PREDICT_ALLOW_CPU", "1", "Process")
 
+# Com o venv CUDA presente, o bridge dos processos do usuario passa a
+# preferir este servico (opt-in explicito via env): predict via HTTP/GPU.
+# Desligar: remover CHICO_LAYA_SERVICE_URL do ambiente do Usuario.
+if ($UsingGpuVenv) {
+    $env:CHICO_LAYA_SERVICE_URL = "http://127.0.0.1:$Port"
+    [Environment]::SetEnvironmentVariable("CHICO_LAYA_SERVICE_URL", "http://127.0.0.1:$Port", "User")
+    [Environment]::SetEnvironmentVariable("CHICO_LAYA_SERVICE_URL", "http://127.0.0.1:$Port", "Process")
+    # O primeiro predict apos idle paga a carga das heads (~7.5s medidos na
+    # GTX 1060); o default de 6s do bridge derrubaria para o CPU in-process.
+    $env:CHICO_LAYA_SERVICE_TIMEOUT_MS = "30000"
+    [Environment]::SetEnvironmentVariable("CHICO_LAYA_SERVICE_TIMEOUT_MS", "30000", "User")
+    [Environment]::SetEnvironmentVariable("CHICO_LAYA_SERVICE_TIMEOUT_MS", "30000", "Process")
+}
+
 $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-if (-not $task) {
+$action = New-ScheduledTaskAction -Execute $VenvPython -Argument "`"$HomologarScript`" --serve --port $Port" -WorkingDirectory $SiteRoot
+if ($task) {
+    Set-ScheduledTask -TaskName $TaskName -Action $action | Out-Null
+    Write-Host "[LAYA S1] Tarefa '$TaskName' atualizada para o interpretador: $VenvPython" -ForegroundColor Cyan
+} else {
     Write-Host "[LAYA S1] Registrando tarefa agendada persistente '$TaskName'..." -ForegroundColor Cyan
-    $action = New-ScheduledTaskAction -Execute $VenvPython -Argument "`"$HomologarScript`" --serve --port $Port" -WorkingDirectory $SiteRoot
     $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
     $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive
     $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Days 365) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)

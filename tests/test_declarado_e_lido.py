@@ -37,6 +37,7 @@ DECLARACAO = RAIZ / "data" / "DECLARADO_E_NAO_LIDO.json"
 IGNORADOS = {
     ".venv",
     ".venv-wsl",
+    ".venv-laya-gpu",
     "node_modules",
     "__pycache__",
     ".git",

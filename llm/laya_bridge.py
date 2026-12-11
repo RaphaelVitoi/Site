@@ -818,6 +818,22 @@ def laya_predict(
     state_str = state if isinstance(state, str) else str(state)
     eff_max_len = 8192 if len(state_str.split()) > 400 or max_len > 1024 else max_len
 
+    # Otimizacao opt-in: microservico GPU dedicado (sidecar) quando o operador
+    # declara a URL explicitamente via env. Sem a env, o caminho in-process e
+    # byte-identico ao historico; indisponibilidade/falha do servico cai para
+    # ele (o circuito do remoto limita retries). Midia nunca vai ao servico:
+    # o protocolo /predict e texto-only.
+    if image is None and audio is None and video is None and any(os.environ.get(key) for key in _LAYA_SERVICE_ENV_KEYS):
+        remote = laya_predict_remote(
+            state,
+            questions=qs,
+            max_len=eff_max_len,
+            min_confidence=min_confidence,
+            model_override=model_override,
+        )
+        if remote is not None:
+            return remote
+
     cpu_force_block = device_str == "cpu" and not _allow_cpu_predict(allow_cpu_failover)
     if cpu_force_block:
         logger.debug("[laya-s1] CPU only; predict() fallback heuristico (no checkpoint).")
@@ -1294,6 +1310,7 @@ def laya_predict_remote(
     *,
     min_confidence: float | None = None,
     respect_circuit: bool | None = None,
+    model_override: str | None = None,
 ) -> LayaPrediction | None:
     """Executa ``laya_predict`` no microservico HTTP Laya (``:8192``).
 
@@ -1311,7 +1328,9 @@ def laya_predict_remote(
             if time.monotonic() < _SERVICE_COOLDOWN_UNTIL:
                 return None
     base, default_timeout = _laya_service_config()
-    body, eff_max_len = _build_remote_predict_body(state, questions, max_len, min_confidence=min_confidence)
+    body, eff_max_len = _build_remote_predict_body(
+        state, questions, max_len, min_confidence=min_confidence, model_override=model_override
+    )
     timeout = timeout_s if timeout_s is not None else default_timeout
     if timeout_s is None and eff_max_len is not None and eff_max_len > 1024:
         timeout = max(timeout, 10.0)
