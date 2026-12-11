@@ -89,12 +89,15 @@ import sys
 import tempfile
 import threading
 import time
-from typing import BinaryIO, NamedTuple
+from typing import TYPE_CHECKING, BinaryIO, NamedTuple
 
-try:
+if TYPE_CHECKING:
     import psutil
-except ImportError:  # interpretador errado: a guarda no main() nomeia o erro antes de qualquer uso
-    psutil = None  # type: ignore[assignment]
+else:
+    try:
+        import psutil
+    except ImportError:  # interpretador errado: a guarda no main() nomeia o erro antes de qualquer uso
+        psutil = None  # type: ignore[assignment]
 
 RAIZ = Path(__file__).resolve().parents[2]
 
