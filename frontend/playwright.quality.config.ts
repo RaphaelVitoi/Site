@@ -49,6 +49,9 @@ export default defineConfig({
         process.env['AUTH_SECRET'] ||
         process.env['NEXTAUTH_SECRET'] ||
         'sota-ci-disposable-auth-secret-quality-gate-only-0001',
+      // Sem AUTH_URL o Auth.js lanca UntrustedHost em runtime de producao
+      // (erros em /api/auth/* no log do CI); a origem do harness e fixa.
+      AUTH_URL: process.env['AUTH_URL'] || 'http://127.0.0.1:3100',
     },
   },
 });

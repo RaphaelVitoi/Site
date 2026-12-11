@@ -25,12 +25,15 @@ test('tool tabs support keyboard selection with a single tab stop', () => {
   expect(document.activeElement).toBe(initial);
 });
 
-test('agrupa as abas em fieldset nomeado por grupo (S6819)', () => {
+test('abas pertencem ao tablist sem grupo intermediario (axe aria-required-*)', () => {
   render(<Harness />);
-  const monte = screen.getByRole('group', { name: 'Monte (comece aqui)' });
-  expect(monte.tagName).toBe('FIELDSET');
-  expect(screen.getByRole('group', { name: 'Análise' }).tagName).toBe('FIELDSET');
-  expect(screen.getByRole('group', { name: 'Avançado' }).tagName).toBe('FIELDSET');
+  const list = screen.getByRole('tablist', { name: 'Ferramentas do simulador' });
+  // fieldset tem role group implicito: interposto entre tablist e tabs,
+  // quebra a propriedade exigida pelo padrao de abas (critico no axe).
+  expect(list.querySelector('fieldset')).toBeNull();
+  for (const tab of screen.getAllByRole('tab')) {
+    expect(list.contains(tab)).toBe(true);
+  }
 });
 
 test('usa a classe canonica min-h-11 nos botoes de aba', () => {

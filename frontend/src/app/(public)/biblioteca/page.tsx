@@ -228,7 +228,7 @@ export default function BibliotecaIndexPage() {
                     </p>
                   </div>
                 </div>
-                <span className="text-accent-violet inline-flex shrink-0 items-center gap-2 text-xs font-black tracking-widest uppercase">
+                <span className="text-accent-violet-light inline-flex shrink-0 items-center gap-2 text-xs font-black tracking-widest uppercase">
                   <span>Abrir o Atlas</span>
                   <i
                     className="fa-solid fa-arrow-right text-[10px] transition-transform group-hover:translate-x-1"

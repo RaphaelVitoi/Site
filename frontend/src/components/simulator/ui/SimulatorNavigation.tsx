@@ -6,6 +6,10 @@
  * "comece aqui" no primeiro grupo — Progressive Disclosure do DESIGN no
  * lugar das 7 abas planas. O teclado (setas/Home/End) e o roving
  * tabindex seguem sobre a lista plana derivada dos grupos.
+ * O agrupamento e apenas visual (separadores + flex): nada de
+ * <fieldset> aqui — role group interposto quebra a propriedade
+ * tablist->tab exigida pelo padrao de abas (axe aria-required-children/
+ * aria-required-parent, critico; medido no gate WCAG do CI).
  */
 
 import { Fragment, useRef } from 'react';
@@ -108,7 +112,7 @@ export default function SimulatorNavigation({ activeTool, onSelectTool }: Readon
             style={{ flexGrow: group.tools.length }}
             className="relative z-10 flex min-w-0 items-center gap-1.5 md:basis-0"
           >
-            <fieldset aria-label={group.titulo} className="m-0 flex min-w-0 flex-1 items-center gap-1.5 border-0 p-0">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
               {group.tools.map((t) => {
                 flatIndex += 1;
                 const index = flatIndex;
@@ -150,7 +154,7 @@ export default function SimulatorNavigation({ activeTool, onSelectTool }: Readon
                   </button>
                 );
               })}
-            </fieldset>
+            </div>
           </div>
         </Fragment>
       ))}
