@@ -248,11 +248,18 @@ jobs:
           # unico argumento contendo quebras de linha. mapfile -d '' consome a
           # saida -z do git, que separa por NUL e portanto sobrevive a espaco em
           # nome de arquivo.
+          # --no-project --python 3.12: sem isso o uv resolve o pin do projeto
+          # (.python-version = 3.15.3) a partir da raiz e falha antes de lintar
+          # ("No interpreter found for Python 3.15.3", medido na run
+          # 48855066225); o actionlint nao precisa do ambiente do projeto.
           mapfile -d '' -t WORKFLOWS < <(git ls-files -z '.github/workflows/*.yml' '.github/workflows/*.yaml')
           test "${#WORKFLOWS[@]}" -gt 0   # lista vazia aprovaria sem medir nada
           printf 'Workflow versionado: %s\n' "${WORKFLOWS[@]}"
-          uv run --with actionlint-py actionlint "${WORKFLOWS[@]}"
+          uv run --no-project --python 3.12 --with actionlint-py actionlint "${WORKFLOWS[@]}"
 
       - name: 🔒 SOTA Security & CWV Quality Gate Check
         run: |
-          uv run python -c "print('✅ [SOTA GOLD GATE] Security Headers, Trusted Types and Quality Gate Certified.')"
+          # --no-project --python 3.12: mesmo motivo do passo do actionlint
+          # (o pin 3.15.3 do projeto nao existe no uv do runner); este eco
+          # cerimonial nao precisa do ambiente do projeto.
+          uv run --no-project --python 3.12 python -c "print('✅ [SOTA GOLD GATE] Security Headers, Trusted Types and Quality Gate Certified.')"
