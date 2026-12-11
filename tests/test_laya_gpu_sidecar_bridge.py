@@ -176,6 +176,9 @@ def test_homologar_insere_raiz_do_site_no_syspath() -> None:
     assert spec is not None
     assert spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
+    # dataclasses resolvem anotacoes via sys.modules[cls.__module__].__dict__;
+    # sem o registro, o exec_module quebra no CPython 3.13 do CI.
+    sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)
 
     assert str(RAIZ) in sys.path

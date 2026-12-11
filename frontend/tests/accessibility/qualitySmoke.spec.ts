@@ -18,6 +18,23 @@ declare global {
   }
 }
 
+/**
+ * Axe mede a UI assentada: capturar no meio de uma animacao de entrada
+ * (opacity parcial) reprova contraste que assentado passa — medido no CI
+ * (elemento a ~35% de opacidade reportado a 3.85:1; assentado ~9:1).
+ */
+async function encerrarAnimacoes(page: import('@playwright/test').Page) {
+  await page.evaluate(() => {
+    for (const animacao of document.getAnimations()) {
+      try {
+        animacao.finish();
+      } catch {
+        /* animacao ja encerrada: nada a avancar */
+      }
+    }
+  });
+}
+
 const auditedRoutes = [
   { path: '/', name: 'home' },
   { path: '/simulador', name: 'simulator' },
@@ -33,6 +50,7 @@ for (const route of auditedRoutes) {
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
+    await encerrarAnimacoes(page);
     await page.addScriptTag({ path: require.resolve('axe-core') });
 
     const results = await page.evaluate(async () => {
@@ -151,6 +169,7 @@ async function runAxe(page: import('@playwright/test').Page) {
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
+  await encerrarAnimacoes(page);
   await page.addScriptTag({ path: require.resolve('axe-core') });
   return page.evaluate(async () => {
     if (!window.axe) throw new Error('axe-core failed to load');
