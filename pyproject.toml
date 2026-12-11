@@ -15,7 +15,7 @@ dependencies = [
     "aiofiles>=25.1.0",
     "aiohttp>=3.14.5",
     "aiosqlite>=0.22.1",
-    "fastapi>=0.166.0",
+    "fastapi>=0.167.0",
     "multidict>=7.2.1",
     "uvicorn[standard]>=0.56.0",
     "winloop>=0.8.4; sys_platform == 'win32'",
@@ -74,13 +74,13 @@ dependencies = [
     # NOTA historica: moviepy foi REMOVIDO em 2026-08-21 -- exigia pillow<12.0,
     # prendo o projeto em Pillow 11.x (10 CVEs corrigidas em 12.3.0). 2.2.1 e a
     # ultima versao e nao levanta o teto. Zero imports no codigo.
-    "regex>=2026.12.8",
+    "regex>=2026.12.10",
     "requests>=2.34.2,<3.0.0",
     "PyYAML>=6.0.4,<7.0.0",
     "tqdm>=4.70.1,<5.0.0",
     "rich>=15.0.0,<16.0.0",
     "python-dateutil>=4.0.0,<5.0.0",
-    "tenacity>=9.1.4",  # teto <9.2.0 permanece upstream no google-genai 3.9.0 (Requires-Dist tenacity<9.2.0,>=8.2.3; medido 2026-12-10) — lock segura 9.1.4 ate upstream afrouxar
+    "tenacity>=9.1.4",  # teto <9.2.0 permanece upstream no google-genai 3.9.0 (Requires-Dist tenacity<9.2.0,>=8.2.3; latest PyPI re-medido 2026-12-11) — piso mantido de proposito: >=9.2.1 torna a resolucao insoluvel; diagnostico uv-pypi "outdated" e esperado ate o upstream afrouxar
     "orjson>=3.13.0",
     "defusedxml>=0.7.1",
     # ── FILESYSTEM & CLOUD ────────────────────────────────────────────
@@ -124,19 +124,24 @@ packages = ["core", "control_plane", "code_mode", "database", "engine", "utils",
 [project.optional-dependencies]
 
 legacy-chroma = [
-    "chromadb>=1.5.9",
+    # Guard <3.15 espelha o onnxruntime das deps principais: chromadb 1.5.9
+    # (latest PyPI, re-medido 2026-12-11) exige onnxruntime>=1.14.1 sem
+    # marcador e o onnxruntime 1.32.0 nao publica wheel cp315 — sem o guard,
+    # qualquer `uv sync --all-extras` em CPython 3.15 falha na instalacao.
+    # Em 3.15 o extra nao instala nada; em <=3.14 o comportamento e o de antes.
+    "chromadb>=1.5.9; python_version < '3.15'",
 ]
 
 # Instalado com: uv sync --extra dev (ou pip install -e .[dev])
 dev = [
-    "ruff>=0.17.6",
+    "ruff>=0.17.7",
     "pylint>=4.2.0",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     "pytest-mock>=3.17.0",
-    "pytest-xdist>=3.8.0",
+    "pytest-xdist>=3.9.0",
     "pip-audit>=2.10.1",
     "pytest-watcher>=0.6.3",
     "cmake>=4.5.1",
@@ -146,7 +151,7 @@ dev = [
     "types-psutil>=7.2.2.20261206",
     "types-defusedxml>=0.7.0.20260504",
     "types-PyYAML>=6.0.12.20261206",
-    "hypothesis>=6.170.36",
+    "hypothesis>=6.173.0",
     "pytest-benchmark>=5.3.1",
     "schemathesis>=4.35.3",
 ]
@@ -184,7 +189,7 @@ computer-use = [
     "opencv-python-headless>=5.1.0.95,<6.0.0",
     "pyautogui>=0.9.54",
     "mss>=10.2.0",
-    "playwright>=1.65.3",
+    "playwright>=1.66.0",
 ]
 
 # Dependencias extras para OLAP/big-data e visualizacao analitica. Mesmo
@@ -209,7 +214,7 @@ embeddings = [
 # SDKs oficiais opcionais (runtime usa aiohttp REST direto em engine/llm_api.py e llm/anthropic.py).
 llm-sdks = [
     "openai>=3.66.0",
-    "anthropic>=2.19.0",
+    "anthropic>=2.20.0",
 ]
 
 # Suite completa de extensoes opcionais
@@ -224,7 +229,7 @@ all = [
     "opencv-python-headless>=5.1.0.95,<6.0.0",
     "pyautogui>=0.9.54",
     "mss>=10.2.0",
-    "playwright>=1.65.3",
+    "playwright>=1.66.0",
     "duckdb>=2.0.1",
     "pyspark>=4.3.0",
     "scipy>=1.18.1",
@@ -232,7 +237,7 @@ all = [
     "seaborn>=0.13.2",
     "sentence-transformers>=6.3.0",
     "openai>=3.66.0",
-    "anthropic>=2.19.0",
+    "anthropic>=2.20.0",
 ]
 
 [dependency-groups]
@@ -240,14 +245,14 @@ all = [
 # (dev/all) -- PEP 735 (uv sync) e extras pip sao canais de instalacao distintos.
 # As duas listas DEVEM permanecer identicas; "deduplicar" quebra um dos lados.
 dev = [
-    "ruff>=0.17.6",
+    "ruff>=0.17.7",
     "pylint>=4.2.0",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     "pytest-mock>=3.17.0",
-    "pytest-xdist>=3.8.0",
+    "pytest-xdist>=3.9.0",
     "pip-audit>=2.10.1",
     "pytest-watcher>=0.6.3",
     "cmake>=4.5.1",
@@ -257,7 +262,7 @@ dev = [
     "types-psutil>=7.2.2.20261206",
     "types-defusedxml>=0.7.0.20260504",
     "types-PyYAML>=6.0.12.20261206",
-    "hypothesis>=6.170.36",
+    "hypothesis>=6.173.0",
     "pytest-benchmark>=5.3.1",
     "schemathesis>=4.35.3",
 ]

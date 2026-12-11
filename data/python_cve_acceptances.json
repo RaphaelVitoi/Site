@@ -29,6 +29,33 @@
       },
       "expira_se": "Qualquer uso do servidor HTTP do Chroma for introduzido no repositorio, ou uma versao corrigida for publicada no PyPI.",
       "revisar_em": "2026-12-08"
+    },
+    {
+      "id": "orjson-3-13-0-sem-correcao-20261211",
+      "status": "accepted",
+      "accepted_at": "2026-12-11",
+      "reviewer_authority": "Tier 0 -- Raphael Vitoi (ordem expressa de commit+push integral em 2026-12-11; aceite registrado pelo executor sob essa ordem)",
+      "package": "orjson",
+      "version": "3.13.0",
+      "vulnerability_ids": [
+        "PYSEC-2026-4403",
+        "PYSEC-2026-4404",
+        "PYSEC-2026-4405",
+        "PYSEC-2026-4406",
+        "CVE-2026-111182",
+        "CVE-2026-111186",
+        "CVE-2026-111189",
+        "CVE-2026-120506"
+      ],
+      "evidence": {
+        "vetor": "Quatro advisories de dezembro/2026 sobre o orjson 3.13.0 (ultima versao): PYSEC-2026-4403 (CVE-2026-111182) colisao de hash de chaves em orjson.loads substitui um campo por outro, inclusive em documento posterior no mesmo processo; PYSEC-2026-4404 (CVE-2026-111186) heap buffer overflow em orjson.dumps de strings seguidas de numeros; PYSEC-2026-4405 (CVE-2026-111189) use-after-free em loads com memoryview liberada; PYSEC-2026-4406 (CVE-2026-120506) heap buffer overflow em dumps ao fechar arrays aninhados. Publicadas entre 2026-12-08 e 2026-12-10.",
+        "alcance_medido": "Os sitios orjson.loads sobre entrada nao autenticada foram migrados para o json da stdlib em 2026-12-11: api/v1/middleware.py (header e payload JWT; o verificador HS256 ja conferia HMAC sobre os segmentos crus) e api/v1/handler_support.py (corpo JSON de requisicoes). Sob orjson restam apenas dados internos: metadata gravada pela propria aplicacao em SQLite (database/queue_manager.py), manifesto local (memory_rag.py), resposta JSON do provedor local de embeddings (memory/rag/embeddings.py) e parse da lista retornada pelo LLM de expansao de query, com excecao tratada (memory_rag.py). Nenhum call site passa memoryview ao loads (grep memoryview = 0 nos diretorios consumidores); os dumps serializam estruturas internas (metadata de tarefas, payload ao provedor de embeddings, health check).",
+        "consumo_real": "orjson>=3.13.0 em pyproject.toml e requirements.txt; lock e venv em 3.13.0. Imports apos a migracao: memory/rag/embeddings.py, memory_rag.py, database/queue_manager.py (api/v1/middleware.py e api/v1/handler_support.py migrados para a stdlib).",
+        "ausencia_de_correcao": "O PyPI devolve 3.13.0 como ultima versao publicada (medido em 2026-12-11) e as faixas OSV terminam em last_affected 3.13.0, sem evento fixed. Nao existe versao para a qual atualizar.",
+        "registro": "reports/REGISTRO-2026-12-11-deps-bumps-guard-cp315.md"
+      },
+      "expira_se": "Versao corrigida do orjson publicada no PyPI (atualizar e reavaliar o aceite), ou novo uso de orjson.loads sobre entrada nao autenticada fora dos sitios migrados para a stdlib.",
+      "revisar_em": "2027-01-11"
     }
   ]
 }

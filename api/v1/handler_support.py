@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 from aiohttp import web
-import orjson
 
 from engine.capability_registry import load_engine_capability_manifest
 
@@ -25,7 +25,7 @@ async def read_json_object(
     """Le e valida que o corpo da requisicao e um objeto JSON (dict), retornando 400 caso contrario."""
     try:
         if isinstance(request, web.BaseRequest) and "json" not in getattr(request, "__dict__", {}):
-            data = await request.json(loads=orjson.loads)
+            data = await request.json(loads=json.loads)
         else:
             data = await request.json()
     except Exception:
