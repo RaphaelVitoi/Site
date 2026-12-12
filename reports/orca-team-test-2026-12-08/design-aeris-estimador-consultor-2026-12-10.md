@@ -132,6 +132,16 @@ Estimador (publicado por salto, sem caixa-preta):
 - Faixa: [p25, p75] se n ≥ 8; senão [mediana/2, mediana×2].
 - σ = máx(0,30 × mediana, (p75−p25)/1,349) quando disponível; com n < 8, σ =
   mediana/2.
+- **σ por tipo de hop (2026-12-12, medido sobre 34 hops S5–S7):** hop de
+  **medição profunda** (censo integral/dinâmico, duplicatas profundas,
+  revalidação com invocação de projeto) usa **σ = mediana** com n < 8 — sob
+  mediana/2, a probabilidade Monte Carlo de anomalia nesse bucket é 38% contra o
+  teto de 15% da régua; com σ = mediana o limiar prev+2σ sobe para a vizinhança
+  do p85 empírico. Hop de **operação** (gate, validação, correção curta) mantém
+  σ = mediana/2 (P(anomalia) MC = 8,8%, regime são). Hop de execução com custo
+  de medição embutido classifica-se como medição profunda para efeito de σ.
+  Outliers Tukey são nomeados e mantidos nas simulações — nunca deletados do
+  histórico.
 - Classe nova/OOD: previsão sai com faixa larga declarada e flag — nunca
   extrapola a mediana de outra classe em silêncio. (Risco nomeado: o histórico
   nasce de saltos curtos com servidor quente; build frio e integração T18 estão
@@ -179,6 +189,17 @@ Schema v2 (JSONL diário, estende o atual `id/direcao/created_at/chars/erro`):
   "atualizado_em": "<ISO>"
 }
 ```
+
+**Isomorfismo retro↔prospectivo (2026-12-12):** `msg_id` = `ids.reply_msg_id` (=
+`hop_ref` quando reply); `task_id`/`dispatch_id` = `ids.task_id`/
+`ids.dispatch_id`; `recuperabilidade_f1` = mapa de `recuperabilidade`
+(3carimbos→parede); `t_dispatch/t_start/t_reply` prospectivos são os carimbos
+que o retroativo não tem (→ `fila_s`/`execucao_s` null declarados lá);
+`fonte_hash` prospectivo (sha256 truncado de task+dispatch) ↔ `hashfonte`
+retroativo (hash da fonte F1) — mesmo papel de âncora de proveniência, formato
+distinto declarado. Buckets canônicos de tratamento: **tipo de hop**
+(operação/execução/medição-profunda) × célula classe×executor — toda análise
+nova reporta os dois eixos.
 
 `fila_s` e `execucao_s` separados: sem isso a calibração mistura espera de
 coordinator com trabalho do executor (foi o erro de 192s da Biblioteca).
