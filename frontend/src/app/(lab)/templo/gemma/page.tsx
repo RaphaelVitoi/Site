@@ -40,19 +40,19 @@ export interface ChatAttachment {
   type: 'image' | 'video' | 'audio' | 'doc';
   previewUrl?: string | undefined;
   base64?: string | undefined;
-  textContent?: string | undefined;
-  keyframes?: VideoKeyframe[] | undefined;
+  textContent?: string;
+  keyframes?: VideoKeyframe[];
 }
 
 export interface Message {
   id: string;
   role: 'user' | 'assistant' | 'telemetry';
   content: string;
-  snapshot?: PhysicsSnapshot | undefined;
-  attachments?: ChatAttachment[] | undefined;
+  snapshot?: PhysicsSnapshot;
+  attachments?: ChatAttachment[];
   sources?: WebSearchSource[] | undefined;
-  telemetry?: StreamTelemetry | undefined;
-  modelUsed?: string | undefined;
+  telemetry?: StreamTelemetry;
+  modelUsed?: string;
 }
 
 const MODELS_CONFIG = [

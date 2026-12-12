@@ -4,8 +4,11 @@
  *
  * Matriz de estados: publicado na seção → retorna; ausente ou não publicado →
  * `null` (a página responde `notFound()`); erro de banco **propaga** para o
- * error boundary — nunca rotulado como inexistente.
+ * error boundary — nunca rotulado como inexistente. Em `aulas`, `Content`
+ * ausente cai para a `Lesson` homônima (fonte pré-O4 ainda published no banco).
  */
+
+import { extractMarkdownToc } from './heading-slugger';
 
 export type ArticleSection = 'aulas' | 'biblioteca';
 
@@ -45,7 +48,28 @@ export async function getPublishedContent(section: ArticleSection, slug: string)
     },
   });
 
-  return content ?? null;
+  if (content) return content;
+
+  // Fallback declarado (auditoria de routing 2026-12-09): o modelo `Lesson`
+  // pré-O4 ainda guarda aulas publicadas no banco. Só a seção `aulas` lê
+  // dele — `biblioteca` jamais vaza para o namespace de aulas.
+  if (section !== 'aulas') return null;
+
+  const lesson = await prisma.lesson.findFirst({
+    where: { slug },
+    select: { slug: true, title: true, markdown_body: true, createdAt: true, updatedAt: true },
+  });
+  if (!lesson) return null;
+
+  return {
+    slug: lesson.slug,
+    title: lesson.title,
+    category: 'aulas',
+    description: null,
+    body: lesson.markdown_body,
+    createdAt: lesson.createdAt,
+    updatedAt: lesson.updatedAt,
+  };
 }
 
 export interface TocItem {
@@ -54,31 +78,12 @@ export interface TocItem {
   slug: string;
 }
 
-function slugifyHeading(text: string): string {
-  // Espelha o github-slugger usado pelo rehype-slug nos ids renderizados:
-  // lowercase, preserva letras unicode (incl. acentos), remove pontuação.
-  // (A versão anterior herdada de aulas/[slug] não lowercaseava nem preservava
-  // acentos, então os links do TOC nunca casavam com os ids.)
-  return text
-    .trim()
-    .toLowerCase()
-    .replaceAll(/[^\p{L}\p{M}\p{N}\s-]/gu, '')
-    .replaceAll(/[\s_-]+/g, '-')
-    .replaceAll(/^-+/g, '')
-    .replace(/-$/, '');
-}
-
-/** Extrai H2/H3 do corpo Markdown com o mesmo slug do `rehype-slug` (extraído de `aulas/[slug]`). */
+/**
+ * Extrai H2/H3 do corpo Markdown via extrator único de `heading-slugger`
+ * (mesmo slug do `rehype-slug`, com dedup). O `slugifyHeading` local anterior
+ * divergia do github-slugger (colapsava runs e comia `_`), quebrando âncoras
+ * do TOC em `aulas/[slug]`.
+ */
 export function extractTableOfContents(body: string): TocItem[] {
-  const toc: TocItem[] = [];
-  const tocRegex = /^(#{2,3})[ \t]+(\S[^\r\n]*)$/gm;
-  let tocMatch: RegExpExecArray | null;
-  while ((tocMatch = tocRegex.exec(body)) !== null) {
-    const marker = tocMatch[1];
-    const headingText = tocMatch[2];
-    if (!marker || !headingText) continue;
-    const text = headingText.trim();
-    toc.push({ level: marker.length, text, slug: slugifyHeading(text) });
-  }
-  return toc;
+  return extractMarkdownToc(body);
 }

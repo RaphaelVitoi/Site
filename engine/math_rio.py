@@ -1,3 +1,7 @@
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como matemática RIO de pesquisa; a produção usa a perspectiva TS (lib/perspectiva.ts).
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
 # pylint: disable=missing-module-docstring, missing-function-docstring, line-too-long
 
 # engine/math_rio.py

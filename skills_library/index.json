@@ -276,7 +276,30 @@
       "cookbooks": [
         "data-timeseries-forecast"
       ],
-      "token_estimate": 1895
+      "token_estimate": 2259
+    },
+    "montecarlo-integrado": {
+      "domain": "data-and-knowledge",
+      "scope": "local",
+      "source_path": ".agents/skills/montecarlo-integrado/SKILL.md",
+      "summary": "Monte Carlo integrado (Laya + VegaML + TimesFM 2.5 + Vega-Lite) com calibracao sobre os buckets de telemetria da equipe Orca; perfis Aeris recursivo e Kunstwollen preditivo.",
+      "keywords": {
+        "monte carlo": 5,
+        "telemetria": 4,
+        "buckets": 4,
+        "calibracao": 4,
+        "aeris": 3,
+        "kunstwollen": 3,
+        "laya": 3,
+        "vegalite": 3
+      },
+      "explicit_aliases": [
+        "montecarlo-integrado"
+      ],
+      "cookbooks": [
+        "data-timeseries-forecast"
+      ],
+      "token_estimate": 2214
     },
     "sota-quality-gate": {
       "domain": "engineering-and-quality",
@@ -353,6 +376,47 @@
         "credential-pool-harmonization"
       ],
       "token_estimate": 489
+    },
+    "fractal-delegation": {
+      "domain": "governance-and-handoff",
+      "scope": "local",
+      "source_path": ".agents/skills/fractal-delegation/SKILL.md",
+      "summary": "Delegate through the Virtus/Ars Orca team with pyramidal substrate compression, mailbox reply alerts, and resolved-at-node reporting to Tier 0.",
+      "keywords": {
+        "fractal delegation": 5,
+        "virtus": 5,
+        "orca bots": 5,
+        "delegacao fractal": 5,
+        "substrato minimo": 4,
+        "mailbox reply": 4,
+        "delegation": 4
+      },
+      "explicit_aliases": [
+        "fractal-delegation"
+      ],
+      "cookbooks": [
+        "session-closure-handoff"
+      ],
+      "token_estimate": 4499
+    },
+    "marionetista": {
+      "domain": "governance-and-handoff",
+      "scope": "local",
+      "source_path": ".agents/skills/marionetista/SKILL.md",
+      "summary": "Tier 1 marionetista overlay over the canonical Orca pyramid: pipeline-3 anti-idle packages, register-measured unblocking, sprint gates run by Ars, and structured runtime primitives measured in the pilots.",
+      "keywords": {
+        "marionetista": 5,
+        "pipeline-3": 5,
+        "anti-idle": 4,
+        "orca team": 4,
+        "sprint gate": 4,
+        "virtus": 3
+      },
+      "explicit_aliases": [
+        "marionetista"
+      ],
+      "cookbooks": [],
+      "token_estimate": 2236
     },
     "chrome-devtools-agent-sota": {
       "domain": "browser-and-ui-design",
@@ -510,7 +574,7 @@
       "cookbooks": [
         "session-closure-handoff"
       ],
-      "token_estimate": 2024
+      "token_estimate": 3371
     },
     "site-session-handoff": {
       "domain": "governance-and-handoff",
@@ -654,7 +718,7 @@
         "forecast",
         "analytics"
       ],
-      "token_estimate": 578
+      "token_estimate": 596
     },
     "session-closure-handoff": {
       "domain": "governance-and-handoff",
@@ -676,10 +740,10 @@
     }
   },
   "stats": {
-    "local_skill_count": 14,
+    "local_skill_count": 17,
     "harness_skill_count": 3,
     "domain_count": 6,
     "cookbook_count": 6,
-    "full_library_tokens": 26880
+    "full_library_tokens": 37558
   }
 }

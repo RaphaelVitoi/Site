@@ -3,7 +3,7 @@ title: "NOTEPAD (memoria de trabalho) - @tinsel-alpha"
 type: memory
 status: active
 owner: site-governance
-updated_at: 2026-12-07
+updated_at: 2026-12-09
 ---
 
 # NOTEPAD — memória de trabalho do Tinsel Alpha Free
@@ -15,16 +15,26 @@ updated_at: 2026-12-07
 
 ## Âncora da sessão
 
-- **2026-12-07 — Nascimento da identidade persistente.** Objetivo: SOUL.md,
-  MEMORY.md, TINSEL.md do Tinsel Alpha Free + estudo dos canônicos (HERMES,
-  CLAUDE raiz/Site, kernel, M.O. §1, metacognição C1–C9, WORKSPACE_INDEX,
-  manifesto SSOT). Estado: **concluído e validado** — record_gate exit 0 (21
-  revisões), test_model_catalog 8/8, limites raiz 6/6; arquivos em stage nos
-  dois repos. Soul compilado (`tinsel_soul`, 13965 B) com slot `instructions` —
-  injeção ao vivo comprovada. Estudo de governança profunda concluído
-  (GOVERNANCA/ integral, M.O. integral, project-context); pré-voo compilado
-  atualizado. Commit/push: **aguardar demanda do Tier 0** (staging ok,
-  iniciativa não).
+- **2026-12-09 — Auditoria de routing/wiring + Chrysalis ligado ao runtime
+  (ses_da31c10c6ffeG6aDZblVkUKt1Z).** Auditoria completa (55 páginas, 39→37
+  APIs, ~55 endpoints Nexus, 30 capacidades, Prisma, engines TS/Py/WASM)
+  aprovada pelo Tier 0 e executada como evolução integrada em TDD por pacotes:
+  honestidade (mock fora do InsolvencyMatrix), escopo em 4 tiers declarados no
+  ROUTES.md, arquivamentos com ponteiro, integrações (Toy Games vivo, WASM
+  opt-in, DeepStack/Rebel/Claudico, Lesson fallback, quiz Prisma+fixture,
+  IcmScenario no Atlas, VitoiMetric lido, PmevBenchmarkStudy sincronizado,
+  hm2→κ=0,8068 medido de 60 mil mãos), paridade fortalecida e provada por
+  mutação. Chrysalis :8788 ganhou lifecycle idempotente no Nexus + saúde em duas
+  camadas (401 real do binário 1.0.6) e foi subido ao vivo. Lições caras
+  promovidas ao `MEMORY.md` (format-on-save do IDE, NUL pós-restart,
+  record_index lê o índice, ruff-format ao tocar .py, env-substitution do
+  Toolbox). Registros: `reports/AUDITORIA-2026-12-09-routing-wiring.md`
+  (§11/§12) + `reports/HANDOFF-2026-12-09-routing-wiring.md`. Calibração: nenhum
+  score fornecido nesta sessão — sem evento criado (portão §8.3 aguarda o Tier
+  0). Pendência operacional declarada: instância Nexus em execução assume o
+  kickoff Chrysalis no próximo restart natural;
+  `data/vegaml_gold_memory-rag.jsonl` untracked é artefato runtime/teste, fora
+  do commit.
 
 ## Fila de carry-over (pendências herdadas — dono: Tier 0)
 

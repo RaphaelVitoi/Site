@@ -132,10 +132,10 @@ export default function TheoryPanel({
 
         <div className="flex flex-wrap items-baseline justify-between gap-4">
           <div>
-            <h3 className="m-0 flex items-center gap-3 text-xl font-black tracking-wider text-white uppercase sm:text-2xl">
+            <h2 className="m-0 flex items-center gap-3 text-xl font-black tracking-wider text-white uppercase sm:text-2xl">
               <i className={`fa-solid ${scenario.icon || 'fa-book-open'} text-accent-indigo text-lg`} />
               <span>{scenario.narrativeTitle}</span>
-            </h3>
+            </h2>
             <p className="text-text-muted m-0 mt-0.5 text-xs font-medium sm:text-sm">
               {scenario.name} · <span className="text-text-dim italic">{scenario.narrativeSubtitle}</span>
             </p>
@@ -186,7 +186,7 @@ export default function TheoryPanel({
                   <i className="fa-solid fa-book-open-reader text-sm" />
                 </div>
                 <div>
-                  <h4 className="m-0 text-xs font-black tracking-wider text-white uppercase">Doutrina Analítica</h4>
+                  <h3 className="m-0 text-xs font-black tracking-wider text-white uppercase">Doutrina Analítica</h3>
                   <p className="text-text-dim m-0 font-mono text-[0.6rem] tracking-widest uppercase">
                     Fundamentação Epistêmica do Spot
                   </p>
@@ -293,9 +293,9 @@ export default function TheoryPanel({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <i className="fa-solid fa-water text-accent-sky text-sm" />
-                  <h4 className="m-0 text-xs font-black tracking-wider text-white uppercase">
+                  <h3 className="m-0 text-xs font-black tracking-wider text-white uppercase">
                     Matriz de Dissipação de Risco (SPR)
-                  </h4>
+                  </h3>
                 </div>
                 <span className="text-text-dim font-mono text-[0.6rem] tracking-widest uppercase">
                   Amortecimento Termodinâmico
@@ -350,9 +350,9 @@ export default function TheoryPanel({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <i className="fa-solid fa-chart-column text-accent-emerald text-sm" />
-                    <h4 className="m-0 text-xs font-black tracking-wider text-white uppercase">
+                    <h3 className="m-0 text-xs font-black tracking-wider text-white uppercase">
                       Blueprint de Equilíbrio Nash (Ações por Street)
-                    </h4>
+                    </h3>
                   </div>
                   <span className="text-text-dim font-mono text-[0.6rem] tracking-widest uppercase">
                     Frequências Canônicas
@@ -442,9 +442,9 @@ export default function TheoryPanel({
             <div className="flex items-center justify-between border-b border-white/5 pb-2">
               <div className="flex items-center gap-2">
                 <i className="fa-solid fa-crosshairs text-accent-amber text-sm" />
-                <h4 className="m-0 text-xs font-black tracking-wider text-white uppercase">
+                <h3 className="m-0 text-xs font-black tracking-wider text-white uppercase">
                   Diretrizes Estratégicas & Vetores de Exploit
-                </h4>
+                </h3>
               </div>
               <span className="text-text-dim font-mono text-[0.6rem] tracking-widest uppercase">
                 {scenario.exploit.length} Vetores Acionáveis
@@ -487,9 +487,9 @@ export default function TheoryPanel({
               <div className="flex items-center justify-between border-b border-white/8 pb-3">
                 <div className="flex items-center gap-2.5">
                   <i className="fa-solid fa-graduation-cap text-accent-indigo text-sm" />
-                  <h4 className="m-0 text-xs font-black tracking-wider text-white uppercase">
+                  <h3 className="m-0 text-xs font-black tracking-wider text-white uppercase">
                     Laboratório de Retenção Teórica
-                  </h4>
+                  </h3>
                 </div>
                 <span className="text-accent-indigo-light font-mono text-[0.6rem] tracking-widest uppercase">
                   Quiz Interativo

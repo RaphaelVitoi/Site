@@ -6,9 +6,11 @@ Leia a persona abaixo e aplique-a integralmente.
 ## PERSONA DO REVIEWER
 
 ---
+
 name: egm-structural
 description: Persona Validador de Layout Estrutural e Arquiteto de Documento — simetria, hierarquia de headings, formatação e conformidade com template.
 license: Apache-2.0
+
 ---
 
 # Mandatos Core (Contexto Goldfish Universal — SOTA)
@@ -105,16 +107,15 @@ Para cada risco de tech debt:
 3. **Descrição do Débito**: acoplamento, estado frágil ou fardo futuro.
 4. **Requisito de Mantibilidade**: princípio de desacoplamento obrigatório.
 
-
 ## DOCUMENTO ALVO (verbatim)
 
 # Governança — raiz multiprojeto
 
-> **Ponte com a memória do harness:** quem opera aqui é o Hermes Agent, e sua memória canônica é [`memoria/HERMES.md`](memoria/HERMES.md). Carregue-a antes de emitir output; este arquivo é a governança canônica da raiz (`< 46.000 B`), e inventários/histórico medidos residem em [`docs/CLAUDE_ANEXO_INVENTARIO.md`](docs/CLAUDE_ANEXO_INVENTARIO.md).
+> **Ponte com a memória do harness:** quem opera aqui é o Hermes Agent, e sua memória canônica é [`memoria/HERMES.md`](memoria/HERMES.md). Carregue-a antes de emitir output; este arquivo é a governança canônica da raiz — teto em [`nucleo/limites_de_contexto.json`](nucleo/limites_de_contexto.json) — e inventários/histórico medidos residem em [`docs/CLAUDE_ANEXO_INVENTARIO.md`](docs/CLAUDE_ANEXO_INVENTARIO.md).
 
-**Escopo:** `C:\Users\rapha\.gemini` é a **raiz de projetos**. Regras específicas de cada subprojeto residem no `CLAUDE.md` daquele subprojeto. As regras globais injetadas nos harnesses (`GEMINI.md`, `AGENTS.md`, Codex, Copilot) são compiladas deterministicamente a partir de [`nucleo/rules_ssot/`](nucleo/rules_ssot/manifest.json) via [`scripts/ops/sync_rules_ssot.py`](scripts/ops/sync_rules_ssot.py). Os dois *souls* têm fonte única em [`SOUL.md`](SOUL.md): o do Hermes (`%LOCALAPPDATA%\hermes\SOUL.md`) é espelho exato; o do Devin ([`DEVIN.md`](DEVIN.md)) é composto pelo mesmo compilador — cabeçalho de identidade + corpo de `SOUL.md` + pré-voo específico. Nenhum dos dois se edita no destino.
+**Escopo:** `C:\Users\rapha\.gemini` é a **raiz de projetos**. Regras específicas de cada subprojeto residem no `CLAUDE.md` daquele subprojeto. As regras globais injetadas nos harnesses (`GEMINI.md`, `AGENTS.md`, Codex, Copilot) são compiladas deterministicamente a partir de [`nucleo/rules_ssot/`](nucleo/rules_ssot/manifest.json) via [`scripts/ops/sync_rules_ssot.py`](scripts/ops/sync_rules_ssot.py). Os dois *souls* têm fonte única em [`SOUL.md`](SOUL.md): o do Hermes (`%LOCALAPPDATA%\hermes\SOUL.md`) é espelho exato; o do Devin ([`DEVIN.md`](DEVIN.md)) é composto pelo mesmo compilador — cabeçalho de identidade + corpo de `SOUL.md` + pré-voo específico. Nenhum dos dois se edita no destino. `TINSEL.md` é o soul compilado do condutor Tinsel Alpha Free (OpenCode, Tier 1b; alvo `tinsel_soul` de `nucleo/rules_ssot/manifest.json`), injetado pré-sessão pelo ponteiro `instructions` de `~/.config/opencode/opencode.json` — o OpenCode não tem slot de soul próprio; sua memória viva mora em `Site/.claude/agent-memory/tinsel-alpha/`.
 
-**Última revisão:** 2026-11-25 · Protocolo Chico SOTA v8.0 GOLD
+**Última revisão:** 2026-12-05 · Protocolo Chico SOTA v8.0 GOLD
 
 **Modus operandi canônico:** [`MODUS_OPERANDI.md`](MODUS_OPERANDI.md) (raiz multiprojeto `~/.gemini/MODUS_OPERANDI.md`); carregue-o antes de agir e aja em referência a ele. Indexado em [`WORKSPACE_INDEX.md`](WORKSPACE_INDEX.md). Não copiar; não gerar; a harmonização `+` desta governança espelha `MODUS_OPERANDI.md` §1.4.
 
@@ -148,6 +149,7 @@ C:\Users\rapha\                     ← pasta do usuário (NÃO É RAIZ DE PROJE
 | Rollback de remediação | `~\.gemini\remediacao_backup_aplicado\` (sem prazo de expiração) |
 | Execução e memória do projeto | `<projeto>\.claude\launch.json` e `~\.claude\projects\C--Users-rapha\memory\` |
 | Soul Devin / Soul Hermes | `~\.gemini\DEVIN.md` (`%APPDATA%\devin\AGENTS.md`) / `~\.gemini\SOUL.md` (`%LOCALAPPDATA%\hermes\SOUL.md`) |
+| Soul Tinsel (OpenCode) | `~\.gemini\TINSEL.md` (compilado `tinsel_soul`; slot pré-sessão `instructions`; memória em `Site\.claude\agent-memory\tinsel-alpha\`) |
 | Versionamento da raiz | `RaphaelVitoi/raiz-multiprojeto` — **privado** (§2.2) |
 
 ### 2.1 Retenção das áreas de espera
@@ -161,7 +163,7 @@ Idade nunca basta: item vencido passa antes pela §4 (excluindo logs, transcriç
 
 ### 2.2 Versionamento da raiz
 
-Repositório privado `RaphaelVitoi/raiz-multiprojeto` (`main`) por conter inventário do ambiente (mesmo sem segredos em texto claro). O `.gitignore` bloqueia segredos, `Site/` (repo próprio), estado de IDE, áreas de espera (§2.1) e derivados antes do primeiro `git add`.
+Repositório privado `RaphaelVitoi/raiz-multiprojeto` (`main`) por conter inventário do ambiente (mesmo sem segredos em texto claro). O `.gitignore` bloqueia segredos, `Site/` (repo próprio), estado de IDE, áreas de espera (§2.1) e derivados antes do primeiro `git add`. **Hooks versionados:** `core.hooksPath=.githooks`; `.githooks/commit-msg` valida identidade, tier e autoria bifásica (Executor autor, Orquestrador `Co-authored-by:`), e `.githooks/pre-commit` roda os guards de governança e SSOT. Apontar `core.hooksPath` para diretório ausente desativa os portões sem aviso — medido em 2026-12-05.
 
 ### 2.3 Lançadores que moram na raiz por vínculo externo
 
@@ -181,17 +183,17 @@ Nunca relaxar `allow-git = "none"` no npm 12+ para viabilizar servidores `npx -p
 
 ## 3. Regras de base — valem em todo projeto
 
-- **Credencial nunca em texto claro:** ler apenas do Windows Registry (`HKCU`/`HKLM`) via `env_loader.py` $\rightarrow$ `os.environ`. Credencial revogada em disco deve ser apagada/saneada; credencial colada no chat exige revogação imediata.
-- **Testes sem chamadas pagas implícitas:** usar mocks herméticos salvo solicitação explícita ou flag controlada.
-- **Não ampliar superfície:** jamais ampliar ACL, firewall, CORS/CDP (`--remote-allow-origins=*`) ou auto-aprovação com comandos destrutivos/privilégio. Validar entradas em fronteiras de confiança (consultas parametrizadas).
-- **Não contornar hook que falha:** diagnosticar o achado antes de alterar o portão.
-- **Concorrência exige 0% de conectividade:** na mesma malha conectada (repo, branch, `.venv`, portas, SQLite), vigora execução monocrática serial. Paralelismo apenas em Git worktrees disjuntas ou sandboxes isolados, salvo arbitragem do Tier 0 (§3.1).
-- **Desmistificação de Posse & Soberania:** nomes como `.claude/`, `.gemini/`, `CLAUDE.md`, `GEMINI.md`, `codex`, `copilot` são convenções técnicas; propriedade intelectual e soberania pertencem exclusivamente a **Raphael Vitoi (Tier 0)**.
-- **Commit e push sob demanda do Tier 0 (2026-09-25):** nunca executar `git commit` ou `git push` autonomamente. Manter árvore harmonizada (`git add` quando aplicável), não rodar suítes completas em loop proativo sem necessidade e observar a **Regra do 2º Commit** (`ahead >= 2` obriga push no commit seguinte autorizado).
-- **Autoria no modo bifásico `Orchestrator` (2026-11-25):** orquestradores autorizados no Antigravity Desktop `2.35.1`: `Gemini 4 Argon`, `Gemini 4 Carbon`, `Gemini 4 Neon` e `Claude Opus 5.5`; executores: `Gemini 4 Hydrogen` e `Claude Sonnet 5.5`. Sonnet atua como executor, nunca solo ou como orquestrador; `Claude Opus 5.5` pode atuar solo ou orquestrar; `Gemini 3.8 Flash` segue selecionável direto em Low/Medium/High. `Assinatura:` primária e `-c user.name`/`user.email` pertencem ao Executor e o Orquestrador recebe `Co-authored-by:` (`Co-authored-by: Gemini 4 Carbon <noreply@google.com>` no duo `Carbon -> Hydrogen`). Em modo solo permitido (ex.: `Gemini 4 Carbon` solo), assina `git -c user.name="Gemini 4 Carbon"` + `Assinatura: Gemini 4 Carbon [Tier 1] -- modelo=gemini-4-carbon condutor=antigravity ...`. Na calibração registra-se `conductor_model="gemini-4-carbon"` (solo) ou `"orchestrator:<orquestrador>+<executor>"` (duo).
-- **Add-ons, Skills & Teto Termodinâmico (2026-09-29 / §8):** fusão de duplicatas, +ROI, máximo de 30 skills ativas, $\le 25\%$ do budget, $\ge 35\%$ de folga, frias em `~/.agents/skills_archive/`, `autoUpdate: false`.
-- **Tratamento oportunista por ROI positivo (2026-11-12):** achado dentro do escopo de custo trivial/moderado, reversível, sem mudança de API/contrato e +ROI claro corrige-se proativamente; casos amplos/arriscados seguem §8.6 e §3.1.
-- **Arbitragem decisória +ROI & System-1:** em competição, redundância, obsoletismo ou elemento defeituoso/incongruente, aplicar o framework `+ROI` (preservar/integrar vencedor de maior capacidade/menor custo, eliminar perdedores) em conjunto com **Laya S1 / `gemini-decision-1`** (`Site/core/decision_roi_engine.py`, MCP `icm_evaluate_roi_decision`).
+* **Credencial nunca em texto claro:** ler apenas do Windows Registry (`HKCU`/`HKLM`) via `Site\utils\env_loader.py` $\rightarrow$ `os.environ`. Credencial revogada em disco deve ser apagada/saneada; credencial colada no chat exige revogação imediata.
+* **Testes sem chamadas pagas implícitas:** usar mocks herméticos salvo solicitação explícita ou flag controlada.
+* **Não ampliar superfície:** jamais ampliar ACL, firewall, CORS/CDP (`--remote-allow-origins=*`) ou auto-aprovação com comandos destrutivos/privilégio. Validar entradas em fronteiras de confiança (consultas parametrizadas).
+* **Não contornar hook que falha:** diagnosticar o achado antes de alterar o portão.
+* **Concorrência exige 0% de conectividade:** na mesma malha conectada (repo, branch, `.venv`, portas, SQLite), vigora execução monocrática serial. Paralelismo apenas em Git worktrees disjuntas ou sandboxes isolados, salvo arbitragem do Tier 0 (§3.1).
+* **Desmistificação de Posse & Soberania:** nomes como `.claude/`, `.gemini/`, `CLAUDE.md`, `GEMINI.md`, `codex`, `copilot` são convenções técnicas; propriedade intelectual e soberania pertencem exclusivamente a **Raphael Vitoi (Tier 0)**.
+* **Commit e push sob demanda do Tier 0 (2026-09-25):** nunca executar `git commit` ou `git push` autonomamente. Manter árvore harmonizada (`git add` quando aplicável), não rodar suítes completas em loop proativo sem necessidade e observar a **Regra do 2º Commit** (`ahead >= 2` obriga push no commit seguinte autorizado).
+* **Autoria no modo bifásico `Orchestrator` (2026-11-25):** orquestradores autorizados são `Gemini 4 Argon`, `Gemini 4 Carbon`, `Gemini 4 Neon` e `Claude Opus 5.5`; executores são `Gemini 4 Hydrogen` e `Claude Sonnet 5.5` (Sonnet nunca solo nem orquestrador). A `Assinatura:` primária e o `-c user.name` pertencem ao **Executor**; o Orquestrador entra em `Co-authored-by:`. Em solo permitido, o condutor assina individualmente. **A tabela por modelo, os pares canônicos e o registro de calibração vivem em `Site/data/model_catalog.json` e `Site/data/agent_identities.json`** — aqui fica a regra, não a lista.
+* **Add-ons, Skills & Teto Termodinâmico (2026-09-29 / §8):** fusão de duplicatas, +ROI, máximo de 30 skills ativas, $\le 25\%$ do budget, $\ge 35\%$ de folga, frias em `~/.agents/skills_archive/`, `autoUpdate: false`.
+* **Tratamento oportunista por ROI positivo (2026-11-12):** achado dentro do escopo de custo trivial/moderado, reversível, sem mudança de API/contrato e +ROI claro corrige-se proativamente; casos amplos/arriscados seguem §8.6 e §3.1.
+* **Arbitragem decisória +ROI & System-1:** em competição, redundância, obsoletismo ou elemento defeituoso/incongruente, aplicar o framework `+ROI` (preservar/integrar vencedor de maior capacidade/menor custo, eliminar perdedores) em conjunto com **Laya S1 / `gemini-decision-1`** (`Site/core/decision_roi_engine.py`, MCP `icm_evaluate_roi_decision`).
 
 ### 3.1 Arbitragem soberana — o M.O. não é maior que quem o escreveu
 
@@ -201,12 +203,12 @@ O M.O. descreve o padrão quando o Tier 0 não arbitrou. Quando o Tier 0 autoriz
 
 ## 4. Método
 
-- **Medir antes de agir:** verificar consumidores reais, PATH, processos e manifestos antes de remover ou mover (cuidado com substring curta e falsos positivos).
-- **Busca sem viés de `.gitignore`:** `rg` padrão pula pastas ignoradas (`extensions/`, `config/`, `Site/`); ao auditar consumidores usar `--no-ignore --hidden` excluindo `.jsonl`, logs, `tmp\` e `antigravity\brain\`.
-- **Contagem medida vence citada.**
-- **Alvo vivo vs. consumidor:** se ausência de consumidor não decide, verificar se o alvo declarado ainda existe (`scripts` de manutenção de alvo vivo permanecem). Não usar `LastAccessTime`/`LastWriteTime` após leitura/normalização do próprio agente.
-- **Consumo real obrigatório:** código novo precisa de consumidor ativo no fluxo real e testes herméticos; diffs `> 150` linhas ou módulo/diretório novo exigem spec em `docs/designs/` (`tipo: spec`, §9 do `egm-sota-gold.md`).
-- **Decaimento arquitetural:** reavaliar documentos quando modelos ou infra evoluírem (horizonte atualizado: Novembro/2026).
+* **Medir antes de agir:** verificar consumidores reais, PATH, processos e manifestos antes de remover ou mover (cuidado com substring curta e falsos positivos).
+* **Busca sem viés de `.gitignore`:** `rg` padrão pula pastas ignoradas (`extensions/`, `config/`, `Site/`); ao auditar consumidores usar `--no-ignore --hidden` excluindo `.jsonl`, logs, `tmp\` e `antigravity\brain\`.
+* **Contagem medida vence citada.**
+* **Alvo vivo vs. consumidor:** se ausência de consumidor não decide, verificar se o alvo declarado ainda existe (`scripts` de manutenção de alvo vivo permanecem). Não usar `LastAccessTime`/`LastWriteTime` após leitura/normalização do próprio agente.
+* **Consumo real obrigatório:** código novo precisa de consumidor ativo no fluxo real e testes herméticos; diffs `> 150` linhas ou módulo/diretório novo exigem spec em `docs/designs/` (`tipo: spec`, §9 do `egm-sota-gold.md`).
+* **Decaimento arquitetural:** reavaliar documentos quando modelos ou infra evoluírem (horizonte atualizado: Novembro/2026).
 
 ---
 
@@ -230,9 +232,9 @@ Paridade significa `espelho ⊆ mestre` (nada no espelho que o mestre desconheç
 
 > **Todo servidor fora do ativo tem que estar em `mcp_config_all_archive.json`.** Sair dos dois equivale a exclusão.
 
-### 6.4 Credenciais desta camada já têm política, e ela é anterior
+### 6.4 Credenciais desta camada seguem a §3, e a política é anterior
 
-Chaves persistem exclusivamente no Windows Registry (`HKCU:\Environment` / `HKLM:\...\Environment`) e entram em runtime via `env_loader.py`; Pools OpenRouter multi-tier (`T1..T4`), Gemini AI Studio, Decision (`Laya -> gemini-decision-1`), Multimodal e HuggingFace (`HF_TOKEN`, `HF_CREDENTIALS` distintos) são auditados offline por `audit-keys` / `Site/data/credential_registry.json`. Economia operacional prioriza `Faixa.FLAT_FEE` no Tier 1 e execução local (`Ollama` local, `llama.cpp` com sufixo `b`, `Hermes Agent` free em nuvem com sufixo `b`, blindados da calibração). `mcp_oauth_tokens.json` é cache de runtime excluído pelo `.gitignore`.
+Chaves vivem **exclusivamente** no Windows Registry (`HKCU://Environment` / `HKLM://...//Environment`) e entram em runtime por `Site\utils\env_loader.py`. Pools multi-tier (OpenRouter T1..T4, Gemini, Decision, Multimodal, HuggingFace) são auditados offline por `audit-keys` contra `Site/data/credential_registry.json`. `mcp_oauth_tokens.json` é cache de runtime e está no `.gitignore`. Economia operacional prioriza `Faixa.FLAT_FEE` e execução local (§3.2 do `Site/CLAUDE.md`).
 
 ### 6.5 Onde o registro de uma alteração desta camada mora
 
@@ -249,24 +251,19 @@ Alterações da camada MCP/ambiente da raiz registram-se em `~\.gemini\relatorio
 | Contrato executável | `~\.gemini\tests\test_nucleo_compartilhado.py` |
 | Fonte única de Rules & Gerador SSOT | `~\.gemini\nucleo\rules_ssot\` + `~\.gemini\scripts\ops\sync_rules_ssot.py` (`tests\test_rules_ssot.py`) |
 
-Nenhum hospedeiro declara MCP, plugin, hook ou rule paralela fora dos geradores canônicos. Regras do núcleo: (1) **Compartilhado é padrão** (exclusivo requer `criterio` `ordem`|`merito`, `hospedeiro` e `motivo`); (2) **Entre duplicatas fica a de maior +ROI** (mais evoluída, menor custo); (3) **Sem consumidor ou baixo ROI sai/arquiva** (`data-agent-kit`/`notebooks`/`visualization` via pipe daemon, `mcp-toolbox-for-databases`, `icm-skills-router` via `:8933`, plugins `netlify`/`invideo`/`chrome-devtools-plugin` desativados por baixo ROI); (4) **API keys só via `${VARIAVEL}` em `HKCU\Environment`**, nunca literais no catálogo. Plugins sincronizados pela conta `claude.ai` (`~\.claude\plugins\synced\`) são geridos na conta.
+Nenhum hospedeiro declara MCP, plugin, hook ou rule paralela fora dos geradores canônicos. Regras do núcleo: (1) **Compartilhado é padrão** (exclusivo requer `criterio` `ordem`|`merito`, `hospedeiro` e `motivo`); (2) **Entre duplicatas fica a de maior +ROI** (mais evoluída, menor custo); (3) **Sem consumidor ou baixo ROI sai/arquiva** — o veredito e o destino vivem no catálogo (`nucleo_compartilhado.json` → `mcp.removidos`; quarentena em `nucleo/overlays.json`), nunca em lista de prosa; (4) **API keys só via `${VARIAVEL}` em `HKCU\Environment`**, nunca literais no catálogo. Plugins sincronizados pela conta `claude.ai` (`~\.claude\plugins\synced\`) são geridos na conta. **Escopo de recurso** (`built-in` próprio ao harness, `canônico` compartilhado, `expertise` de um harness/linhagem, `arbitrado` por decisão) vive em `nucleo/nucleo_compartilhado.json` → `mcp.escopos`; mínimo fixo e teto dinâmico em `mcp.substrato`. Alcance e motivo de arbitrado em `nucleo/overlays.json` → `meta`/`decisoes`; `--aplicar` é aditivo.
 
-### 7.1 Arquitetura do Gateway MCP Compartilhado (Portas 8933 e 8931) e Persistência
+### 7.1 Arquitetura do Gateway MCP Compartilhado
 
-| Barramento / Porta | Processo / Mecanismo | Papel | Tarefa Agendada Windows |
-| :--- | :--- | :--- | :--- |
-| **`127.0.0.1:8933`** | `mcp-proxy.exe` (Python) | Gateway SSE dos servidores stdio (`exa`, `google-jules`, `google-workspace`, `chrome-devtools`, `mcp-server-neon`, `sequential-thinking`, `mcp-toolbox-for-databases`, `icm-skills-router`, etc.) | `SOTA_Shared_MCP_Gateway` |
-| **`127.0.0.1:8931`** | `@playwright/mcp` (Node) | `playwright` SSE | `SOTA_Shared_Playwright_MCP` |
-| **`\\.\pipe\datacloud-mcp-*`** | `sota_ctypes_mcp_daemon.py` | `data-agent-kit`, `notebooks`, `visualization` | `SOTA_DataCloud_Pipe_Daemon` |
-| **Remoto Oficial** | HTTPS / OAuth | `github`, `supabase`, `forge`, `stitch` | N/A (`HKCU`) |
-
-Invariantes: erro `connectex / Connection Refused` em `:8933` indica `mcp-proxy` inativo $\rightarrow$ executar `pwsh -NoProfile -File C:\Users\rapha\.gemini\scripts\ops\Repair-SharedMcpGateway.ps1 [-ForceRestart]`. Telemetria: `http://127.0.0.1:8933/status`, `sincronizar_nucleo.py --verificar`, `sync_rules_ssot.py --verificar` e skill `shared-mcp-gateway`.
+Tabela de portas, invariantes de `connectex`, telemetria e reparo vivem em [Anexo §7.1](docs/CLAUDE_ANEXO_INVENTARIO.md#anexo-7-1-gateway). Aqui fica o endereço, não a segunda cópia.
 
 ---
 
 ## 8. Governança Canônica de Add-ons, Extensões e Skills — Teto Termodinâmico, Fusão e Persistência
 
 Aplica-se a todo add-on, plugin, skill, conector MCP, script ou extensão em toda a raiz e subprojetos.
+
+> **Numeração:** §8.2–§8.5 não existem — a numeração histórica foi preservada na extração; o texto integral de §8.6/§8.7 vive no [Anexo §4–§5](docs/CLAUDE_ANEXO_INVENTARIO.md#4-detalhes-históricos-de-add-ons-escada-86-e-feudo-87).
 
 ### 8.1 Axiomas da Arquitetura de Add-ons
 
@@ -278,38 +275,10 @@ Aplica-se a todo add-on, plugin, skill, conector MCP, script ou extensão em tod
 
 ### 8.6 Escada de Tratamento de Elementos Outsiders — corrigir > melhorar > fundir > arquivar > apagar
 
-Elemento outsider não sai por exclusão direta — sai por medição percorrendo os 5 degraus (pular degrau exige justificativa registrada):
+Elemento outsider sai por medição percorrendo os 5 degraus — **1. CORRIGIR** $\to$ **2. MELHORAR** $\to$ **3. FUNDIR** (`+ROI`) $\to$ **4. ARQUIVAR** (`*_archive/`) $\to$ **5. EXCLUIR** (irreversível, só com prova plena de entropia ou ordem do Tier 0). Pular degrau exige justificativa registrada. Saídas laterais (**ARQUIVAMENTO**, **QUARENTENA 30d**, **PURGA COMPLETA**), obrigações de prova (distinguir uso zero de valor zero; provar duplicata por capacidade, nunca por nome) e tabela integral residem em [Anexo §8.6](docs/CLAUDE_ANEXO_INVENTARIO.md#anexo-8-6).
 
-#### 8.6.1 Os cinco degraus
-
-| # | degrau | quando se aplica | resultado | reversível |
-| :-- | :-- | :-- | :-- | :-- |
-| 1 | **CORRIGIR** | quebrado, mas íntegro e sanável | corrigido no lugar | total |
-| 2 | **MELHORAR** | funciona abaixo do potencial | exercitado/integrado | total |
-| 3 | **FUNDIR** | duplicata/variante de um canônico | vence melhor `+ROI`; perdedor sai do ativo | reversível |
-| 4 | **ARQUIVAR** | valor histórico/latente | movido para `*_archive/` | total |
-| 5 | **EXCLUIR** | inútil, entropia, sem potencial além de dúvida | removido do disco | **irreversível** |
-
-#### 8.6.2 As três saídas laterais, e por que não são a mesma coisa
-
-- **ARQUIVAMENTO (`*_archive/`):** valor histórico ou potencial futuro latente (também por ordem do Tier 0).
-- **QUARENTENA (pendência 30 dias):** elemento crítico/ambíguo com medição inconclusiva — parar e isolar, jamais apagar.
-- **PURGA COMPLETA:** exclusão irreversível reservada estritamente a entropia sem potencial comprovada **ou** ordem explícita do Tier 0.
-
-#### 8.6.3 Obrigações de prova
-
-1. Distinguir **uso zero** de **valor/potencial zero**.
-2. Provar duplicata por **capacidade/contrato**, não por nome parecido (`Knowledge Catalog` $\neq$ `Developer Knowledge`).
-3. Todo ativo removido sem purga formal entra em archive (§6.3).
-4. Degraus `1..4` são operacionais; exclusão definitiva exige prova plena ou decisão do Tier 0.
-
-#### 8.6.4 Obrigação de contexto — quem executa carrega a regra
-
-Quem remove ou reorganiza capacidade carrega esta seção antes de agir — delegação não isenta o executor de aplicar a escada.
-
-#### 8.6.5 Procedimento para elemento fora do seu feudo: origem, alimentação e destinatário
-
-Antes de agir/matar qualquer recurso externo (processo, porta, plugin, extensão), responder nesta ordem: (1) **ORIGEM** (quem criou e quando); (2) **ALIMENTAÇÃO** (quem o reinicia/sustenta — evitar loop); (3) **DESTINATÁRIO** (a quem serve e dependências).
+* **Obrigação de contexto (`§8.6.4`):** quem remove ou reorganiza capacidade carrega esta regra antes de agir; delegação não isenta o executor.
+* **Recurso fora do feudo (`§8.6.5`):** antes de agir/matar processo, porta, plugin ou extensão externa, responder: (1) **ORIGEM** (quem criou/quando); (2) **ALIMENTAÇÃO** (quem reinicia/sustenta); (3) **DESTINATÁRIO** (a quem serve e dependências).
 
 ### 8.6.6 Memória em duas camadas — cristalizada no repo, curto/médio prazo no harness
 
@@ -322,29 +291,13 @@ Fato re-derivável em 10s lendo o repo **não** vai para `MEMORY.md`. Alvo opera
 
 ### 8.7 Feudo do condutor — a superfície IDE não tem dono, o condutor tem
 
-#### 8.7.1 A distinção, e por que não contradiz a §3
-
-Sem feudos funcionais entre modelos (Autonomia Universal, §3 e §7), porém cada **condutor/harness** — conjunto fechado e declarado em `MODUS_OPERANDI.md` §1.5 — possui território técnico próprio (configs, formatos e ciclo de vida).
-
-#### 8.7.2 O procedimento: identificar, passar com contexto, registrar como pendência
-
-Ao achar defeito no território de outro condutor: (1) não editar por fora; (2) registrar em `pendencias/<condutor>/` com medição e origem (§8.6.5); (3) injetar no contexto do condutor; (4) deixar o dono nativo resolver/confirmar.
-
-#### 8.7.3 Por que não "só resolver logo"
-
-Editar configuração alheia sem histórico perde contratos invisíveis (ex.: `mcp_config_all_archive.json`, extensões que re-injetam configs no load) e deixa correção sem validador no próximo ciclo.
-
-#### 8.7.4 O que já é pendência de outro condutor (registro inicial, 2026-09-30)
-
-Mantido em [Anexo §4](docs/CLAUDE_ANEXO_INVENTARIO.md#4-detalhes-históricos-de-add-ons-escada-86-e-feudo-87) (`googlecloudtools.datacloud`, `authProviderType`, `mcp_config_all_archive.json` — pendências registradas sob `Antigravity 2.0`).
-
-
+Sem feudos funcionais entre modelos (§3/§7), mas cada **condutor/harness** (`MODUS_OPERANDI.md §1.5`) tem território técnico próprio (configs, formatos, ciclo de vida). Ao achar defeito no território de outro condutor: não editar por fora (evita perder contratos invisíveis); registrar em `pendencias/<condutor>/` com medição e origem (§8.6.5), injetar no contexto do condutor e deixar o dono nativo resolver. Justificativa completa e pendências iniciais (2026-09-30) residem em [Anexo §4](docs/CLAUDE_ANEXO_INVENTARIO.md#4-detalhes-históricos-de-add-ons-escada-86-e-feudo-87) e [Anexo §8.6](docs/CLAUDE_ANEXO_INVENTARIO.md#anexo-8-6).
 
 ## CONTRATO DE SAIDA v2 (obrigatorio — prioridade maxima)
 
-- Portugues brasileiro, ASCII puro. Read-only: NAO edite, NAO execute comandos, NAO crie arquivos, NAO dispare handoffs.
-- OBJETO DA REVISAO = o DOCUMENTO ALVO acima. Cada finding DEVE citar secao/trecho/linha aproximada do documento. PROIBIDO finding generico sobre ecossistema, Cortex Shield, agentes ou pipeline — se nao esta no documento, nao e finding.
-- Minimo 5 findings especificos sobre o documento (ou declare-o limpo COM justificativa secao a secao).
-- Formato por finding: severidade [CRITICO|ALTO|MEDIO|BAIXO] | localizacao | problema | evidencia (trecho) | sugestao.
-- Nao recomende modelos, nao fale do seu proprio modo de operacao, nao repita o documento.
-- Finalize com contagem por severidade.
+* Portugues brasileiro, ASCII puro. Read-only: NAO edite, NAO execute comandos, NAO crie arquivos, NAO dispare handoffs.
+* OBJETO DA REVISAO = o DOCUMENTO ALVO acima. Cada finding DEVE citar secao/trecho/linha aproximada do documento. PROIBIDO finding generico sobre ecossistema, Cortex Shield, agentes ou pipeline — se nao esta no documento, nao e finding.
+* Minimo 5 findings especificos sobre o documento (ou declare-o limpo COM justificativa secao a secao).
+* Formato por finding: severidade [CRITICO|ALTO|MEDIO|BAIXO] | localizacao | problema | evidencia (trecho) | sugestao.
+* Nao recomende modelos, nao fale do seu proprio modo de operacao, nao repita o documento.
+* Finalize com contagem por severidade.

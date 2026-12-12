@@ -7,6 +7,11 @@ e recomendacoes diretamente vinculadas a atalhos de teclado de tecla unica.
 Padrao SOTA: Pure ASCII, PEP 585/604, Zero-Any, Tipagem Estrita Python 3.12+.
 """
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como notificações de dashboard sem produtor runtime hoje.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from __future__ import annotations
 
 import contextlib

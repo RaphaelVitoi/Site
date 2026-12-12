@@ -91,6 +91,28 @@ model TelemetryEvent {
   @@index([userId])
 }
 
+// Estudo HRC × PMev persistido (tabela pré-existente no banco, sincronizada
+// ao schema em 2026-12-09 — drift DB≠schema corrigido sem migração).
+model PmevBenchmarkStudy {
+  id               String   @id
+  created_at       DateTime @default(now())
+  source           String
+  scenario_name    String
+  stack_bb         Float
+  bubble_factor    Float
+  time_to_blind    Float
+  icm_req_equity   Float
+  pmev_req_equity  Float
+  delta_equity     Float
+  hrc_ev_bb        Float
+  pmev_ev_bb       Float
+  monte_carlo_runs Int
+  delta_combos     Float
+  raw_data_json    String
+
+  @@index([created_at])
+}
+
 model VitoiPerspectiveMetric {
   id                        String   @id @default(cuid())
   scenarioId                String?

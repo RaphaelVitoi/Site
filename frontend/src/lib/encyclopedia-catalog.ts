@@ -30,7 +30,7 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     title: 'Enciclopédia Teórica da Perspectiva Matemática (PMev)',
     shortTitle: 'Consolidação Integral (Vol. I)',
     subtitle:
-      'Síntese científica completa em 10 volumes: formalismo POSG, Reverse Plackett-Luce, Teoria de Opções Reais, Ponte Janda-Vitoi e Ledger H1–H12.',
+      'Síntese científica completa em 11 volumes: formalismo POSG, Reverse Plackett-Luce, Teoria de Opções Reais, Ponte Janda-Vitoi e Ledger H1–H12.',
     group: 'enciclopedia',
     volumeBadge: 'Vol. I · Consolidação',
     sourceRelPath: 'docs/research/pmev/enciclopedia/Enciclopedia_Teorica_PMev_Vitoi.md',

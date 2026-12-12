@@ -25,6 +25,8 @@ God Mode 2.0, Roteamento Hibrido SOTA, Arbitragem Absoluta, Execucao Implacavel,
 - `windows-system-maintenance`
 - `windows-visual-tuning`
 - `session-impact-evaluator`
+- `fractal-delegation`
+- `marionetista`
 - `site-session-handoff`
 
 ## Scripts & Ferramentas Integradas

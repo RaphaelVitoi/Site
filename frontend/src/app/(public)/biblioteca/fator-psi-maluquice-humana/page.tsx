@@ -6,10 +6,12 @@
  */
 
 import type { Metadata } from 'next';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import PredictiveProfilePanel from '@/components/simulator/panels/PredictiveProfilePanel';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
+import { SITE_CONFIG } from '@/constants/site';
 
 export const metadata: Metadata = {
   title: 'O Fator Ψ (Entropia Humana)',
@@ -47,25 +49,24 @@ Observe o **Perfil Preditivo** abaixo. Ele não é uma suposição; é o resulta
 
 export default function FatorPsiPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="O Fator Ψ"
-        subtitle="A quantificação matemática da irracionalidade humana e a exploração sistemática de vieses cognitivos sob pressão."
-        category="Psicologia Preditiva"
-        icon="fa-brain"
-      />
+    <ArticleShell
+      title="O Fator Ψ"
+      subtitle="A quantificação matemática da irracionalidade humana e a exploração sistemática de vieses cognitivos sob pressão."
+      category="Psicologia Preditiva"
+      categoryHref="/biblioteca?categoria=psicologia"
+      icon="fa-brain"
+      shareTitle={`O Fator Ψ | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/fator-psi-maluquice-humana`}
+      toc={extractMarkdownToc(content)}
+      prevNext={{ next: { title: 'Hermenêutica do Blefe', href: '/biblioteca/hermeneutica-blefe' } }}
+    >
+      <GlassPanel className="border-l-accent-rose group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto flex max-w-5xl flex-col gap-16">
-          <GlassPanel className="border-l-accent-rose group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-
-          <div className="relative z-10 w-full">
-            <PredictiveProfilePanel />
-          </div>
-        </div>
+      <div className="relative z-10 w-full">
+        <PredictiveProfilePanel />
       </div>
-    </div>
+    </ArticleShell>
   );
 }

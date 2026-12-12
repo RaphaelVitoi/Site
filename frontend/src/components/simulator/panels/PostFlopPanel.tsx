@@ -358,9 +358,9 @@ export default function PostFlopPanel({
             <span className="text-accent-indigo-light bg-accent-indigo/10 border-accent-indigo/30 rounded-md border px-2 py-0.5 text-[0.6rem] font-black tracking-[0.3em] uppercase shadow-inner">
               Post-Flop Analyzer
             </span>
-            <h3 className="group-hover/pfp:text-glow-indigo m-0 text-base font-black tracking-[0.3em] text-white uppercase transition-all duration-500 sm:text-lg">
+            <h2 className="group-hover/pfp:text-glow-indigo m-0 text-base font-black tracking-[0.3em] text-white uppercase transition-all duration-500 sm:text-lg">
               Laboratório de Perspectiva &middot; <span className="text-text-muted">v7.0 GOLD</span>
-            </h3>
+            </h2>
             </div>
             <p className="text-text-muted mt-1.5 mb-0 text-[0.7rem] leading-relaxed font-medium">
             Mapeamento termodinâmico de EV_fold e Risk Premium. O descarte ({' '}

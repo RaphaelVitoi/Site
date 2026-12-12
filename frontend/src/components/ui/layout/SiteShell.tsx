@@ -21,7 +21,12 @@ export default function SiteShell({
   sync = false,
 }: Readonly<{ children: ReactNode; surface: Surface | 'auto'; sync?: boolean }>) {
   const pathname = usePathname();
-  const resolved: Surface = surface === 'auto' ? (isLightPage(pathname) ? 'editorial' : 'cockpit') : surface;
+  let resolved: Surface;
+  if (surface === 'auto') {
+    resolved = isLightPage(pathname) ? 'editorial' : 'cockpit';
+  } else {
+    resolved = surface;
+  }
 
   const body = (
     <>

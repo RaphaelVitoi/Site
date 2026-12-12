@@ -18,7 +18,6 @@ export const ROUTES = {
   DASHBOARD: '/dashboard',
   DASHBOARD_FILES: '/dashboard/files',
   QUIZ: '/quiz',
-  O_AUTOR: '/quem-sou',
   TEMPLO: {
     INDEX: '/templo',
     ANALYTICS: '/templo/analytics',

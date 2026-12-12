@@ -125,9 +125,9 @@ export default function PluribusMultiwayPanel() {
 				<div>
 					<div className="flex items-center gap-3">
 						<div className="w-2.5 h-2.5 rounded-full bg-accent-emerald shadow-[0_0_10px_var(--accent-emerald)] animate-pulse" />
-						<h4 className="text-[0.75rem] font-black text-accent-emerald uppercase tracking-[0.2em] m-0">
+						<h2 className="text-[0.75rem] font-black text-accent-emerald uppercase tracking-[0.2em] m-0">
 							Aproximação multiway de horizonte finito
-						</h4>
+						</h2>
 						<span className="text-[0.6rem] font-mono px-2 py-0.5 rounded-full bg-accent-emerald/10 border border-accent-emerald/20 text-accent-emerald-light uppercase">
 							Runtime: {execution.runtimeUsed}
 							{execution.fallbackUsed ? ' fallback' : ''}

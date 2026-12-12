@@ -15,6 +15,8 @@ import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
 import TableOfContents from '@/components/ui/layout/TableOfContents';
 import { SITE_CONFIG } from '@/constants/site';
 import { getPublishedContent } from '@/lib/content-article';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
+import { EDITORIAL_ARTICLES, LIBRARY_CATEGORIES } from '@/lib/editorial-catalog';
 
 interface PageProps {
   readonly params: Promise<{
@@ -30,7 +32,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!content) {
     return {
-      title: `Artigo não encontrado | ${SITE_CONFIG.name}`,
+      title: 'Artigo não encontrado',
       description: 'O artefato solicitado não está disponível no catálogo dinâmico.',
     };
   }
@@ -39,8 +41,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = content.description || fallbackDesc;
 
   return {
-    title: `${content.title} | ${SITE_CONFIG.name}`,
+    title: content.title,
     description,
+    alternates: { canonical: `/biblioteca/${slug}` },
     openGraph: {
       title: content.title,
       description,
@@ -61,50 +64,55 @@ export default async function DynamicArticlePage({ params }: PageProps) {
 
   if (!content) notFound();
 
+  const editorialCategoryId = EDITORIAL_ARTICLES.find((a) => a.slug === slug)?.categoryId;
+  const categoryLabel =
+    LIBRARY_CATEGORIES.find((c) => c.id === editorialCategoryId)?.title ?? content.category ?? 'Ensaio';
+  // Extraído uma vez: rege o `<details>` móvel e o aside (sem índice, nenhum dos dois renderiza).
+  const toc = extractMarkdownToc(content.body);
+  const hasToc = toc.length > 0;
+
   return (
     <ArticleShell
       title={content.title}
       subtitle={content.description || ''}
-      category={content.category || 'Ensaio'}
+      category={categoryLabel}
+      {...(editorialCategoryId ? { categoryHref: `/biblioteca?categoria=${editorialCategoryId}` } : {})}
       icon="fa-book-open"
       shareTitle={`${content.title} | ${SITE_CONFIG.author}`}
       shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/${slug}`}
     >
-      <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-16 lg:grid-cols-[1fr_300px]">
-        <article className="animate-sota-in">
-          <GlassPanel className="border-l-accent-indigo border-l-4 p-10 lg:p-20">
-            <ArticleVoiceNarration title={content.title} content={content.body} />
-            <SotaMarkdown content={content.body} demoteHeadings />
-          </GlassPanel>
-        </article>
-
-        <aside className="animate-sota-in animation-delay-300 sticky top-32 hidden space-y-12 lg:block">
-          <div className="glass-panel rounded-3xl border-white/5 bg-black/40 p-8">
-            <h2 className="text-text-muted mb-6 border-b border-white/5 pb-4 text-[0.6rem] font-black tracking-[0.2em] uppercase">
-              Neste Artefato
-            </h2>
-            <TableOfContents content={content.body} />
-          </div>
-
-          <div className="bg-accent-indigo/5 border-accent-indigo/10 rounded-3xl border p-8">
-            <h2 className="text-glow-indigo mb-4 text-[0.6rem] font-black tracking-widest text-white uppercase">
-              Metadados SOTA
-            </h2>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-text-dim text-[0.55rem] font-bold uppercase">Status</span>
-                <span className="text-accent-indigo-light bg-accent-indigo/10 border-accent-indigo/20 rounded border px-2 py-0.5 text-[0.55rem] font-black tracking-widest uppercase">
-                  Conteúdo dinâmico
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-text-dim text-[0.55rem] font-bold uppercase">Canal</span>
-                <span className="text-text-bright font-mono text-[0.55rem] font-black uppercase">Loader Prisma</span>
-              </div>
+      <GlassPanel className="animate-sota-in border-l-accent-indigo border-l-4 p-8 sm:p-12 lg:p-16">
+        <div className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-white/5 pb-5">
+          <span className="text-accent-indigo-light bg-accent-indigo/10 border-accent-indigo/20 rounded border px-2 py-0.5 text-[0.55rem] font-black tracking-widest uppercase">
+            {categoryLabel}
+          </span>
+          <span className="text-text-dim font-mono text-[0.6rem] tracking-widest uppercase">
+            Atualizado em{' '}
+            {new Date(content.updatedAt).toLocaleDateString('pt-BR', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+            })}
+          </span>
+        </div>
+        {hasToc && (
+          <details className="group/toc mb-10">
+            <summary className="text-text-muted mx-auto flex w-fit cursor-pointer list-none items-center gap-3 text-[0.65rem] font-black tracking-[0.25em] uppercase transition-colors hover:text-white">
+              <i className="fa-solid fa-list-ul text-accent-indigo-light" aria-hidden="true" />
+              <span>Índice do artigo</span>
+              <i
+                className="fa-solid fa-chevron-down text-[0.55rem] transition-transform duration-300 group-open/toc:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <div className="mt-4">
+              <TableOfContents toc={toc} />
             </div>
-          </div>
-        </aside>
-      </div>
+          </details>
+        )}
+        <ArticleVoiceNarration title={content.title} content={content.body} />
+        <SotaMarkdown content={content.body} demoteHeadings />
+      </GlassPanel>
     </ArticleShell>
   );
 }

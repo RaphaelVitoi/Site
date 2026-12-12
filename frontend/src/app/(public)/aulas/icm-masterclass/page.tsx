@@ -134,9 +134,9 @@ export default function AulaICMPage() {
 						</p>
 
 						<div className="bg-accent-amber/10 border-l-4 border-accent-amber p-8 my-10 rounded-r-2xl">
-							<h3 className="mt-0 text-accent-amber font-bold text-lg mb-4 font-heading italic [text-shadow:0_0_14px_rgba(245,159,10,0.5)]">
+							<h2 className="mt-0 text-accent-amber font-bold text-lg mb-4 font-heading italic [text-shadow:0_0_14px_rgba(245,159,10,0.5)]">
 								Heads-Up: O Pote vs. O Final
-							</h3>
+							</h2>
 							<p className="text-text-main m-0 leading-relaxed text-sm">
 								Um pote heads-up com 9 jogadores ativos{' '}
 								<strong className="text-text-bright">
@@ -176,9 +176,9 @@ export default function AulaICMPage() {
 								<i className="fa-solid fa-handshake" />
 							</div>
 							<div>
-								<h3 className="text-xl font-black text-text-bright uppercase tracking-tighter m-0">
+								<h2 className="text-xl font-black text-text-bright uppercase tracking-tighter m-0">
 									O Pacto Silencioso
-								</h3>
+								</h2>
 								<p className="text-[0.65rem] font-black text-accent-emerald-light uppercase tracking-widest m-0">
 									Evitação de Ruína
 								</p>
@@ -215,9 +215,9 @@ export default function AulaICMPage() {
 								<i className="fa-solid fa-scale-unbalanced" />
 							</div>
 							<div>
-								<h3 className="text-xl font-black text-text-bright uppercase tracking-tighter m-0">
+								<h2 className="text-xl font-black text-text-bright uppercase tracking-tighter m-0">
 									Paradoxo do Valuation
-								</h3>
+								</h2>
 								<p className="text-[0.65rem] font-black text-accent-rose-light uppercase tracking-widest m-0">
 									Mid vs Big
 								</p>
@@ -255,9 +255,9 @@ export default function AulaICMPage() {
 								<i className="fa-solid fa-person-falling-burst" />
 							</div>
 							<div>
-								<h3 className="text-xl font-black text-text-bright uppercase tracking-tighter m-0">
+								<h2 className="text-xl font-black text-text-bright uppercase tracking-tighter m-0">
 									Guerra na Lama
-								</h3>
+								</h2>
 								<p className="text-[0.65rem] font-black text-accent-amber-light uppercase tracking-widest m-0">
 									Sobrevivência dos Shorts
 								</p>
@@ -293,9 +293,9 @@ export default function AulaICMPage() {
 								<i className="fa-solid fa-chess-king" />
 							</div>
 							<div>
-								<h3 className="text-xl font-black text-text-bright uppercase tracking-tighter m-0">
+								<h2 className="text-xl font-black text-text-bright uppercase tracking-tighter m-0">
 									Ameaça Orgânica
-								</h3>
+								</h2>
 								<p className="text-[0.65rem] font-black text-accent-indigo-light uppercase tracking-widest m-0">
 									Efeito Kingmaker (FGS)
 								</p>
@@ -332,9 +332,9 @@ export default function AulaICMPage() {
 						</div>
 						<div className="space-y-4 text-sm text-text-muted leading-relaxed flex-1 text-center sm:text-left">
 							<div>
-								<h3 className="text-xl font-black text-text-bright uppercase tracking-tighter m-0">
+								<h2 className="text-xl font-black text-text-bright uppercase tracking-tighter m-0">
 									Transferência de Risco
-								</h3>
+								</h2>
 								<p className="text-[0.65rem] font-black text-accent-violet-light uppercase tracking-widest m-0">
 									Efeito Batata Quente
 								</p>
@@ -371,7 +371,7 @@ export default function AulaICMPage() {
 			<div className="sota-container pb-12">
 				<GlassPanel className="p-8 sm:p-12 lg:p-16">
 					<div className="prose prose-invert prose-lg max-w-none text-text-muted">
-						<h3 className="text-text-bright font-heading">O Colapso do Bluffcatcher</h3>
+						<h2 className="text-text-bright font-heading">O Colapso do Bluffcatcher</h2>
 						<p>
 							Quando enfrentamos uma aposta de pote inteiro no river, as regras
 							básicas do ChipEV ditam que devemos defender, pelo menos, 50% das vezes
@@ -388,9 +388,9 @@ export default function AulaICMPage() {
 							<strong className="text-text-bright">Abstenção Estrutural GTO</strong>.
 						</p>
 
-						<h3 className="text-text-bright font-heading mt-10">
+						<h2 className="text-text-bright font-heading mt-10">
 							A Especulação Assimétrica
-						</h3>
+						</h2>
 						<p>
 							A complexidade final reside no &quot;Fator Humano&quot;. O solver GTO
 							baseia-se na premissa robótica de que o Agressor terá a frieza letal
@@ -399,9 +399,9 @@ export default function AulaICMPage() {
 						</p>
 
 						<div className="bg-bg-elevated/50 border border-white/5 p-8 my-10 rounded-2xl">
-							<h4 className="mt-0 text-accent-indigo-light font-bold text-lg mb-4 font-heading italic">
+							<h3 className="mt-0 text-accent-indigo-light font-bold text-lg mb-4 font-heading italic">
 								Node-Locking Empírico
-							</h4>
+							</h3>
 							<p className="text-text-main leading-relaxed m-0 text-sm">
 								Se sabemos que o vilão irá travar a sua agressão antes do all-in
 								final, a nossa resposta estratégica altera-se. Adotamos uma{' '}

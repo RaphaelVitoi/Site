@@ -15,6 +15,13 @@ nativo, com a mesma semantica e sem reutilizar expressao AGPL.
 Convencao: urllib.request, dataclass hibrida (dataclass + dict) e
 credencial apenas por ambiente/HKCU, no mesmo padrao de
 ``engine/jules_bridge.py`` e ``engine/exa_bridge.py``.
+
+Saúde em duas camadas (medido no binario 1.0.6, 2026-12-09): ``GET /v1/health``
+e publico (``{"ok":true,...}``) e sustenta ONLINE degradado quando
+``GET /v1/apps`` exige conta (401). Com ``CHRYSALIS_API_TOKEN`` no
+ambiente/registro, o header ``Authorization: Bearer`` destrava a contagem
+real de apps — token nunca e lido de arquivo de credencial do servico.
+O ciclo de vida do processo e de ``engine/chrysalis_lifecycle.py``.
 """
 
 from __future__ import annotations
@@ -52,6 +59,7 @@ __all__ = [
 
 CHRYSALIS_DEFAULT_BASE_URL: Final[str] = "http://127.0.0.1:8788"
 CHRYSALIS_SERVICE_URL_ENV: Final[str] = "CHRYSALIS_SERVICE_URL"
+CHRYSALIS_API_TOKEN_ENV: Final[str] = "CHRYSALIS_API_TOKEN"
 CHRYSALIS_ERROR_STALE_REVISION: Final[str] = "Chrysalis: revisao defasada (409)."
 
 #: Nomes de dispositivo reservados no Windows (regra upstream).
@@ -279,6 +287,9 @@ class ChrysalisClient:
         )
         self._base_url = _validate_base_url(raw)
         self._timeout = float(timeout)
+        # Token de conta do servico (opcional): ambiente/registro apenas,
+        # nunca arquivo de credencial lido por baixo (doutrina S3.1).
+        self._api_token = _env_or_reg(CHRYSALIS_API_TOKEN_ENV)
 
     @property
     def base_url(self) -> str:
@@ -290,11 +301,14 @@ class ChrysalisClient:
         return bool(self._base_url)
 
     def _get_headers(self) -> dict[str, str]:
-        return {
+        headers = {
             "Content-Type": "application/json",
             "Accept": "application/json",
             "User-Agent": "Nexus-Site-ChrysalisBridge/1.0",
         }
+        if self._api_token:
+            headers["Authorization"] = f"Bearer {self._api_token}"
+        return headers
 
     def _url_for_path(self, path: str) -> str:
         if not path.startswith("/v1/"):
@@ -331,12 +345,58 @@ class ChrysalisClient:
         return []
 
     def get_health(self) -> ChrysalisHealth:
-        """Sonda ``GET /v1/apps``; indisponivel vira OFFLINE, nunca excecao."""
+        """Sonda ``GET /v1/apps``; indisponivel vira OFFLINE, nunca excecao.
+
+        Adaptação 2026-12-09: na primeira falha, o lifecycle tenta subir o
+        serviço externo (loopback, idempotente, com cooldown) e a sonda é
+        refeita uma vez — o painel deixa de depender de start manual.
+        """
         try:
             apps = self.list_apps()
             return ChrysalisHealth(status="ONLINE", apps_count=len(apps), base_url=self._base_url, fallback_used=False)
         except Exception as e:
-            return ChrysalisHealth(status="OFFLINE", apps_count=0, base_url=self._base_url, reason=str(e))
+            ensured_reason = "unknown"
+            try:
+                from engine.chrysalis_lifecycle import ensure_chrysalis_service  # noqa: PLC0415 - ciclo bridge<->lifecycle resolvido no ponto de uso
+
+                ensured = ensure_chrysalis_service(self._base_url)
+                ensured_reason = str(ensured.get("reason", "unknown"))
+                if ensured.get("status") == "ONLINE":
+                    try:
+                        apps = self.list_apps()
+                        return ChrysalisHealth(
+                            status="ONLINE", apps_count=len(apps), base_url=self._base_url, fallback_used=False
+                        )
+                    except Exception:
+                        logger.debug(
+                            "chrysalis: /v1/apps seguiu indisponível pós-ensure; sonda /v1/health", exc_info=True
+                        )
+            except Exception:
+                logger.debug("chrysalis: ensure indisponível nesta chamada", exc_info=True)
+            # Camada 2 (medida ao vivo 2026-12-09, binário 1.0.6): /v1/health é
+            # público ({"ok":true,...}); /v1/apps exige conta. Serviço vivo com
+            # apps não enumerável é ONLINE degradado declarado — nunca OFFLINE.
+            try:
+                probe = self.api_request("GET", "/v1/health")
+                if probe.get("ok") is True:
+                    return ChrysalisHealth(
+                        status="ONLINE",
+                        apps_count=0,
+                        base_url=self._base_url,
+                        reason=(
+                            "online via /v1/health; /v1/apps requer autenticacao — "
+                            "configure CHRYSALIS_API_TOKEN para a contagem de apps"
+                        ),
+                        fallback_used=True,
+                    )
+            except Exception:
+                logger.debug("chrysalis: sonda /v1/health indisponível", exc_info=True)
+            return ChrysalisHealth(
+                status="OFFLINE",
+                apps_count=0,
+                base_url=self._base_url,
+                reason=f"{e} | autostart: {ensured_reason}",
+            )
 
     def probe_capabilities(self) -> dict[str, bool]:
         """Sonda endpoints documentados/candidatos do servico; mede, nao alega.

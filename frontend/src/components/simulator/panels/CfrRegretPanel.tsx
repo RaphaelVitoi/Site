@@ -296,9 +296,9 @@ export default function CfrRegretPanel({
 				<div>
 					<div className="flex items-center gap-2.5">
 						<div className="w-2 h-2 rounded-full bg-accent-indigo shadow-[0_0_10px_var(--color-accent-indigo,#6366f1)]" />
-						<h3 className="text-sm font-black text-white uppercase tracking-wider m-0">
+						<h2 className="text-sm font-black text-white uppercase tracking-wider m-0">
 							{LABELS.title}
-						</h3>
+						</h2>
 						<span className="text-xs text-text-muted font-medium">| {LABELS.cfrEngine}</span>
 					</div>
 					<p className="text-xs text-text-dim mt-1.5 m-0 max-w-xl font-normal leading-relaxed">
@@ -345,10 +345,10 @@ export default function CfrRegretPanel({
 					{/* Card 1: Ajuste de Parâmetros */}
 					<div className="bg-slate-900/60 p-5 sm:p-6 rounded-2xl border border-white/10 shadow-lg space-y-5">
 						<div className="flex items-center justify-between">
-							<h4 className="text-xs font-black text-text-bright uppercase tracking-wider m-0 flex items-center gap-2">
+							<h3 className="text-xs font-black text-text-bright uppercase tracking-wider m-0 flex items-center gap-2">
 								<i className="fa-solid fa-sliders text-accent-indigo-light" />
 								{' '}Ajuste de Parâmetros do Spot
-							</h4>
+							</h3>
 							<span className="text-[0.65rem] font-mono text-text-dim">Entrada Dinâmica</span>
 						</div>
 
@@ -461,10 +461,10 @@ export default function CfrRegretPanel({
 					{/* Card 2: Dimensionamento Geométrico Canônico Janda */}
 					<div className="bg-slate-900/60 p-5 sm:p-6 rounded-2xl border border-white/10 shadow-lg space-y-4">
 						<div className="flex justify-between items-center flex-wrap gap-2">
-							<h4 className="text-xs font-black text-text-bright uppercase tracking-wider m-0 flex items-center gap-2">
+							<h3 className="text-xs font-black text-text-bright uppercase tracking-wider m-0 flex items-center gap-2">
 								<i className="fa-solid fa-calculator text-accent-emerald" />
 								{' '}Dimensionamento Geométrico Multirua (Janda)
-							</h4>
+							</h3>
 							<span className="text-xs font-mono font-bold text-accent-emerald bg-accent-emerald-surface/20 px-2.5 py-0.5 rounded-full border border-accent-emerald/25">
 								{canonicalSizing.potFractionPercentage}% Pot / Rua
 							</span>
@@ -511,10 +511,10 @@ export default function CfrRegretPanel({
 					{/* Card 3: Projeção de Convergência CFR & TimesFM */}
 					<div className="bg-slate-900/60 p-5 sm:p-6 rounded-2xl border border-white/10 shadow-lg space-y-4">
 						<div className="flex justify-between items-center flex-wrap gap-2">
-							<h4 className="text-xs font-black text-text-bright uppercase tracking-wider m-0 flex items-center gap-2">
+							<h3 className="text-xs font-black text-text-bright uppercase tracking-wider m-0 flex items-center gap-2">
 								<i className="fa-solid fa-chart-line text-accent-indigo-light" />
 								{' '}Convergência & Exploitability (TimesFM)
-							</h4>
+							</h3>
 							<div className="flex items-center gap-1.5">
 								<button
 									type="button"
@@ -597,10 +597,10 @@ export default function CfrRegretPanel({
 				<div className="lg:col-span-6 xl:col-span-5 flex flex-col gap-4">
 					<div className="bg-slate-900/60 p-5 sm:p-6 rounded-2xl border border-white/10 shadow-lg flex flex-col gap-4">
 						<div className="flex justify-between items-center flex-wrap gap-2">
-							<h4 className="text-xs font-black text-text-bright uppercase tracking-wider m-0 flex items-center gap-2">
+							<h3 className="text-xs font-black text-text-bright uppercase tracking-wider m-0 flex items-center gap-2">
 								<i className="fa-solid fa-table-cells text-accent-indigo-light" />
 								{' '}Matriz de Regret Matching 13x13
-							</h4>
+							</h3>
 							<div className="flex items-center gap-2">
 								<button
 									type="button"

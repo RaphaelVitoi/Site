@@ -39,9 +39,10 @@ export async function proxy(req: NextRequest) {
   // por tipo de rota — nonce só onde há renderização por requisição (medido).
   const { pathname } = req.nextUrl;
   const nonce = btoa(crypto.randomUUID());
+  const devEval = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
   const scriptSrc = isDynamicRoute(pathname)
-    ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval' blob:${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`
-    : `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`;
+    ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval' blob:${devEval}`
+    : `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:${devEval}`;
   const csp = [
     "default-src 'self'",
     scriptSrc,
@@ -66,10 +67,12 @@ export async function proxy(req: NextRequest) {
 
   const isOperatorRoute =
     pathname.startsWith('/dashboard') ||
+    pathname.startsWith('/templo') ||
     pathname.startsWith('/api/vitoi') ||
     pathname.startsWith('/api/sota/key-pools') ||
     pathname.startsWith('/api/sota/nexus-mesh') ||
-    pathname.startsWith('/api/sota/chrysalis');
+    pathname.startsWith('/api/sota/chrysalis') ||
+    pathname.startsWith('/api/sota/laya');
 
   if (isOperatorRoute && !token) {
     // API responde com status, não com redirect: um `fetch` não segue para a página de login.
@@ -114,9 +117,11 @@ export const config = {
     // Páginas (nonce/CSP O6) — APIs e estáticos fora; padrões de operador abaixo seguem ativos.
     '/((?!_next/static|_next/image|favicon.ico).*)',
     '/dashboard/:path*',
+    '/templo/:path*',
     '/api/vitoi/:path*',
     '/api/sota/key-pools/:path*',
     '/api/sota/nexus-mesh/:path*',
     '/api/sota/chrysalis/:path*',
+    '/api/sota/laya/:path*',
   ],
 };

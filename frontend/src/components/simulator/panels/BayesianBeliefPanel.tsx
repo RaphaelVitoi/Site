@@ -129,9 +129,9 @@ export default function BayesianBeliefPanel({
 				<div>
 					<div className="flex items-center gap-3">
 						<div className="w-2.5 h-2.5 rounded-full bg-accent-indigo shadow-[0_0_10px_var(--accent-indigo)] animate-pulse" />
-						<h4 className="text-[0.75rem] font-black text-accent-indigo-light uppercase tracking-[0.2em] m-0">
+						<h2 className="text-[0.75rem] font-black text-accent-indigo-light uppercase tracking-[0.2em] m-0">
 							Public Belief State (PBS &middot; ReBeL)
-						</h4>
+						</h2>
 						<span className="text-[0.6rem] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-text-muted uppercase">
 							{streetName} Ativo
 						</span>
@@ -289,11 +289,11 @@ export default function BayesianBeliefPanel({
 					<div className="bg-black/40 p-5 rounded-3xl border border-white/5 shadow-inner flex flex-col gap-4">
 						<div className="flex items-center justify-between pb-3 border-b border-white/5">
 							<div>
-								<h5 className="text-[0.68rem] font-black text-white uppercase tracking-[0.2em] m-0 flex items-center gap-2">
+								<h3 className="text-[0.68rem] font-black text-white uppercase tracking-[0.2em] m-0 flex items-center gap-2">
 									<i className="fa-solid fa-brain text-accent-indigo" />
 									{' '}
 									Evidência Tática do Vilão
-								</h5>
+								</h3>
 								<p className="text-[0.6rem] text-text-dim mt-1 m-0">
 									Injeção de Ações &middot; Colapso Bayesiano de Range
 								</p>

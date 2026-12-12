@@ -6,10 +6,12 @@
  */
 
 import type { Metadata } from 'next';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import PerspectivePanel from '@/components/simulator/panels/PerspectivePanel';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
+import { SITE_CONFIG } from '@/constants/site';
 
 export const metadata: Metadata = {
   title: 'A Amortização da Edge',
@@ -51,30 +53,32 @@ O solver GTO padrão pode gritar para você pagar (ChipEV marginalmente positivo
 
 export default function AmortizacaoEdgePage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="A Amortização da Edge"
-        subtitle="Por que você aprende poker errado: A degradação da superioridade técnica em ecossistemas de baixa resolução."
-        category="Laboratórios & Exegese"
-        icon="fa-shield-halved"
-      />
+    <ArticleShell
+      title="A Amortização da Edge"
+      subtitle="Por que você aprende poker errado: A degradação da superioridade técnica em ecossistemas de baixa resolução."
+      category="Laboratórios & Exegese"
+      categoryHref="/biblioteca?categoria=laboratorios"
+      icon="fa-shield-halved"
+      shareTitle={`A Amortização da Edge | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/voce-aprende-poker-errado`}
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'Exegese da Decisão', href: '/biblioteca/exegese-da-decisao' },
+        next: { title: 'Teoria da Perspectiva & PMev', href: '/biblioteca/teoria-da-perspectiva' },
+      }}
+    >
+      <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-emerald border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto flex max-w-5xl flex-col gap-16">
-          <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-emerald border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
-            <SotaMarkdown content={content} demoteHeadings />
-          </GlassPanel>
-
-          <div className="relative z-10 w-full">
-            <PerspectivePanel
-              initialStacks={[15, 35, 45, 20]}
-              initialPrizes={[1000, 600, 350, 200]}
-              initialActivePlayers={4}
-              currentPotBb={16.5}
-            />
-          </div>
-        </div>
+      <div className="relative z-10 w-full">
+        <PerspectivePanel
+          initialStacks={[15, 35, 45, 20]}
+          initialPrizes={[1000, 600, 350, 200]}
+          initialActivePlayers={4}
+          currentPotBb={16.5}
+        />
       </div>
-    </div>
+    </ArticleShell>
   );
 }

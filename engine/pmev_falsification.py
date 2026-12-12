@@ -10,6 +10,11 @@ Implementa os testes algoritmicos formais para as quatro fronteiras criticas:
     - H12: Parcimonia parametrica estrita via Criterio de Informacao Bayesiano (BIC).
 """
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como critérios de falsificação PMev — base de evidência por teste.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from __future__ import annotations
 
 from dataclasses import dataclass

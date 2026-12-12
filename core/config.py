@@ -42,7 +42,10 @@ MODEL_GEMINI_FLASH = "gemini-3.5-flash-lite"
 # MODEL_GEMINI_FLASH_LITE removido em 2026-08-21: tinha VALOR IDENTICO ao de
 # cima e zero consumidores. Dois nomes para a mesma coisa sugerem uma distincao
 # que nao existe  quem lesse assumiria "flash" != "flash-lite".
-# As cadeias de fallback reais estao em data/routing_map.json.
+# Cadeias de fallback: quem vence é data/system_config.json -> model_routing;
+# data/routing_map.json é apenas o fallback sombreado quando a chave falta
+# (MODEL_ROUTING = SYSTEM_CONFIG.get("model_routing", ROUTING_CONFIG) abaixo;
+# contrato em tests/test_desambiguacao.py e CLAUDE.md §3).
 
 
 def load_json_config(file_path: Path, default_value: Any = None) -> Any:

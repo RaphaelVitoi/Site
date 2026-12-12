@@ -10,7 +10,7 @@ import { signOut, useSession } from 'next-auth/react';
 import { HeaderAuthAction } from '@/components/ui/layout/HeaderAuthAction';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export interface SubmenuItem {
   label: string;
@@ -174,6 +174,16 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+/**
+ * Itens de navegação visíveis: o grupo Inteligência (/templo*, /dashboard*)
+ * é a porta da área do operador — sem sessão, anunciar o menu só produz
+ * bounce para /login?motivo=restrito. Com sessão, o proxy decide o acesso.
+ */
+function visibleNavItems(hasSession: boolean): NavItem[] {
+  if (hasSession) return NAV_ITEMS;
+  return NAV_ITEMS.filter((item) => item.href !== ROUTES.TEMPLO.INDEX);
+}
+
 const HEADER_STRINGS = {
   motorIcm: 'Simulador Mestre',
   author: 'O Autor',
@@ -192,7 +202,7 @@ function useHeaderState() {
   const [activeSubmenu, setActiveSubmenu] = useState<string | null>(null);
   const [gemmaOnline, setGemmaOnline] = useState(false);
   const pathname = usePathname();
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
 
   const isLightPage = useSurface() === 'editorial';
   const isContentPage = isReadingContentPage(pathname);
@@ -284,6 +294,11 @@ function useHeaderState() {
     pathname,
     isLightPage,
     isContentPage,
+    // O menu Inteligência aponta para a área do operador (/templo,
+    // /dashboard): anônimo não o vê (auditoria de routing 2026-12-09).
+    // 'loading' conta como visível para não piscar o menu a cada navegação;
+    // a autorização real continua no proxy (sessão + e-mail de operador).
+    hasSession: sessionStatus !== 'unauthenticated',
   };
 }
 
@@ -352,7 +367,8 @@ const HeaderDesktopNav: React.FC<{
   isLightPage: boolean;
   activeSubmenu: string | null;
   setActiveSubmenu: (label: string | null) => void;
-}> = ({ pathname, isLightPage, activeSubmenu, setActiveSubmenu }) => {
+  hasSession: boolean;
+}> = ({ pathname, isLightPage, activeSubmenu, setActiveSubmenu, hasSession }) => {
   const menuPillClass = isLightPage
     ? 'flex items-center p-1 xl:p-1.5 bg-light-surface border border-light-border rounded-full gap-1 xl:gap-1.5 backdrop-blur-2xl shadow-[0_4px_20px_rgba(0,0,0,0.01)]'
     : 'flex items-center p-1 xl:p-1.5 sota-glass-pill gap-1 xl:gap-1.5 backdrop-blur-2xl';
@@ -365,43 +381,91 @@ const HeaderDesktopNav: React.FC<{
     ? 'bg-light-surface border border-light-border rounded-2xl shadow-xl p-2.5 flex flex-col gap-1 overflow-hidden relative'
     : 'bg-bg-deep/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl p-2.5 flex flex-col gap-1 overflow-hidden relative';
 
+  const firstItemRefs = useRef(new Map<string, HTMLAnchorElement | null>());
+  const itemRefs = useRef(new Map<string, HTMLLIElement | null>());
+  const focusFirstSubmenuItem = (label: string) => {
+    firstItemRefs.current.get(label)?.focus();
+  };
+  // S6847: handlers vivem nos elementos interativos (trigger e itens do
+  // submenu); o <li> estrutural nao recebe mouse/teclado. A raiz do item e
+  // localizada via closest apenas para decidir permanencia do painel.
+  const navItemRoot = (el: HTMLElement) => el.closest('li');
+  const isInsideNavItem = (el: HTMLElement, node: EventTarget | null) =>
+    node instanceof Node && (navItemRoot(el)?.contains(node) ?? false);
+  const closeOnLeaveItem = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (isInsideNavItem(e.currentTarget, e.relatedTarget)) return;
+    if (!navItemRoot(e.currentTarget)?.contains(document.activeElement)) {
+      setActiveSubmenu(null);
+    }
+  };
+  const closeOnBlurToOutside = (e: React.FocusEvent<HTMLAnchorElement>) => {
+    if (!isInsideNavItem(e.currentTarget, e.relatedTarget)) {
+      setActiveSubmenu(null);
+    }
+  };
+  // A ponte pt-4 do painel e regiao nao interativa: a saida lateral por
+  // ela nao passa por trigger/itens e nao disparava mouseLeave util.
+  // Com o painel aberto, pointermove para fora da raiz do item (e sem
+  // foco dentro) fecha em qualquer pagina que monte este Header.
+  useEffect(() => {
+    if (!activeSubmenu) return;
+    const handlePointerMove = (e: PointerEvent) => {
+      const root = itemRefs.current.get(activeSubmenu);
+      if (!root) return;
+      if (e.target instanceof Node && root.contains(e.target)) return;
+      if (root.contains(document.activeElement)) return;
+      setActiveSubmenu(null);
+    };
+    document.addEventListener('pointermove', handlePointerMove, { passive: true });
+    return () => document.removeEventListener('pointermove', handlePointerMove);
+  }, [activeSubmenu, setActiveSubmenu]);
+
   return (
     <nav aria-label="Navegação principal" className="hidden items-center justify-center justify-self-center lg:flex">
       <ul className={menuPillClass}>
-        {NAV_ITEMS.map((item) => {
+        {visibleNavItems(hasSession).map((item) => {
           const isActive =
             pathname === item.href ||
             pathname.startsWith(`${item.href}/`) ||
             Boolean(item.submenu?.some((sub) => pathname === sub.href || pathname.startsWith(`${sub.href}/`)));
 
           return (
-            <li key={item.label} className="group/nav relative">
+            <li
+              key={item.label}
+              className="group/nav relative"
+              ref={(el) => {
+                itemRefs.current.set(item.label, el);
+              }}
+            >
               <Link
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
-
-                onFocus={() => {
-                  if (activeSubmenu && activeSubmenu !== item.label) {
-                    setActiveSubmenu(null);
-                  }
-                }}
+                aria-haspopup={item.submenu ? 'true' : undefined}
+                aria-expanded={item.submenu ? activeSubmenu === item.label : undefined}
+                onMouseEnter={() => setActiveSubmenu(item.submenu ? item.label : null)}
+                onMouseLeave={closeOnLeaveItem}
+                onFocus={() => setActiveSubmenu(item.submenu ? item.label : null)}
+                onBlur={closeOnBlurToOutside}
                 onKeyDown={(e) => {
-                  if (item.submenu) {
-                    if (e.key === 'Escape') {
-                      setActiveSubmenu(null);
-                    } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
-                      if (activeSubmenu !== item.label) {
-                        e.preventDefault();
-                        setActiveSubmenu(item.label);
-                      }
+                  if (e.key === 'Escape' && item.submenu) {
+                    setActiveSubmenu(null);
+                    return;
+                  }
+                  if (item.submenu && activeSubmenu !== item.label) {
+                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      setActiveSubmenu(item.label);
+                      focusFirstSubmenuItem(item.label);
                     }
                   }
                 }}
-                className={`relative z-10 flex min-h-[44px] items-center gap-1.5 px-2.5 py-2 text-[0.65rem] font-black tracking-[0.12em] whitespace-nowrap uppercase transition-all duration-300 xl:gap-2 xl:px-4 xl:py-2.5 xl:text-[0.7rem] xl:tracking-[0.16em] ${getNavLinkClass(isLightPage, isActive)}`}
+                className={`relative z-10 flex min-h-11 items-center gap-1.5 px-2.5 py-2 text-[0.65rem] font-black tracking-[0.12em] whitespace-nowrap uppercase transition-all duration-300 xl:gap-2 xl:px-4 xl:py-2.5 xl:text-[0.7rem] xl:tracking-[0.16em] ${getNavLinkClass(isLightPage, isActive)}`}
               >
                 {item.label}
                 {item.submenu && (
-                  <i className="fa-solid fa-chevron-down text-[0.45rem] opacity-50 transition-transform duration-300 group-hover/nav:rotate-180 xl:text-[0.5rem]" />
+                  <i
+                    className={`fa-solid fa-chevron-down text-[0.45rem] opacity-50 transition-transform duration-300 xl:text-[0.5rem] ${activeSubmenu === item.label ? 'rotate-180' : ''}`}
+                  />
                 )}
               </Link>
 
@@ -410,7 +474,7 @@ const HeaderDesktopNav: React.FC<{
               {item.submenu && (
                 <div
                   className={`sota-submenu-panel pointer-events-auto absolute top-full left-1/2 z-50 w-64 -translate-x-1/2 pt-4 ${
-                    activeSubmenu === item.label ? 'block' : 'hidden group-focus-within/nav:block group-hover/nav:block'
+                    activeSubmenu === item.label ? 'block' : 'hidden'
                   }`}
                 >
                   <div className={submenuCardClass}>
@@ -419,7 +483,7 @@ const HeaderDesktopNav: React.FC<{
                         isLightPage ? 'from-[#B09460]/5' : 'from-accent-indigo/5'
                       } pointer-events-none to-transparent`}
                     />
-                    {item.submenu.map((sub) => {
+                    {item.submenu.map((sub, subIndex) => {
                       const isSubActive = pathname === sub.href;
                       const activeSubClass = isLightPage
                         ? 'border border-[#B09460]/35 bg-[#B09460]/10'
@@ -431,8 +495,21 @@ const HeaderDesktopNav: React.FC<{
                       return (
                         <Link
                           key={sub.href}
+                          ref={(el) => {
+                            if (subIndex === 0) firstItemRefs.current.set(item.label, el);
+                          }}
                           href={sub.href}
                           aria-current={isSubActive ? 'page' : undefined}
+                          onMouseEnter={() => setActiveSubmenu(item.label)}
+                          onMouseLeave={closeOnLeaveItem}
+                          onFocus={() => setActiveSubmenu(item.label)}
+                          onBlur={closeOnBlurToOutside}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              setActiveSubmenu(null);
+                              navItemRoot(e.currentTarget)?.querySelector<HTMLElement>(':scope > a')?.focus();
+                            }
+                          }}
                           onClick={() => setActiveSubmenu(null)}
                           className={`group/sub flex items-center gap-3 rounded-xl px-4 py-3 transition-all ${
                             isSubActive ? activeSubClass : inactiveSubClass
@@ -523,7 +600,7 @@ function MobileNavItemRow({
                 href={sub.href}
                 aria-current={isSubActive ? 'page' : undefined}
                 onClick={onClose}
-                className={`flex min-h-[44px] items-center gap-4 py-3 text-sm font-bold transition-colors ${
+                className={`flex min-h-11 items-center gap-4 py-3 text-sm font-bold transition-colors ${
                   isSubActive ? activeBorder : inactiveColor
                 }`}
               >
@@ -642,7 +719,7 @@ const HeaderMobileDrawer: React.FC<{
       </button>
 
       <nav aria-label="Menu móvel" className="flex flex-col gap-8">
-        {NAV_ITEMS.map((item) => (
+        {visibleNavItems(status !== 'unauthenticated').map((item) => (
           <MobileNavItemRow
             key={item.label}
             item={item}
@@ -704,6 +781,7 @@ const Header: React.FC = () => {
     pathname,
     isLightPage,
     isContentPage,
+    hasSession,
   } = useHeaderState();
 
   const isSimulatorPage = pathname === ROUTES.SIMULADOR;
@@ -732,6 +810,7 @@ const Header: React.FC = () => {
             isLightPage={isLightPage}
             activeSubmenu={activeSubmenu}
             setActiveSubmenu={setActiveSubmenu}
+            hasSession={hasSession}
           />
 
           <div className="flex shrink-0 items-center justify-end gap-3 justify-self-end xl:gap-4">

@@ -6,6 +6,11 @@ Bayesian MDA Beta posteriors, and Polynomial Response Surfaces) via headless
 Rscript with jsonlite.
 """
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como ponte R sem runtime R no caminho vivo; evidência por teste.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from __future__ import annotations
 
 from dataclasses import dataclass

@@ -231,6 +231,19 @@ comparados rapidamente.
   impedir rolagem horizontal.
 - `.sota-container` centraliza o conteúdo com largura máxima de **1600px** e
   gutters de **24px / 40px / 64px** em base / `sm` / `lg`.
+- **Formato dimensional das páginas de conteúdo (2026-12-09, padrão
+  `/aulas/leitura-icm`):** rail do site de 1600px do header ao rodapé; um painel
+  por bloco em largura cheia de rail com padding `p-8 sm:p-12 lg:p-16` (o miolo
+  nunca é mais estreito que o painel que o contém); índice inline recolhível
+  acima do painel, nunca em aside lateral com vazio central; prosa limitada a
+  `--measure-wide` (1168px) centrada dentro do painel — a otimização didática
+  sobre a medida cheia do modelo (~1344px, ilegível). Markdown renderiza por
+  `.sota-markdown-content` (globals.css): quebra de seção cerimonial centrada em
+  `h2` na escala `sota-page-title` (filete de acento + hairline, padrão
+  `SectionHeader`), `h3` em branco pleno, citação em serifa editorial, separador
+  ornamental de três pontos e KaTeX em destaque com moldura de acento — o
+  sistema tipográfico único de todas as páginas de leitura, sem larguras avulsas
+  por artigo.
 - Agrupar escolhas por família estratégica e revelar conjuntos secundários sob
   demanda; manter ferramentas avançadas no fluxo.
 - Alvos interativos devem ter pelo menos **44 × 44px** quando o layout permitir;
@@ -241,6 +254,16 @@ comparados rapidamente.
 **The Progressive Disclosure Rule.** Reduza a carga inicial de escolhas
 agrupando opções; nunca remova uma ferramenta profissional apenas para
 simplificar visualmente a tela.
+
+**Matriz responsiva (M22 Goldfish, 2026-12-07).** Comportamento definido em
+390px por superfície, com gate visual mobile cobrindo cada linha:
+
+| Superfície                            | 390px                                                                                                                                       |
+| :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| Home / Biblioteca / Aulas (públicas)  | coluna única no `.sota-container` (gutter 24px); hero reduz por clamp, sem rolagem horizontal                                               |
+| Simulador                             | abas em trilho rolável com alvos de 44px; painéis empilham; sem scrollbar visível por decisão O6.1                                          |
+| Templo / Dashboard / Files (operador) | anônimo redireciona ao login com `callbackUrl` (guarda do proxy); autenticado: grade em coluna única, tabelas com rolagem contida no painel |
+| Login                                 | formulário em coluna única centrada                                                                                                         |
 
 ## Elevation & Depth
 

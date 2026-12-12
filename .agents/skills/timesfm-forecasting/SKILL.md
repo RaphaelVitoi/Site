@@ -1,37 +1,44 @@
 ---
 name: timesfm-forecasting
-description: "Runbook Google Research TimesFM 2.5 (200M PyTorch): previsao zero-shot de series temporais para projecoes de bankroll, decaimento de variancia EV e risco RIO."
+description:
+  "Runbook Google Research TimesFM 2.5 (200M PyTorch): previsao zero-shot de
+  series temporais para projecoes de bankroll, decaimento de variancia EV e
+  risco RIO."
 metadata:
   hermes:
-    tags: ['forecasting', 'timesfm', 'time-series', 'prediction']
+    tags: ["forecasting", "timesfm", "time-series", "prediction"]
     category: data-science
-    related_skills: []
+    related_skills: ["montecarlo-integrado"]
 ---
 
 # SKILL: Google Research TimesFM — Previsão de Séries Temporais & Governança
 
-> **Repositório:** [github.com/google-research/timesfm](https://github.com/google-research/timesfm)
-> **Coleção Hugging Face:** [huggingface.co/collections/google/timesfm-release](https://huggingface.co/collections/google/timesfm-release-66e4be5fdb56e960c1e482a6)
-> **Módulo Canônico:** [`engine/timesfm_engine.py`](file:///c:/Users/rapha/.gemini/Site/engine/timesfm_engine.py)
+> **Repositório:**
+> [github.com/google-research/timesfm](https://github.com/google-research/timesfm)
+> **Coleção Hugging Face:**
+> [huggingface.co/collections/google/timesfm-release](https://huggingface.co/collections/google/timesfm-release-66e4be5fdb56e960c1e482a6)
+> **Módulo Canônico:**
+> [`engine/timesfm_engine.py`](file:///c:/Users/rapha/.gemini/Site/engine/timesfm_engine.py)
 
 ---
 
 ## 1. Matriz Decisória de Licenciamento & Compliance Jurídico
 
-> [!IMPORTANT]
-> O código-fonte do TimesFM no GitHub é 100% **Apache 2.0**, mas a licença dos **pesos pré-treinados** varia criticamente por versão:
+> [!IMPORTANT] O código-fonte do TimesFM no GitHub é 100% **Apache 2.0**, mas a
+> licença dos **pesos pré-treinados** varia criticamente por versão:
 
-| Versão do Modelo | Parâmetros | Licença dos Pesos | Uso Comercial em Produção? | Cenário de Aplicação |
-| :--- | :--- | :--- | :--- | :--- |
-| **TimesFM 2.0 / 2.5** | 200M / 500M | **Apache 2.0** | **TOTALMENTE LIBERADO** | Produção local, SaaS, APIs de monetização de poker/estratégia. |
-| **TimesFM 3.0** | 330M | **TimesFM Non-Commercial v1.0** | **ESTRITAMENTE PROIBIDO** | Apenas pesquisa científica interna, benchmarks e backtesting sem fins lucrativos. |
-| **BigQuery ML `AI.FORECAST`** | N/A | Google Cloud Enterprise | **COMERCIALMENTE AUTORIZADO** | Processamento massivo de bilhões de registros em Data Warehouse gerenciado. |
+| Versão do Modelo              | Parâmetros  | Licença dos Pesos               | Uso Comercial em Produção?    | Cenário de Aplicação                                                              |
+| :---------------------------- | :---------- | :------------------------------ | :---------------------------- | :-------------------------------------------------------------------------------- |
+| **TimesFM 2.0 / 2.5**         | 200M / 500M | **Apache 2.0**                  | **TOTALMENTE LIBERADO**       | Produção local, SaaS, APIs de monetização de poker/estratégia.                    |
+| **TimesFM 3.0**               | 330M        | **TimesFM Non-Commercial v1.0** | **ESTRITAMENTE PROIBIDO**     | Apenas pesquisa científica interna, benchmarks e backtesting sem fins lucrativos. |
+| **BigQuery ML `AI.FORECAST`** | N/A         | Google Cloud Enterprise         | **COMERCIALMENTE AUTORIZADO** | Processamento massivo de bilhões de registros em Data Warehouse gerenciado.       |
 
 ---
 
 ## 2. Padrão de Invocação Local via `timesfm_engine.py`
 
-O ecossistema dispõe de uma camada com trava de segurança (`TimesFMGovernanceError`):
+O ecossistema dispõe de uma camada com trava de segurança
+(`TimesFMGovernanceError`):
 
 ```python
 from engine.timesfm_engine import TimesFMEngine, ExecutionMode
@@ -39,9 +46,15 @@ from engine.timesfm_engine import TimesFMEngine, ExecutionMode
 # 1. Modo Produção Comercial (Garante conformidade com Apache 2.0)
 engine = TimesFMEngine(mode=ExecutionMode.COMMERCIAL_PRODUCTION, preferred_model_key="timesfm-2.5-200m")
 
-# 2. Carregamento Opcional de Pesos Neurais Pré-Treinados Locais
-# Quando disponível em cache (~/.cache/huggingface/hub/), executa inferência direta PyTorch
+# 2. Pesos Neurais Pré-Treinados Locais (caminho primário verificado 2026-12-12)
+# Cache HF local (~/.cache/huggingface/hub/ google/timesfm-2.5-200m-pytorch):
+# inferência direta PyTorch CPU. Sem pesos, o engine degrada ao analítico —
+# e o resultado DEVE ser rotulado como analítico (weights_loaded=False).
 engine.load_pretrained_weights(local_files_only=True)
+# Invariante de saída (consumidor): spread da média > 0 e q10 <= média <= q90
+# em todos os passos. Saída constante (spread 0, q10=q90) é degeneração — era
+# a fatia da cabeça/padding no extrator legacy, corrigida em 2026-12-12
+# (cauda [-horizon:]; regressão test_extract_legacy_quantiles_takes_tail_not_padding).
 
 # 3. Previsão Univariada (Ex.: Bankroll ou Perda de EV ao longo de 24 torneios)
 historico_ev = [102.5, 101.0, 105.2, 104.0, 108.5, 107.0, 112.4]
@@ -58,7 +71,10 @@ print("Intervalo de Confiança 80% (Q10 a Q90):", resultado.quantile_10, resulta
 ```
 
 ### Condicionamento Dinâmico por Covariáveis
-O motor suporta condicionamento por covariáveis exógenas passadas e futuras (`forecast_with_covariates`):
+
+O motor suporta condicionamento por covariáveis exógenas passadas e futuras
+(`forecast_with_covariates`):
+
 ```python
 resultado = engine.forecast_with_covariates(
     target_series=[100.0, 102.0, 105.0, 108.0],
@@ -70,7 +86,10 @@ resultado = engine.forecast_with_covariates(
 ```
 
 ### Bloqueio Programático de Violação
-Tentar inicializar o modelo 3.0 em modo comercial levantará uma exceção imediata:
+
+Tentar inicializar o modelo 3.0 em modo comercial levantará uma exceção
+imediata:
+
 ```python
 # Lança TimesFMGovernanceError em tempo de execução
 TimesFMEngine(mode=ExecutionMode.COMMERCIAL_PRODUCTION, preferred_model_key="timesfm-3.0-330m")
@@ -80,7 +99,8 @@ TimesFMEngine(mode=ExecutionMode.COMMERCIAL_PRODUCTION, preferred_model_key="tim
 
 ## 3. Previsão Multivariada para o Ecossistema PMev
 
-Para simulações de poker onde múltiplas variáveis estocásticas interagem simultaneamente:
+Para simulações de poker onde múltiplas variáveis estocásticas interagem
+simultaneamente:
 
 ```python
 series_pmev = {
@@ -98,22 +118,29 @@ for nome, res in resultados.items():
 
 ## 4. Funções Especializadas de Domínio SOTA
 
-O módulo `engine/timesfm_engine.py` fornece funções prontas com heurísticas analíticas e suporte a pesos neurais:
+O módulo `engine/timesfm_engine.py` fornece funções prontas com heurísticas
+analíticas e suporte a pesos neurais:
 
 1. **Pressão de ICM e Decaimento de Bolha em Torneios:**
    `forecast_tournament_icm_decay(history_premiums, horizon_levels=8, remaining_players=10, total_entries=100, use_pretrained_weights=True)`
-   - Projeta a curva estocástica de prêmio de risco (% equity necessária para call).
-   - Identifica transição para `BUBBLE_PEAK` e emite recomendação formal de aperto de range (`tightening_recommended`).
+   - Projeta a curva estocástica de prêmio de risco (% equity necessária para
+     call).
+   - Identifica transição para `BUBBLE_PEAK` e emite recomendação formal de
+     aperto de range (`tightening_recommended`).
 
 2. **Telemetria e Latência Preditiva da Malha Agêntica:**
    `forecast_mesh_telemetry_latency(history_latencies_ms, horizon_steps=6, sla_threshold_ms=200.0, use_pretrained_weights=True)`
-   - Projeta o $P_{95}$ estocástico e detecta risco de saturação (`SATURATION_WARNING`, `LATENCY_SPIKE_RISK`).
-   - Dispara recomendação de failover preventivo para balanceamento térmico de nós.
+   - Projeta o $P_{95}$ estocástico e detecta risco de saturação
+     (`SATURATION_WARNING`, `LATENCY_SPIKE_RISK`).
+   - Dispara recomendação de failover preventivo para balanceamento térmico de
+     nós.
 
 3. **Envelope de Variância e Anomalia de Downswing (EV Real vs Teórico):**
    `forecast_ev_variance_envelope(history_ev_bb, history_actual_bb, horizon_steps=10, use_pretrained_weights=True)`
    - Calcula a dispersão entre EV esperado e resultado real em BBs.
-   - Detecta anomalias de downswing ($> 2.5\sigma$) e estima o número de mãos para recuperação ao zero com probabilidade de exaustão de variância via distribuição acumulada normal.
+   - Detecta anomalias de downswing ($> 2.5\sigma$) e estima o número de mãos
+     para recuperação ao zero com probabilidade de exaustão de variância via
+     distribuição acumulada normal.
 
 ---
 
@@ -142,6 +169,7 @@ nexus agent calibration-forecast -h 3 --use-weights
 ```
 
 No PowerShell:
+
 ```powershell
 # Invocação hermética do adaptador quantitativo com pesos neurais
 pwsh -NoProfile -File scripts/ops/Invoke-AgentCalibrationQuantitativeSupport.ps1 `
@@ -154,7 +182,8 @@ pwsh -NoProfile -File scripts/ops/Invoke-AgentCalibrationQuantitativeSupport.ps1
 
 ## 6. Integração Corporativa em Nuvem: BigQuery ML (`AI.FORECAST`)
 
-Quando o volume de mãos ultrapassa milhões de linhas em bancos analíticos, a delegação em nuvem via SQL é mandatória:
+Quando o volume de mãos ultrapassa milhões de linhas em bancos analíticos, a
+delegação em nuvem via SQL é mandatória:
 
 ```sql
 SELECT *
@@ -171,7 +200,23 @@ FROM ML.FORECAST(
 
 ## 7. Orçamento de Performance & Latência Aferido
 
-*   **Inferência Analítica Baseline (CPU/Local):** $\approx 0.20\text{ ms}$ por horizonte de passos (Zero dependência externa, instantâneo).
-*   **Inferência Neural 2.5 PyTorch (Pesos 200M safetensors):** $\approx 2.5 - 3.8\text{ s}$ na inicialização de tensores e execução de quantis em CPU.
-*   **Throughput Máximo Analítico:** $> 5.000$ previsões completas por segundo em uma única thread.
-*   **Janela de Contexto Suportada:** Até **2.048 pontos** históricos com indicadores opcionais de frequência temporal.
+- **Inferência Analítica Baseline (CPU/Local):** $\approx 0.20\text{ ms}$ por
+  horizonte de passos (Zero dependência externa, instantâneo).
+- **Inferência Neural 2.5 PyTorch (Pesos 200M safetensors):** $\approx 2.5 -
+  3.8\text{ s}$ na inicialização de tensores e execução de quantis em CPU.
+- **Throughput Máximo Analítico:** $> 5.000$ previsões completas por segundo em
+  uma única thread.
+- **Janela de Contexto Suportada:** Até **2.048 pontos** históricos com
+  indicadores opcionais de frequência temporal.
+
+---
+
+## 8. Composição em Pipeline (fronteira desta skill)
+
+Esta skill é o **contrato temporal** (L1): engine, licenças, invariantes e
+funções de domínio. A composição preditiva completa sobre buckets de telemetria
+— Monte Carlo ampliado + TimesFM + juízes Laya/VegaML + specs Vega-Lite, com
+perfis Aeris (recursivo) e Kunstwollen (preditivo) — vive na skill
+**`montecarlo-integrado`** (L2), roteável também pelo cookbook
+`data-timeseries-forecast`. Papéis e backtest da equipe: `fractal-delegation`
+§§12–13 (L3). Não duplicar o contrato nas camadas acima: referenciar.

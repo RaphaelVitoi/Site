@@ -8,6 +8,7 @@ skills:
   - data-analyst-sota
   - mcp-toolbox-database
   - timesfm-forecasting
+  - montecarlo-integrado
 triggers:
   keywords:
     - sql
@@ -19,6 +20,9 @@ triggers:
     - timesfm
     - forecast
     - time series
+    - monte carlo
+    - telemetria
+    - buckets
     - exa
     - workspace
     - drive

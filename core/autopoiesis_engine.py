@@ -6,6 +6,11 @@ Coordena a auto-regeneracao, integridade contra concorrencia, retroalimentacao,
 purificacao de entropia e autocura do ecossistema Nexus / Antigravity / Site.
 """
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como engine de autopoiese consumido só por testes/scripts manuais.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from __future__ import annotations
 
 import contextlib

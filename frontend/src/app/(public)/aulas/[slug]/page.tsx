@@ -54,11 +54,11 @@ export default async function LessonPage({ params }: LessonPageProps) {
   if (!lesson) notFound();
 
   return (
-    <div className="container mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+    <div className="sota-container py-12 md:py-24">
       <article className="animate-fade-up">
         <LessonHeader title={lesson.title} category={lesson.category} date={lesson.date} author={lesson.author} />
 
-        <div className="glass-panel animate-fade-up animation-delay-200 rounded-xl border border-white/10 p-6 shadow-2xl shadow-emerald-500/10 md:p-10">
+        <div className="glass-panel animate-fade-up animation-delay-200 border border-white/10 p-8 shadow-2xl shadow-emerald-500/10 sm:p-12 lg:p-16">
           {lesson.toc && lesson.toc.length > 0 && <TableOfContents toc={lesson.toc} />}
 
           <div className="prose prose-invert prose-emerald max-w-none">
