@@ -213,7 +213,7 @@ embeddings = [
 
 # SDKs oficiais opcionais (runtime usa aiohttp REST direto em engine/llm_api.py e llm/anthropic.py).
 llm-sdks = [
-    "openai>=3.67.0",
+    "openai>=3.68.0",
     "anthropic>=2.20.0",
 ]
 
@@ -236,7 +236,7 @@ all = [
     "matplotlib>=3.11.2",
     "seaborn>=0.13.2",
     "sentence-transformers>=6.3.0",
-    "openai>=3.67.0",
+    "openai>=3.68.0",
     "anthropic>=2.20.0",
 ]
 
