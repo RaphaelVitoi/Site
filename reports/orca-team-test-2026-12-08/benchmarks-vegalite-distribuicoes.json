@@ -1,0 +1,578 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+ "title": "Distribuicoes bootstrap por tipo de hop (300k draws, outliers mantidos)",
+ "data": {
+  "values": [
+   {
+    "duracao_s": 54.3,
+    "ocorrencias": 3542,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 58.9,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 63.5,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 68.1,
+    "ocorrencias": 1771,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 72.8,
+    "ocorrencias": 1767,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 77.4,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 82.0,
+    "ocorrencias": 3549,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 86.6,
+    "ocorrencias": 1774,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 91.2,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 95.8,
+    "ocorrencias": 1731,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 100.4,
+    "ocorrencias": 1764,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 105.0,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 109.6,
+    "ocorrencias": 1785,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 114.2,
+    "ocorrencias": 1749,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 118.9,
+    "ocorrencias": 1770,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 123.5,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 128.1,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 132.7,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 137.3,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 141.9,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 146.5,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 151.1,
+    "ocorrencias": 1762,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 155.8,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 160.4,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 165.0,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 169.6,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 174.2,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 178.8,
+    "ocorrencias": 1754,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 183.4,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 188.0,
+    "ocorrencias": 3530,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 192.6,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 197.2,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 201.9,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 206.5,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 211.1,
+    "ocorrencias": 0,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 215.7,
+    "ocorrencias": 1752,
+    "bucket": "operacao"
+   },
+   {
+    "duracao_s": 85.8,
+    "ocorrencias": 7494,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 91.5,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 97.2,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 102.8,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 108.5,
+    "ocorrencias": 7483,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 114.2,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 119.8,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 125.5,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 131.2,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 136.8,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 142.5,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 148.2,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 153.8,
+    "ocorrencias": 7536,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 159.5,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 165.2,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 170.8,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 176.5,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 182.2,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 187.8,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 193.5,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 199.2,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 204.8,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 210.5,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 216.2,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 221.8,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 227.5,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 233.2,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 238.8,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 244.5,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 250.2,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 255.8,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 261.5,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 267.2,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 272.8,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 278.5,
+    "ocorrencias": 0,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 284.2,
+    "ocorrencias": 7487,
+    "bucket": "execucao"
+   },
+   {
+    "duracao_s": 84.8,
+    "ocorrencias": 6934,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 134.4,
+    "ocorrencias": 6903,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 184.0,
+    "ocorrencias": 2314,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 233.6,
+    "ocorrencias": 4650,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 283.2,
+    "ocorrencias": 2299,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 332.9,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 382.5,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 432.1,
+    "ocorrencias": 2309,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 481.7,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 531.3,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 580.9,
+    "ocorrencias": 2285,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 630.5,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 680.1,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 729.8,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 779.4,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 829.0,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 878.6,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 928.2,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 977.8,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1027.4,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1077.0,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1126.6,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1176.2,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1225.9,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1275.5,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1325.1,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1374.7,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1424.3,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1473.9,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1523.5,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1573.1,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1622.8,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1672.4,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1722.0,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1771.6,
+    "ocorrencias": 0,
+    "bucket": "medicao-profunda"
+   },
+   {
+    "duracao_s": 1821.2,
+    "ocorrencias": 2306,
+    "bucket": "medicao-profunda"
+   }
+  ]
+ },
+ "facet": {
+  "row": {
+   "field": "bucket",
+   "type": "nominal"
+  }
+ },
+ "spec": {
+  "mark": "bar",
+  "encoding": {
+   "x": {
+    "field": "duracao_s",
+    "type": "quantitative",
+    "title": "duracao do hop (s)"
+   },
+   "y": {
+    "field": "ocorrencias",
+    "type": "quantitative",
+    "title": "ocorrencias (amostra 1:10)"
+   }
+  }
+ },
+ "width": 520,
+ "height": 140,
+ "encoding": {
+  "color": {
+   "field": "bucket",
+   "type": "nominal",
+   "title": "tipo de hop"
+  }
+ }
+}

@@ -24,6 +24,7 @@ Analise competitiva profunda, OSINT, sintese de dados brutos, mapeamento de assi
 - `opentargets-database`
 - `sota-consciousness-memory-rag`
 - `timesfm-forecasting`
+- `montecarlo-integrado`
 - `exa-search-engine`
 - `site-session-handoff`
 

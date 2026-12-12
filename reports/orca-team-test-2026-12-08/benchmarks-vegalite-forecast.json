@@ -1,0 +1,323 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+ "title": "Serie longitudinal de hops + trajetoria TimesFM (banda q10-q90)",
+ "data": {
+  "values": [
+   {
+    "passo": 0,
+    "real_s": 102,
+    "serie": "historico"
+   },
+   {
+    "passo": 1,
+    "real_s": 113,
+    "serie": "historico"
+   },
+   {
+    "passo": 2,
+    "real_s": 153,
+    "serie": "historico"
+   },
+   {
+    "passo": 3,
+    "real_s": 83,
+    "serie": "historico"
+   },
+   {
+    "passo": 4,
+    "real_s": 56,
+    "serie": "historico"
+   },
+   {
+    "passo": 5,
+    "real_s": 60,
+    "serie": "historico"
+   },
+   {
+    "passo": 6,
+    "real_s": 218,
+    "serie": "historico"
+   },
+   {
+    "passo": 7,
+    "real_s": 234,
+    "serie": "historico"
+   },
+   {
+    "passo": 8,
+    "real_s": 1846,
+    "serie": "historico"
+   },
+   {
+    "passo": 9,
+    "real_s": 73,
+    "serie": "historico"
+   },
+   {
+    "passo": 10,
+    "real_s": 97,
+    "serie": "historico"
+   },
+   {
+    "passo": 11,
+    "real_s": 194,
+    "serie": "historico"
+   },
+   {
+    "passo": 12,
+    "real_s": 107,
+    "serie": "historico"
+   },
+   {
+    "passo": 13,
+    "real_s": 187,
+    "serie": "historico"
+   },
+   {
+    "passo": 14,
+    "real_s": 211,
+    "serie": "historico"
+   },
+   {
+    "passo": 15,
+    "real_s": 81,
+    "serie": "historico"
+   },
+   {
+    "passo": 16,
+    "real_s": 83,
+    "serie": "historico"
+   },
+   {
+    "passo": 17,
+    "real_s": 80,
+    "serie": "historico"
+   },
+   {
+    "passo": 18,
+    "real_s": 110,
+    "serie": "historico"
+   },
+   {
+    "passo": 19,
+    "real_s": 424,
+    "serie": "historico"
+   },
+   {
+    "passo": 20,
+    "real_s": 52,
+    "serie": "historico"
+   },
+   {
+    "passo": 21,
+    "real_s": 135,
+    "serie": "historico"
+   },
+   {
+    "passo": 22,
+    "real_s": 578,
+    "serie": "historico"
+   },
+   {
+    "passo": 23,
+    "real_s": 282,
+    "serie": "historico"
+   },
+   {
+    "passo": 24,
+    "real_s": 178,
+    "serie": "historico"
+   },
+   {
+    "passo": 25,
+    "real_s": 189,
+    "serie": "historico"
+   },
+   {
+    "passo": 26,
+    "real_s": 88,
+    "serie": "historico"
+   },
+   {
+    "passo": 27,
+    "real_s": 128,
+    "serie": "historico"
+   },
+   {
+    "passo": 28,
+    "real_s": 117,
+    "serie": "historico"
+   },
+   {
+    "passo": 29,
+    "real_s": 69,
+    "serie": "historico"
+   },
+   {
+    "passo": 30,
+    "real_s": 287,
+    "serie": "historico"
+   },
+   {
+    "passo": 31,
+    "real_s": 151,
+    "serie": "historico"
+   },
+   {
+    "passo": 32,
+    "real_s": 128,
+    "serie": "historico"
+   },
+   {
+    "passo": 33,
+    "real_s": 108,
+    "serie": "historico"
+   },
+   {
+    "passo": 34,
+    "media_s": 124.9,
+    "q10_s": 63.2,
+    "q90_s": 277.6,
+    "serie": "forecast"
+   },
+   {
+    "passo": 35,
+    "media_s": 128.6,
+    "q10_s": 60.3,
+    "q90_s": 298.6,
+    "serie": "forecast"
+   },
+   {
+    "passo": 36,
+    "media_s": 135.0,
+    "q10_s": 55.7,
+    "q90_s": 323.2,
+    "serie": "forecast"
+   },
+   {
+    "passo": 37,
+    "media_s": 130.3,
+    "q10_s": 52.5,
+    "q90_s": 317.5,
+    "serie": "forecast"
+   },
+   {
+    "passo": 38,
+    "media_s": 126.3,
+    "q10_s": 46.7,
+    "q90_s": 318.2,
+    "serie": "forecast"
+   },
+   {
+    "passo": 39,
+    "media_s": 124.8,
+    "q10_s": 45.3,
+    "q90_s": 317.9,
+    "serie": "forecast"
+   },
+   {
+    "passo": 40,
+    "media_s": 123.1,
+    "q10_s": 41.7,
+    "q90_s": 317.7,
+    "serie": "forecast"
+   },
+   {
+    "passo": 41,
+    "media_s": 122.5,
+    "q10_s": 43.1,
+    "q90_s": 315.2,
+    "serie": "forecast"
+   },
+   {
+    "passo": 42,
+    "media_s": 126.7,
+    "q10_s": 42.6,
+    "q90_s": 326.9,
+    "serie": "forecast"
+   },
+   {
+    "passo": 43,
+    "media_s": 135.2,
+    "q10_s": 45.0,
+    "q90_s": 344.5,
+    "serie": "forecast"
+   }
+  ]
+ },
+ "layer": [
+  {
+   "transform": [
+    {
+     "filter": "datum.serie == 'forecast'"
+    }
+   ],
+   "mark": "area",
+   "encoding": {
+    "x": {
+     "field": "passo",
+     "type": "quantitative",
+     "title": "hop (ordem cronologica)"
+    },
+    "y": {
+     "field": "q10_s",
+     "type": "quantitative",
+     "title": "duracao (s)"
+    },
+    "y2": {
+     "field": "q90_s"
+    },
+    "color": {
+     "value": "steelblue"
+    },
+    "opacity": {
+     "value": 0.25
+    }
+   }
+  },
+  {
+   "transform": [
+    {
+     "filter": "datum.serie == 'forecast'"
+    }
+   ],
+   "mark": {
+    "type": "line",
+    "color": "steelblue"
+   },
+   "encoding": {
+    "x": {
+     "field": "passo",
+     "type": "quantitative"
+    },
+    "y": {
+     "field": "media_s",
+     "type": "quantitative"
+    }
+   }
+  },
+  {
+   "transform": [
+    {
+     "filter": "datum.serie == 'historico'"
+    }
+   ],
+   "mark": {
+    "type": "point",
+    "color": "darkorange"
+   },
+   "encoding": {
+    "x": {
+     "field": "passo",
+     "type": "quantitative"
+    },
+    "y": {
+     "field": "real_s",
+     "type": "quantitative"
+    }
+   }
+  }
+ ],
+ "width": 640,
+ "height": 300
+}

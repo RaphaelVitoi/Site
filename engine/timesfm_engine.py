@@ -396,9 +396,16 @@ def _extract_quantiles_from_legacy_forecast(
     quantiles: Any,
     horizon: int,
 ) -> tuple[list[float], list[float], list[float]]:
-    """Extrai previsao media e quantis q10/q90 de modelos legados baseados em forecast."""
-    forecast = np.asarray(points[0], dtype=np.float64)[:horizon]
-    forecast_quantiles = np.asarray(quantiles[0], dtype=np.float64)[:horizon]
+    """Extrai previsao media e quantis q10/q90 de modelos legados baseados em forecast.
+
+    A API legacy (TimesFM 2.5) devolve a sequencia completa: contexto curto
+    e preenchido a esquerda com padding constante e o futuro no FIM
+    (mesma convencao do backtest da propria lib: [-max_horizon:]). Fatiar a
+    cabeca devolve o padding como previsao constante (degeneracao medida
+    em 2026-12-12). Colunas: [media, q10..q90] quando ha 10 colunas.
+    """
+    forecast = np.asarray(points[0], dtype=np.float64)[-horizon:]
+    forecast_quantiles = np.asarray(quantiles[0], dtype=np.float64)[-horizon:]
     if forecast_quantiles.ndim >= 2 and forecast_quantiles.shape[1] == 10:
         q10 = forecast_quantiles[:, 1].tolist()
         q90 = forecast_quantiles[:, 9].tolist()

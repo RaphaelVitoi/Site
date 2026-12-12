@@ -8,7 +8,7 @@ escopo:
 ecossistema: nexus-sota
 autor: "Tinsel Alpha Free <noreply@opencode.ai>"
 criado_em: "2026-12-08T09:44:31-03:00"
-atualizado_em: "2026-12-08T09:44:31-03:00"
+atualizado_em: "2026-12-12T12:31:30-03:00"
 commit: HEAD
 classes:
   - interno
@@ -40,6 +40,16 @@ nao_verificado:
   - fluxo autenticado real e carga formal seguem backlog de QA do produto Site
     (fora do escopo da equipe)
 revisoes_de_ancora:
+  - registro: registro-2026-12-08-skill-fractal-delegation
+    caminhos:
+      - data/agents_manifest.json
+      - skills_library/index.json
+    parecer:
+      "Revisao 2026-12-12 (commit Monte Carlo integrado): manifesto e indice
+      ganham a skill montecarlo-integrada (declarada em @pesquisador; censo
+      local 16->17 via sync_skills_library --write); declaracoes deste registro
+      sobre fractal-delegation intactas — mudanca aditiva de inventario, nenhum
+      sentido alterado."
   - registro: handoff-2026-12-07-tinsel-nascimento-soul-blindagens
     caminhos:
       - .claude/agent-memory/tinsel-alpha/MEMORY.md
@@ -84,83 +94,137 @@ revisoes_de_ancora:
       nenhuma declaracao anterior removida ou alterada em sentido."
   - registro: relatorio-fusao-cerebro-claude-quality-gate-2026-09-01
     caminhos:
-    - data/agents_manifest.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - data/agents_manifest.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: auditoria-2026-09-03-trabalho-do-gemini-3-8-flash
     caminhos:
-    - data/agents_manifest.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - data/agents_manifest.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: auditoria-2026-11-18-pools-chaves-observatorio-e-roteamento
     caminhos:
-    - data/agents_manifest.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - data/agents_manifest.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: handoff-2026-11-18-observatorio-chaves-roteamento-e-calibracao
     caminhos:
-    - data/agents_manifest.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - data/agents_manifest.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: handoff-2026-12-01-cosmovisao-modus-operandi-skills-hygiene
     caminhos:
-    - .claude/agents/chico.md
-    - data/agents_manifest.json
-    - skills_library/index.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - .claude/agents/chico.md
+      - data/agents_manifest.json
+      - skills_library/index.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: registro-2026-09-22-skill-handoff-e-calibracao
     caminhos:
-    - data/agents_manifest.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - data/agents_manifest.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: registro-2026-09-25-teto-de-commits-e-push-obrigatorio
     caminhos:
-    - .claude/agents/chico.md
-    - data/agents_manifest.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - .claude/agents/chico.md
+      - data/agents_manifest.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: registro-2026-10-06-strata-moe-125b-e-dashboard-nexus
     caminhos:
-    - .claude/agents/chico.md
-    - data/agents_manifest.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - .claude/agents/chico.md
+      - data/agents_manifest.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: registro-2026-10-08-skill-sota-server-lifecycle-warmup
     caminhos:
-    - .claude/agents/chico.md
-    - data/agents_manifest.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - .claude/agents/chico.md
+      - data/agents_manifest.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: registro-2026-10-20-harmonizacao-tier1-e-gemini-38
     caminhos:
-    - data/agents_manifest.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - data/agents_manifest.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: registro-2026-10-28-saneamento-reconciliacao-e-elevacao-dependencias-triade-montecarlo
     caminhos:
-    - .claude/agents/chico.md
-    - data/agents_manifest.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - .claude/agents/chico.md
+      - data/agents_manifest.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: registro-2026-11-03-sincronizacao-e-correcao-frontmatter-skills-sota
     caminhos:
-    - data/agents_manifest.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - data/agents_manifest.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: registro-2026-11-06-reparo-manifestos-e-declaracao-chrysalis
     caminhos:
-    - data/agents_manifest.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - data/agents_manifest.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: registro-2026-11-22-icm-rules-ssot-e-roi-s1
     caminhos:
-    - skills_library/index.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - skills_library/index.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: registro-2026-11-28-saneamento-governanca-piramide-devin-cloud
     caminhos:
-    - data/agents_manifest.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - data/agents_manifest.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: registro-2026-11-29-files-hub-crud-viewers-busca-e-scrollbar
     caminhos:
-    - .claude/agents/chico.md
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - .claude/agents/chico.md
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: registro-2026-12-05-calibracao-skills-sota
     caminhos:
-    - data/agents_manifest.json
-    - skills_library/index.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - data/agents_manifest.json
+      - skills_library/index.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
   - registro: registro-2026-12-07-coherence-estado-arte-arquivados
     caminhos:
-    - data/agents_manifest.json
-    parecer: "Skill fractal-delegation declarada nos catalogos (skills_library + manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08); mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
+      - data/agents_manifest.json
+    parecer:
+      "Skill fractal-delegation declarada nos catalogos (skills_library +
+      manifesto do chico, doc regenerado) e orca.yaml do projeto (2026-12-08);
+      mudancas aditivas de inventario, nenhuma declaracao anterior invalidada."
 ---
 
 # REGISTRO 2026-12-08 — Skill fractal-delegation e orca.yaml do projeto
