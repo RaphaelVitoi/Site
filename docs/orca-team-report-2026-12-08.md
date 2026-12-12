@@ -196,3 +196,34 @@ Estreia combinada (aprovada pelo Tier 0 em 2026-12-12): missão-piloto em modo
 analista — predição fundamentada nos padrões recursivos do Aeris sobre os logs
 das Sprints 5–7, entregue via Virtus ao gate do Ars, antes de qualquer atuação
 como criador ou suporte em código alheio.
+
+## 11. Sprint 7 executada — Fase 1+2 sob o novo arranjo (2026-12-12)
+
+Ordem Tier 0 via Tier 1 (Virtus coordena, Ars gateia, Aeris estima, Kunstwollen
+estreia). Timer completo das duas fases nos artefatos das sprints; aqui só o
+fechamento institucional.
+
+Fase 1 (censos por estrato, 2.976 tracked): 7 órfãos provados, duplicatas
+E1–E9/N1–N4, routing com 2 achados, bug hunt estático com B2 (tsc) como único
+corrigir-agora. Bloco C executado e re-gateado pelo Ars.
+
+Fase 2 (cobertura integral e verificação dinâmica, mesma ordem de caça com
+amplitude maior): órfãos integrais por tokens (458 zero-consumidor
+classificados; FP provado `constants/site.ts`), duplicatas profundas (29 grupos
+exatos/5,3 MB; near-dups 1.530 pares, 95,8% FP de séries), routing dinâmico por
+crawl renderizado (70 alvos, APIs 39/37 sem 5xx, zero defeito novo além de
+R1/R2), runtime sem bug reproduzido. Execução EX-1..EX-4: B1 lazy guard, banner
+de superseded na SPEC arquivada, deleção da cópia `core/`, 6 deltas +
+`server_state` movido para `.local` ignorado, E1 dedupado após D1–D3 zerados, N1
+Ramo B espelhado com hashes iguais (sem deleção) — tudo em working tree, re-gate
+do Ars aprovado por grupo com resíduo no item 8.
+
+O Kunstwollen estreou no papel certo: piloto-analista com 10 padrões nomeados
+(P1–P10), 7 cenários por classe e 12 hipóteses testáveis (H-KW01..12)
+registradas no longitudinal do Aeris para backtest — julgamento na Fase 2:
+nenhuma refutada; sustentadas H-KW04/H-KW08/H-KW11, parcial H-KW06, provisórias
+H-KW03/H-KW12. Células do estimador agora com n≥5 em três combinações
+(correção×Artifex, validação×Sentinela, gate×Ars), registradas pela coleta do
+Aeris. As frases-essência dos sete nomes vivem no índice pré-sessão de cada bot
+e são governadas pelo Tier 1 na higienização das 23:30 (skill
+`fractal-delegation` §§12–13) — substrato vivo, não slogan.

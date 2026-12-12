@@ -123,6 +123,7 @@ htmlcov/
 reports/cwv/*
 !reports/cwv/latest_lighthouse_production.json
 engine/avatars/*.txt
+engine/avatars/server_state.local.json
 # Indice ancorado dos registros (M.O. 13.C). DERIVADO dos frontmatters, nunca
 # mantido. Versiona-lo criaria a divergencia que a propria 13.C adverte: cache
 # commitado envelhece no primeiro registro editado sem rebuild. Nao versionado,
