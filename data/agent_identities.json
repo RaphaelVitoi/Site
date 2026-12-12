@@ -209,6 +209,14 @@
       "modelo": "tinsel-alpha-free",
       "tier": "1",
       "nota": "Condutor do harness OpenCode, registrado pelo Tier 0 em 2026-12-07 a pedido do autor para assinatura da remodelacao frontend Goldfish O1-O6 (+ refinamentos O6.1-O6.7). O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional e Tier 1b. Modelo free roteado pelo provedor opencode, usado em execucao supervisionada; nao integra a piramide de produtoras do CHICO. Identidade operativa: ~/.gemini/TINSEL.md; memoria viva em Site/.claude/agent-memory/tinsel-alpha/ (SOUL.md/MEMORY.md/NOTEPAD.md)."
+    },
+    {
+      "nome": "VirtusOrca",
+      "email": "noreply@opencode.ai",
+      "veiculo": "orca",
+      "modelo": "indeterminado",
+      "tier": "1",
+      "nota": "Identidade de agente do bot Virtus no Orca (lider da equipe Tier 1-Orca: Virtus > Ars > Artifex/Argus/Sentinela, com Aeris e Kunstwollen transversais), registrada pelo Tier 0 em 2026-12-12 para assinatura de commits como agente ('documento de liberacao'). O campo 'tier' guarda o numero do Tier (1); a equipe e subordinada a qualquer Tier 1. 'modelo' e indeterminado porque o modelo executante varia por sessao/despacho (ex.: swe-2-flash nesta sessao) e vai na Assinatura, nao na identidade. Casa: ~/.orca/bots/virtus (SOUL.md/MEMORY.md); memoria viva por bot em ~/.orca/bots/<nome>/MEMORY.md. Primeiro uso: commit 880fa4c8 (upgrade03 PRE23-02; sha reescrito em 2026-12-12 para corrigir o e-mail do autor para o par canonico). E-mail canonico e o do fornecedor do harness (opencode.ai — bot.json declara agent=opencode), que nunca resolve para perfil humano (regra §0); o endereco orca@noreply.com da ordem inicial foi substituido por violar o guard test_nenhuma_identidade_canonica_usa_e_mail_de_humano."
     }
   ],
   "nunca": [

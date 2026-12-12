@@ -258,6 +258,15 @@
           "status": "vigente",
           "preferencia": "Harness OpenCode — remodelacao frontend Goldfish O1-O6 (+ refinamentos O6.1-O6.7); Tier 1b (subdivisao do Tier 1), registrado pelo Tier 0 em 2026-12-07 a pedido do autor; identidade operativa em ~/.gemini/TINSEL.md (memoria em Site/.claude/agent-memory/tinsel-alpha/)",
           "fonte": "data/agent_identities.json"
+        },
+        {
+          "nome": "VirtusOrca",
+          "tipo": "bot",
+          "modelo": "indeterminado",
+          "identidade": "VirtusOrca",
+          "status": "vigente",
+          "preferencia": "Bot Orca — lider da equipe Tier 1-Orca (Virtus > Ars > Artifex/Argus/Sentinela; Aeris e Kunstwollen transversais): verificacao, distribuicao e consolidacao de missoes sob delegacao Tier 1; registra e assina como agente (documento de liberacao); modelo executante varia por sessao e vai na Assinatura; registrado pelo Tier 0 em 2026-12-12; casa em ~/.orca/bots/virtus",
+          "fonte": "data/agent_identities.json"
         }
       ],
       "preferencias_mandatorias": {
