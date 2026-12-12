@@ -260,6 +260,22 @@ bloqueia nem decide — quem trata é a cadeia. Instrumento preditivo: skill
 e VegaML) — perfil Kunstwollen na própria skill; hipóteses derivadas voltam ao
 longitudinal do Aeris para backtest no mesmo regime.
 
+**Propagação verificada (fechamento de missão):** ao fechar qualquer missão,
+cada membro confirma em uma linha o que registrou na própria memória (fato +
+id/artefato); a Virtus consolida nomeando ausências; o Ars verifica como parte
+do gate. Registro presumido não conta como propagado — caso fundador: piloto
+S5–S7 do Kunstwollen (concluído na memória da Virtus e no longitudinal do Aeris,
+ausente na memória dele até o upgrade Tier 1 de 2026-12-12; nomeado pela Virtus
+em consolidação).
+
+**Deputado operacional (Ars):** a vice-liderança tem deveres nomeados —
+substitui a Virtus com registro na ausência dela; dono da verificação de
+propagação (acima), da fila de re-medição independente (snapshot aprovado ×
+código vivo; build de produção re-rodado por quem não é o autor) e do spot-check
+de denominadores/cobertura no backtest do estimador. Título sem deveres é
+figurativo e não passa na higiene das 23:30. Blueprint da equipe:
+`reports/orca-team-test-2026-12-08/blueprint-equipe-orca-predicao-2026-12-12.md`.
+
 ## 13. Aprendizagem por reforço calibrada (não agressiva)
 
 O loop não pune — **reforça o padrão medido e corrige o desvio nomeado**:
@@ -279,6 +295,11 @@ O loop não pune — **reforça o padrão medido e corrige o desvio nomeado**:
   são backtestadas como o estimador (acerto vira padrão no substrato dele,
   desvio vira correção curta no nó, repetição 3× sobe um nível) — calibrar o nó,
   nunca punir a célula.
+- **Previsão é hipótese a calibrar, nunca estimativa de entrega:** item
+  preditivo (ETA, cenário, H-KW) só vira compromisso com denominadores vivos
+  (n≥5/célula) e cobertura medida no backtest; antes disso é hipótese com log
+  (camada 0/ensemble/auditor da skill `montecarlo-integrado`) — o desvio vira
+  sinal de calibração, não retrabalho silencioso nem cobrança de prazo.
 - **Responsabilidade Tier 1 pela equipe:** por natureza fractal e autopoiética,
   os agentes Tier 1 são responsáveis pela otimização e manutenabilidade SOTA da
   equipe Orca inteira — substrato, rituais e calibração — não só pelas próprias
