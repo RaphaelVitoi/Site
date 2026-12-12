@@ -75,6 +75,13 @@
           "description": "Regenera o SCRIPTS_CATALOG.json a partir da árvore viva: remove entradas mortas, atualiza last_audit e publica a cobertura (rastreados × catalogados).",
           "command": "python scripts/ops/atualizar_catalogo_scripts.py",
           "sla_seconds": 5.0
+        },
+        "scripts/ops/orca_worktree_housekeeping.py": {
+          "utility": "UTIL",
+          "runtime": "Python 3.14",
+          "description": "Housekeeping de worktrees Orca (preview-first; --apply remove so filhos mergeados+limpos+inativos>=7d+0 agentes, nunca main/bot homes nem a branch). Politica versionada do cleanup que o runtime mantem so em settings de UI.",
+          "command": "python scripts/ops/orca_worktree_housekeeping.py",
+          "sla_seconds": 10.0
         }
       }
     },
