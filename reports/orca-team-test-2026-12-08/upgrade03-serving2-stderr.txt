@@ -1,0 +1,193 @@
+⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.
+⨯ PrismaClientKnownRequestError: 
+Invalid `prisma.content.findFirst()` invocation:
+
+
+Database error. Code: `1`. Message: `SQLITE_ERROR: no such table: main.Content`
+    at vn.handleRequestError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:8640)
+    at vn.handleAndLogRequestError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7929)
+    at vn.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7636)
+    at async a (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:99:6921)
+    at async C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\[root-of-the-server]__1jug3vuqhlekg._.js:1:738 {
+  code: 'P2039',
+  meta: {
+    modelName: 'Content',
+    driverAdapterError: c [DriverAdapterError]: SQLITE_ERROR: no such table: main.Content
+        at p.onError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:3796)
+        at p.performIO (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:3725)
+        at async p.queryRaw (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:1157)
+        at async C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:11:70479
+        at async e.run (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:11:69220)
+        at async e.execute (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:57:815)
+        at async yr.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:58:2425)
+        at async Object.singleLoader (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:6917)
+        at async vn.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7523)
+        at async a (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:99:6921) {
+      cause: [Object]
+    }
+  },
+  clientVersion: '7.10.1',
+  digest: '520435475'
+}
+⨯ PrismaClientKnownRequestError: 
+Invalid `prisma.content.findFirst()` invocation:
+
+
+Database error. Code: `1`. Message: `SQLITE_ERROR: no such table: main.Content`
+    at vn.handleRequestError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:8640)
+    at vn.handleAndLogRequestError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7929)
+    at vn.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7636)
+    at async a (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:99:6921)
+    at async C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\[root-of-the-server]__1jug3vuqhlekg._.js:1:738
+    at async a.s.params (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\frontend_src_0hj0g6a7pzt4-._.js:1:358) {
+  code: 'P2039',
+  meta: {
+    modelName: 'Content',
+    driverAdapterError: c [DriverAdapterError]: SQLITE_ERROR: no such table: main.Content
+        at p.onError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:3796)
+        at p.performIO (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:3725)
+        at async p.queryRaw (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:1157)
+        at async C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:11:70479
+        at async e.run (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:11:69220)
+        at async e.execute (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:57:815)
+        at async yr.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:58:2425)
+        at async Object.singleLoader (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:6917)
+        at async vn.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7523)
+        at async a (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:99:6921) {
+      cause: [Object]
+    }
+  },
+  clientVersion: '7.10.1',
+  digest: '2776277469'
+}
+⨯ PrismaClientKnownRequestError: 
+Invalid `prisma.content.findFirst()` invocation:
+
+
+Database error. Code: `1`. Message: `SQLITE_ERROR: no such table: main.Content`
+    at vn.handleRequestError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:8640)
+    at vn.handleAndLogRequestError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7929)
+    at vn.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7636)
+    at async a (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:99:6921)
+    at async C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\[root-of-the-server]__1jug3vuqhlekg._.js:1:738
+    at async a.s.params (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\frontend_src_0hj0g6a7pzt4-._.js:1:358) {
+  code: 'P2039',
+  meta: {
+    modelName: 'Content',
+    driverAdapterError: c [DriverAdapterError]: SQLITE_ERROR: no such table: main.Content
+        at p.onError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:3796)
+        at p.performIO (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:3725)
+        at async p.queryRaw (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:1157)
+        at async C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:11:70479
+        at async e.run (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:11:69220)
+        at async e.execute (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:57:815)
+        at async yr.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:58:2425)
+        at async Object.singleLoader (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:6917)
+        at async vn.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7523)
+        at async a (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:99:6921) {
+      cause: [Object]
+    }
+  },
+  clientVersion: '7.10.1',
+  digest: '2776277469'
+}
+⨯ PrismaClientKnownRequestError: 
+Invalid `prisma.content.findFirst()` invocation:
+
+
+Database error. Code: `1`. Message: `SQLITE_ERROR: no such table: main.Content`
+    at vn.handleRequestError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:8640)
+    at vn.handleAndLogRequestError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7929)
+    at vn.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7636)
+    at async a (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:99:6921)
+    at async C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\[root-of-the-server]__1jug3vuqhlekg._.js:1:738
+    at async a.s.params (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\frontend_src_0hj0g6a7pzt4-._.js:1:358) {
+  code: 'P2039',
+  meta: {
+    modelName: 'Content',
+    driverAdapterError: c [DriverAdapterError]: SQLITE_ERROR: no such table: main.Content
+        at p.onError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:3796)
+        at p.performIO (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:3725)
+        at async p.queryRaw (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:1157)
+        at async C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:11:70479
+        at async e.run (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:11:69220)
+        at async e.execute (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:57:815)
+        at async yr.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:58:2425)
+        at async Object.singleLoader (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:6917)
+        at async vn.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7523)
+        at async a (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:99:6921) {
+      cause: [Object]
+    }
+  },
+  clientVersion: '7.10.1',
+  digest: '2776277469'
+}
+⨯ PrismaClientKnownRequestError: 
+Invalid `prisma.content.findFirst()` invocation:
+
+
+Database error. Code: `1`. Message: `SQLITE_ERROR: no such table: main.Content`
+    at vn.handleRequestError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:8640)
+    at vn.handleAndLogRequestError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7929)
+    at vn.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7636)
+    at async a (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:99:6921)
+    at async C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\[root-of-the-server]__1jug3vuqhlekg._.js:1:738
+    at async a.s.params (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\frontend_src_0hj0g6a7pzt4-._.js:1:358) {
+  code: 'P2039',
+  meta: {
+    modelName: 'Content',
+    driverAdapterError: c [DriverAdapterError]: SQLITE_ERROR: no such table: main.Content
+        at p.onError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:3796)
+        at p.performIO (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:3725)
+        at async p.queryRaw (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:1157)
+        at async C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:11:70479
+        at async e.run (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:11:69220)
+        at async e.execute (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:57:815)
+        at async yr.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:58:2425)
+        at async Object.singleLoader (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:6917)
+        at async vn.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7523)
+        at async a (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:99:6921) {
+      cause: [Object]
+    }
+  },
+  clientVersion: '7.10.1',
+  digest: '2776277469'
+}
+⨯ PrismaClientKnownRequestError: 
+Invalid `prisma.content.findFirst()` invocation:
+
+
+Database error. Code: `1`. Message: `SQLITE_ERROR: no such table: main.Content`
+    at vn.handleRequestError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:8640)
+    at vn.handleAndLogRequestError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7929)
+    at vn.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7636)
+    at async a (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:99:6921)
+    at async C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\[root-of-the-server]__1jug3vuqhlekg._.js:1:738
+    at async a.s.params (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\frontend_src_0hj0g6a7pzt4-._.js:1:358) {
+  code: 'P2039',
+  meta: {
+    modelName: 'Content',
+    driverAdapterError: c [DriverAdapterError]: SQLITE_ERROR: no such table: main.Content
+        at p.onError (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:3796)
+        at p.performIO (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:3725)
+        at async p.queryRaw (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend\.next\server\chunks\ssr\_1dsarqhc0q0-n._.js:1:1157)
+        at async C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:11:70479
+        at async e.run (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:11:69220)
+        at async e.execute (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:57:815)
+        at async yr.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:58:2425)
+        at async Object.singleLoader (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:6917)
+        at async vn.request (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:65:7523)
+        at async a (C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\node_modules\@prisma\client\runtime\client.js:99:6921) {
+      cause: [Object]
+    }
+  },
+  clientVersion: '7.10.1',
+  digest: '2776277469'
+}
+npm error Lifecycle script `start` failed with error:
+npm error code 4294967295
+npm error path C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend
+npm error workspace frontend@1.0.0
+npm error location C:\Users\rapha\AppData\Local\Temp\opencode\pre23-02-worktree\frontend
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c next start -p 32123
