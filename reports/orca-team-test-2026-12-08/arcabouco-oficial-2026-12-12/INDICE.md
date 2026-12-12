@@ -193,3 +193,22 @@ removido após medição deste índice já existente — este `arcabouco-oficial
   congelado no despacho** — mínimo no despacho + denso na rotina das 23:30,
   mesma arquitetura fractal) e o passo 0 do próximo ciclo. Despacho Tier 1 →
   Virtus registrado na thread da UPGRADE-01 (PRE23-01).
+
+## 8. Adendo datado — decisões de continuidade (2026-12-12, Tier 1 por delegação do Tier 0)
+
+- **Paridade visual 788/grade do snapshot: ENCERRADA como
+  superseded-by-design.** O vivo (ArticleShell + details + trilho 75rem, commits
+  `b4831fe5`/`c09e0e6e`) é o desenho vigente aprovado; a equivalência numérica
+  foi aprovada no gate B3 da PRE23-01. Não se exige retorno à grade antiga; o
+  snapshot 788/300 fica como referência histórica, não como alvo de paridade.
+- **Autenticado: dependência nomeada do Tier 0** (sessão provisionada pelo dono)
+  — segue NÃO VERIFICADO declarado, sem credencial nova por nenhuma célula; não
+  bloqueia o escopo já aprovado.
+- **Seletor canônico do parágrafo longo (gates futuros):** maior parágrafo
+  visível do corpo (definição da Sentinela na validação B2 da PRE23-01); o Argus
+  adota daqui em diante — sem re-medição retroativa dos números já lavrados.
+- **Regime de liberação automática assentado:** o Tier 1 despacha sprints em
+  continuidade (passo 0 duplo congelado por despacho, gate do Ars deputado,
+  equipe sem commit/push, sem edição de produto sem gate, sem credencial nova) e
+  versiona os artefatos ao retorno — arbitragem do Tier 0 permanece para o que
+  for constitucional, irreversível ou de produto.
