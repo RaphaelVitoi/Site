@@ -1,0 +1,134 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+ "title": "Preditiva t por bucket (camada 0) — estimativa e intervalo por quantil",
+ "data": {
+  "values": [
+   {
+    "bucket": "operacao",
+    "quantil": "p50",
+    "estimativa_s": 118.1,
+    "lo_s": 55.9,
+    "hi_s": 249.3
+   },
+   {
+    "bucket": "operacao",
+    "quantil": "p90",
+    "estimativa_s": 249.3,
+    "lo_s": 118.1,
+    "hi_s": 486.5
+   },
+   {
+    "bucket": "operacao",
+    "quantil": "p99",
+    "estimativa_s": 486.5,
+    "lo_s": 377.1,
+    "hi_s": 713.9
+   },
+   {
+    "bucket": "execucao",
+    "quantil": "p50",
+    "estimativa_s": 141.2,
+    "lo_s": 57.4,
+    "hi_s": 347.1
+   },
+   {
+    "bucket": "execucao",
+    "quantil": "p90",
+    "estimativa_s": 347.1,
+    "lo_s": 141.2,
+    "hi_s": 848.1
+   },
+   {
+    "bucket": "execucao",
+    "quantil": "p99",
+    "estimativa_s": 848.1,
+    "lo_s": 557.4,
+    "hi_s": 1827.8
+   },
+   {
+    "bucket": "medicao-profunda",
+    "quantil": "p50",
+    "estimativa_s": 173.6,
+    "lo_s": 53.2,
+    "hi_s": 566.4
+   },
+   {
+    "bucket": "medicao-profunda",
+    "quantil": "p90",
+    "estimativa_s": 566.4,
+    "lo_s": 173.6,
+    "hi_s": 1666.5
+   },
+   {
+    "bucket": "medicao-profunda",
+    "quantil": "p99",
+    "estimativa_s": 1666.5,
+    "lo_s": 1077.8,
+    "hi_s": 3275.3
+   }
+  ]
+ },
+ "encoding": {
+  "y": {
+   "field": "bucket",
+   "type": "nominal",
+   "title": "tipo de hop"
+  },
+  "x": {
+   "field": "estimativa_s",
+   "type": "quantitative",
+   "title": "duracao predita (s)"
+  },
+  "color": {
+   "field": "quantil",
+   "type": "nominal",
+   "title": "quantil preditivo"
+  },
+  "tooltip": [
+   {
+    "field": "bucket",
+    "type": "nominal"
+   },
+   {
+    "field": "quantil",
+    "type": "nominal"
+   },
+   {
+    "field": "estimativa_s",
+    "type": "quantitative"
+   },
+   {
+    "field": "lo_s",
+    "type": "quantitative"
+   },
+   {
+    "field": "hi_s",
+    "type": "quantitative"
+   }
+  ]
+ },
+ "layer": [
+  {
+   "mark": "errorbar",
+   "encoding": {
+    "x": {
+     "field": "lo_s",
+     "type": "quantitative"
+    },
+    "x2": {
+     "field": "hi_s",
+     "type": "quantitative"
+    }
+   }
+  },
+  {
+   "mark": {
+    "type": "point",
+    "filled": true,
+    "size": 90
+   }
+  }
+ ],
+ "width": 560,
+ "height": 220
+}

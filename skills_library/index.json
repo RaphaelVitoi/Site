@@ -276,7 +276,7 @@
       "cookbooks": [
         "data-timeseries-forecast"
       ],
-      "token_estimate": 1895
+      "token_estimate": 2259
     },
     "montecarlo-integrado": {
       "domain": "data-and-knowledge",
@@ -296,8 +296,10 @@
       "explicit_aliases": [
         "montecarlo-integrado"
       ],
-      "cookbooks": [],
-      "token_estimate": 1382
+      "cookbooks": [
+        "data-timeseries-forecast"
+      ],
+      "token_estimate": 2214
     },
     "sota-quality-gate": {
       "domain": "engineering-and-quality",
@@ -395,7 +397,7 @@
       "cookbooks": [
         "session-closure-handoff"
       ],
-      "token_estimate": 4392
+      "token_estimate": 4499
     },
     "marionetista": {
       "domain": "governance-and-handoff",
@@ -716,7 +718,7 @@
         "forecast",
         "analytics"
       ],
-      "token_estimate": 578
+      "token_estimate": 596
     },
     "session-closure-handoff": {
       "domain": "governance-and-handoff",
@@ -742,6 +744,6 @@
     "harness_skill_count": 3,
     "domain_count": 6,
     "cookbook_count": 6,
-    "full_library_tokens": 36237
+    "full_library_tokens": 37558
   }
 }

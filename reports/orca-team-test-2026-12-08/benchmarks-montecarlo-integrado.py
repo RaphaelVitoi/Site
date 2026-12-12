@@ -1,25 +1,30 @@
 """Monte Carlo integrado da equipe Orca (2026-12-12) — Aeris x Kunstwollen.
 
-Cinco camadas sobre os 34 hops S5+S6+S7 e o corpus v2.1:
+Camadas sobre os 34 hops S5+S6+S7 e o corpus v2.1 (camada 0 = prior importado):
 
 1. Amostragem ampliada (Aeris, recursivo): bootstrap empirico e lognormal com
    300k draws/bucket (5x a rodada anterior), quantis com erro amostral por
    lotes (20 lotes) e sprint futura simulada com 20k sprints sob sigma antiga
    vs sigma nova por tipo de hop. Outliers Tukey nomeados e mantidos.
 2. TimesFM 2.5-200m (temporal): trajetoria dos proximos 10 hops por serie
-   (global e por tipo) via engine.timesfm_engine (modo comercial, Apache 2.0,
-   pesos locais). Guarda de calibracao: saida neural degenerada (constante)
-   e detectada e a camada degrada para o forecast analitico do engine, com
-   o fato registrado. Fator de tendencia por bucket = media dos 3 primeiros
+   (global e por tipo) via engine.timesfm_engine (modo comercial, Apache 2.0
+   do Google, pesos locais) — caminho neural primario verificado pos-correcao
+   da fatia legacy (cauda [-horizon:]); guarda de degeneracao mantida (saida
+   constante detectada degrada ao analitico, com o fato registrado). Fator de
+   tendencia por bucket = media dos 3 primeiros
    passos / mediana do bucket, limitado a [0,80; 1,25] e ponderado por
    n/(n+20) — nunca extrapola sem limite com n pequeno.
-3. Laya (julgamento System-1, llm.laya_bridge): confianca JEV das candidatas
-   de compromisso (pesos inversos ao arrependimento maximo) e shortlist de
-   cenarios para o perfil preditivo (fallback lexical declarado na provenia).
-4. VegaML (segundo juiz, llm.vegaml_bridge): decide() com perguntas noul por
-   bucket (media minimax adequada? previsoes subestimam?) — probabilidades,
-   confianca e calibration_version reportadas; indisponivel vira declarado.
-5. Vega-Lite: specs JSON das distribuicoes por bucket (histograma + regras
+3. Julgamento em ensemble (todos ligados): distribuicao media sobre as
+   candidatas de compromisso combinando (a) pesos inverso-arrependimento do
+   minimax MC, (b) Gemini Decision 1 (llm.gemini_decisions, juiz primario:
+   choice ponderado sobre as candidatas + noul de subestimacao), (c) VegaML
+   (llm.vegaml_bridge, corroboracao noul com calibration_version; entra como
+   distribuicao construida da p(media)). Laya (llm.laya_bridge) atua como
+   detector de empate: JEV baixo com minimax claro = candidatas empatadas.
+   A candidata prior_p50 (posterior da camada 0, sidecar
+   benchmarks-prior-posterior.json) entra no conjunto quando presente.
+   Juiz indisponivel e removido da media e declarado — nunca simulado.
+4. Vega-Lite: specs JSON das distribuicoes por bucket (histograma + regras
    mediana/media) e da trajetoria prevista (banda q10-q90), com os valores
    da amostragem real desta execucao.
 
@@ -28,17 +33,55 @@ Sementes fixas (exceto saidas de modelo, que sao reportadas com provenia).
 Saidas ao lado do dataset: relatorio MD + specs vegalite JSON.
 """
 
+import asyncio
 from collections import defaultdict
+from datetime import datetime
 import json
 import math
 import os
 from pathlib import Path
 import random
 import statistics
+import time
+
+import aiohttp
 
 from engine.timesfm_engine import ExecutionMode, TimesFMEngine
+from llm.gemini import call_gemini_flash_lite
+from llm.gemini_decisions import decide as gemini_decide
 from llm.laya_bridge import compute_jev_confidence, laya_shortlist_choice
 from llm.vegaml_bridge import vegaml_decide
+
+AUDITOR_SYSTEM = (
+    "Voce e o auditor procedimental do pipeline Monte Carlo da equipe Orca. "
+    "Audita o PROCEDIMENTO executado, nao escolhe candidatas. "
+    'Responda SOMENTE JSON valido: {"veredito": "conforme"|"conforme-com-ressalvas"|"nao-conforme", '
+    '"guardas_ok": total|parcial|falha, "ressalvas_quantificadas": total|parcial|falha, '
+    '"achados": ["frase curta por achado"], "resumo": "uma frase"}. '
+    "Nunca aprove por fe: se o resumo nao trouxer evidencia de uma guarda, trate como nao evidenciada."
+)
+
+
+def auditar_procedimento(resumo: str) -> tuple[dict, str]:
+    """Auditor procedimental Gemini 3.5 Flash-Lite (modelo distinto do juiz primario)."""
+
+    async def _run():
+        timeout = aiohttp.ClientTimeout(total=90)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            return await call_gemini_flash_lite(
+                session=session, user_prompt=resumo, system_prompt=AUDITOR_SYSTEM, workload="triagem", require_json=True
+            )
+
+    text, meta = asyncio.run(_run())
+    tokens = meta.get("totalTokenCount") if isinstance(meta, dict) else None
+    try:
+        parsed = json.loads(text)
+        if not isinstance(parsed, dict):
+            raise ValueError("resposta nao-objeto")
+        return parsed, f"tokens={tokens}"
+    except Exception:  # pylint: disable=broad-except
+        return {"veredito": "auditoria-nao-estruturada", "achados": [str(text)[:300]]}, f"tokens={tokens}"
+
 
 os.environ.setdefault("CHICO_VEGAML_LOCAL", "1")
 
@@ -46,6 +89,7 @@ HERE = Path(r"C:\Users\rapha\.gemini\Site\reports\orca-team-test-2026-12-08")
 OUT_MD = HERE / "benchmarks-montecarlo-integrado-2026-12-12.md"
 OUT_DIST = HERE / "benchmarks-vegalite-distribuicoes.json"
 OUT_FC = HERE / "benchmarks-vegalite-forecast.json"
+PRIOR_JSON = HERE / "benchmarks-prior-posterior.json"
 DRAWS = 300_000
 BATCHES = 20
 SPRINTS = 20_000
@@ -175,6 +219,15 @@ def trend_factor(forecast_mean, bucket_median, n):
     return 1.0 + weight * (capped - 1.0), raw, capped, weight
 
 
+def load_prior_p50():
+    """p50 posterior da camada 0 (sidecar); {} quando ausente/ilegivel."""
+    try:
+        data = json.loads(PRIOR_JSON.read_text(encoding="utf-8"))
+        return {str(k): float(v["p50"]) for k, v in data.items()}
+    except Exception:  # pylint: disable=broad-except
+        return {}
+
+
 def main():
     by_type = defaultdict(list)
     by_type_w = defaultdict(list)
@@ -195,7 +248,7 @@ def main():
         "escopo: Site",
         "ecossistema: nexus-sota",
         "autor: tinsel-alpha-free",
-        "criado_em: 2026-12-12T12:30:00-03:00",
+        f"criado_em: {datetime.now().astimezone().isoformat(timespec='seconds')}",
         "commit: df93b068",
         "classes: [interno, medido]",
         "config_medida:",
@@ -208,7 +261,8 @@ def main():
         "verificado:",
         '  - "amostragem ampliada: 300k draws bootstrap e lognormal por bucket com erro amostral por 20 lotes; sprint futura com 20k sprints sob sigma antiga vs nova"',
         '  - "TimesFM 2.5-200m via engine.timesfm_engine (modo comercial, pesos locais do cache HF) com guarda de degeneracao e degradacao declarada ao analitico quando constante"',
-        '  - "Laya via llm.laya_bridge (jev_confidence + shortlist_choice) e VegaML via llm.vegaml_bridge (decide noul com calibration_version) executados sobre os cenarios desta rodada"',
+        '  - "ensemble de julgamento com todos os juizes ligados: minimax inverso-arrependimento + Gemini Decision 1 (llm.gemini_decisions, choice ponderado primario) + VegaML (decide noul, calibration_version) + Laya como detector de empate (jev_confidence/shortlist); candidata prior_p50 da camada 0 via sidecar benchmarks-prior-posterior.json quando presente"',
+        '  - "auditoria procedimental por Gemini 3.5 Flash-Lite (llm.gemini.call_gemini_flash_lite, JSON estruturado, modelo distinto do juiz primario): veredito conforme/conforme-com-ressalvas/nao-conforme sobre guardas, proveniencia e ressalvas quantificadas da rodada"',
         '  - "specs Vega-Lite (distribuicoes e forecast) geradas com os valores da amostragem desta execucao"',
         '  - "degeneracao neural do TimesFM 2.5 corrigida no engine em 2026-12-12 (extrator legacy fatiava a cabeca/padding; correcao: cauda [-horizon:]; regressao test_extract_legacy_quantiles_takes_tail_not_padding verde); camada temporal executou o caminho neural google/timesfm-2.5-200m-pytorch nesta rodada"',
         "nao_verificado:",
@@ -272,8 +326,21 @@ def main():
         )
     lines.append("")
 
-    # Juizes Laya + VegaML por bucket
-    lines += ["## Julgamento das candidatas (Laya JEV/shortlist + VegaML decide)", ""]
+    # Ensemble de juizes por bucket: minimax + Gemini Decision 1 + VegaML (Laya = empate)
+    prior_p50 = load_prior_p50()
+    juiz_ok = {"gemini": 0, "vega": 0}
+    divergencias = []
+    prior_txt = (
+        "presente (" + ", ".join(f"{k}={v:.0f}s" for k, v in sorted(prior_p50.items())) + ")"
+        if prior_p50
+        else "ausente — candidata prior nao entra (declarado)"
+    )
+    lines += [
+        "## Julgamento das candidatas (ensemble minimax + Gemini Decision 1 + VegaML; Laya = detector de empate)",
+        "",
+        f"- sidecar camada 0 (prior_p50): {prior_txt}",
+        "",
+    ]
     for tipo in TIPOS:
         xs = by_type[tipo]
         boot_q = quantiles(bucket_boot[tipo])
@@ -284,6 +351,8 @@ def main():
             "media_ponderada": wmean(xs, by_type_w[tipo]),
             "prev_mediano_aeris": statistics.median(by_type_prev[tipo]),
         }
+        if tipo in prior_p50:
+            candidates["prior_p50"] = prior_p50[tipo]
         regrets = {k: max(abs(v - c) for v in scenarios.values()) for k, c in candidates.items()}
         inv = {k: 1.0 / (v + 1.0) for k, v in regrets.items()}
         tot = sum(inv.values())
@@ -307,6 +376,7 @@ def main():
             top_k=3,
         )
         sel = shortlist.get("selected")
+        vega_media_p = None
         vega_txt = "VegaML indisponivel nesta rodada (declarado)"
         try:
             vres = vegaml_decide(
@@ -324,6 +394,7 @@ def main():
             )
             if vres and vres.get("answers"):
                 ans = vres["answers"]
+                vega_media_p = float(ans["media_minimax_adecuada"]["confidence"])
                 vega_txt = (
                     f"media_minimax p={ans['media_minimax_adecuada']['confidence']:.2f}, "
                     f"prev_subestima p={ans['prev_subestima']['confidence']:.2f}, "
@@ -331,6 +402,62 @@ def main():
                 )
         except Exception as exc:  # pylint: disable=broad-except
             vega_txt = f"VegaML falhou ({type(exc).__name__}) — declarado"
+        gemini_txt = "Gemini Decision 1 indisponivel nesta rodada (declarado)"
+        gemini_probs = None
+        try:
+            criteria = {k: f"candidata {k} ({v:.0f}s)" for k, v in candidates.items()}
+            gres = gemini_decide(
+                state,
+                {
+                    "compromisso": {
+                        "type": "choice",
+                        "instructions": "Qual candidata adotar como compromisso pontual para o proximo hop deste bucket?",
+                        "criteria": criteria,
+                    },
+                    "prev_subestima": {
+                        "type": "noul",
+                        "instructions": "As previsoes por mediana subestimam sistematicamente este bucket?",
+                    },
+                },
+            )
+            cans = gres.answer("compromisso") or {}
+            raw_probs = cans.get("probabilities") or {}
+            gprobs = [float(raw_probs.get(k) or 0.0) for k in candidates]
+            gtot = sum(gprobs)
+            if gtot > 0:
+                gemini_probs = [p / gtot for p in gprobs]
+            sub_ans = gres.answer("prev_subestima") or {}
+            gemini_txt = (
+                f"choice={cans.get('choice')} conf={float(cans.get('confidence') or 0):.2f} "
+                f"probs={ {k: round(float(raw_probs.get(k) or 0), 2) for k in candidates} } "
+                f"subestima={float(sub_ans.get('noul') or 0):.2f} lat={gres.latency_ms:.0f}ms "
+                f"tokens={gres.n_tokens} modelo={gres.model_used}"
+            )
+        except Exception as exc:  # pylint: disable=broad-except
+            gemini_txt = f"Gemini Decision 1 falhou ({type(exc).__name__}) — declarado"
+        dists = [probs]
+        if gemini_probs:
+            dists.append(gemini_probs)
+        if vega_media_p is not None and "media" in candidates:
+            others = {k: inv[k] for k in candidates if k != "media"}
+            osum = sum(others.values()) or 1.0
+            dists.append([vega_media_p if k == "media" else (1 - vega_media_p) * others[k] / osum for k in candidates])
+        ens = [sum(d[i] for d in dists) / len(dists) for i in range(len(candidates))]
+        keys = list(candidates)
+        ens_commit = sum(p * candidates[k] for p, k in zip(ens, keys, strict=True))
+        ens_top = keys[max(range(len(ens)), key=lambda i: ens[i])]
+        if gemini_probs:
+            juiz_ok["gemini"] += 1
+        if vega_media_p is not None:
+            juiz_ok["vega"] += 1
+        if ens_top != minimax:
+            divergencias.append(tipo)
+        ens_txt = (
+            f"ensemble ({len(dists)} distribuicoes): top={ens_top} compromisso={ens_commit:.0f}s "
+            f"(minimax puro={candidates[minimax]:.0f}s) "
+            f"probs={ {k: round(p, 2) for k, p in zip(keys, ens, strict=True)} } "
+            f"{'DIVERGENCIA vs minimax' if ens_top != minimax else 'consenso com minimax'}"
+        )
         prov = shortlist.get("provenia")
         fb = getattr(prov, "fallback_used", "?")
         lines += [
@@ -338,6 +465,8 @@ def main():
             + ", ".join(f"{k}={v:.0f}s" for k, v in regrets.items())
             + f"); Laya JEV={jev:.2f} sobre probs inverso-arrependimento; shortlist={sel} conf={shortlist.get('confidence', 0):.2f} fallback={fb}",
             f"  VegaML: {vega_txt}",
+            f"  Gemini Decision 1: {gemini_txt}",
+            f"  {ens_txt}",
         ]
     lines.append("")
 
@@ -350,6 +479,51 @@ def main():
         f"- q10={[round(v, 1) for v in gq10]} q90={[round(v, 1) for v in gq90]} modelo={gmodel} pesos={gw} (valores limitados a >=0,1s: duracoes nao negativas)",
         "",
     ]
+
+    # Auditoria procedimental da rodada (Gemini 3.5 Flash-Lite; modelo distinto do juiz primario)
+    try:
+        prior_full = json.loads(PRIOR_JSON.read_text(encoding="utf-8"))
+    except Exception:  # pylint: disable=broad-except
+        prior_full = {}
+    prior_w_txt = (
+        ", ".join(f"{t}={v.get('peso_prior', '?')}" for t, v in sorted(prior_full.items())) if prior_full else "ausente"
+    )
+    outliers_txt = []
+    for t in TIPOS:
+        q1, _, q3 = statistics.quantiles(by_type[t], n=4)
+        iqr = q3 - q1
+        outs = [x for x in by_type[t] if x < q1 - 1.5 * iqr or x > q3 + 1.5 * iqr]
+        outliers_txt.append(f"{t}={outs or 'nenhum'}")
+    resumo_proc = "\n".join(
+        [
+            f"- Amostragem: {DRAWS} draws bootstrap+lognormal por bucket, erro por {BATCHES} lotes; {SPRINTS} sprints sigma antiga vs nova.",
+            f"- Outliers Tukey nomeados e mantidos: {'; '.join(outliers_txt)}.",
+            "- TimesFM 2.5-200m: " + "; ".join(note for *_, note in tfm.values()) + f" (modelo={gmodel}, pesos={gw}).",
+            f"- Camada 0: sidecar prior {'presente, pesos de prior por bucket: ' + prior_w_txt if prior_full else 'ausente'}; cenarios de proveniencia A/B/C e cauda 4 vias no relatorio da camada 0.",
+            f"- Juizes do ensemble: Gemini Decision 1 ok em {juiz_ok['gemini']}/3 buckets; VegaML ok em {juiz_ok['vega']}/3; Laya como detector de empate (JEV por bucket acima).",
+            f"- Divergencias ensemble vs minimax: {divergencias or 'nenhuma'}.",
+            "- Proveniencia por camada registrada neste relatorio (modelos, pesos, latencias, calibration_version, sementes).",
+        ]
+    )
+    lines += ["## Auditoria procedimental (Gemini 3.5 Flash-Lite)", ""]
+    try:
+        _t0 = time.perf_counter()
+        verdict, tok_txt = auditar_procedimento("Resumo procedimental da rodada:\n" + resumo_proc)
+        _lat = (time.perf_counter() - _t0) * 1000
+        achados = verdict.get("achados") or []
+        lines += [
+            f"- veredito: **{verdict.get('veredito', '?')}** | guardas_ok={verdict.get('guardas_ok', '?')} "
+            f"| ressalvas_quantificadas={verdict.get('ressalvas_quantificadas', '?')}",
+            f"- achados: {achados or 'nenhum'}",
+            f"- resumo do auditor: {verdict.get('resumo', '')}",
+            f"- proveniencia: modelo=gemini-3.5-flash-lite via llm.gemini.call_gemini_flash_lite (workload=triagem, JSON) | latencia={_lat:.0f}ms | {tok_txt} | independencia: juiz primario=Gemini Decision 1 (choice), auditor=Flash-Lite (procedimento)",
+            "",
+        ]
+    except Exception as exc:  # pylint: disable=broad-except
+        lines += [
+            f"- auditoria indisponivel nesta rodada ({type(exc).__name__}: {exc}) — declarado, rodada nao bloqueada",
+            "",
+        ]
 
     OUT_MD.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     write_vegalite(bucket_boot, (gmean, gq10, gq90))

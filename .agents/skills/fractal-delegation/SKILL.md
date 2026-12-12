@@ -234,7 +234,9 @@ explícitos e spot-check do Ars; retroativo nunca é preenchido por inferência
 (`started_at` ausente ⇒ fila/execução null declarados). **Precisão pontual não é
 garantida:** a estreia viva reprovou viés/erro nos limiares da régua do Ars (n=3
 declarado); os limiares seguem como critério de calibração continuada no
-backtest.
+backtest. Instrumento de calibração longitudinal: skill `montecarlo-integrado`
+(buckets isomórficos, σ por tipo, tendência TimesFM 2.5 com guarda de
+degeneração) — perfil Aeris na própria skill.
 
 ### Kunstwollen preditivo-consultor (formalizado 2026-12-12)
 
@@ -253,7 +255,10 @@ disjuntos/pós-hop com ciência da Virtus; validação independente continua da
 Sentinela) e **analista recursivo-preditivo** no ritual das 23:30. Hipótese dele
 entra no mesmo regime do estimador do Aeris: append-only, backtest periódico com
 denominadores explícitos, precisão não garantida até denominadores vivos; nunca
-bloqueia nem decide — quem trata é a cadeia.
+bloqueia nem decide — quem trata é a cadeia. Instrumento preditivo: skill
+`montecarlo-integrado` (cenários p10–p99 ajustados, minimax-regret, juízes Laya
+e VegaML) — perfil Kunstwollen na própria skill; hipóteses derivadas voltam ao
+longitudinal do Aeris para backtest no mesmo regime.
 
 ## 13. Aprendizagem por reforço calibrada (não agressiva)
 
