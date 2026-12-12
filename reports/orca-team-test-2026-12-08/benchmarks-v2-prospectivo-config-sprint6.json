@@ -1,0 +1,30 @@
+{
+  "runs": ["run_7d4f2e28b308"],
+  "missao": "Sprint6",
+  "classes": {
+    "task_dc332f291a2e": "inventario",
+    "task_828060c64c9e": "consolidacao"
+  },
+  "executors": {
+    "task_dc332f291a2e": "Argus",
+    "task_828060c64c9e": "Aeris"
+  },
+  "prophecies": {
+    "task_dc332f291a2e": {
+      "prev": 93,
+      "faixa": [42, 166],
+      "sigma": 42,
+      "compromisso": 93,
+      "motivo": "",
+      "fonte": "msg_40c7c0ef4398"
+    },
+    "task_828060c64c9e": {
+      "prev": 137,
+      "faixa": [98, 200],
+      "sigma": 75,
+      "compromisso": 137,
+      "motivo": "",
+      "fonte": "msg_fc5706f0cb57"
+    }
+  }
+}

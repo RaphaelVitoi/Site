@@ -232,6 +232,31 @@ de anomalia, taxa de fallback. Limiares — **régua publicada pelo Ars em
 - Qualquer limiar falho sem causa nomeada aceita = **reprovado para formalizar**
   (o piloto se repete recalibrando).
 
+### Calibração medida 2026-12-12 (pós-backtests S5/S6) — sem fator global
+
+- Backtest consolidado S5+S6 (11 hops vivos, recomputado pelo Ars em
+  2026-12-10): viés mediano prev/real **1,120 PASS**, erro absoluto mediano
+  0,392 PASS, dentro-da-faixa 63,6% PASS; anomalia 18,2% FAIL (2/11: S6-F1
+  dual-executor 218 > 187; S6-F3 aceite repetitivo 1.846 > 540) e OOD 54,5% FAIL
+  (células todas n<5, máx. consolidação×Aeris n=3).
+- **Decisão: nenhum fator global.** O viés pooled já está dentro da faixa
+  [0,80–1,25]; um fator ~2× derivado só da Sprint 6 isolada (viés 0,503 em n=3,
+  dominado pelo hop-estrutura S6-F3) levaria o pooled a ~2,24 — FAIL.
+  Subestimação localizada se trata com os fatores estruturais de §5
+  (dual-executor ≥1,6×; tentativas ×N), aplicados prospectivamente com o
+  critério de saída do veredito do Ars de 2026-12-10: ≥3 hops dual e ≥3 de
+  aceite repetitivo; subconjunto ≥3 prospectivos com o fator declarado no método
+  antes do dispatch, viés mediano do subconjunto em [0,80–1,25] e zero anomalia
+  prev+2σ dentro dele.
+- Precisão segue **NÃO APROVADA** para formalização até células n≥5 com limiares
+  vivos; até lá a previsão sai como estimativa global/OOD com flag, nunca como
+  mediana de célula sem n.
+- Cobertura retroativa ampliada por derivação auditável (errata v2.1,
+  2026-12-12): parede conhecida 11/86 → 26/86 (30,2%) pareando despacho→reply do
+  Farol (v1) e dos saltos H2b/H3b/H4 da Biblioteca; dataset v2 congelado não
+  editado. As células do estimador (taxonomia §5) não ganham n com isso — os
+  pares recuperados são hops `cru:*`.
+
 ## 8. Piloto
 
 - Escopo: a próxima missão completa sob gate da Virtus com múltiplos saltos.

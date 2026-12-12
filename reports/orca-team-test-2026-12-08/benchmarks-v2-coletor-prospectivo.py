@@ -1,51 +1,49 @@
-"""Coletor prospectivo R2 (S6-F2): 3 carimbos/hop a partir dos registros do run.
+"""Coletor prospectivo R2: 3 carimbos/hop a partir dos registros do run.
 
 Le task-list/dispatch-show do(s) run(s) da missao via CLI orca, monta 1 linha/hop
 com t_dispatch/t_start/t_reply + ids estruturados, fila/exec so com 3 carimbos
 (identidade tolerancia <=1s), e escreve o dataset prospectivo JSONL + relatorio MD.
 t_start: started_at (ausente hoje) -> brief_fetched_at nao-null (fonte-2); sem fonte,
 null declarado com codigo sem-started_at. Nunca deduz inicio de checkpoint.
-Uso: python benchmarks-v2-coletor-prospectivo.py [--runs run_a1d74d387766,run_0807ed12c04b]
+Config por missao (classes/prophecy/executors) via --config <missao.json> ou o
+padrao benchmarks-v2-prospectivo-config.json ao lado deste arquivo (ausente =
+mapas vazios, prev null declarado). Schema emitido e SUPERSET unificado
+retroativo+prospectivo (campos do v2 + t_*/ids/sigma_s/proveniencia).
+Uso: python benchmarks-v2-coletor-prospectivo.py --config <missao.json>
+     [--runs run_x,run_y] [--out-jsonl PATH] [--out-md PATH]
 """
 
-import json, re, subprocess, sys
-from datetime import datetime, timezone
+import argparse
+from collections import Counter
+from datetime import UTC, datetime
+import hashlib
+import json
 from pathlib import Path
+import re
+import subprocess
 
 HERE = Path(__file__).resolve().parent
-OUT_JSONL = HERE / "benchmarks-v2-prospectivo-2026-12-10.jsonl"
-OUT_MD = HERE / "benchmarks-v2-prospectivo-2026-12-10.md"
-RUNS = ["run_7d4f2e28b308"]
-NOW = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+NOW = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-# classe por task (declarada no coletor; F0/F1-F4 da Sprint 6 + espelho S5 via titulos)
-CLASS_BY_TASK = {
-    "task_dc332f291a2e": "inventario",
-    "task_828060c64c9e": "consolidacao",
-}
+_parser = argparse.ArgumentParser(description=__doc__)
+_parser.add_argument("--config", default=str(HERE / "benchmarks-v2-prospectivo-config.json"))
+_parser.add_argument("--runs", default=None, help="runs separados por virgula (sobrepoe o config)")
+_parser.add_argument("--out-jsonl", default=None)
+_parser.add_argument("--out-md", default=None)
+_args = _parser.parse_args()
+
+_config_path = Path(_args.config)
+CONFIG = json.loads(_config_path.read_text(encoding="utf-8")) if _config_path.is_file() else {}
+RUNS = _args.runs.split(",") if _args.runs else CONFIG.get("runs") or []
+MISSAO = CONFIG.get("missao") or "prospectivo"
+OUT_JSONL = Path(_args.out_jsonl) if _args.out_jsonl else HERE / "benchmarks-v2-prospectivo-2026-12-10.jsonl"
+OUT_MD = Path(_args.out_md) if _args.out_md else HERE / "benchmarks-v2-prospectivo-2026-12-10.md"
+
+# classe por task (declarada na config da missao)
+CLASS_BY_TASK = CONFIG.get("classes") or {}
 # prev/compromisso registrados por hop (fonte: replies prev_aeris + guias do coordinator)
-PROPHECY = {
-    "task_dc332f291a2e": {
-        "prev": 93,
-        "faixa": [42, 166],
-        "sigma": 42,
-        "compromisso": 93,
-        "motivo": "",
-        "fonte": "msg_40c7c0ef4398",
-    },
-    "task_828060c64c9e": {
-        "prev": 137,
-        "faixa": [98, 200],
-        "sigma": 75,
-        "compromisso": 137,
-        "motivo": "",
-        "fonte": "msg_fc5706f0cb57",
-    },
-}
-OOD_BY_TASK = {
-    "task_dc332f291a2e": False,
-    "task_828060c64c9e": True,
-}
+PROPHECY = CONFIG.get("prophecies") or {}
+EXECUTOR_BY_TASK = CONFIG.get("executors") or {}
 
 
 def orca_json(args):
@@ -96,7 +94,7 @@ for run_id in RUNS:
                 dshow = orca_json(["orchestration", "dispatch-show", "--task", tid, "--full", "--json"])["result"][
                     "dispatch"
                 ]
-            except Exception as e:
+            except Exception:
                 dshow = None
         t_dispatch = parse_ts((dshow or {}).get("dispatched_at") or (dshow or {}).get("created_at"))
         brief = (dshow or {}).get("brief_fetched_at")
@@ -172,18 +170,36 @@ for run_id in RUNS:
         anomalia = bool(
             parede is not None and prop.get("prev") is not None and parede > prop["prev"] + 2 * prop.get("sigma", 0)
         )
+        fonte_hash = (
+            "hashfonte "
+            + hashlib.sha256(
+                (
+                    json.dumps(t, sort_keys=True, ensure_ascii=False)
+                    + json.dumps(dshow or {}, sort_keys=True, ensure_ascii=False)
+                ).encode()
+            )
+            .hexdigest()[:12]
+            .upper()
+        )
         rows.append(
             {
                 "hop_ref": res.get("messageId") or tid,
                 "run_id": run_id,
-                "missao": "Sprint6",
+                "missao": MISSAO,
                 "classe": CLASS_BY_TASK[tid],
-                "executor": {"task_dc332f291a2e": "Argus", "task_828060c64c9e": "Aeris"}.get(tid, executor_of(t)),
+                "executor": EXECUTOR_BY_TASK.get(tid) or executor_of(t),
                 "servidor": "desconhecido",
                 "t_dispatch": iso(t_dispatch),
                 "t_start": iso(t_start),
                 "t_reply": iso(t_reply),
                 "ids": {"dispatch_id": disp_id, "task_id": tid, "reply_msg_id": res.get("messageId")},
+                "msg_id": res.get("messageId") or tid,
+                "task_id": tid,
+                "dispatch_id": disp_id,
+                "recuperabilidade_f1": {"3carimbos": "parede", "parede": "parede", "parcial": "parcial", "nao": "nao"}[
+                    rec
+                ],
+                "fonte_hash": fonte_hash,
                 "fila_s": fila,
                 "execucao_s": execucao,
                 "parede_s": parede,
@@ -197,7 +213,7 @@ for run_id in RUNS:
                 "compromisso_virtus_s": prop.get("compromisso"),
                 "motivo_divergencia": prop.get("motivo", ""),
                 "fallback_usado": False,
-                "ood": OOD_BY_TASK.get(tid, True),
+                "ood": True,  # recomputado por celula abaixo (n_parede<5)
                 "previsto_antes": tid in PROPHECY,
                 "anomalia": anomalia,
                 "arquivos_declarados": t.get("result", {}).get("filesModified", [])
@@ -211,7 +227,7 @@ for run_id in RUNS:
                 "proveniencia": {
                     "sistema": "run/task registry + dispatch-show",
                     "fonte_ids": [tid, disp_id],
-                    "metodo": "coletor prospectivo R2 (brief_fetched_at como t_start fonte-2)",
+                    "metodo": "coletor prospectivo R2 (brief_fetched_at como t_start fonte-2; schema unificado retro+prospectivo desde 2026-12-12)",
                 },
             }
         )
@@ -231,8 +247,6 @@ rows.sort(key=lambda r: r["t_dispatch"] or "")
 with open(OUT_JSONL, "w", encoding="utf-8", newline="\n") as f:
     for r in rows:
         f.write(json.dumps(r, ensure_ascii=False) + "\n")
-
-from collections import Counter
 
 rec_counts = Counter(r["recuperabilidade"] for r in rows)
 lines = []
