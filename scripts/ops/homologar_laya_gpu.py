@@ -21,6 +21,7 @@ import json
 import logging
 import math
 import os
+from pathlib import Path
 import platform
 import socket
 import statistics
@@ -32,6 +33,11 @@ from typing import Annotated, Any
 
 from fastapi import Body, FastAPI, HTTPException
 from pydantic import BaseModel, Field
+
+# Raiz do Site no sys.path: os imports lazy de llm.* (bridge/solver) resolvem
+# em qualquer venv hospedeiro -- inclusive o dedicado de GPU
+# (.venv-laya-gpu), que nao tem o Site como editable install.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("homologar_laya_gpu")

@@ -14,8 +14,10 @@ import {
   adaptForSolverClient,
   ruinPriorityFromIntencao,
   ruinPriorityFromLayaPrediction,
+  simularPredicaoHeuristica,
   speculativeSolve,
   type LayaPredictionPayload,
+  type LayaSolverBridgePayload,
 } from './laya';
 
 describe('Laya S1 Frontend Parity Tests', () => {
@@ -262,5 +264,60 @@ describe('Laya S1 Frontend Parity Tests', () => {
     expect(settled.target_solver).toBe('pmev-perspective');
     expect(LAYA_TEST_REFERENCE.testMapping.latim).toBe(1.0);
     expect(LAYA_TEST_REFERENCE.testMapping.naoLatim).toBe(1.3);
+  });
+});
+
+describe('simularPredicaoHeuristica — fonte TS única do fallback Laya', () => {
+  it('texto latino → noul 1.0 (simple), fallback declarado sem pesos', () => {
+    const p = simularPredicaoHeuristica('Hero on BTN vs BB 3bet');
+    expect(p.noul).toBe(1);
+    expect(p.choice).toBe('simple');
+    expect(p.provenia.fallback_used).toBe(true);
+    expect(p.provenia.weights_loaded).toBe(false);
+    expect(p.provenia.engine_id).toBe('laya-s1-predict-ts-simulation');
+  });
+
+  it('texto não-latino reduz o noul', () => {
+    const p = simularPredicaoHeuristica('ヒーローはボタンの位置にいます');
+    expect(p.noul).not.toBeNull();
+    expect(p.noul as number).toBeLessThan(0.5);
+  });
+});
+
+describe('speculativeSolve — contrato com a rota /api/sota/laya/solve', () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it('envia solver_name/base_parameters e desembala bridge_result', async () => {
+    const bridge = {
+      target_solver: 'pluribus',
+      adapted_parameters: { iterations: 2500 },
+      s1_prediction: {},
+      ruin_priority: 1.0,
+      framework_signals: {},
+      provenia: { engine_id: 'laya-upstream', fallback_used: false },
+    } as unknown as LayaSolverBridgePayload;
+
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: { get: () => null },
+      json: async () => ({ status: 'SUCCESS', bridge_result: bridge }),
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const out = speculativeSolve('pluribus', 'flop dry pot 50', { iterations: 1000 });
+    const settled = await out.settledPromise;
+
+    expect(settled).toBe(bridge);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(String(url)).toContain('/api/sota/laya/solve');
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    expect(body.solver_name).toBe('pluribus');
+    expect(body.base_parameters).toEqual({ iterations: 1000 });
+    expect(body.state).toBe('flop dry pot 50');
   });
 });

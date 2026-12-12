@@ -1,0 +1,33 @@
+{
+  "generatedAt": "2026-12-07T14:14:31.431Z",
+  "margin": 1.1,
+  "unit": "bytes of JS referenced by prerendered HTML script tags per golden route",
+  "routes": {
+    "/": {
+      "group": "editorial",
+      "measuredBytes": 775271,
+      "maxBytes": 852992
+    },
+    "/biblioteca": {
+      "group": "editorial",
+      "measuredBytes": 789250,
+      "maxBytes": 868352
+    },
+    "/biblioteca/paradoxo-valuation": {
+      "group": "editorial",
+      "measuredBytes": 1371955,
+      "maxBytes": 1509376
+    },
+    "/simulador": {
+      "group": "lab",
+      "measuredBytes": 796152,
+      "maxBytes": 876544
+    },
+    "/login": {
+      "group": "auth",
+      "measuredBytes": 781285,
+      "maxBytes": 860160
+    }
+  },
+  "totalStaticJsMaxBytes": 14646272
+}

@@ -1,0 +1,42 @@
+{
+  "generated_at": "2026-12-09T23:00:32.231731+00:00",
+  "source": {
+    "parquet": "data\\hm2\\parquet\\handhistories.parquet",
+    "rows_scanned": 60000,
+    "tournament_hands_analyzed": 60000,
+    "sampling": "primeiras linhas em ordem de arquivo, apenas torneios"
+  },
+  "metrics": {
+    "vpip_populacional": 0.2443,
+    "aggression_preflop": 0.4932,
+    "raises": 69217,
+    "calls_voluntarios": 71126,
+    "player_hands": 515528,
+    "fold_to_raise_por_bucket": {
+      "curto_<15bb": {
+        "fold_spots": 25216,
+        "folds": 25216
+      },
+      "longo_>35bb": {
+        "fold_spots": 103406,
+        "folds": 103406
+      },
+      "medio_15_35bb": {
+        "fold_spots": 64166,
+        "folds": 64166
+      }
+    }
+  },
+  "derivation": {
+    "formula": "kappa = clamp(1 - max(0, aggression - baseline), 0.05, 1.0)",
+    "baseline_aggression": 0.3,
+    "baseline_is_assumption": true,
+    "kappa": 0.8068,
+    "semantics": "kappa<1 injeta combos marginais de blefe na máscara do vilão (apply_kappa_mutation); excesso de agressão populacional sobre a baseline vira injeção proporcional.",
+    "assumptions": [
+      "baseline_aggression=0.30 é premissa de modelagem declarada, não medição",
+      "amostra = primeiras linhas do parquet (ordem de arquivo)",
+      "apenas pré-flop; pós-flop não entra na derivação"
+    ]
+  }
+}

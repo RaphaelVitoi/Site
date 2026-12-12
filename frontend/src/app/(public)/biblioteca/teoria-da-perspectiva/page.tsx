@@ -8,14 +8,14 @@
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
-import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SectionHeader } from '@/components/ui/layout/SectionHeader';
 import { PmevRangeViewer } from '@/components/simulator/PmevRangeViewer';
 import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
 
 export const metadata: Metadata = {
   title: 'Teoria da Perspectiva & PMev',
@@ -58,9 +58,9 @@ ${mermaidFence}
 
 ---
 
-## 3. A Cadeia Compositiva dos Seis Operadores
+## 3. A Cadeia Compositiva dos Cinco Operadores
 
-A transição da decisão estratégica pura não ocorre em um único salto linear, mas em uma cadeia compositiva de seis operadores observáveis e testáveis:
+A transição da decisão estratégica pura não ocorre em um único salto linear, mas em uma cadeia compositiva de cinco operadores observáveis e testáveis:
 
 $$\text{ChipEV} \xrightarrow{f_1} \text{ICMev} \xrightarrow{f_2} \text{Esperança} \xrightarrow{f_3} \text{Expectativa} \xrightarrow{f_4} \text{Perspectiva} \xrightarrow{f_5} \text{PMev}$$
 
@@ -75,7 +75,7 @@ Para que a cadeia seja estável e não amplifique artificialmente a incerteza, m
 
 $$\rho_\perp = \rho\left(P \, J_{f_4} J_{f_3} J_{f_2} \, P\right)$$
 
-Na parametrização neutra, $\rho_\perp = 1$ (identidade). No default calibrado, $\rho_\perp \approx 0{,}45$, confirmando que a redistribuição contrai a variância entre os participantes.
+Na parametrização neutra, $\rho_\perp = 1$ (identidade). No default calibrado do modelo interno (estimativa sem amostra pública associada), $\rho_\perp \approx 0{,}45$, indicando que a redistribuição contrai a variância entre os participantes.
 
 ---
 
@@ -107,74 +107,71 @@ A Teoria da Perspectiva não é uma anomalia a ser eliminada, mas a física fund
 
 export default function TeoriaPerspectivaPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen">
-      <ContentPageHeader
-        title="Teoria da Perspectiva & PMev"
-        subtitle="A fundamentação científica de Kahneman & Tversky e o arcabouço formal de 6 camadas da Perspectiva Matemática."
-        category="Psicologia Econômica"
-        icon="fa-brain"
+    <ArticleShell
+      title="Teoria da Perspectiva & PMev"
+      subtitle="A fundamentação científica de Kahneman & Tversky e o arcabouço formal de 6 camadas da Perspectiva Matemática."
+      category="Laboratórios & Exegese"
+      categoryHref="/biblioteca?categoria=laboratorios"
+      icon="fa-brain"
+      shareTitle={`Teoria da Perspectiva & PMev | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/teoria-da-perspectiva`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'A Amortização da Edge', href: '/biblioteca/voce-aprende-poker-errado' },
+        next: { title: 'Falácia do Equilíbrio', href: '/biblioteca/falacia-equilibrio-pedagogia' },
+      }}
+    >
+      <SectionHeader
+        step="01"
+        label="Fundamentação & Arcabouço"
+        title="O Algoritmo da Decisão sob Pressão"
+        description="Como o cérebro processa risco e recompensa e a formalização matemática da PMev em 6 camadas."
       />
 
-      <div className="sota-container py-12 md:py-24">
-        <SectionHeader
-          step="01"
-          label="Fundamentação & Arcabouço"
-          title="O Algoritmo da Decisão sob Pressão"
-          description="Como o cérebro processa risco e recompensa e a formalização matemática da PMev em 6 camadas."
-        />
-        <div className="mx-auto mb-16 max-w-5xl">
-          <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
-            <SotaMarkdown content={content} />
-          </GlassPanel>
-        </div>
+      <GlassPanel className="border-l-accent-indigo border-l-4 p-8 sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
 
-        <GlassPanel className="border-accent-indigo/30 mx-auto mb-16 flex max-w-5xl flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
-          <div>
-            <span className="text-accent-indigo-light block font-mono text-[10px] font-bold uppercase">
-              Aprofundar no Tratado Canônico (SSOT)
-            </span>
-            <h2 className="m-0 mt-1 text-base font-black tracking-tight text-white uppercase">
-              Enciclopédia Teórica &amp; Os 10 Teoremas da PMev
-            </h2>
-            <p className="text-text-muted m-0 mt-1 text-sm">
-              Acesse diretamente os manuscritos integrais de formalização POSG, Aninhamento e Teoremas PMev.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href={`${ROUTES.ENCICLOPEDIA}/enciclopedia-teorica-pmev`}
-              className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-black tracking-widest text-white uppercase transition-colors"
-            >
-              <i className="fa-solid fa-book-journal-whills text-xs" aria-hidden="true" />
-              <span>Consolidação Integral</span>
-            </Link>
-            <Link
-              href={`${ROUTES.ENCICLOPEDIA}/tratado-10-teoremas-pmev`}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-black tracking-widest text-white uppercase transition-colors hover:bg-white/10"
-            >
-              <i className="fa-solid fa-scroll text-xs" aria-hidden="true" />
-              <span>10 Teoremas</span>
-            </Link>
-          </div>
-        </GlassPanel>
-
-        <SectionHeader
-          step="02"
-          label="Simulador de Range"
-          title="Matriz de Perspectiva (PMev 3.2 vs. DeepSolver GTO)"
-          description="Explore o impacto do stack depth, bubble factor e tempo de órbita na modulação dos ranges pré-flop 13x13."
-        />
-        <div className="mx-auto max-w-5xl">
-          <PmevRangeViewer />
+      <GlassPanel className="border-accent-indigo/30 mx-auto mb-16 flex max-w-5xl flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+        <div>
+          <span className="text-accent-indigo-light block font-mono text-[10px] font-bold uppercase">
+            Aprofundar no Tratado Canônico (SSOT)
+          </span>
+          <h2 className="m-0 mt-1 text-base font-black tracking-tight text-white uppercase">
+            Enciclopédia Teórica &amp; Os 10 Teoremas da PMev
+          </h2>
+          <p className="text-text-muted m-0 mt-1 text-sm">
+            Acesse diretamente os manuscritos integrais de formalização POSG, Aninhamento e Teoremas PMev.
+          </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`${ROUTES.ENCICLOPEDIA}/enciclopedia-teorica-pmev`}
+            className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-black tracking-widest text-white uppercase transition-colors"
+          >
+            <i className="fa-solid fa-book-journal-whills text-xs" aria-hidden="true" />
+            <span>Consolidação Integral</span>
+          </Link>
+          <Link
+            href={`${ROUTES.ENCICLOPEDIA}/tratado-10-teoremas-pmev`}
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-black tracking-widest text-white uppercase transition-colors hover:bg-white/10"
+          >
+            <i className="fa-solid fa-scroll text-xs" aria-hidden="true" />
+            <span>10 Teoremas</span>
+          </Link>
+        </div>
+      </GlassPanel>
+
+      <SectionHeader
+        step="02"
+        label="Simulador de Range"
+        title="Matriz de Perspectiva (PMev 3.2 vs. DeepSolver GTO)"
+        description="Explore o impacto do stack depth, bubble factor e tempo de órbita na modulação dos ranges pré-flop 13x13."
+      />
+      <div className="mx-auto max-w-5xl">
+        <PmevRangeViewer />
       </div>
-
-      <ContentFooter
-        shareTitle={`Teoria da Perspectiva & PMev | ${SITE_CONFIG.author}`}
-        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.TEORIA_PERSPECTIVA}`}
-        backLinkHref={ROUTES.BIBLIOTECA}
-        backLinkText="Voltar para Biblioteca"
-      />
-    </div>
+    </ArticleShell>
   );
 }

@@ -59,7 +59,7 @@ export const MetricRow = ({
 				</span>
 			</div>
 			{tooltipDesc && (
-				<p className="text-[0.45rem] text-text-darker leading-normal m-0 mt-1 uppercase tracking-widest">
+				<p className="text-[0.6rem] text-text-darker leading-normal m-0 mt-1 uppercase tracking-widest">
 					{tooltipDesc}
 				</p>
 			)}

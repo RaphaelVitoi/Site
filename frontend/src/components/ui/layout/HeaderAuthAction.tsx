@@ -18,7 +18,7 @@ export function HeaderAuthAction({ isLightPage }: Readonly<{ isLightPage: boolea
 		isLightPage ? 'text-light-text-muted hover:text-light-text-main' : 'text-text-muted hover:text-white'
 	}`;
 
-	if (session) {
+	if (session && status === 'authenticated') {
 		return (
 			<button type="button" className={classe} onClick={() => void signOut({ redirectTo: ROUTES.HOME })}>
 				Sair

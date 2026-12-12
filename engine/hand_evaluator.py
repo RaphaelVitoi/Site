@@ -22,6 +22,11 @@ TwoPlusTwo ceiling. Equal values mean genuinely equal hand strength, so
 comparison is safe in `==` as well as `>`.
 """
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como oráculo de paridade Python do avaliador de mãos; a UI usa holdemEquities.ts/deadCardFilter.ts.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from __future__ import annotations
 
 from collections import Counter

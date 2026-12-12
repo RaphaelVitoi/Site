@@ -174,7 +174,7 @@ export default function TournamentTableImport({ onApply, initialContext, default
   }
 
   return <section aria-label="Importar torneio e selecionar mesa" className="space-y-4 rounded-2xl border border-white/15 p-4 text-sm text-text-main">
-    <h4 className="text-lg font-bold">{mode === 'hrc' ? 'Importar cenário HRC' : 'Importar Hand History'}</h4>
+    <h2 className="text-lg font-bold">{mode === 'hrc' ? 'Importar cenário HRC' : 'Importar Hand History'}</h2>
     <p>MTT · No-Limit Texas Hold’em. Importe um snapshot dos jogadores restantes do torneio em JSON ou uma única Hand History. A equidade usa todos os stacks recebidos; a mesa analisada será selecionada abaixo.</p>
     <label className="flex flex-col gap-1">
       <span>Carregar HH ou configuração HRC</span>

@@ -66,7 +66,7 @@ describe('Navegação harmonizada, Sitemap, Manifest & Laboratório Canônico', 
     jest.restoreAllMocks();
   });
 
-  it('sitemap inclui /templo, /simulador/canonico e todas as rotas públicas/lab, excluindo /dashboard', () => {
+  it('sitemap inclui rotas públicas/lab e exclui área do operador (/templo, /dashboard)', () => {
     const entries = sitemap();
     const urls = entries.map((e) => e.url);
 
@@ -74,13 +74,18 @@ describe('Navegação harmonizada, Sitemap, Manifest & Laboratório Canônico', 
     expect(urls.some((u) => u.endsWith('/simulador/gto-cfr'))).toBe(true);
     expect(urls.some((u) => u.endsWith('/simulador/canonico'))).toBe(true);
     expect(urls.some((u) => u.endsWith('/quiz'))).toBe(true);
-    expect(urls.some((u) => u.endsWith('/templo'))).toBe(true);
-    expect(urls.some((u) => u.endsWith('/templo/analytics'))).toBe(true);
-    expect(urls.some((u) => u.endsWith('/templo/gemma'))).toBe(true);
-    expect(urls.some((u) => u.endsWith('/templo/laya'))).toBe(true);
-    expect(urls.some((u) => u.endsWith('/templo/mente-coletiva'))).toBe(true);
-    expect(urls.some((u) => u.endsWith('/templo/s1-cascade'))).toBe(true);
-    expect(urls.some((u) => u.endsWith('/biblioteca/falacia-das-pot-odds-e-perspectiva'))).toBe(true);
+    // Área do operador: crawler receberia redirect-login — fora do sitemap
+    // público (auditoria de routing 2026-12-09, mesma regra de /dashboard).
+    expect(urls.some((u) => u.endsWith('/templo'))).toBe(false);
+    expect(urls.some((u) => u.endsWith('/templo/analytics'))).toBe(false);
+    expect(urls.some((u) => u.endsWith('/templo/gemma'))).toBe(false);
+    expect(urls.some((u) => u.endsWith('/templo/laya'))).toBe(false);
+    expect(urls.some((u) => u.endsWith('/templo/mente-coletiva'))).toBe(false);
+    expect(urls.some((u) => u.endsWith('/templo/s1-cascade'))).toBe(false);
+    // O3 Goldfish: sitemap deriva do catálogo filtrando `physical` — slug só-dinâmico
+    // sem página publicada não entra (era um 404 anunciado em SEO).
+    expect(urls.some((u) => u.endsWith('/biblioteca/falacia-das-pot-odds-e-perspectiva'))).toBe(false);
+    expect(urls.some((u) => u.endsWith('/biblioteca/paradoxo-valuation'))).toBe(true);
     expect(urls.some((u) => u.endsWith('/biblioteca/enciclopedia'))).toBe(true);
     expect(urls.some((u) => u.endsWith('/benchmark-pmev'))).toBe(true);
     for (const entry of ENCYCLOPEDIA_CATALOG) {
@@ -130,11 +135,12 @@ describe('Navegação harmonizada, Sitemap, Manifest & Laboratório Canônico', 
     mockPathname = '/simulador/canonico';
     render(<SotaHubNavbar />);
 
-    expect(screen.getByRole('link', { name: /Motor Mestre/i })).toHaveAttribute('href', '/simulador');
+    // O5 Goldfish: labels do hub alinhados ao submenu "Motores" do Header.
+    expect(screen.getByRole('link', { name: /Simulador Mestre/i })).toHaveAttribute('href', '/simulador');
     expect(screen.getByRole('link', { name: /Distorções ICM/i })).toHaveAttribute('href', '/simulador/distorcoes');
-    expect(screen.getByRole('link', { name: /Laboratório CFR/i })).toHaveAttribute('href', '/simulador/gto-cfr');
-    expect(screen.getByRole('link', { name: /Lab Canônico/i })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: /Quiz SOTA/i })).toHaveAttribute('href', '/quiz');
+    expect(screen.getByRole('link', { name: /GTO\/CFR/i })).toHaveAttribute('href', '/simulador/gto-cfr');
+    expect(screen.getByRole('link', { name: /Canônico/i })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Quiz' })).toHaveAttribute('href', '/quiz');
   });
 
   it('TemploHubNavbar renderiza os 8 destinos incluindo Hub Templo e Mente Coletiva', () => {

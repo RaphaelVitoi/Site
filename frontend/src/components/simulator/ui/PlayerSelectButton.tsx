@@ -79,7 +79,7 @@ export const PlayerSelectButton = ({
 		>
 			<div className="flex items-center gap-2">
 				<div
-					className={`w-5 h-5 rounded flex items-center justify-center text-[0.58rem] font-black shrink-0 font-mono border ${display.badgeBg} ${display.borderColor} ${badgeFg}`}
+					className={`w-5 h-5 rounded flex items-center justify-center text-[0.6rem] font-black shrink-0 font-mono border ${display.badgeBg} ${display.borderColor} ${badgeFg}`}
 				>
 					{display.badgeText}
 				</div>
@@ -91,7 +91,7 @@ export const PlayerSelectButton = ({
 				className={`font-mono tabular-nums text-[0.82rem] font-black ${display.stackColor}`}
 			>
 				{player.bb.toFixed(1)}
-				<span className="text-[0.58rem] font-semibold ml-0.5 opacity-50">bb</span>
+				<span className="text-[0.6rem] font-semibold ml-0.5 opacity-50">bb</span>
 			</span>
 		</button>
 	);

@@ -1,19 +1,21 @@
 import logging
 from pathlib import Path
-import sys
-
-try:
-    import chromadb
-    from chromadb.api.types import Metadata
-except ImportError:
-    print("[ENTROPIA] chromadb nao instalado. Execute: pip install chromadb")
-    sys.exit(1)
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger("RAG_INGESTION")
 
 
+def _load_chromadb():
+    try:
+        import chromadb  # pyright: ignore[reportMissingImports]
+        from chromadb.api.types import Metadata  # pyright: ignore[reportMissingImports]
+    except ImportError as exc:
+        raise RuntimeError("[ENTROPIA] chromadb nao instalado. Execute: pip install chromadb") from exc
+    return chromadb, Metadata
+
+
 def ingest_research_docs():
+    chromadb, Metadata = _load_chromadb()
     base_dir = Path(__file__).parent.parent.parent.resolve()
     research_dir = base_dir / "research"
     db_path = base_dir / "data" / "chroma_db"
@@ -32,7 +34,7 @@ def ingest_research_docs():
     ids = []
     # `list` e invariante: list[dict[str, str]] nao e atribuivel ao parametro
     # `metadatas` do upsert. Metadata e o alias que o proprio chromadb exporta.
-    metadatas: list[Metadata] = []
+    metadatas: list = []
 
     for file_path in research_dir.glob("**/*"):
         if file_path.is_file() and file_path.suffix.lower() in [".md", ".txt"]:

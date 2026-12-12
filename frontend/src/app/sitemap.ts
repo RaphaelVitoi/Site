@@ -2,14 +2,15 @@ import type { MetadataRoute } from 'next';
 import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
 import { ENCYCLOPEDIA_CATALOG } from '@/lib/encyclopedia-catalog';
+import { EDITORIAL_ARTICLES, articlePath } from '@/lib/editorial-catalog';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = SITE_CONFIG.baseUrl;
   const now = new Date();
 
-  // Mapeia todas as rotas estáticas da biblioteca para o sitemap
-  const libraryRoutes = Object.values(ROUTES.LIBRARY).map((route) => ({
-    url: `${base}${route}`,
+  // Deriva do catálogo SSOT (O3): só artigos com página física entram no sitemap.
+  const libraryRoutes = EDITORIAL_ARTICLES.filter((article) => article.physical).map((article) => ({
+    url: `${base}${articlePath(article.slug)}`,
     lastModified: now,
     changeFrequency: 'monthly' as const,
     priority: 0.8,
@@ -23,13 +24,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   }));
 
-  // Mapeia laboratórios do Templo (incluindo o hub /templo e sub-rotas)
-  const temploRoutes = Object.values(ROUTES.TEMPLO).map((route) => ({
-    url: `${base}${route}`,
-    lastModified: now,
-    changeFrequency: 'weekly' as const,
-    priority: 0.75,
-  }));
+  // '/templo*' NÃO entra: é área do operador — crawler receberia só o
+  // redirect para /login (mesma regra de /dashboard, auditoria 2026-12-09).
+  // '/login' também fica fora intencionalmente (mesma família templo/dashboard).
 
   // Mapeia as 17 obras canônicas da Enciclopédia & Tratados PMev (SSOT)
   const encyclopediaRoutes = ENCYCLOPEDIA_CATALOG.map((entry) => ({
@@ -95,7 +92,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly',
       priority: 0.8,
     },
-    ...temploRoutes,
     ...libraryRoutes,
     ...encyclopediaRoutes,
     ...classesRoutes,

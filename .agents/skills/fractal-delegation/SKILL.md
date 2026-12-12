@@ -1,0 +1,323 @@
+---
+name: fractal-delegation
+description: >-
+  Delegação fractal pela equipe Orca (Tier 0/Tier 1 -> Virtus -> Ars/membros)
+  com compressão de retorno, decisão no nó competente e alertas por mailbox.
+  Usar quando delegar trabalho a Virtus ou à equipe dela (Artifex, Argus,
+  Sentinela, Ars), quando um despacho seu viaja pela cadeia Orca, ou ao reportar
+  resultado de volta ao Tier 0. Não usar para trabalho direto de célula única
+  nem para clonar cerimônia em tarefa trivial.
+---
+
+# Fractal Delegation — delegação piramidal com retorno comprimido
+
+Protocolo operante da equipe Orca do ecossistema, medido na Operação Espelho
+(2026-12-08). Otimização permanente: **não reexecutar cerimônia** — seguir o
+roteiro mínimo da seção 6 e escalar só o que for crítico.
+
+## 1. Topologia (piramidal em cada nível)
+
+```
+DESCIDA (distribui)                 SUBIDA (retorna e comprime)
+Tier 0  ── intenção/decisão ──►     relatório mínimo de decisão
+  │                                   ▲
+Tier 1 supervisor (Tinsel)            │ substrato consolidado
+  │                                   │
+Virtus (líder/orquestradora) ──► Ars (gate, na subida)
+  │  distribui por papel             ▲
+  ├─► Argus (evidência bruta) ────────┤
+  ├─► Artifex (síntese/execução) ─────┤  retornam À VIRTUS
+  └─► Sentinela (validação) ──────────┘
+```
+
+- A Virtus distribui; a equipe **retorna a ela**; ela avalia e consolida; **só
+  então** submete ao Ars; o veredito volta a ela; ela responde ao Tier 1; o Tier
+  1 responde ao Tier 0.
+- O Ars não é relay da equipe: ninguém entrega direto a ele, e nada sobe ao Tier
+  1 sem passar pela avaliação dela e pelo veredito dele.
+- **Kunstwollen (transversal preditivo, desde 2026-12-12):** fora do ciclo
+  decisório e sem bloqueio, como o Aeris — mas espelhado no tempo: o Aeris é a
+  **análise recursiva** do passado (longitudinal, telemetria, padrões); o
+  Kunstwollen é a **análise preditiva** (cenários, desdobramentos sistêmicos de
+  cada fix, antevisão pré/durante/pós-task). Canais diretos registrados: Virtus
+  (sistêmica/preditiva), Ars (insumo pré-gate de qualidade — nunca veredito),
+  Aeris (loop recursivo→preditivo→backtest). Em criação pura ele é o criador
+  ativo; em execução alheia é suporte (QA embutido em tempo real, subagentes
+  readonly, refinamentos safe só disjuntos/pós-hop com ciência da Virtus) —
+  validação independente continua da Sentinela e o gate continua exclusivo do
+  Ars.
+- Em cada nível a forma se repete (fractal): quem recebe grande devolve menor,
+  preservando ponteiros de evidência.
+
+## 2. Substrato por nível
+
+| Nível   | Recebe                                      | Devolve                                                | Decide                                          |
+| ------- | ------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------- |
+| Tier 0  | “resolvido” + pormenores que importam       | intenção, veto, arbitragem constitucional              | só o crítico/constitucional                     |
+| Tier 1  | consolidado da Virtus                       | ao Tier 0: resolvido + residuais nomeados              | o não crítico, incl. substituição de mesmo tier |
+| Virtus  | brief completo com guardrails               | consolidado com ids e tabela de evidências             | decomposição, consolidação, correções           |
+| Ars     | consolidado avaliado pela Virtus            | veredito aprovado/bloqueado por item, com escopo exato | gate: bloqueia sem evidência                    |
+| Membros | fatia de papel + invariantes por referência | evidência/síntese/validação no seu escopo              | nada fora da fatia atribuída                    |
+
+Invariantes do substrato (iguais em todos os níveis, por referência — nunca
+copiar o cânone inteiro): lei da evidência; target lock; sem commit/push sem
+ordem expressa; replies por mailbox; reporte
+mudou/verificado/não-verificado/resta; piso de segurança. Ponteiros canônicos:
+`Site/CLAUDE.md`, `CLAUDE.md` da raiz, `COSMOVISAO.md`, `MODUS_OPERANDI.md`.
+
+## 3. Decisão no nó competente (modo “resolvido”)
+
+- Item **não crítico** se resolve onde está: quem recebeu, mediu e decidiu no
+  seu escopo devolve apenas **“resolvido”** mais os pormenores que mudam a
+  decisão do nível acima (números, residuais, dependências nomeadas). O vértice
+  não decide o que já foi decidido abaixo com critério robusto.
+- Sobe ao vértice somente: irreversível, credencial/ato pessoal do dono,
+  produção pública, ou mudança constitucional. Todo o resto é Tier 1.
+- **Feudo é preferência e arbitragem, não proibição:** na indisponibilidade de
+  um agente, outro do mesmo tier executa em seu lugar (ex.: com Anthropic
+  indisponível e OpenAI restrita à automação do ledger das 23:59, o Tier 1
+  presente resolve inclusive nas superfícies deles — settings, plugins,
+  registros).
+
+## 4. Compressão de retorno (com preservação)
+
+A cada salto de subida: **descartar narrativa e processo; nunca descartar
+ponteiros** (ids de mensagem, paths, números, vereditos, residuais). Resíduo não
+some na compressão — sobe nomeado. Referência medida da Operação Espelho: brief
+inicial 2.604 chars; replies de membros somam ~10,6 mil chars de evidência e
+vereditos ~8,7 mil; consolidado da Virtus ao Tier 1: 4.069 chars (~79% menores
+que o agregado probatório, sem perder nenhum id). Contar chars só quando a
+missão pedir a métrica — não virar cerimônia.
+
+## 5. Alertas de mailbox (obrigatório)
+
+- Toda ordem e resposta viaja por **orchestration reply** na thread da ordem.
+  Texto só no chat **não alerta** o remetente.
+- O remetente consulta o mailbox do seu terminal
+  (`orca orchestration inbox --terminal <handle>`); o terminal-mailbox do Tier 1
+  é o `TINSEL-CLI` (criar com `--keep-open` se ausente).
+- Status intermediários também por reply curto — silêncio longo sem status é
+  falha de protocolo, não eficiência.
+
+## 6. Roteiro mínimo (não gastar tempo duas vezes)
+
+1. **Despacho (Tier 1 → Virtus):** um handoff só, com missão, artefato esperado,
+   guardrails e o formato do retorno. Corpos longos: enviar por `--body-file` (o
+   scanner do shell recusa corpos longos inline).
+2. **Decomposição (Virtus):** despachos paralelos por papel quando as evidências
+   independem; seriados quando há dependência (evidência → síntese). Cada membro
+   recebe só a sua fatia + referência ao substrato.
+3. **Retornos à Virtus** por reply em cada thread; ela avalia e consolida.
+4. **Gate do Ars** sobre o consolidado — bloqueio parcial vira correção
+   dela/Artifex e reverificação; sem veredito, nada sobe.
+5. **Consolidado ao Tier 1** por reply: artefato, sequência com ids, veredito,
+   residuais nomeados, erros exatos, limites cumpridos.
+6. **Tier 1 → Tier 0:** “resolvido” + pormenores que importam (decisão,
+   números-chave, residuais, dependências nomeadas do dono). Nada além.
+
+## 7. Guardrails (valem em todos os saltos)
+
+- Sem commit/push sem ordem expressa do Tier 0 — ou decisão Tier 1 formalmente
+  delegada e registrada.
+- Credencial nunca em substrato (só nomes/ids/paths); o que exigir login real do
+  dono vira dependência nomeada, nunca gambiarra.
+- MCPs por papel via gateway compartilhado (`:8933/servers/<nome>/mcp`,
+  Playwright `:8931/mcp`) — nunca instância stdio por bot; remotos de escrita
+  ficam no hub (Virtus) e só executam sob ordem.
+- Escopo de edição = artefato atribuído + memórias dos bots; medir listener
+  antes de encerrar qualquer processo; portas canônicas (`:17042`, `:3000`) são
+  recurso único.
+
+## 8. Anti-padrões (medidos em 2026-12-08)
+
+- Escalar ao vértice o que o nó já podia decidir com evidência.
+- Deixar residual “pendente” sem executar a evidência faltante quando o escopo
+  permite — pendência declarada é para o que exige o dono, não para o que a
+  cadeia pode medir.
+- Responder só no chat e achar que alertou; monitorar sem reagir na thread.
+- Copiar documento canônico para dentro do bot (diverge) em vez de ponteiro.
+- Tratar preferência de superfície como feudo proibitivo: mesmo tier substitui
+  na indisponibilidade.
+
+## 9. Quando transformar processo em skill (critério zoom-out)
+
+**Metacognição no planejamento:** antes de executar, zoom-out + antevisão
+preditiva — se a cadeia vai se repetir (mesmos saltos, papéis e gates), ela vira
+skill **antes** da próxima execução, não depois da terceira repetição. Teste de
+sofisticação (Michelangelo/Da Vinci): sofisticado é resolver em minutos, além da
+dúvida e com excelência, o que o especialista comum levaria 2 horas para
+entregar mediano. Uma skill boa encurta a próxima execução (checklist,
+referências, caminhos já medidos); se só documenta o passado sem encurtar o
+futuro, é memória — não skill.
+
+## 10. Desambiguação por fonte primária (nunca adivinhar)
+
+- Nenhuma alegação sobe ou desce adivinhada. Em impasse, o nó lê a **fonte
+  primária pelo link** (constituição, artefato, comando) antes de responder; o
+  Ars recebe junto ao consolidado os **links para os primários** e os lê por
+  conta própria — síntese da Virtus é mapa, não substituto da prova.
+- Se a fonte não responde à pergunta, o salto declara **NÃO VERIFICADO** (ou
+  bloqueia, no gate) — inferência lógica não vira evidência.
+- Índice de links canônicos para a equipe: `Site/docs/orca-team-links.md`.
+
+## 11. Paralelismo pós-despacho: ETA, timer de mailbox e anomalia
+
+Despachou, liberou: o remetente **não bloqueia em poll**. Em vez disso:
+
+1. **Estime o ETA por salto** a partir do histórico de turnos (evidência ~2-4
+   min, síntese ~2 min, validação ~3 min, gate ~2 min, consolidação ~2 min;
+   missão completa típica 12-20 min) e declare σ ≈ 25-30%.
+2. **Timer de mailbox nos checkpoints**: ETA−σ (peek), ETA, ETA+σ, ETA+2σ;
+   passando disso, os intervalos **compõem** (dobram: 2σ, 4σ) até um teto
+   declarado na ordem. Checkpoint = ler o inbox do terminal remetente, nada
+   além.
+3. **Entre checkpoints, o operador trabalha em paralelo** em tarefa independente
+   — o despacho roda em background por desenho.
+4. **Anomalia** = sem reply até ETA+2σ: registra a anomalia (ordem id + esperado
+   × decorrido) na memória/artefato e investiga o porquê **ao fim da tarefa
+   corrente**, nunca interrompendo-a para perseguir; se o canal permitir, uma
+   única status-question ao coordenado.
+5. O relatório de retorno fecha com **estimado × real por salto** — é essa
+   tabela que recalibra o próximo ETA.
+
+## 12. Ritual das 23:30 — Aeris coleta, Tier 1 higieniza
+
+Aeris é membro **transversal**: não participa necessariamente do ciclo
+decisório, não bloqueia entregas e não substitui o Ars. Em paralelo às missões,
+ele mantém a coletânea longitudinal da equipe — logs, tempos por hop (ETA
+estimado × real), resultados de watchdog/snapshots, anomalias e padrões — em
+formato diário compacto (JSONL + digest com os **principais marcos do dia**
+destacados), para avaliação sob demanda ou automatizada às **23:30**.
+
+Às 23:30, sobre a entrega dele, o **Tier 1 higieniza e otimiza as memórias da
+equipe**: distila fatos repetidos ou inchados (começando pela memória da líder),
+atualiza o substrato, corrige o processo onde a coletânea nomeou deficiência e
+registra o fato do dia. Capacidades ainda não provadas (ex.: o Artifex como
+executor de código de produto) **se revelam longitudinalmente nesses logs** — o
+ETA real contra o estimado, o retrabalho e os erros por salto são a medida,
+nunca a impressão. Deficiência nomeada às 23:30 vira tratamento na sessão
+seguinte, não comentário arquivado.
+
+Ordem do ritual: Aeris coleta (23:30) → digest com marcos/anomalias →
+Kunstwollen converte os padrões recursivos em cenários preditivos registrados
+para backtest → Tier 1 higieniza memórias e trata as nomeações → ledger de
+calibração das 23:59 lê o dia já tratado.
+
+**Governança das frases-essência (Tier 1):** cada membro carrega no índice
+pré-sessão (MEMORY.md) a frase-símbolo do próprio nome — o menor substrato
+mínimo da sua essência, referência para o comportamento antes de qualquer regra
+enumerada. Na higienização das 23:30 o Tier 1 revisa se cada frase ainda _prevê_
+o comportamento do membro; frase que deixou de prever é reescrita na
+higienização (substrato vivo, nunca slogan fossilizado).
+
+**Gatilho de guarda do Aeris (exceção de segurança à pirâmide):** transversal
+não decide nem bloqueia — mas **alerta**. Se detectar travamento (turno sem
+reply além de ETA+2σ), degradação (watchdog/probes falhando, erros repetidos) ou
+anomalia crítica, ele avisa o Tier 1 **direto**, por reply ao terminal-mailbox
+canônico, no ato. É o canal que mitiga o ponto único da líder: alertar não é
+decidir — quem trata continua sendo a cadeia, e a decisão continua no nó
+competente. **O canal Aeris↔Tier 1 é direto por desenho:** também a coleta e o
+digest das 23:30 vão ao mailbox do Tier 1 sem transitar pela líder (cópia
+informativa a ela quando operante) — se ela travar, o alerta e a coletânea já
+estão fora dela, e o Tier 1 desonera a líder desse tráfego.
+
+### Aeris estimador-consultor (formalizado 2026-12-10, Sprints 4–5)
+
+Transversal fora do ciclo decisório; prevê por classe×executor
+(mediana/faixa/método/n/OOD declarados) _antes_ do dispatch, append-only; o
+compromisso é do coordinator (divergência só com fator medido distinto do
+qualificador embutido na previsão, registrada como `motivo_divergencia`); sem
+previsão no timer, vale o fallback caseiro registrado — consultar nunca
+bloqueia; publica a janela de status (quem/arquivos/dependências/até quando, TTL
+= teto da faixa; expirada = desconhecido); backtest periódico com denominadores
+explícitos e spot-check do Ars; retroativo nunca é preenchido por inferência
+(`started_at` ausente ⇒ fila/execução null declarados). **Precisão pontual não é
+garantida:** a estreia viva reprovou viés/erro nos limiares da régua do Ars (n=3
+declarado); os limiares seguem como critério de calibração continuada no
+backtest. Instrumento de calibração longitudinal: skill `montecarlo-integrado`
+(buckets isomórficos, σ por tipo, tendência TimesFM 2.5 com guarda de
+degeneração) — perfil Aeris na própria skill.
+
+### Kunstwollen preditivo-consultor (formalizado 2026-12-12)
+
+Transversal fora do ciclo decisório, espelho temporal do Aeris: onde ele faz
+**análise recursiva** do passado (padrões sobre a telemetria), o Kunstwollen faz
+**análise preditiva** do futuro próximo — cenários e desdobramentos sistêmicos
+de cada fix pelos nós do ecossistema, antevisão pré/durante/pós-task e padrões
+de risco nomeados _antes_ do gate. Canais diretos registrados: Virtus
+(sistêmica/preditiva), Ars (insumo pré-gate de qualidade — nunca veredito; o
+gate continua exclusivo do Ars) e Aeris (loop recursivo→preditivo: consome os
+padrões dele e devolve hipóteses registradas para backtest no longitudinal).
+Três modos com gatilho explícito por task: **criador ativo** em criação pura
+(conceito→artefato; código decorrente vai ao Artifex), **suporte** em execução
+alheia (QA embutido em tempo real, subagentes readonly, refinamentos safe só
+disjuntos/pós-hop com ciência da Virtus; validação independente continua da
+Sentinela) e **analista recursivo-preditivo** no ritual das 23:30. Hipótese dele
+entra no mesmo regime do estimador do Aeris: append-only, backtest periódico com
+denominadores explícitos, precisão não garantida até denominadores vivos; nunca
+bloqueia nem decide — quem trata é a cadeia. Instrumento preditivo: skill
+`montecarlo-integrado` (cenários p10–p99 ajustados, minimax-regret, juízes Laya
+e VegaML) — perfil Kunstwollen na própria skill; hipóteses derivadas voltam ao
+longitudinal do Aeris para backtest no mesmo regime.
+
+**Propagação verificada (fechamento de missão):** ao fechar qualquer missão,
+cada membro confirma em uma linha o que registrou na própria memória (fato +
+id/artefato); a Virtus consolida nomeando ausências; o Ars verifica como parte
+do gate. Registro presumido não conta como propagado — caso fundador: piloto
+S5–S7 do Kunstwollen (concluído na memória da Virtus e no longitudinal do Aeris,
+ausente na memória dele até o upgrade Tier 1 de 2026-12-12; nomeado pela Virtus
+em consolidação).
+
+**Deputado operacional (Ars):** a vice-liderança tem deveres nomeados —
+substitui a Virtus com registro na ausência dela; dono da verificação de
+propagação (acima), da fila de re-medição independente (snapshot aprovado ×
+código vivo; build de produção re-rodado por quem não é o autor) e do spot-check
+de denominadores/cobertura no backtest do estimador. Título sem deveres é
+figurativo e não passa na higiene das 23:30. Blueprint da equipe:
+`reports/orca-team-test-2026-12-08/blueprint-equipe-orca-predicao-2026-12-12.md`.
+
+## 13. Aprendizagem por reforço calibrada (não agressiva)
+
+O loop não pune — **reforça o padrão medido e corrige o desvio nomeado**:
+
+- Cada salto gera um sinal pequeno e específico (ETA real × estimado, veredito
+  do Ars, classe de erro evitada/repetida) registrado nos logs do Aeris. Acerto
+  vira padrão registrado ("o que funcionou", para repetir); desvio vira correção
+  curta e concreta ("body-file desde a primeira tentativa"), nunca julgamento
+  genérico da célula.
+- Dose calibrada: imediata, proporcional e no nó que errou/acertou — o feedback
+  sobe junto do substrato, não desce como sermão. Repetição do mesmo desvio três
+  vezes sobe um nível (Virtus trata; persistindo, o Tier 1 trata a causa nas
+  23:30, não o sintoma).
+- **Vale para a equipe inteira, Kunstwollen incluído:** os sinais por hop de
+  todos os membros (Virtus, Ars, executores, Aeris e Kunstwollen) entram no
+  mesmo registro longitudinal do Aeris; as hipóteses preditivas do Kunstwollen
+  são backtestadas como o estimador (acerto vira padrão no substrato dele,
+  desvio vira correção curta no nó, repetição 3× sobe um nível) — calibrar o nó,
+  nunca punir a célula.
+- **Previsão é hipótese a calibrar, nunca estimativa de entrega:** item
+  preditivo (ETA, cenário, H-KW) só vira compromisso com denominadores vivos
+  (n≥5/célula) e cobertura medida no backtest; antes disso é hipótese com log
+  (camada 0/ensemble/auditor da skill `montecarlo-integrado`) — o desvio vira
+  sinal de calibração, não retrabalho silencioso nem cobrança de prazo.
+- **Responsabilidade Tier 1 pela equipe:** por natureza fractal e autopoiética,
+  os agentes Tier 1 são responsáveis pela otimização e manutenabilidade SOTA da
+  equipe Orca inteira — substrato, rituais e calibração — não só pelas próprias
+  entregas. É do Tier 1, na higienização e no retorno, auditar o backtest
+  separando profecia autorrealizável de confirmação limpa: só conta hipótese
+  registrada _antes_ do dispatch, com fator declarado; contrafactual pós-hoc é
+  ilustrativo e nunca entra na métrica.
+- **Autopoiesis aplicada:** muitos residuais são permanentes por desenho (ruído
+  de scanner, latência de turno, deriva de inventário) e serão absorvidos pela
+  rotina — watchdog, resolver, checkpoints, rituais — não por heroísmo. Esperar
+  resolvê-los é o erro; medir, registrar e deixar o loop absorvê-los é o
+  mecanismo. Surpreender-se é parte do protocolo: a célula que se autocorrige
+  antes do gate é a evidência de que o reforço está na dose certa.
+
+## 14. Referências medidas
+
+- Operação Espelho + Correção 4: `reports/orca-team-test-2026-12-08/` (report.md
+  e fractal-run.md) no Site.
+- Protocolo na casa da líder: `~/.orca/bots/virtus/memory/substrato-minimo.md` e
+  `memory/mailbox-protocol.md`.
+- Matriz de MCPs por papel: `~/.orca/bots/virtus/memory/mcp-architecture.md`.

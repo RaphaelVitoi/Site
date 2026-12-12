@@ -12,7 +12,8 @@ Este arquivo e um ponteiro de navegacao; nao e fonte independente de teoria ou
 governanca.
 
 - Regras do projeto: [`../CLAUDE.md`](../CLAUDE.md).
-- Contexto de produto e runtime: [`project-context.md`](project-context.md).
+- Contexto de produto e runtime: [`../CLAUDE.md`](../CLAUDE.md) (o antigo
+  `project-context.md` foi arquivado e blindado em 2026-12-07).
 - Indice de fontes tecnicas e PMev: [`INDEX_CLAUDE.md`](INDEX_CLAUDE.md).
 - Corpus e especificacao PMev: `../docs/PERSPECTIVA_MATEMATICA_PMEV_MASTER.md` e
   `../docs/research/pmev/PMEV_SPEC_V0_1.md`.

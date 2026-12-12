@@ -1,6 +1,6 @@
-import { createHeadingSlugger } from '@/lib/heading-slugger';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
 
-interface TocItem {
+export interface TocItem {
   level: number;
   text: string;
   slug: string;
@@ -23,23 +23,13 @@ function getLevelMarginClass(level: number): string {
 }
 
 export default function TableOfContents({ toc, content }: Readonly<TableOfContentsProps>) {
-  const finalToc: TocItem[] = toc ? [...toc] : [];
-
-  if (finalToc.length === 0 && content) {
-    const tocRegex = /^(#{2,3})\s+([^\r\n]+)/gm;
-    const nextSlug = createHeadingSlugger();
-    let tocMatch = tocRegex.exec(content);
-    while (tocMatch !== null) {
-      const level = tocMatch.at(1)?.length ?? 2;
-      const matchedText = tocMatch.at(2) ?? '';
-      const text = matchedText
-        .replace(/\[([^[\]]*)\]\([^()]*\)/g, '$1')
-        .replace(/[`*_~]/g, '')
-        .trim();
-      const slug = nextSlug(text);
-      finalToc.push({ level, text, slug });
-      tocMatch = tocRegex.exec(content);
-    }
+  let finalToc: TocItem[];
+  if (toc) {
+    finalToc = [...toc];
+  } else if (content) {
+    finalToc = extractMarkdownToc(content);
+  } else {
+    finalToc = [];
   }
 
   if (finalToc.length === 0) return null;

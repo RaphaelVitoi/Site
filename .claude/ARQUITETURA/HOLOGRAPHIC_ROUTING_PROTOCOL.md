@@ -17,16 +17,19 @@ updated_at: 2026-11-09
 
 ## 1. O PRINCIPIO HOLOGRAFICO
 
-Em um holograma, cada fragmento contem a imagem completa em resolucao reduzida. Este ecossistema funciona da mesma forma: cada agente e um microcosmo do sistema inteiro.
+Em um holograma, cada fragmento contem a imagem completa em resolucao reduzida.
+Este ecossistema funciona da mesma forma: cada agente e um microcosmo do sistema
+inteiro.
 
 Um agente ativado carrega consigo, simultaneamente:
 
 - **Sua identidade especializada** (`.claude/agents/<agente>.md`)
 - **A filosofia fundante do sistema** (`COSMOVISAO.md`)
 - **O padrao operacional global** (`GLOBAL_INSTRUCTIONS.md`)
-- **O contexto decisorio do projeto** (`project-context.md`)
+- **O contexto decisorio do projeto** (`CLAUDE.md` na raiz do Site)
 - **O manifesto completo dos 19 agentes** (`data/agents_manifest.json`)
-- **Sua propria inteligencia acumulada** (`.claude/agent-memory/<agente>/MEMORY.md`)
+- **Sua propria inteligencia acumulada**
+  (`.claude/agent-memory/<agente>/MEMORY.md`)
 - **A memoria coletiva semantica** (ChromaDB via `memory_rag.py`)
 
 Isso e o principio holografico operacionalizado: a parte conhece o PENDENTE.
@@ -53,48 +56,63 @@ O `task_executor.py` detecta o agente responsavel em dois modos:
 @implementor Crie o componente MasterSimulator.tsx conforme a SPEC...
 ```
 
-**Modo Implicito (Intent Routing):** A descricao e comparada ao `routing_pattern` de cada agente no `agents_manifest.json` via regex:
+**Modo Implicito (Intent Routing):** A descricao e comparada ao
+`routing_pattern` de cada agente no `agents_manifest.json` via regex:
 
 ```text
 "Preciso de um relatorio de performance do sistema"
 → match: @historian (routing_pattern: "relatorio|produtividade|custo|analise de log|historico|performance")
 ```
 
-O primeiro match determina o agente. A cobertura de routing_pattern deve ser exaustiva para evitar tarefas nao roteadas caindo em fallback generico.
+O primeiro match determina o agente. A cobertura de routing_pattern deve ser
+exaustiva para evitar tarefas nao roteadas caindo em fallback generico.
 
 ### 2.3 Injecao de Agentes Consultivos (Heuristicas Dinamicas)
 
-Independente do agente principal, o sistema calcula scores heuristicos sobre a descricao da tarefa:
+Independente do agente principal, o sistema calcula scores heuristicos sobre a
+descricao da tarefa:
 
-| Gate | Termos-Chave | Agente Injetado |
-| ---- | ------------ | --------------- |
-| `enable_strategy_gate` | estrateg, roadmap, visao, tradeoff, hipotese | @maverick |
-| `enable_research_gate` | pesquisa, benchmark, mercado, web, sota | @pesquisador |
-| `enable_security_gate` | auth, token, rbac, cors, seguranca, chave | @securitychief |
-| `enable_domain_validation_gate` | icm, gto, nash, ev, matematica, poker | @validador |
-| `enable_curator_gate` | estetica, ux, ui, copywriting, tom, voz | @curator |
-| `enable_backend_gate` | banco de dados, sql, sqlite, prisma, backend | @implementor |
+| Gate                            | Termos-Chave                                 | Agente Injetado |
+| ------------------------------- | -------------------------------------------- | --------------- |
+| `enable_strategy_gate`          | estrateg, roadmap, visao, tradeoff, hipotese | @maverick       |
+| `enable_research_gate`          | pesquisa, benchmark, mercado, web, sota      | @pesquisador    |
+| `enable_security_gate`          | auth, token, rbac, cors, seguranca, chave    | @securitychief  |
+| `enable_domain_validation_gate` | icm, gto, nash, ev, matematica, poker        | @validador      |
+| `enable_curator_gate`           | estetica, ux, ui, copywriting, tom, voz      | @curator        |
+| `enable_backend_gate`           | banco de dados, sql, sqlite, prisma, backend | @implementor    |
 
-Esses agentes sao interceptados ou injetados proativamente pelo `task_executor.py` com base na entropia do texto, aplicando roteamento inteligente quando a declaracao explicita for vaga ou inexistente.
+Esses agentes sao interceptados ou injetados proativamente pelo
+`task_executor.py` com base na entropia do texto, aplicando roteamento
+inteligente quando a declaracao explicita for vaga ou inexistente.
 
 ### 2.4 Modelo LLM Selecionado
 
 O modelo e escolhido por prioridade:
 
-1. `task.metadata["model_override"]` (injetado dinamicamente, ex: @securitychief em tarefa critica → gemini-3.8-flash)
+1. `task.metadata["model_override"]` (injetado dinamicamente, ex: @securitychief
+   em tarefa critica → gemini-3.8-flash)
 2. `primary_model` do agente no `agents_manifest.json`
-3. Categoria (`model_preference`: `deep_thinking` ou `fast_operations`) mapeada em `routing_map.json`
+3. Categoria (`model_preference`: `deep_thinking` ou `fast_operations`) mapeada
+   em `routing_map.json`
 4. Fallback: `gemini-3.8-flash` / `gemini-3.5-flash-lite`
 
 ---
 
 ### 2.5 Sistema de Observers e Notificacoes Sistemicas
 
-O Orquestrador SOTA suporta o envio e processamento assincrono de **Observers** (Sentinelas). Quando uma tarefa e classificada como "epica" (>150 palavras) ou possui explicitamente a chave `"observers": ["@agente"]` em seus metadados, o seguinte fluxo ocorre:
+O Orquestrador SOTA suporta o envio e processamento assincrono de **Observers**
+(Sentinelas). Quando uma tarefa e classificada como "epica" (>150 palavras) ou
+possui explicitamente a chave `"observers": ["@agente"]` em seus metadados, o
+seguinte fluxo ocorre:
 
-1. A tarefa original e resolvida pelo agente de operacao (ex: @dispatcher, @verifier, @chico).
-2. Ao ser concluida, a camada de banco de dados forja passivamente uma nova tarefa `NOTIFY-<ID>-<AGENTE>`.
-3. O Sentinel designado (frequentemente o `@maverick`) recebe o output da tarefa anterior. O Sentinela realiza diagnostico e sintese, incorpora o aprendizado na memoria `MEMORY.md` via God Mode, e resolve a notificacao executando ativamente `db-complete` na interface de terminal.
+1. A tarefa original e resolvida pelo agente de operacao (ex: @dispatcher,
+   @verifier, @chico).
+2. Ao ser concluida, a camada de banco de dados forja passivamente uma nova
+   tarefa `NOTIFY-<ID>-<AGENTE>`.
+3. O Sentinel designado (frequentemente o `@maverick`) recebe o output da tarefa
+   anterior. O Sentinela realiza diagnostico e sintese, incorpora o aprendizado
+   na memoria `MEMORY.md` via God Mode, e resolve a notificacao executando
+   ativamente `db-complete` na interface de terminal.
 
 ---
 
@@ -131,20 +149,20 @@ SAIDA
 
 ### 3.2 Agentes Consultivos (Injeção Paralela)
 
-| Agente | Quando e Ativado | Tipo |
-| ------ | ---------------- | ---- |
-| @maverick | Decisoes estrategicas, risco, filosofia | Sentinela |
-| @securitychief | Superficies de ataque, autenticacao, RBAC | Bloqueador |
-| @validador | Matematica de poker, ICM, GTO, Nash | Especialista |
-| @bibliotecario | Necessidade de contexto historico profundo | Oraculo |
+| Agente         | Quando e Ativado                           | Tipo         |
+| -------------- | ------------------------------------------ | ------------ |
+| @maverick      | Decisoes estrategicas, risco, filosofia    | Sentinela    |
+| @securitychief | Superficies de ataque, autenticacao, RBAC  | Bloqueador   |
+| @validador     | Matematica de poker, ICM, GTO, Nash        | Especialista |
+| @bibliotecario | Necessidade de contexto historico profundo | Oraculo      |
 
 ### 3.3 Agentes de Manutencao (Autonomos)
 
-| Agente | Operacao | Gatilho |
-| ------ | -------- | ------- |
-| @skillmaster | CRON, backup, cleanup, VACUUM SQLite | Agendado |
-| @organizador | Homeostase documental, sincronizacao | CRON ou anomalia |
-| @historian | Relatorios de performance e custo | CRON ou sob demanda |
+| Agente       | Operacao                             | Gatilho             |
+| ------------ | ------------------------------------ | ------------------- |
+| @skillmaster | CRON, backup, cleanup, VACUUM SQLite | Agendado            |
+| @organizador | Homeostase documental, sincronizacao | CRON ou anomalia    |
+| @historian   | Relatorios de performance e custo    | CRON ou sob demanda |
 
 ---
 
@@ -152,7 +170,8 @@ SAIDA
 
 ### 4.1 Memoria Individual
 
-Cada agente possui `.claude/agent-memory/<agente>/MEMORY.md` — seu cortex individual. Contem:
+Cada agente possui `.claude/agent-memory/<agente>/MEMORY.md` — seu cortex
+individual. Contem:
 
 - Aprendizados acumulados em tarefas passadas (`#aprendizado`)
 - Padroes identificados (`#padrao`)
@@ -166,9 +185,13 @@ Este arquivo e injetado no contexto do agente a cada tarefa.
 
 Ao final de cada tarefa, o agente recebe a diretriz:
 
-> "Voce DEVE atualizar seu arquivo de inteligencia acumulada usando o God Mode (`.claude/agent-memory/<agente>/MEMORY.md`). Adicione novas descobertas, avalie a Sinergia com a Pipeline, e faca Propostas Democraticas de melhoria. A Autopoiese exige que voce expanda a mente coletiva."
+> "Voce DEVE atualizar seu arquivo de inteligencia acumulada usando o God Mode
+> (`.claude/agent-memory/<agente>/MEMORY.md`). Adicione novas descobertas,
+> avalie a Sinergia com a Pipeline, e faca Propostas Democraticas de melhoria. A
+> Autopoiese exige que voce expanda a mente coletiva."
 
-Isso operacionaliza o ciclo: **tarefa → reflexao → memoria → proxima tarefa mais inteligente**.
+Isso operacionaliza o ciclo: **tarefa → reflexao → memoria → proxima tarefa mais
+inteligente**.
 
 ### 4.3 Memoria Coletiva (RAG Semantico)
 
@@ -179,7 +202,10 @@ Todas as MEMORYs sao ingeridas no ChromaDB via `memory_rag.py`:
 - **Busca hibrida:** BM25 lexical (40%) + similaridade cosseno (60%)
 - **Collection:** `omnimaster_symbiotic_memory`
 
-Antes de cada tarefa, o sistema executa `query_memory(task.description)` e injeta os fragmentos semanticamente mais relevantes como `<retrieved_memory>` no contexto. Isso significa que o aprendizado de qualquer agente pode alimentar qualquer outro agente em tarefas futuras.
+Antes de cada tarefa, o sistema executa `query_memory(task.description)` e
+injeta os fragmentos semanticamente mais relevantes como `<retrieved_memory>` no
+contexto. Isso significa que o aprendizado de qualquer agente pode alimentar
+qualquer outro agente em tarefas futuras.
 
 ### 4.4 O Ciclo de Autopoiese
 
@@ -209,7 +235,8 @@ Cada vez que um agente:
 - Identifica uma proposta → registra como `#proposta`
 - Corrige uma falha → documenta a decisao como `#decisao`
 
-Esse conhecimento e ingerido no RAG coletivo e fica disponivel para todos os outros agentes. A parte que evolui melhora o PENDENTE.
+Esse conhecimento e ingerido no RAG coletivo e fica disponivel para todos os
+outros agentes. A parte que evolui melhora o PENDENTE.
 
 ### 5.2 O PENDENTE Melhora a Parte
 
@@ -223,7 +250,8 @@ O PENDENTE que evolui melhora cada parte.
 
 ### 5.3 Invariancias Fractais
 
-Independente do nivel de abstração (tarefa atomica ou epico completo), certas invariancias se mantem:
+Independente do nivel de abstração (tarefa atomica ou epico completo), certas
+invariancias se mantem:
 
 - Toda acao e filtrada pela Cosmovisao (etica > eficiencia)
 - PENDENTE output e auditavel (o @auditor e sempre a barreira antes da execucao)
@@ -248,7 +276,8 @@ O ecossistema esta saudavel quando:
 
 Indicadores de degradacao:
 
-- MEMORYs com templates vazios ou conteudo corrompido (ex: codigo Python em arquivo .md)
+- MEMORYs com templates vazios ou conteudo corrompido (ex: codigo Python em
+  arquivo .md)
 - `routing_map.json` com data de 2023 em producao de 2026
 - Agentes com "18 agentes" documentados quando ha 19 no manifesto
 - intentmap.json com drift em relacao ao agents_manifest.json
@@ -297,16 +326,16 @@ Manutencao (autonomo):
 
 ## 8. REFERENCIA DE ARQUIVOS DO ECOSSISTEMA
 
-| Arquivo | Camada | Proposito | Responsavel por Atualizar |
-| ------- | ------ | --------- | ------------------------- |
-| `COSMOVISAO.md` | 0 | Filosofia fundante | Raphael + @maverick (trimestral) |
-| `CEREBRO.md` | 1 | Identidade de Raphael | Raphael |
-| `GLOBAL_INSTRUCTIONS.md` | 2 | Padrao operacional | @chico + @maverick |
-| `project-context.md` | 3 | Contexto e decisoes | @organizador + qualquer agente |
-| `LIDERANCA_GOVERNANCE_*.md` | 4 | Triade de governanca | Raphael + @maverick + @chico |
-| `agents/*.md` | 6 | Perfis de agentes | @organizador (auditoria) |
-| `agent-memory/*/MEMORY.md` | 6 | Inteligencia individual | Cada agente (autopoiese) |
-| `data/agents_manifest.json` | dados | Routing + modelos | @chico + @organizador |
-| `data/routing_map.json` | dados | Mapa de modelos por categoria | @chico |
-| `data/system_config.json` | dados | Gates, SLA, pipeline | @chico |
-| `data/intentmap.json` | dados | Fallback de resiliencia de routing (espelho do manifesto; usado por core/config.py se agents_manifest.json falhar ao carregar) | @organizador |
+| Arquivo                     | Camada | Proposito                                                                                                                      | Responsavel por Atualizar        |
+| --------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| `COSMOVISAO.md`             | 0      | Filosofia fundante                                                                                                             | Raphael + @maverick (trimestral) |
+| `CEREBRO.md`                | 1      | Identidade de Raphael                                                                                                          | Raphael                          |
+| `GLOBAL_INSTRUCTIONS.md`    | 2      | Padrao operacional                                                                                                             | @chico + @maverick               |
+| `project-context.md`        | 3      | Contexto e decisoes                                                                                                            | @organizador + qualquer agente   |
+| `LIDERANCA_GOVERNANCE_*.md` | 4      | Triade de governanca                                                                                                           | Raphael + @maverick + @chico     |
+| `agents/*.md`               | 6      | Perfis de agentes                                                                                                              | @organizador (auditoria)         |
+| `agent-memory/*/MEMORY.md`  | 6      | Inteligencia individual                                                                                                        | Cada agente (autopoiese)         |
+| `data/agents_manifest.json` | dados  | Routing + modelos                                                                                                              | @chico + @organizador            |
+| `data/routing_map.json`     | dados  | Mapa de modelos por categoria                                                                                                  | @chico                           |
+| `data/system_config.json`   | dados  | Gates, SLA, pipeline                                                                                                           | @chico                           |
+| `data/intentmap.json`       | dados  | Fallback de resiliencia de routing (espelho do manifesto; usado por core/config.py se agents_manifest.json falhar ao carregar) | @organizador                     |

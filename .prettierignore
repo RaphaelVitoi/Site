@@ -7,6 +7,7 @@ dist/
 build/
 .next/
 node_modules/
+.agents/skills_archive/
 .venv/
 __pycache__/
 coverage/

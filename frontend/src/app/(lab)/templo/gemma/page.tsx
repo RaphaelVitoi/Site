@@ -40,19 +40,19 @@ export interface ChatAttachment {
   type: 'image' | 'video' | 'audio' | 'doc';
   previewUrl?: string | undefined;
   base64?: string | undefined;
-  textContent?: string | undefined;
-  keyframes?: VideoKeyframe[] | undefined;
+  textContent?: string;
+  keyframes?: VideoKeyframe[];
 }
 
 export interface Message {
   id: string;
   role: 'user' | 'assistant' | 'telemetry';
   content: string;
-  snapshot?: PhysicsSnapshot | undefined;
-  attachments?: ChatAttachment[] | undefined;
+  snapshot?: PhysicsSnapshot;
+  attachments?: ChatAttachment[];
   sources?: WebSearchSource[] | undefined;
-  telemetry?: StreamTelemetry | undefined;
-  modelUsed?: string | undefined;
+  telemetry?: StreamTelemetry;
+  modelUsed?: string;
 }
 
 const MODELS_CONFIG = [
@@ -891,7 +891,7 @@ export default function GemmaPortal() {
                           <div className="text-accent-emerald-light flex items-center gap-2 text-[0.6rem] font-black tracking-widest uppercase">
                             <span>ORÁCULO</span>
                             {msg.modelUsed && (
-                              <span className="py-0.2 rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 text-[0.55rem] text-emerald-400">
+                              <span className="py-0.2 rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 text-[0.6rem] text-emerald-400">
                                 {msg.modelUsed}
                               </span>
                             )}
@@ -1022,7 +1022,7 @@ export default function GemmaPortal() {
                       <span className="max-w-35 truncate font-mono text-[0.7rem] font-medium text-white">
                         {att.name}
                       </span>
-                      <span className="text-text-dim font-mono text-[0.55rem] uppercase">
+                      <span className="text-text-dim font-mono text-[0.6rem] uppercase">
                         {att.type.toUpperCase()} • {att.size}
                       </span>
                     </div>

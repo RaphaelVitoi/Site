@@ -7,11 +7,14 @@
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import PostFlopPanel from '@/components/simulator/panels/PostFlopPanel';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
 import { ROUTES } from '@/constants/routes';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
+import { SITE_CONFIG } from '@/constants/site';
+import ToyGamesLab from '@/content/interativo/toy_games_page';
 
 export const metadata: Metadata = {
   title: 'Toy Games (Predator Mode)',
@@ -35,7 +38,7 @@ Em um confronto direcional entre agressor (A) e defensor (D), a assimetria é ex
 
 Essa diferença não é um conversor linear de agressividade. Ela informa a direção e a gravidade relativa da pressão; estrutura de payouts, stacks efetivos, pote, posição, ranges e jogadores remanescentes determinam a transformação concreta em frequência e sizing. A Vantagem de Risco pertence ao jogador com menor RP, não a um rótulo fixo como “Hero”.
 
-### C. Negal de Perspectiva
+### C. Negação de Perspectiva
 O CL não briga por fichas; briga por **Perspectiva Matemática**. Ele aposta para negar perspectiva alheia, mantendo rivais "algemados" pela pressão de sobrevivência.
 
 ### D. Especulação Assimétrica
@@ -57,56 +60,63 @@ Em um toy game de ICM severo, uma frequência de fold muito alta contra o CL pod
 ### Parte I - IP RP=3% fixo, OOP RP progressivo (0% → 24%)
 1. **TG1 (ChipEV):** IP 6v+3b, OOP call 50% (MDF perfeito).
 2. **TG2 (OOP RP=6%):** IP bluffs aumentam para 4.2 combos. OOP folda levemente mais.
-3. **TG3 (OOP RP=9%):** IP bluffs aumentam para 5 combos. OOP atinge o **TETO** e para de foldar. IP explora bluffando mais.
+3. **TG3 (OOP RP=9%):** IP bluffs aumentam para 5 combos. OOP atinge o **Teto** e defende no limite que ele impõe. IP explora bluffando mais.
 4. **TG4 (OOP RP=18%):** IP 6v vs 8b (desequilíbrio total). OOP mantém o mesmo Teto de defesa.
 
 ### Parte II - OOP RP=3% fixo, IP RP progressivo (9% → 21%)
-1. **TG1 (IP RP=9%):** IP bluffs levemente acima do ChipEV. OOP com RP baixo paga **MENOS**.
-2. **TG2 (IP RP=18%):** IP mantém range bluff-heavy. OOP folda cada vez mais.
-3. **TG3 (IP RP=21%):** OOP chega a ~80% de fold contra o mesmo range do IP.
+1. **TG5 (IP RP=9%):** IP bluffs levemente acima do ChipEV. OOP com RP baixo paga **MENOS**.
+2. **TG6 (IP RP=18%):** IP mantém range bluff-heavy. OOP folda cada vez mais.
+3. **TG7 (IP RP=21%):** OOP chega a ~80% de fold contra o mesmo range do IP.
 
 **Mecanismo:** Dobrar o IP (agressor) aumenta a stack dele e reduz a pressão ICM da mesa inteira, beneficiando todos os outros jogadores. O custo de "dar fichas" ao nêmesis supera o EV de capturar o blefe.
 `;
 
 export default function ToyGamesPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="Toy Games (Predator Mode)"
-        subtitle="A abstração laboratorial das dinâmicas GTO: Polarização, Vantagem de Nuts e Isolamento de Ranges."
-        category="Laboratórios & Exegese"
-        icon="fa-microscope"
-      />
+    <ArticleShell
+      title="Toy Games (Predator Mode)"
+      subtitle="A abstração laboratorial das dinâmicas GTO: Polarização, Vantagem de Nuts e Isolamento de Ranges."
+      category="Laboratórios & Exegese"
+      categoryHref="/biblioteca?categoria=laboratorios"
+      icon="fa-microscope"
+      shareTitle={`Toy Games (Predator Mode) | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/toy-games`}
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'Laboratório ChipEV vs ICMev', href: '/biblioteca/laboratorio-chipev-vs-icmev' },
+        next: { title: 'Nós de Calibração (Aula 1.2)', href: '/biblioteca/nos-de-calibragem' },
+      }}
+    >
+      <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto flex max-w-5xl flex-col gap-16">
-          <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-rose border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
-            <SotaMarkdown content={content} />
-          </GlassPanel>
+      {/* Laboratório interativo: cenários-extremo com Risk Premiums declarados.
+          O modelo de deslocamento é didático-linear (declarado no palco);
+          o cálculo de equilíbrio real está no Laboratório Canônico abaixo. */}
+      <ToyGamesLab />
 
-          <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="m-0 text-base font-black tracking-tight text-white uppercase">
-                Testar ao vivo no Laboratório Canônico
-              </h2>
-              <p className="text-text-muted m-0 mt-1 text-sm">
-                Simule AKQ, Clairvoyance [0, 1], Janda MDF e a matriz comparativa 13×13 ChipEV vs PMev.
-              </p>
-            </div>
-            <Link
-              href={ROUTES.SIMULADOR_CANONICO}
-              className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 rounded-full border px-5 py-2.5 text-xs font-black tracking-widest text-white uppercase transition-colors"
-            >
-              <i className="fa-solid fa-flask-vial text-xs" aria-hidden="true" />
-              <span>Abrir Lab Canônico</span>
-            </Link>
-          </GlassPanel>
-
-          <div className="relative z-10 w-full">
-            <PostFlopPanel scenarioId="toy_game_iso" activePlayers={2} heroIsIp={true} />
-          </div>
+      <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="m-0 text-base font-black tracking-tight text-white uppercase">
+            Testar ao vivo no Laboratório Canônico
+          </h2>
+          <p className="text-text-muted m-0 mt-1 text-sm">
+            Simule AKQ, Clairvoyance [0, 1], Janda MDF e a matriz comparativa 13×13 ChipEV vs PMev.
+          </p>
         </div>
+        <Link
+          href={ROUTES.SIMULADOR_CANONICO}
+          className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 rounded-full border px-5 py-2.5 text-xs font-black tracking-widest text-white uppercase transition-colors"
+        >
+          <i className="fa-solid fa-flask-vial text-xs" aria-hidden="true" />
+          <span>Abrir Lab Canônico</span>
+        </Link>
+      </GlassPanel>
+
+      <div className="relative z-10 w-full">
+        <PostFlopPanel scenarioId="toy_game_iso" activePlayers={2} heroIsIp={true} />
       </div>
-    </div>
+    </ArticleShell>
   );
 }

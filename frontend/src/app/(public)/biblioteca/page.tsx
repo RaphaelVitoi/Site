@@ -7,252 +7,39 @@
  * DESIGN: Diagramação simétrica áurea, busca em tempo real com fricção zero e categorização dinâmica.
  */
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { ROUTES } from '@/constants/routes';
-import { ENCYCLOPEDIA_CATALOG } from '@/lib/encyclopedia-catalog';
+import { LIBRARY_CATEGORIES, type LibraryCategory } from '@/lib/editorial-catalog';
 
-type ArticleItem = {
-  title: string;
-  slug: string;
-  href?: string;
-  desc?: string;
-  isLab?: boolean;
-};
-
-type LibraryCategory = {
-  id: string;
-  title: string;
-  icon: string;
-  colorClass: string;
-  badgeClass: string;
-  articles: ArticleItem[];
-};
-
-const LIBRARY_CATEGORIES: LibraryCategory[] = [
-  {
-    id: 'fundamentos',
-    title: 'Fundamentos SOTA',
-    icon: 'fa-book-journal-whills',
-    colorClass: 'text-accent-indigo border-accent-indigo/30 shadow-[0_0_20px_rgba(99,102,241,0.15)]',
-    badgeClass: 'bg-accent-indigo/15 text-accent-indigo-light border-accent-indigo/30',
-    articles: [
-      {
-        title: 'Manifesto SOTA: Axiomas',
-        slug: 'manifesto-sota-axiomas',
-        desc: 'Os pilares matemáticos da cosmovisão de Raphael Vitoi.',
-      },
-      {
-        title: 'Hierarquia da Decisão',
-        slug: 'hierarquia-da-decisao',
-        desc: 'Priorização lógica sob incerteza e árvores recursivas.',
-      },
-      {
-        title: 'Estado da Arte GOLD',
-        slug: 'estado-da-arte',
-        desc: 'A arquitetura epistemológica e técnica do ecossistema.',
-      },
-      {
-        title: 'Protocolo Smart Sniper',
-        slug: 'smart-sniper',
-        desc: 'Detecção cirúrgica de assimetrias e exploração máxima.',
-      },
-      {
-        title: 'Validação Smart Sniper',
-        slug: 'validacao-smart-sniper',
-        desc: 'Evidências empíricas e calibração de dados ao vivo.',
-      },
-      {
-        title: 'De Claudico a Pluribus',
-        slug: 'genealogia-dos-solvers-claudico-a-pluribus',
-        desc: 'Genealogia dos solvers, continual resolving e passivo multiway do PMev.',
-      },
-    ],
-  },
-  {
-    id: 'mecanica',
-    title: 'Mecânica & ICM',
-    icon: 'fa-gears',
-    colorClass: 'text-accent-emerald border-accent-emerald/30 shadow-[0_0_20px_rgba(16,185,129,0.15)]',
-    badgeClass: 'bg-accent-emerald/15 text-accent-emerald-light border-accent-emerald/30',
-    articles: [
-      {
-        title: 'Downward Drift & Compressão',
-        slug: 'downward-drift-sota',
-        desc: 'A transformação dimensional de sizings pós-flop.',
-        isLab: true,
-      },
-      {
-        title: 'Geometria do Risco',
-        slug: 'geometria-do-risco',
-        desc: 'Relação vetorial entre Risk Premium e Bubble Factor.',
-      },
-      {
-        title: 'Entendendo o ICM e Heurísticas',
-        slug: 'entendendo-o-icm-e-suas-heuristicas',
-        desc: 'Modelagem de stacks e equidade não-linear.',
-      },
-      {
-        title: 'O ICM contra a mesa real',
-        slug: 'icm-contra-a-mesa-real',
-        desc: 'Quinze mil estados de torneios reais testam o ICM contra as fichas.',
-        isLab: true,
-      },
-      {
-        title: 'Heurística ICM Pós-Flop',
-        slug: 'heuristica-icm-pos-flop-aula',
-        desc: 'A tomada de decisão além dos solvers pré-flop.',
-      },
-      { title: 'Motor de Diluição', slug: 'motor-diluicao', desc: 'Diluição de equidade e preservação de torneio.' },
-      {
-        title: 'Teto Equidade River ICM',
-        slug: 'teto-equidade-river-icm',
-        desc: 'Limites assintóticos de aposta na última street.',
-        isLab: true,
-      },
-      { title: 'Estruturas de Torneio', slug: 'estruturas-de-torneio', desc: 'Impacto dos payouts flat vs top-heavy.' },
-    ],
-  },
-  {
-    id: 'valuation',
-    title: 'Valuation & Risco',
-    icon: 'fa-scale-unbalanced',
-    colorClass: 'text-accent-amber border-accent-amber/30 shadow-[0_0_20px_rgba(245,158,11,0.15)]',
-    badgeClass: 'bg-accent-amber/15 text-accent-gold border-accent-amber/30',
-    articles: [
-      {
-        title: 'Paradoxo da Valuation',
-        slug: 'paradoxo-valuation',
-        desc: 'A divergência entre valor nominal e valor real em fichas.',
-      },
-      {
-        title: 'Axioma do EV Fold Dinâmico',
-        slug: 'axioma-ev-fold-dinamico',
-        desc: 'O custo de oportunidade de esperar por spots melhores.',
-      },
-      {
-        title: 'Insolvência das Pot Odds',
-        slug: 'insolvencia-das-pot-odds',
-        desc: 'Por que pot odds puras quebram jogadores em torneios.',
-      },
-      {
-        title: 'A Falácia das Pot Odds e a Perspectiva',
-        slug: 'falacia-das-pot-odds-e-perspectiva',
-        desc: 'O abismo entre o EV do Fold, a armadilha das Reverse Implied Odds e a Amortização da Edge.',
-      },
-      {
-        title: 'Risco de Ressurreição',
-        slug: 'risco-de-ressurreicao',
-        desc: 'Probabilidade de sobrevida do adversário dobrado.',
-      },
-    ],
-  },
-  {
-    id: 'psicologia',
-    title: 'Psicologia Preditiva',
-    icon: 'fa-brain',
-    colorClass: 'text-accent-rose border-accent-rose/30 shadow-[0_0_20px_rgba(244,63,94,0.15)]',
-    badgeClass: 'bg-accent-rose/15 text-accent-rose-light border-accent-rose/30',
-    articles: [
-      {
-        title: 'Fator Ψ (Maluquice Humana)',
-        slug: 'fator-psi-maluquice-humana',
-        desc: 'Modelagem estocástica do desvio comportamental do field.',
-      },
-      {
-        title: 'Hermenêutica do Blefe',
-        slug: 'hermeneutica-blefe',
-        desc: 'Interpretação semiótica de linhas narrativas na mesa.',
-      },
-      {
-        title: 'Psicologia High Stakes',
-        slug: 'psicologia-high-stakes',
-        desc: 'Neurofisiologia do tilt e tomada de decisão sob pressão extrema.',
-      },
-    ],
-  },
-  {
-    id: 'laboratorios',
-    title: 'Laboratórios & Exegese',
-    icon: 'fa-microscope',
-    colorClass: 'text-accent-sky border-accent-sky/30 shadow-[0_0_20px_rgba(14,165,233,0.15)]',
-    badgeClass: 'bg-accent-sky/15 text-accent-sky border-accent-sky/30',
-    articles: [
-      {
-        title: 'Exegese da Decisão',
-        slug: 'exegese-da-decisao',
-        desc: 'Decomposição socrática de mãos e árvores de decisão.',
-        isLab: true,
-      },
-      {
-        title: 'A Amortização da Edge',
-        slug: 'voce-aprende-poker-errado',
-        desc: 'Cálculo de sobrevida e taxa de retorno composta.',
-        isLab: true,
-      },
-      {
-        title: 'Teoria da Perspectiva & PMev',
-        slug: 'teoria-da-perspectiva',
-        desc: 'Arcabouço formal de 6 camadas, cadeia compositiva e ledger das 12 hipóteses.',
-        isLab: true,
-      },
-      {
-        title: 'Falácia do Equilíbrio',
-        slug: 'falacia-equilibrio-pedagogia',
-        desc: 'Desmistificando o GTO ingênuo versus exploração real.',
-      },
-      {
-        title: 'Laboratório ChipEV vs ICMev',
-        slug: 'laboratorio-chipev-vs-icmev',
-        desc: 'Comparador interativo de equidade de fichas e monetária.',
-        isLab: true,
-      },
-      {
-        title: 'Toy Games (Predator Mode)',
-        slug: 'toy-games',
-        desc: 'Cenários simplificados de combate puro de stacks.',
-      },
-      {
-        title: 'Nós de Calibração (Aula 1.2)',
-        slug: 'nos-de-calibragem',
-        desc: 'Validação empírica dos 97 nós pareados da Aula 1.2 com o referencial visual interativo.',
-        isLab: true,
-      },
-    ],
-  },
-  {
-    id: 'enciclopedia',
-    title: 'Enciclopédia PMev',
-    icon: 'fa-book-journal-whills',
-    colorClass: 'text-accent-violet border-accent-violet/30 shadow-[0_0_20px_rgba(139,92,246,0.15)]',
-    badgeClass: 'bg-accent-violet/15 text-accent-indigo-light border-accent-violet/30',
-    articles: ENCYCLOPEDIA_CATALOG.filter((e) => e.group === 'enciclopedia').map((e) => ({
-      title: e.shortTitle,
-      slug: e.slug,
-      href: `${ROUTES.ENCICLOPEDIA}/${e.slug}`,
-      desc: e.subtitle,
-    })),
-  },
-  {
-    id: 'tratados',
-    title: 'Tratados & Provas',
-    icon: 'fa-scroll',
-    colorClass: 'text-accent-emerald border-accent-emerald/30 shadow-[0_0_20px_rgba(16,185,129,0.15)]',
-    badgeClass: 'bg-accent-emerald/15 text-accent-emerald-light border-accent-emerald/30',
-    articles: ENCYCLOPEDIA_CATALOG.filter((e) => e.group === 'tratados').map((e) => ({
-      title: e.shortTitle,
-      slug: e.slug,
-      href: `${ROUTES.ENCICLOPEDIA}/${e.slug}`,
-      desc: e.subtitle,
-    })),
-  },
-];
+/** Busca em pt-BR sem fricção: ignora acentos e maiúsculas dos dois lados. */
+function normalizeForSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
 
 export default function BibliotecaIndexPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+
+  // Breadcrumb dos artigos aponta para cá com ?categoria=<id> (filtro compartilhável).
+  useEffect(() => {
+    const categoria = new URLSearchParams(window.location.search).get('categoria');
+    if (categoria && LIBRARY_CATEGORIES.some((c) => c.id === categoria)) {
+      setSelectedCategory(categoria);
+    }
+  }, []);
+
+  const manualArticlesCount = LIBRARY_CATEGORIES.filter((c) => c.id !== 'enciclopedia' && c.id !== 'tratados').reduce(
+    (acc, cat) => acc + cat.articles.length,
+    0,
+  );
+  const volumesCount = LIBRARY_CATEGORIES.find((c) => c.id === 'enciclopedia')?.articles.length ?? 0;
+  const treatisesCount = LIBRARY_CATEGORIES.find((c) => c.id === 'tratados')?.articles.length ?? 0;
 
   const totalArticles = useMemo(() => {
     return LIBRARY_CATEGORIES.reduce((acc, cat) => acc + cat.articles.length, 0);
@@ -263,29 +50,33 @@ export default function BibliotecaIndexPage() {
   }, []);
 
   const filteredCategories = useMemo(() => {
-    const query = searchQuery.toLowerCase().trim();
+    const query = normalizeForSearch(searchQuery.trim());
     return LIBRARY_CATEGORIES.map((category) => {
       if (selectedCategory !== 'all' && category.id !== selectedCategory) {
         return null;
       }
       const matchedArticles = category.articles.filter((art) => {
         if (!query) return true;
-        return (
-          art.title.toLowerCase().includes(query) ||
-          art.desc?.toLowerCase().includes(query) ||
-          art.slug.toLowerCase().includes(query)
+        const haystack = normalizeForSearch(
+          [art.title, art.desc ?? '', art.slug, category.title, ...(art.searchTerms ?? [])].join(' '),
         );
+        return haystack.includes(query);
       });
       if (matchedArticles.length === 0) return null;
       return { ...category, articles: matchedArticles };
     }).filter(Boolean) as LibraryCategory[];
   }, [searchQuery, selectedCategory]);
 
+  const filteredCount = useMemo(
+    () => filteredCategories.reduce((acc, cat) => acc + cat.articles.length, 0),
+    [filteredCategories],
+  );
+
   return (
     <div className="bg-bg-base text-text-bright font-body min-h-screen pb-24">
       <ContentPageHeader
         title="A Mente Coletiva"
-        subtitle="O repositório sagrado (Registro Akáshico) de toda a doutrina, laboratórios quânticos e manifestos arquiteturais de Raphael Vitoi."
+        subtitle="O arquivo doutrinário de Raphael Vitoi — ensaios teóricos, laboratórios de simulação e manifestos arquiteturais da Perspectiva Matemática (PMev), do primeiro axioma ao instrumento interativo."
         category="Biblioteca SOTA"
         icon="fa-book-open"
       />
@@ -298,33 +89,38 @@ export default function BibliotecaIndexPage() {
             <div className="max-w-2xl space-y-4">
               <div className="flex items-center gap-3">
                 <span className="rounded-full bg-[#3730A3] px-3.5 py-1 text-[0.6rem] font-black tracking-[0.25em] text-white uppercase shadow-md">
-                  SOTA Pathfinding
+                  Trilha SOTA
                 </span>
                 <span className="text-accent-indigo-light font-mono text-[0.65rem] font-bold tracking-widest uppercase">
-                  {totalArticles} Ensaios · {totalLabs} Laboratórios
+                  {manualArticlesCount} Ensaios · {totalLabs} Laboratórios
                 </span>
               </div>
               <h2 className="text-glow-indigo m-0 text-3xl font-black tracking-tighter text-white uppercase sm:text-4xl">
-                Trilha de Aprendizado Soberana
+                Trilha de Estudo Recomendada
               </h2>
               <p className="text-text-muted m-0 text-sm leading-relaxed font-normal sm:text-base">
-                Para neófitos e veteranos: siga a ordem exegética desenhada para a reconstrução geométrica da sua
-                percepção de risco, ICM e equidade.
+                Uma sequência de leitura desenhada para reconstruir, passo a passo, a percepção de risco, ICM e
+                equidade: primeiro o conceito, depois o cálculo — e, por fim, o laboratório onde ambos se verificam.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
               <PathBadge step="1" label="Manifesto" href="/biblioteca/manifesto-sota-axiomas" />
-              <PathBadge step="2" label="ICM Heuristics" href="/biblioteca/entendendo-o-icm-e-suas-heuristicas" />
-              <PathBadge step="3" label="Risk Geometry" href="/biblioteca/geometria-do-risco" />
-              <PathBadge step="4" label="Masterclass" href="/aulas/icm-masterclass" />
+              <PathBadge
+                step="2"
+                label="ICM &amp; Heurísticas"
+                href="/biblioteca/entendendo-o-icm-e-suas-heuristicas"
+              />
+              <PathBadge step="3" label="Geometria do Risco" href="/biblioteca/geometria-do-risco" />
+              <PathBadge step="4" label="Masterclass de ICM" href="/aulas/icm-masterclass" />
               <PathBadge step="5" label="Enciclopédia" href={ROUTES.ENCICLOPEDIA} />
             </div>
           </div>
 
           <div className="relative z-10 mt-6 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-5 sm:flex-row sm:items-center">
             <p className="text-text-muted m-0 text-xs sm:text-sm">
-              <strong className="text-white">Atlas Científico SSOT:</strong> acesse diretamente os 11 volumes da
-              Enciclopédia PMev (PKO, Mystery Bounty, Satélites, Rebuy) e os 6 Tratados/Provas Formais.
+              <strong className="text-white">Atlas Científico (SSOT):</strong> consulta direta aos {volumesCount}{' '}
+              volumes da Enciclopédia PMev — PKO, Mystery Bounty, Satélites e Rebuy — e aos {treatisesCount} tratados e
+              provas formais do acervo.
             </p>
             <Link
               href={ROUTES.ENCICLOPEDIA}
@@ -350,7 +146,7 @@ export default function BibliotecaIndexPage() {
               {LIBRARY_CATEGORIES.map((cat) => (
                 <CategoryTab
                   key={cat.id}
-                  label={cat.title.split(' ')[0] ?? cat.title}
+                  label={cat.title}
                   count={cat.articles.length}
                   active={selectedCategory === cat.id}
                   onClick={() => setSelectedCategory(cat.id)}
@@ -360,25 +156,36 @@ export default function BibliotecaIndexPage() {
 
             {/* Campo de Busca */}
             <div className="relative w-full md:w-80">
-              <i className="fa-solid fa-magnifying-glass text-text-dim pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-xs" />
+              <label htmlFor="biblioteca-search" className="sr-only">
+                Buscar por conceito ou artigo
+              </label>
+              <i
+                className="fa-solid fa-magnifying-glass text-text-dim pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-xs"
+                aria-hidden="true"
+              />
               <input
+                id="biblioteca-search"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar por conceito ou artigo..."
-                className="placeholder:text-text-dim focus:border-accent-indigo focus:ring-accent-indigo/40 font-body w-full rounded-2xl border border-white/10 bg-slate-950/60 py-3 pr-4 pl-11 text-xs text-white transition-all focus:ring-1 focus:outline-none"
+                className="placeholder:text-text-dim focus:border-accent-indigo focus:ring-accent-indigo/40 font-body w-full rounded-2xl border border-white/10 bg-slate-950/60 py-3 pr-11 pl-11 text-base text-white transition-all focus:ring-1 focus:outline-none sm:text-xs"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="text-text-dim absolute top-1/2 right-3 -translate-y-1/2 rounded px-1.5 py-0.5 text-xs hover:text-white"
+                  aria-label="Limpar busca"
                   title="Limpar busca"
+                  className="text-text-dim absolute top-1/2 right-1.5 flex min-h-8 min-w-8 -translate-y-1/2 items-center justify-center rounded-lg text-xs transition-colors hover:text-white"
                 >
-                  <i className="fa-solid fa-xmark" />
+                  <i className="fa-solid fa-xmark" aria-hidden="true" />
                 </button>
               )}
             </div>
+            <p aria-live="polite" className="sr-only">
+              {filteredCount} {filteredCount === 1 ? 'resultado' : 'resultados'}
+            </p>
           </div>
         </section>
 
@@ -387,70 +194,117 @@ export default function BibliotecaIndexPage() {
           <div className="rounded-4xl border border-white/5 bg-black/20 py-20 text-center">
             <i className="fa-solid fa-book-skull text-text-dim mb-4 block text-4xl" />
             <p className="text-text-muted m-0 text-sm font-bold tracking-widest uppercase">
-              Nenhum artefato encontrado para "{searchQuery}".
+              {searchQuery ? `Nenhum artefato encontrado para "${searchQuery}".` : 'Nenhum artefato nesta seleção.'}
             </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedCategory('all');
+              }}
+              className="text-accent-indigo-light mt-5 rounded-2xl border border-white/10 bg-white/5 px-5 py-2.5 text-xs font-black tracking-widest uppercase transition-colors hover:text-white"
+            >
+              Limpar busca e filtro
+            </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3">
-            {filteredCategories.map((category) => (
-              <GlassPanel
-                key={category.id}
-                className={`flex flex-col justify-between rounded-4xl border-t-4 bg-slate-900/40 p-6 transition-all duration-500 hover:bg-slate-900/60 sm:p-8 ${category.colorClass}`}
+          <>
+            {filteredCategories.some((c) => c.id === 'enciclopedia' || c.id === 'tratados') && (
+              <Link
+                href={ROUTES.ENCICLOPEDIA}
+                className="group mb-8 flex flex-col items-start justify-between gap-4 rounded-4xl border border-violet-400/25 bg-slate-900/40 p-6 transition-colors duration-300 hover:border-violet-400/50 hover:bg-slate-900/60 sm:flex-row sm:items-center sm:p-8"
               >
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between border-b border-white/5 pb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="text-accent-indigo-light flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5">
-                        <i className={`fa-solid ${category.icon} text-base`} />
-                      </div>
-                      <div>
-                        <h2 className="m-0 text-base font-black tracking-wider text-white uppercase">
-                          {category.title}
-                        </h2>
-                        <span className="text-text-dim font-mono text-[0.6rem] tracking-widest uppercase">
-                          {category.articles.length} {category.articles.length === 1 ? 'ensaio' : 'ensaios'}
-                        </span>
-                      </div>
-                    </div>
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[0.55rem] font-black tracking-widest uppercase ${category.badgeClass}`}
-                    >
-                      SOTA
-                    </span>
+                <div className="flex items-center gap-4">
+                  <div className="text-accent-violet flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-violet-400/30 bg-violet-400/10 text-xl">
+                    <i className="fa-solid fa-book-journal-whills" aria-hidden="true" />
                   </div>
-
-                  <div className="flex flex-col gap-2.5">
-                    {category.articles.map((article) => (
-                      <Link
-                        key={article.slug}
-                        href={article.href ?? `/biblioteca/${article.slug}`}
-                        className="group/art flex flex-col gap-1 rounded-2xl border border-transparent p-3.5 transition-all hover:border-white/10 hover:bg-white/5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <div className="bg-text-darker group-hover/art:bg-accent-indigo-surface h-1.5 w-1.5 rounded-full transition-colors" />
-                            <span className="text-text-main text-xs font-bold tracking-tight transition-colors group-hover/art:text-white">
-                              {article.title}
-                            </span>
-                          </div>
-                          {article.isLab && (
-                            <span className="bg-accent-indigo/20 text-accent-indigo-light border-accent-indigo/30 shrink-0 rounded border px-2 py-0.5 text-[0.5rem] font-black tracking-widest uppercase">
-                              LAB
-                            </span>
-                          )}
-                        </div>
-                        {article.desc && (
-                          <p className="text-text-dim group-hover/art:text-text-muted m-0 line-clamp-1 pl-4 text-[0.7rem] font-normal transition-colors">
-                            {article.desc}
-                          </p>
-                        )}
-                      </Link>
-                    ))}
+                  <div>
+                    <h2 className="text-text-main m-0 text-base font-black tracking-wider uppercase transition-colors group-hover:text-white">
+                      Enciclopédia PMev
+                    </h2>
+                    <p className="text-text-dim m-0 mt-1 text-sm leading-relaxed">
+                      {volumesCount} volumes progressivos, {treatisesCount} tratados e provas formais e contratos
+                      reproduzíveis, com ponte direta para os laboratórios.
+                    </p>
                   </div>
                 </div>
-              </GlassPanel>
-            ))}
-          </div>
+                <span className="text-accent-violet-light inline-flex shrink-0 items-center gap-2 text-xs font-black tracking-widest uppercase">
+                  <span>Abrir o Atlas</span>
+                  <i
+                    className="fa-solid fa-arrow-right text-[10px] transition-transform group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
+                </span>
+              </Link>
+            )}
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3">
+              {filteredCategories
+                .filter((c) => c.id !== 'enciclopedia' && c.id !== 'tratados')
+                .map((category) => (
+                  <GlassPanel
+                    key={category.id}
+                    className={`flex flex-col justify-between rounded-4xl border-t-4 bg-slate-900/40 p-6 transition-all duration-500 hover:bg-slate-900/60 sm:p-8 ${category.colorClass}`}
+                  >
+                    <div className="space-y-6">
+                      <div className="flex items-center justify-between border-b border-white/5 pb-4">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`flex h-10 w-10 items-center justify-center rounded-xl border bg-white/5 ${category.colorClass}`}
+                          >
+                            <i className={`fa-solid ${category.icon} text-base`} />
+                          </div>
+                          <div>
+                            <h2 className="m-0 text-base font-black tracking-wider text-white uppercase">
+                              {category.title}
+                            </h2>
+                            <span className="text-text-dim font-mono text-[0.6rem] tracking-widest uppercase">
+                              {category.articles.length} {category.articles.length === 1 ? 'ensaio' : 'ensaios'}
+                            </span>
+                          </div>
+                        </div>
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-[0.55rem] font-black tracking-widest uppercase ${category.badgeClass}`}
+                        >
+                          SOTA
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col gap-2.5">
+                        {category.articles.map((article) => (
+                          <Link
+                            key={article.slug}
+                            href={article.href ?? `/biblioteca/${article.slug}`}
+                            className="group/art flex flex-col gap-1 rounded-2xl border border-transparent p-3.5 transition-all hover:border-white/10 hover:bg-white/5"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5">
+                                <div className="bg-text-darker group-hover/art:bg-accent-indigo-surface h-1.5 w-1.5 rounded-full transition-colors" />
+                                <span className="text-text-main text-xs font-bold tracking-tight transition-colors group-hover/art:text-white">
+                                  {article.title}
+                                </span>
+                              </div>
+                              {article.isLab && (
+                                <span className="bg-accent-indigo/20 text-accent-indigo-light border-accent-indigo/30 shrink-0 rounded border px-2 py-0.5 text-[0.5rem] font-black tracking-widest uppercase">
+                                  LAB
+                                </span>
+                              )}
+                            </div>
+                            {article.desc && (
+                              <p
+                                title={article.desc}
+                                className="text-text-dim group-hover/art:text-text-muted m-0 line-clamp-2 pl-4 text-[0.7rem] font-normal transition-colors"
+                              >
+                                {article.desc}
+                              </p>
+                            )}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  </GlassPanel>
+                ))}
+            </div>
+          </>
         )}
       </div>
     </div>
@@ -472,6 +326,7 @@ function CategoryTab({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={`flex items-center gap-2 rounded-2xl border px-4 py-2 text-xs font-bold tracking-wider uppercase transition-all ${
         active
           ? 'border-[#4F46E5] bg-[#3730A3] text-white shadow-[0_0_15px_rgba(99,102,241,0.3)]'

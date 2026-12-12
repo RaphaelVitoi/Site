@@ -53,7 +53,7 @@ export const SpatialControls = ({
 				<div className="flex items-center gap-2.5">
 					<span
 						id="label-antevisao"
-						className="text-[0.58rem] font-mono text-text-dim uppercase tracking-wider transition-colors hover:text-text-muted"
+						className="text-[0.6rem] font-mono text-text-dim uppercase tracking-wider transition-colors hover:text-text-muted"
 					>
 						Modo Antevisão
 					</span>

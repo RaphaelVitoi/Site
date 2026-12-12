@@ -14,6 +14,11 @@ O QUE ISTO NAO AUTORIZA: o par e VALIDO (somas de frequencia fecham) e NAO e
 REPRODUTIVEL (build e e-Nash fora do recorte). Nao e calibracao.
 """
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como matriz pós-flop de pesquisa PMev sustentada por teste composicional.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from __future__ import annotations
 
 from dataclasses import dataclass

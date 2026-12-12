@@ -6,19 +6,18 @@
  */
 
 import type { Metadata } from 'next';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
-import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
-import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
 
 export const metadata: Metadata = {
   title: 'Manifesto SOTA — Axiomas',
   description: 'Os pilares matemáticos da Perspectiva: a união entre Teoria dos Jogos e Psicologia de Sistemas.',
 };
 
-const content = `
+const content = String.raw`
 # Manifesto SOTA: Axiomas da Perspectiva Matemática
 
 O paradigma proposto — a **Perspectiva Matemática** — desloca o eixo do poker de uma análise de "estado" (snapshot) para uma análise de "fluxo" (dinâmica sistêmica).
@@ -52,9 +51,9 @@ A tomada de decisão não é plana; ela evolui em camadas de complexidade:
 As Pot Odds são uma métrica linear e isolada. No Poker de elite, elas tornam-se um distrator sistêmico.
 
 ### O Cavalo de Troia
-As Pot Odds facilitam a entrada em um pote (especulação barata) apenas para expor o jogador às **Reverse Implied Odds (RIO)**. No cenário Multiway (~33% de frequência), o passivo estrutural cresce a uma taxa exponencial $x^{2+f}$. 
+As Pot Odds facilitam a entrada em um pote (especulação barata) apenas para expor o jogador às **Reverse Implied Odds (RIO)**. No cenário Multiway (~33% de frequência), o passivo estrutural cresce de forma não-linear com cada jogador adicional no pote. 
 
-O prejuízo nasce do descompasso entre o preço de entrada (Odds) e o custo de saída (RIO + Perda de Valuation).
+A dissecação completa deste vazamento — **preço de entrada** (Odds) contra **custo de saída** (RIO + Perda de Valuation) — está em [Insolvência das Pot Odds](/biblioteca/insolvencia-das-pot-odds).
 
 ---
 
@@ -62,7 +61,7 @@ O prejuízo nasce do descompasso entre o preço de entrada (Odds) e o custo de s
 
 A crença ingênua de que a Equidade da sua mão é um valor fixo (ex: 55%) é o caminho para a insolvência estratégica. O **Axioma Lipe Piv** introduz a Credibilidade Informacional (κ) na equação:
 
-> **Eq_real = Baseline_PotOdds + κ * (Eq_Hand - Baseline_PotOdds)**
+$$\text{Eq}_{real} = \text{Baseline}_{PotOdds} + \kappa\,(\text{Eq}_{Hand} - \text{Baseline}_{PotOdds})$$
 
 *   **κ (Kappa):** Mede a força da sua leitura. Se κ = 1, você confia plenamente no seu range. Se κ = 0, você regride ao baseline matemático de sobrevivência.
 *   **Significado:** Em cenários de incerteza (entropia), a matemática SOTA força sua equidade real em direção ao teto do RP, impedindo o "Hero Call" suicida sem provas cabais.
@@ -73,9 +72,9 @@ A crença ingênua de que a Equidade da sua mão é um valor fixo (ex: 55%) é o
 
 Ignorar o desvio emocional populacional é um erro fatal. A decisão no River deve integrar a **Frequência de Bobagem Humana** ($f_b$):
 
-> **P(Call Ganho) = P(Nuts Representado) + P(Tilt/Bluff Irracional)**
+$$P(\text{Call Ganho}) = P(\text{Nuts Representado}) + P(\text{Tilt}/\text{Bluff Irracional})$$
 
-Se a probabilidade do oponente ter o nuts é de 4%, mas a taxa estatística de "besteira humana" naquele spot é de 10%, o call é obrigatório por Perspectiva, mesmo que o GTO sugira o contrário.
+Se a probabilidade do oponente ter o nuts é de 4%, mas a taxa estatística de "besteira humana" naquele spot é de 10%, o call é obrigatório por Perspectiva, mesmo que o GTO sugira o contrário — desde que o preço do call (pot odds) não anule essa vantagem.
 
 ---
 
@@ -84,7 +83,7 @@ Se a probabilidade do oponente ter o nuts é de 4%, mas a taxa estatística de "
 A verdadeira inteligência não reside apenas no cálculo (WASM/GPU) nem apenas na intuição (Heurística Humana), mas na colisão entre ambos. O **Paradoxo do Oráculo** estabelece que o GTO é o mapa, mas o Operador é o território.
 
 *   **Cálculo Determinístico:** Processa a física estrita do pote.
-*   **Análise Heurística (@gemma):** Processa a entropia do comportamento.
+*   **Análise Heurística:** Processa a entropia do comportamento.
 *   **Síntese:** A decisão soberana emerge quando o cálculo de Nash é filtrado pela probabilidade da bobagem humana (Fator Ψ).
 
 ---
@@ -96,28 +95,21 @@ No ecossistema SOTA, o aprendizado não é volátil. Cada desvio (exploit) calcu
 
 export default function ManifestoAxiomasPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen">
-      <ContentPageHeader
-        title="Manifesto SOTA"
-        subtitle="Axiomas da Perspectiva: A união entre Teoria dos Jogos e Psicologia de Sistemas."
-        category="Doutrina"
-        icon="fa-scroll"
-      />
-
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto max-w-4xl">
-          <GlassPanel className="border-t-accent-indigo border-t-8 p-10 lg:p-16">
-            <SotaMarkdown content={content} />
-          </GlassPanel>
-        </div>
-      </div>
-
-      <ContentFooter
-        shareTitle={`Manifesto SOTA | ${SITE_CONFIG.author}`}
-        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.MANIFESTO_SOTA}`}
-        backLinkHref={ROUTES.BIBLIOTECA}
-        backLinkText="Voltar para Biblioteca"
-      />
-    </div>
+    <ArticleShell
+      title="Manifesto SOTA"
+      subtitle="Axiomas da Perspectiva: A união entre Teoria dos Jogos e Psicologia de Sistemas."
+      category="Fundamentos SOTA"
+      categoryHref="/biblioteca?categoria=fundamentos"
+      icon="fa-scroll"
+      shareTitle={`Manifesto SOTA | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/manifesto-sota-axiomas`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{ next: { title: 'Hierarquia da Decisão', href: '/biblioteca/hierarquia-da-decisao' } }}
+    >
+      <GlassPanel className="border-t-accent-indigo border-t-8 p-8 sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
+    </ArticleShell>
   );
 }
