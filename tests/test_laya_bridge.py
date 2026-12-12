@@ -334,6 +334,62 @@ class TestLayaMultilingualSOTA:
         assert res["selected"] == "icm_solver"
         assert res["provenia"] is not None
 
+    def test_jev_confidence_usa_formula_laya_060(self):
+        from llm.laya_bridge import compute_jev_confidence
+
+        # Jev choice (laya 0.6.0): (max(p) - 1/n) / (1 - 1/n).
+        # [0.6, 0.4] -> 0.2 exato; o fallback Shannon daria ~0.029049,
+        # entao assertar 0.2 prova que o caminho laya 0.6.0 executa.
+        assert compute_jev_confidence([0.6, 0.4]) == pytest.approx(0.2)
+        assert compute_jev_confidence([0.9, 0.1]) == pytest.approx(0.8)
+
+    def test_shortlist_usa_embedding_laya_060_quando_snapshot_e_cpu_autorizado(self, monkeypatch):
+        from unittest.mock import MagicMock, patch
+
+        import numpy as np
+
+        from llm.laya_bridge import laya_shortlist_choice
+
+        def _fake_embed_fn(texts):
+            rows = []
+            for text in texts:
+                lowered = str(text).lower()
+                if "nash" in lowered or "icm" in lowered or "bubble" in lowered or "equity" in lowered:
+                    rows.append([1.0, 0.0])
+                else:
+                    rows.append([0.0, 1.0])
+            return np.array(rows, dtype=np.float32)
+
+        fake_router = MagicMock()
+        fake_router.load.return_value = object()
+        monkeypatch.setattr("laya.embed_fn_from_agent", lambda agent: _fake_embed_fn)
+
+        with (
+            patch("llm.laya_bridge._has_cached_laya_snapshot", return_value=True),
+            patch("llm.laya_bridge._obter_predict_router", return_value=fake_router),
+        ):
+            res = laya_shortlist_choice(
+                "check nash icm bubble equity",
+                {
+                    "css_fix": "Adjust padding in footer component",
+                    "icm_solver": "Compute nash icm bubble equity pressure",
+                },
+                top_k=1,
+                allow_cpu_failover=True,
+            )
+
+        assert res["selected"] == "icm_solver"
+        assert res["shortlist"] == [
+            {
+                "key": "icm_solver",
+                "description": "Compute nash icm bubble equity pressure",
+                "score": pytest.approx(1.0),
+            }
+        ]
+        assert res["provenia"].engine_id == "laya-s1-shortlist"
+        assert res["provenia"].fallback_used is False
+        assert res["provenia"].weights_loaded is True
+
 
 class TestLaya057Upgrade:
     """Upgrade laya 0.5.7: flags conformais vegaml, teto de choice e workaround noul."""

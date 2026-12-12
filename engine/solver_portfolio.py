@@ -16,7 +16,7 @@ from typing import Literal
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.optimize import linprog
+from scipy.optimize import linprog  # type: ignore[import-untyped]  # pyrefly: ignore[untyped-import]
 
 ProblemClass = Literal[
     "smt_verification",

@@ -786,6 +786,94 @@ def _invoke_router_predict(
     return _call_router_predict(router.predict, state, qs, kwargs)
 
 
+def _laya_predict_eff_max_len(state: str | dict[str, Any], max_len: int) -> int:
+    """Escala automatica de contexto para Hand Histories de Poker (>400 palavras)."""
+    state_str = state if isinstance(state, str) else str(state)
+    return 8192 if len(state_str.split()) > 400 or max_len > 1024 else max_len
+
+
+def _tentar_laya_predict_remoto(
+    state: str | dict[str, Any],
+    qs: dict[str, dict[str, Any]],
+    *,
+    eff_max_len: int,
+    min_confidence: float | None,
+    model_override: str | None,
+    image: Any,
+    audio: Any,
+    video: Any,
+) -> LayaPrediction | None:
+    """Tenta o microservico GPU dedicado (sidecar) quando o operador declara a URL via env.
+
+    Midia nunca vai ao servico: o protocolo /predict e texto-only. Sem a env
+    (ou com midia), retorna None e o chamador segue o caminho in-process.
+    """
+    if image is not None or audio is not None or video is not None:
+        return None
+    if not any(os.environ.get(key) for key in _LAYA_SERVICE_ENV_KEYS):
+        return None
+    return laya_predict_remote(
+        state,
+        questions=qs,
+        max_len=eff_max_len,
+        min_confidence=min_confidence,
+        model_override=model_override,
+    )
+
+
+def _construir_trained_prediction(
+    result: dict[str, Any],
+    qs: dict[str, dict[str, Any]],
+    *,
+    model_name: str,
+    device_str: str,
+    inicio: float,
+    eff_max_len: int,
+    questions_was_none: bool,
+    image: Any,
+    audio: Any,
+    video: Any,
+) -> LayaPrediction:
+    """Constroi LayaPrediction do forward pass treinado (resultado de router.predict)."""
+    latency_ms = (time.perf_counter() - inicio) * 1000.0
+    noul, choice, score, conf = _extrair_grandes_dados(result, qs)
+    model_used = result.get("routing", {}).get("model", model_name)
+    return LayaPrediction(
+        answers=result,
+        model_used=model_used,
+        device=device_str,
+        n_tokens=_extract_n_tokens(result),
+        latency_ms=round(latency_ms, 2),
+        noul=round(noul, 6) if noul is not None else None,
+        choice=choice or None,
+        score=round(score, 6) if score is not None else None,
+        confidence=round(conf, 6) if conf is not None else None,
+        provenia=Provenia(
+            engine_id="laya-s1-trained",
+            implementation_level="trained-model",
+            runtime_used=f"transformers+torch ({device_str})",
+            model_used=model_used,
+            intended_model=model_name,
+            weights_loaded=True,
+            fallback_used=False,
+            assumptions=[
+                "laya-predict-single-forward-pass",
+                f"device={device_str}",
+                f"canonical-model={CANONICAL_LAYA_MODEL}",
+                f"max_len={eff_max_len}",
+                "questions=" + ("default" if questions_was_none else "custom"),
+                *(["multimodal-input"] if (image is not None or audio is not None or video is not None) else []),
+            ],
+            limitations=[
+                "predict-requires-checkpoint-download-gpu-preferred",
+                "cpu-inference-latency-higher",
+                "noul-scale-0-to-1",
+            ],
+            units=["ms", "n_tokens", "probability", "score"],
+        ),
+    )
+
+
 def laya_predict(
     state: str | dict[str, Any],
     questions: dict[str, dict[str, Any]] | None = None,
@@ -813,26 +901,20 @@ def laya_predict(
     inicio = time.perf_counter()
     device_str = _detect_device()
     qs = questions if questions is not None else LAYA_DEFAULT_QUESTIONS
+    eff_max_len = _laya_predict_eff_max_len(state, max_len)
 
-    # Escala automatica de contexto para Hand Histories de Poker (>400 palavras)
-    state_str = state if isinstance(state, str) else str(state)
-    eff_max_len = 8192 if len(state_str.split()) > 400 or max_len > 1024 else max_len
-
-    # Otimizacao opt-in: microservico GPU dedicado (sidecar) quando o operador
-    # declara a URL explicitamente via env. Sem a env, o caminho in-process e
-    # byte-identico ao historico; indisponibilidade/falha do servico cai para
-    # ele (o circuito do remoto limita retries). Midia nunca vai ao servico:
-    # o protocolo /predict e texto-only.
-    if image is None and audio is None and video is None and any(os.environ.get(key) for key in _LAYA_SERVICE_ENV_KEYS):
-        remote = laya_predict_remote(
-            state,
-            questions=qs,
-            max_len=eff_max_len,
-            min_confidence=min_confidence,
-            model_override=model_override,
-        )
-        if remote is not None:
-            return remote
+    remote = _tentar_laya_predict_remoto(
+        state,
+        qs,
+        eff_max_len=eff_max_len,
+        min_confidence=min_confidence,
+        model_override=model_override,
+        image=image,
+        audio=audio,
+        video=video,
+    )
+    if remote is not None:
+        return remote
 
     cpu_force_block = device_str == "cpu" and not _allow_cpu_predict(allow_cpu_failover)
     if cpu_force_block:
@@ -869,43 +951,17 @@ def laya_predict(
             video=video,
         )
 
-        latency_ms = (time.perf_counter() - inicio) * 1000.0
-        noul, choice, score, conf = _extrair_grandes_dados(result, qs)
-        model_used = result.get("routing", {}).get("model", model_name)
-
-        return LayaPrediction(
-            answers=result,
-            model_used=model_used,
-            device=device_str,
-            n_tokens=_extract_n_tokens(result),
-            latency_ms=round(latency_ms, 2),
-            noul=round(noul, 6) if noul is not None else None,
-            choice=choice or None,
-            score=round(score, 6) if score is not None else None,
-            confidence=round(conf, 6) if conf is not None else None,
-            provenia=Provenia(
-                engine_id="laya-s1-trained",
-                implementation_level="trained-model",
-                runtime_used=f"transformers+torch ({device_str})",
-                model_used=model_used,
-                intended_model=model_name,
-                weights_loaded=True,
-                fallback_used=False,
-                assumptions=[
-                    "laya-predict-single-forward-pass",
-                    f"device={device_str}",
-                    f"canonical-model={CANONICAL_LAYA_MODEL}",
-                    f"max_len={eff_max_len}",
-                    "questions=" + ("default" if questions is None else "custom"),
-                    *(["multimodal-input"] if (image is not None or audio is not None or video is not None) else []),
-                ],
-                limitations=[
-                    "predict-requires-checkpoint-download-gpu-preferred",
-                    "cpu-inference-latency-higher",
-                    "noul-scale-0-to-1",
-                ],
-                units=["ms", "n_tokens", "probability", "score"],
-            ),
+        return _construir_trained_prediction(
+            result,
+            qs,
+            model_name=model_name,
+            device_str=device_str,
+            inicio=inicio,
+            eff_max_len=eff_max_len,
+            questions_was_none=questions is None,
+            image=image,
+            audio=audio,
+            video=video,
         )
     except Exception as e:  # pylint: disable=broad-except
         logger.debug("[laya-s1] predict() falhou (%s); fallback heuristico.", e)
@@ -1418,8 +1474,14 @@ def normalize_state_with_translategemma(
     return normalized, telemetry
 
 
+# Cache do embed_fn de shortlist por agente carregado: as mesmas opcoes sao
+# re-embedadas a cada chamada sem o `laya.cached_embed_fn`, desperdicando o
+# forward do encoder. A tupla guarda o agente para o `is` validar o id.
+_SHORTLIST_EMBED_FN_CACHE: dict[int, tuple[Any, Any]] = {}
+
+
 def compute_jev_confidence(probs: list[float] | tuple[float, ...]) -> float:
-    """Calcula confianca JEV normalizada [0, 1] via laya 0.5.4 ou entropia de Shannon."""
+    """Calcula confianca JEV [0, 1] via laya 0.6+ `jev_confidence` (formula Jev choice) ou entropia de Shannon."""
     clean = [max(0.0, float(p)) for p in probs]
     total = sum(clean)
     if total <= 0.0 or len(clean) <= 1:
@@ -1428,7 +1490,11 @@ def compute_jev_confidence(probs: list[float] | tuple[float, ...]) -> float:
     try:
         from laya import jev_confidence  # noqa: PLC0415
 
-        return float(jev_confidence(norm))
+        answer = {"type": "choice", "probabilities": {str(i): p for i, p in enumerate(norm)}}
+        result = jev_confidence(answer)  # type: ignore[reportCallIssue]  # pyrefly: ignore[not-callable]
+        if result is None:
+            raise ValueError("laya.jev_confidence sem valor utilizavel")
+        return float(result)
     except Exception:  # pylint: disable=broad-except
         import math  # noqa: PLC0415
 
@@ -1437,60 +1503,78 @@ def compute_jev_confidence(probs: list[float] | tuple[float, ...]) -> float:
         return round(max(0.0, min(1.0, 1.0 - (entropy / max_entropy if max_entropy > 0.0 else 0.0))), 6)
 
 
-def laya_shortlist_choice(
+def _shortlist_embed_fn(agent: Any) -> Any:
+    """embed_fn (com cache LRU do laya) para shortlist, memoizado por agente carregado."""
+    from laya import cached_embed_fn, embed_fn_from_agent  # noqa: PLC0415
+
+    cached_embed = _SHORTLIST_EMBED_FN_CACHE.get(id(agent))
+    if cached_embed is not None and cached_embed[0] is agent:
+        return cached_embed[1]
+    embed_fn = cached_embed_fn(  # type: ignore[reportCallIssue]  # pyrefly: ignore[not-callable]
+        embed_fn_from_agent(agent)  # type: ignore[reportCallIssue]  # pyrefly: ignore[not-callable]
+    )
+    _SHORTLIST_EMBED_FN_CACHE[id(agent)] = (agent, embed_fn)
+    return embed_fn
+
+
+def _laya_shortlist_via_embedding(
     state: str,
-    options: dict[str, str] | list[str],
+    option_map: dict[str, str],
     *,
-    top_k: int = 3,
-    allow_cpu_failover: bool = False,
-) -> dict[str, Any]:
-    """Seleciona e ordena opcoes candidatas via laya 0.5.4 `shortlist_choice` ou overlap deterministico."""
-    if not options:
+    top_k: int,
+    device_str: str,
+) -> dict[str, Any] | None:
+    """Caminho embedding 0.6+; None quando indisponivel ou sem labels (chamador usa o fallback lexical)."""
+    try:
+        from laya import shortlist_choice  # noqa: PLC0415
+
+        agent = _obter_predict_router().load(CANONICAL_LAYA_MODEL)
+        embed_fn = _shortlist_embed_fn(agent)
+        labels, scores = shortlist_choice(  # type: ignore[reportCallIssue]  # pyrefly: ignore[not-callable]
+            state, option_map, embed_fn, k=max(1, top_k), return_scores=True
+        )
+        if not labels:
+            return None
+        shortlist = [
+            {
+                "key": label,
+                "description": option_map[label],
+                "score": round(float(scores[idx]), 6) if scores is not None else 0.0,
+            }
+            for idx, label in enumerate(labels)
+        ]
+        pseudo_scores = [max(0.0, float(s)) + 0.05 for s in (scores or [0.0] * len(labels))]
+        conf = compute_jev_confidence(pseudo_scores) if len(shortlist) > 1 else 1.0
         return {
-            "shortlist": [],
-            "selected": None,
-            "confidence": 0.0,
+            "shortlist": shortlist,
+            "selected": shortlist[0]["key"],
+            "confidence": conf,
             "provenia": Provenia(
-                engine_id="laya-shortlist-empty",
-                implementation_level="primitive",
-                runtime_used="python",
-                model_used="",
+                engine_id="laya-s1-shortlist",
+                implementation_level="trained-model",
+                runtime_used=f"laya {get_laya_version()} ({device_str})",
+                model_used=CANONICAL_LAYA_MODEL,
                 intended_model=CANONICAL_LAYA_MODEL,
-                weights_loaded=False,
-                fallback_used=True,
-                assumptions=["empty-options"],
-                limitations=["no-candidates"],
+                weights_loaded=True,
+                fallback_used=False,
+                assumptions=[f"laya-{get_laya_version()}-embedding-shortlist", "jev-confidence-calibration"],
+                limitations=["requires-cached-laya-weights", "embedding-cosine-rerank-not-decision-head"],
                 units=["score", "probability"],
             ),
         }
+    except Exception as exc:  # pylint: disable=broad-except
+        logger.debug("[laya-s1] shortlist_choice fallback (%s)", exc)
+        return None
 
-    option_map = dict(options) if isinstance(options, dict) else {item: item for item in options}
-    device_str = _detect_device()
-    cpu_allowed = device_str != "cpu" or _allow_cpu_predict(allow_cpu_failover)
-    if cpu_allowed and _has_cached_laya_snapshot():
-        try:
-            from laya import shortlist_choice  # noqa: PLC0415
 
-            raw = shortlist_choice(state, option_map, top_k=top_k, model=CANONICAL_LAYA_MODEL)
-            if isinstance(raw, dict):
-                return {
-                    **raw,
-                    "provenia": Provenia(
-                        engine_id="laya-s1-shortlist",
-                        implementation_level="trained-model",
-                        runtime_used=f"laya {get_laya_version()} ({device_str})",
-                        model_used=CANONICAL_LAYA_MODEL,
-                        intended_model=CANONICAL_LAYA_MODEL,
-                        weights_loaded=True,
-                        fallback_used=False,
-                        assumptions=["laya-0.5.4-shortlist-choice"],
-                        limitations=["requires-cached-laya-weights"],
-                        units=["score", "probability"],
-                    ),
-                }
-        except Exception as exc:  # pylint: disable=broad-except
-            logger.debug("[laya-s1] shortlist_choice fallback (%s)", exc)
-
+def _lexical_shortlist_fallback(
+    state: str,
+    option_map: dict[str, str],
+    *,
+    top_k: int,
+    device_str: str,
+) -> dict[str, Any]:
+    """Fallback deterministico por overlap lexical de tokens estado/opcao."""
     state_tokens = set(re.findall(r"[a-z0-9_]+", (state or "").lower()))
     scored: list[tuple[float, str, str]] = []
     for key, desc in option_map.items():
@@ -1519,3 +1603,41 @@ def laya_shortlist_choice(
             units=["score", "probability"],
         ),
     }
+
+
+def laya_shortlist_choice(
+    state: str,
+    options: dict[str, str] | list[str],
+    *,
+    top_k: int = 3,
+    allow_cpu_failover: bool = False,
+) -> dict[str, Any]:
+    """Seleciona e ordena opcoes candidatas via laya 0.6+ `shortlist_choice` (embedding cosine) ou overlap deterministico."""
+    if not options:
+        return {
+            "shortlist": [],
+            "selected": None,
+            "confidence": 0.0,
+            "provenia": Provenia(
+                engine_id="laya-shortlist-empty",
+                implementation_level="primitive",
+                runtime_used="python",
+                model_used="",
+                intended_model=CANONICAL_LAYA_MODEL,
+                weights_loaded=False,
+                fallback_used=True,
+                assumptions=["empty-options"],
+                limitations=["no-candidates"],
+                units=["score", "probability"],
+            ),
+        }
+
+    option_map = dict(options) if isinstance(options, dict) else {item: item for item in options}
+    device_str = _detect_device()
+    cpu_allowed = device_str != "cpu" or _allow_cpu_predict(allow_cpu_failover)
+    if cpu_allowed and _has_cached_laya_snapshot() and len(option_map) > max(1, top_k):
+        embedded = _laya_shortlist_via_embedding(state, option_map, top_k=top_k, device_str=device_str)
+        if embedded is not None:
+            return embedded
+
+    return _lexical_shortlist_fallback(state, option_map, top_k=top_k, device_str=device_str)
