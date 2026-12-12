@@ -203,6 +203,13 @@ Kunstwollen converte os padrões recursivos em cenários preditivos registrados
 para backtest → Tier 1 higieniza memórias e trata as nomeações → ledger de
 calibração das 23:59 lê o dia já tratado.
 
+**Governança das frases-essência (Tier 1):** cada membro carrega no índice
+pré-sessão (MEMORY.md) a frase-símbolo do próprio nome — o menor substrato
+mínimo da sua essência, referência para o comportamento antes de qualquer regra
+enumerada. Na higienização das 23:30 o Tier 1 revisa se cada frase ainda _prevê_
+o comportamento do membro; frase que deixou de prever é reescrita na
+higienização (substrato vivo, nunca slogan fossilizado).
+
 **Gatilho de guarda do Aeris (exceção de segurança à pirâmide):** transversal
 não decide nem bloqueia — mas **alerta**. Se detectar travamento (turno sem
 reply além de ETA+2σ), degradação (watchdog/probes falhando, erros repetidos) ou
@@ -267,6 +274,13 @@ O loop não pune — **reforça o padrão medido e corrige o desvio nomeado**:
   são backtestadas como o estimador (acerto vira padrão no substrato dele,
   desvio vira correção curta no nó, repetição 3× sobe um nível) — calibrar o nó,
   nunca punir a célula.
+- **Responsabilidade Tier 1 pela equipe:** por natureza fractal e autopoiética,
+  os agentes Tier 1 são responsáveis pela otimização e manutenabilidade SOTA da
+  equipe Orca inteira — substrato, rituais e calibração — não só pelas próprias
+  entregas. É do Tier 1, na higienização e no retorno, auditar o backtest
+  separando profecia autorrealizável de confirmação limpa: só conta hipótese
+  registrada _antes_ do dispatch, com fator declarado; contrafactual pós-hoc é
+  ilustrativo e nunca entra na métrica.
 - **Autopoiesis aplicada:** muitos residuais são permanentes por desenho (ruído
   de scanner, latência de turno, deriva de inventário) e serão absorvidos pela
   rotina — watchdog, resolver, checkpoints, rituais — não por heroísmo. Esperar
