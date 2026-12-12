@@ -52,6 +52,11 @@ from llm.gemini_decisions import decide as gemini_decide
 from llm.laya_bridge import compute_jev_confidence, laya_shortlist_choice
 from llm.vegaml_bridge import vegaml_decide
 
+try:
+    import vl_convert as vlc
+except ImportError:  # pragma: no cover - dependencia opcional de renderizacao
+    vlc = None
+
 AUDITOR_SYSTEM = (
     "Voce e o auditor procedimental do pipeline Monte Carlo da equipe Orca. "
     "Audita o PROCEDIMENTO executado, nao escolhe candidatas. "
@@ -266,7 +271,7 @@ def main():
         '  - "specs Vega-Lite (distribuicoes e forecast) geradas com os valores da amostragem desta execucao"',
         '  - "degeneracao neural do TimesFM 2.5 corrigida no engine em 2026-12-12 (extrator legacy fatiava a cabeca/padding; correcao: cauda [-horizon:]; regressao test_extract_legacy_quantiles_takes_tail_not_padding verde); camada temporal executou o caminho neural google/timesfm-2.5-200m-pytorch nesta rodada"',
         "nao_verificado:",
-        '  - "renderizacao visual das specs Vega-Lite em navegador (altair ausente no venv; specs validadas estruturalmente)"',
+        '  - "renderizacao PNG/SVG via vl-convert quando disponivel no venv (declarada na secao de saidas); sem a biblioteca, as specs JSON permanecem o artefato"',
         "---",
         "",
         "# Monte Carlo integrado — Laya + VegaML + TimesFM 2.5 + Vega-Lite (2026-12-12)",
@@ -525,8 +530,13 @@ def main():
             "",
         ]
 
+    rendered = write_vegalite(bucket_boot, (gmean, gq10, gq90))
+    lines += ["## Saidas renderizadas (Vega-Lite via vl-convert)", ""]
+    if rendered:
+        lines += [f"- {name} ({size} bytes)" for name, size in rendered] + [""]
+    else:
+        lines += ["- vl-convert ausente no venv: specs JSON sao o artefato (renderizacao declarada pendente)", ""]
     OUT_MD.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    write_vegalite(bucket_boot, (gmean, gq10, gq90))
     print("\n".join(lines))
 
 
@@ -637,7 +647,19 @@ def write_vegalite(bucket_boot, global_forecast):
     }
     OUT_DIST.write_text(json.dumps(dist_spec, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
     OUT_FC.write_text(json.dumps(fc_spec, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+    rendered = []
+    if vlc is not None:
+        for spec_dict, stem in (
+            (dist_spec, "benchmarks-vegalite-distribuicoes"),
+            (fc_spec, "benchmarks-vegalite-forecast"),
+        ):
+            png = vlc.vegalite_to_png(spec_dict, scale=2)
+            svg = vlc.vegalite_to_svg(spec_dict)
+            (HERE / f"{stem}.png").write_bytes(png)
+            (HERE / f"{stem}.svg").write_text(svg, encoding="utf-8", newline="\n")
+            rendered += [(f"{stem}.png", len(png)), (f"{stem}.svg", len(svg))]
     print(f"specs Vega-Lite: {OUT_DIST.name} ({len(all_values)} valores) | {OUT_FC.name} ({len(fc_values)} valores)")
+    return rendered
 
 
 if __name__ == "__main__":

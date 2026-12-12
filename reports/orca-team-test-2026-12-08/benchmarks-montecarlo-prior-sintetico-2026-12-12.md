@@ -4,7 +4,7 @@ tipo: registro
 escopo: Site
 ecossistema: nexus-sota
 autor: tinsel-alpha-free
-criado_em: 2026-12-12T13:25:59-03:00
+criado_em: 2026-12-12T13:39:11-03:00
 commit: 8c6f60d2
 classes: [interno, medido]
 config_medida:
@@ -19,6 +19,7 @@ verificado:
   - "cenarios de proveniencia A/B/C sobre os disputados S5-F1..F6 + S6-F3 com SD de sensibilidade reportado por quantidade-chave"
   - "cauda em 4 vias por bucket: bootstrap (teto observado), lognormal, preditiva t com intervalo de hiperparametro, GPD peaks-over-threshold com IC bootstrap"
   - "sidecar benchmarks-prior-posterior.json (posterior cenario A) consumido pelo MC integrado como candidata prior_p50 no ensemble de compromisso"
+  - "renderizacao PNG/SVG da spec via vl-convert quando disponivel no venv (declarada na secao de saidas)"
 nao_verificado:
   - "hiperparametros da base (n0=8, blend de centro) sao v1 arbitrada — calibracao por arbitragem/handoff/monitoramento diario/RL (skill montecarlo-integrado, camada 0); forma GPD instavel em excedencias pequenas (IC largo declarado)"
 ---
@@ -64,4 +65,9 @@ Leitura: o pooled deixa de ser um ponto herdado — vieses por cenario acima e S
 - **Handoff/relatorio (Tier 1):** esta rodada e o relatorio de calibracao inicial; Aeris e Kunstwollen recebem a base pela skill (camada 0) e registram desvios no longitudinal.
 - **Monitoramento diario:** coleta 23:30 do Aeris + higiene do Tier 1 recalibram com denominadores vivos (backtest de quais quantis empiricos caem nos intervalos preditos).
 - **Reforco (§13):** sinal por hop (real dentro/fora da faixa preditiva) alimenta o posterior; prior que erra sistematicamente e revisto no no — linhas historicas nunca sao deletadas.
+
+## Saidas renderizadas (Vega-Lite via vl-convert)
+
+- benchmarks-vegalite-prior-preditivo.png (207622 bytes)
+- benchmarks-vegalite-prior-preditivo.svg (19777 bytes)
 

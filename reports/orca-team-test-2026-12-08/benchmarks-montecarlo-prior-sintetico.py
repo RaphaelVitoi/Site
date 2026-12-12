@@ -38,6 +38,11 @@ from scipy import stats
 
 from engine.timesfm_engine import ExecutionMode, TimesFMEngine
 
+try:
+    import vl_convert as vlc
+except ImportError:  # pragma: no cover - dependencia opcional de renderizacao
+    vlc = None
+
 HERE = Path(r"C:\Users\rapha\.gemini\Site\reports\orca-team-test-2026-12-08")
 OUT_MD = HERE / "benchmarks-montecarlo-prior-sintetico-2026-12-12.md"
 OUT_SPEC = HERE / "benchmarks-vegalite-prior-preditivo.json"
@@ -223,6 +228,7 @@ def main():
         '  - "cenarios de proveniencia A/B/C sobre os disputados S5-F1..F6 + S6-F3 com SD de sensibilidade reportado por quantidade-chave"',
         '  - "cauda em 4 vias por bucket: bootstrap (teto observado), lognormal, preditiva t com intervalo de hiperparametro, GPD peaks-over-threshold com IC bootstrap"',
         '  - "sidecar benchmarks-prior-posterior.json (posterior cenario A) consumido pelo MC integrado como candidata prior_p50 no ensemble de compromisso"',
+        '  - "renderizacao PNG/SVG da spec via vl-convert quando disponivel no venv (declarada na secao de saidas)"',
         "nao_verificado:",
         '  - "hiperparametros da base (n0=8, blend de centro) sao v1 arbitrada — calibracao por arbitragem/handoff/monitoramento diario/RL (skill montecarlo-integrado, camada 0); forma GPD instavel em excedencias pequenas (IC largo declarado)"',
         "---",
@@ -364,6 +370,22 @@ def main():
         "height": 220,
     }
     OUT_SPEC.write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+    rendered = []
+    if vlc is not None:
+        png = vlc.vegalite_to_png(spec, scale=2)
+        svg = vlc.vegalite_to_svg(spec)
+        (HERE / "benchmarks-vegalite-prior-preditivo.png").write_bytes(png)
+        (HERE / "benchmarks-vegalite-prior-preditivo.svg").write_text(svg, encoding="utf-8", newline="\n")
+        rendered = [
+            ("benchmarks-vegalite-prior-preditivo.png", len(png)),
+            ("benchmarks-vegalite-prior-preditivo.svg", len(svg)),
+        ]
+    lines += ["## Saidas renderizadas (Vega-Lite via vl-convert)", ""]
+    if rendered:
+        lines += [f"- {name} ({size} bytes)" for name, size in rendered] + [""]
+    else:
+        lines += ["- vl-convert ausente no venv: spec JSON e o artefato (renderizacao declarada pendente)", ""]
+    OUT_MD.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print("\n".join(lines))
     print(f"spec: {OUT_SPEC.name} ({len(spec_values)} valores)")
 

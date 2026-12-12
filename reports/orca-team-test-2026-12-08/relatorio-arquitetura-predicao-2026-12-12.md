@@ -43,9 +43,11 @@ verificado:
   - "skills harmonizadas em camadas L1/L2/L3 com ponteiros cruzados; cookbook
     data-timeseries-forecast e indice atualizados (censo 17); testes focalizados
     e gates verdes staged"
+  - "specs Vega-Lite renderizadas em PNG/SVG via vl-convert-python (1.9.0,
+    pyproject) pelos dois scripts do pipeline, com conferencia visual das 3
+    figuras (secao 10); sem a biblioteca, os scripts declaram a ausencia e as
+    specs JSON permanecem o artefato"
 nao_verificado:
-  - "renderizacao visual das specs Vega-Lite em navegador (altair ausente no
-    venv; specs validadas estruturalmente na geracao)"
   - "variancia entre rodadas das probabilidades dos juizes externos (Decision
     1/VegaML sao medicoes datadas de cada rodada, nao constantes)"
   - "cobertura empirica dos intervalos preditivos ao longo do tempo (backtest
@@ -187,3 +189,15 @@ cenarios e revisoes substituem, nunca apagam.
   consumado.
 - Variancia entre rodadas dos juizes externos deve ser lida como incerteza de
   medicao do julgamento, nunca como erro de amostragem.
+
+## 10. Figuras renderizadas (Vega-Lite -> PNG/SVG via vl-convert)
+
+Geradas pelos dois scripts do pipeline a partir das specs JSON da rodada (mesmos
+valores); verificacao visual conferida em 2026-12-12 (outlier de 1.846s visivel
+na serie; banda neural q10–q90 integra; intervalos da camada 0 legiveis).
+
+![Distribuicoes bootstrap por tipo de hop](benchmarks-vegalite-distribuicoes.png)
+
+![Serie longitudinal e trajetoria TimesFM](benchmarks-vegalite-forecast.png)
+
+![Preditiva t por bucket (camada 0)](benchmarks-vegalite-prior-preditivo.png)

@@ -48,8 +48,10 @@ suppressores S311 cobertos pelo Record-Id
    julga candidatas; Flash-Lite audita o processo a partir do resumo factual
    montado da própria execução). Indisponível = declarado.
 5. **Vega-Lite** — specs JSON v5 (distribuições por bucket; série + banda
-   q10–q90) com os valores da amostragem **desta** rodada. Spec sem renderer é
-   artefato válido; dado inventado na spec é defeito grave.
+   q10–q90) com os valores da amostragem **desta** rodada, renderizadas em
+   PNG/SVG via vl-convert (`vl-convert-python` no pyproject) quando disponível.
+   Spec sem renderer é artefato válido (ausência declarada na saída); dado
+   inventado na spec é defeito grave.
 
 ## Camada 0 — Base sintética e pooling parcial (antes da amostragem)
 

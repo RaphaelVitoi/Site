@@ -4,7 +4,7 @@ tipo: registro
 escopo: Site
 ecossistema: nexus-sota
 autor: tinsel-alpha-free
-criado_em: 2026-12-12T13:26:22-03:00
+criado_em: 2026-12-12T13:39:36-03:00
 commit: df93b068
 classes: [interno, medido]
 config_medida:
@@ -22,7 +22,7 @@ verificado:
   - "specs Vega-Lite (distribuicoes e forecast) geradas com os valores da amostragem desta execucao"
   - "degeneracao neural do TimesFM 2.5 corrigida no engine em 2026-12-12 (extrator legacy fatiava a cabeca/padding; correcao: cauda [-horizon:]; regressao test_extract_legacy_quantiles_takes_tail_not_padding verde); camada temporal executou o caminho neural google/timesfm-2.5-200m-pytorch nesta rodada"
 nao_verificado:
-  - "renderizacao visual das specs Vega-Lite em navegador (altair ausente no venv; specs validadas estruturalmente)"
+  - "renderizacao PNG/SVG via vl-convert quando disponivel no venv (declarada na secao de saidas); sem a biblioteca, as specs JSON permanecem o artefato"
 ---
 
 # Monte Carlo integrado — Laya + VegaML + TimesFM 2.5 + Vega-Lite (2026-12-12)
@@ -64,15 +64,15 @@ Gerado por `benchmarks-montecarlo-integrado.py` (semente 20261212; skill `montec
 
 - **operacao**: minimax=prior_p50 (max_regret prior_p50=100s; mediana=116s, media=102s, media_ponderada=103s, prev_mediano_aeris=125s, prior_p50=100s); Laya JEV=0.02 sobre probs inverso-arrependimento; shortlist=mediana-robusta conf=0.16 fallback=True
   VegaML: media_minimax p=0.51, prev_subestima p=0.67, calibration=832ceabc3172
-  Gemini Decision 1: choice=prior_p50 conf=0.41 probs={'mediana': 0.24, 'media': 0.15, 'media_ponderada': 0.1, 'prev_mediano_aeris': 0.09, 'prior_p50': 0.41} subestima=0.51 lat=1724ms tokens=360 modelo=gemini-decision-1
+  Gemini Decision 1: choice=prior_p50 conf=0.41 probs={'mediana': 0.24, 'media': 0.15, 'media_ponderada': 0.1, 'prev_mediano_aeris': 0.09, 'prior_p50': 0.41} subestima=0.51 lat=1604ms tokens=360 modelo=gemini-decision-1
   ensemble (3 distribuicoes): top=media compromisso=111s (minimax puro=118s) probs={'mediana': 0.18, 'media': 0.29, 'media_ponderada': 0.15, 'prev_mediano_aeris': 0.12, 'prior_p50': 0.26} DIVERGENCIA vs minimax
 - **execucao**: minimax=media (max_regret media=129s; mediana=156s, media=129s, media_ponderada=129s, prev_mediano_aeris=188s, prior_p50=146s); Laya JEV=0.03 sobre probs inverso-arrependimento; shortlist=mediana-robusta conf=0.16 fallback=True
   VegaML: media_minimax p=0.91, prev_subestima p=0.74, calibration=832ceabc3172
-  Gemini Decision 1: choice=media conf=0.63 probs={'mediana': 0.08, 'media': 0.63, 'media_ponderada': 0.16, 'prev_mediano_aeris': 0.04, 'prior_p50': 0.09} subestima=0.41 lat=447ms tokens=356 modelo=gemini-decision-1
+  Gemini Decision 1: choice=media conf=0.63 probs={'mediana': 0.08, 'media': 0.63, 'media_ponderada': 0.16, 'prev_mediano_aeris': 0.04, 'prior_p50': 0.09} subestima=0.41 lat=433ms tokens=356 modelo=gemini-decision-1
   ensemble (3 distribuicoes): top=media compromisso=149s (minimax puro=158s) probs={'mediana': 0.1, 'media': 0.59, 'media_ponderada': 0.14, 'prev_mediano_aeris': 0.07, 'prior_p50': 0.1} consenso com minimax
 - **medicao-profunda**: minimax=media_ponderada (max_regret media_ponderada=1498s; mediana=1652s, media=1507s, media_ponderada=1498s, prev_mediano_aeris=1739s, prior_p50=1672s); Laya JEV=0.02 sobre probs inverso-arrependimento; shortlist=mediana-robusta conf=0.16 fallback=True
   VegaML: media_minimax p=0.55, prev_subestima p=0.78, calibration=832ceabc3172
-  Gemini Decision 1: choice=media_ponderada conf=0.81 probs={'mediana': 0.05, 'media': 0.06, 'media_ponderada': 0.81, 'prev_mediano_aeris': 0.03, 'prior_p50': 0.04} subestima=0.68 lat=366ms tokens=369 modelo=gemini-decision-1
+  Gemini Decision 1: choice=media_ponderada conf=0.81 probs={'mediana': 0.05, 'media': 0.06, 'media_ponderada': 0.81, 'prev_mediano_aeris': 0.03, 'prior_p50': 0.04} subestima=0.68 lat=376ms tokens=369 modelo=gemini-decision-1
   ensemble (3 distribuicoes): top=media_ponderada compromisso=281s (minimax puro=348s) probs={'mediana': 0.12, 'media': 0.27, 'media_ponderada': 0.38, 'prev_mediano_aeris': 0.11, 'prior_p50': 0.12} consenso com minimax
 
 ## Serie global (34 hops em ordem cronologica)
@@ -82,8 +82,15 @@ Gerado por `benchmarks-montecarlo-integrado.py` (semente 20261212; skill `montec
 
 ## Auditoria procedimental (Gemini 3.5 Flash-Lite)
 
-- veredito: **conforme-com-ressalvas** | guardas_ok=total | ressalvas_quantificadas=parcial
-- achados: ['Outlier Tukey [1846] mantido na medicao-profunda sem detalhamento de impacto na cauda', 'Divergencia pontual entre ensemble e minimax no bucket operacao']
-- resumo do auditor: Execucao Monte Carlo robusta com amostragem adequada, camadas de prior e ensemble validados, porem com ressalvas quanto à manutencao de outlier na medicao-profunda e divergência no minimax.
-- proveniencia: modelo=gemini-3.5-flash-lite via llm.gemini.call_gemini_flash_lite (workload=triagem, JSON) | latencia=1141ms | tokens=713 | independencia: juiz primario=Gemini Decision 1 (choice), auditor=Flash-Lite (procedimento)
+- veredito: **conforme** | guardas_ok=total | ressalvas_quantificadas=total
+- achados: ['Divergencia pontual registrada no bucket operacao resolvida pelo ensemble.']
+- resumo do auditor: Execucao monte carlo auditada com todas as guardas procedimentais atendidas e proveniencia registrada.
+- proveniencia: modelo=gemini-3.5-flash-lite via llm.gemini.call_gemini_flash_lite (workload=triagem, JSON) | latencia=842ms | tokens=638 | independencia: juiz primario=Gemini Decision 1 (choice), auditor=Flash-Lite (procedimento)
+
+## Saidas renderizadas (Vega-Lite via vl-convert)
+
+- benchmarks-vegalite-distribuicoes.png (483812 bytes)
+- benchmarks-vegalite-distribuicoes.svg (45008 bytes)
+- benchmarks-vegalite-forecast.png (268151 bytes)
+- benchmarks-vegalite-forecast.svg (24995 bytes)
 
