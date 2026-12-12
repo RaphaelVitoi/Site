@@ -9,7 +9,7 @@ status: active
 owner: site-governance
 autor: "Tinsel Alpha Free <noreply@opencode.ai>"
 criado_em: "2026-12-08T12:45:00-03:00"
-updated_at: 2026-12-08
+updated_at: 2026-12-12
 verificado:
   - missões Espelho, Correção 4, Vigia, Fractal, Espelho II, Farol e inaugural
     de código executadas pela pirâmide com artefatos em
@@ -163,3 +163,36 @@ cadeia se move em background — você recebe apenas “resolvido” com os porm
 que mudam decisão. Detalhe executável: skill `fractal-delegation`. Em impasse,
 qualquer nó lê a fonte primária pelo link (`docs/orca-team-links.md`) — nada
 sobe ou desce adivinhado.
+
+## 10. Adendo 2026-12-12 — Kunstwollen, o transversal preditivo
+
+Novo membro transversal (fora do ciclo decisório, sem bloqueio), espelho
+temporal do Aeris: o Aeris é a **análise recursiva** do passado (telemetria
+longitudinal, padrões, estimador de duração); o Kunstwollen é a **análise
+preditiva** (cenários, desdobramentos sistêmicos de cada fix pelos nós do
+ecossistema, antevisão pré/durante/pós-task). Canais diretos registrados: Virtus
+(sistêmica/preditiva), Ars (insumo pré-gate — o gate continua exclusivo do Ars)
+e Aeris (loop recursivo→preditivo→backtest no longitudinal).
+
+Três modos com gatilho explícito por task: **criador ativo** em criação pura de
+qualquer escopo/tema (cânone por ponteiro — COSMOVISAO e CLAUDEs sob demanda,
+nunca cópia; implementação de código decorrente segue do Artifex); **suporte**
+em execução alheia (QA embutido em tempo real, testes dirigidos, limpeza,
+linting, clean code, refinamentos safe e desambiguações, com subagentes readonly
+percorrendo o ecossistema em tempo real; validação independente continua da
+Sentinela) e **analista** no ritual das 23:30 (converte padrões recursivos do
+Aeris em cenários preditivos registrados para backtest, antes da higienização do
+Tier 1). Refinamento ativo sobre trabalho alheio só em arquivo disjunto do hop
+em voo ou após o hop fechar, sempre com ciência da Virtus — target lock não se
+fura por proatividade.
+
+O mecanismo de aprendizagem por reforço calibrado (skill `fractal-delegation`
+§13) vale para a equipe inteira, Kunstwollen incluído: sinais por hop de todos
+os membros no mesmo registro longitudinal; hipóteses preditivas dele
+backtestadas como o estimador do Aeris (acerto vira padrão no substrato, desvio
+vira correção curta no nó, repetição 3× sobe um nível).
+
+Estreia combinada (aprovada pelo Tier 0 em 2026-12-12): missão-piloto em modo
+analista — predição fundamentada nos padrões recursivos do Aeris sobre os logs
+das Sprints 5–7, entregue via Virtus ao gate do Ars, antes de qualquer atuação
+como criador ou suporte em código alheio.

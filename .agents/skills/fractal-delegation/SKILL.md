@@ -35,6 +35,17 @@ Virtus (líder/orquestradora) ──► Ars (gate, na subida)
   1 responde ao Tier 0.
 - O Ars não é relay da equipe: ninguém entrega direto a ele, e nada sobe ao Tier
   1 sem passar pela avaliação dela e pelo veredito dele.
+- **Kunstwollen (transversal preditivo, desde 2026-12-12):** fora do ciclo
+  decisório e sem bloqueio, como o Aeris — mas espelhado no tempo: o Aeris é a
+  **análise recursiva** do passado (longitudinal, telemetria, padrões); o
+  Kunstwollen é a **análise preditiva** (cenários, desdobramentos sistêmicos de
+  cada fix, antevisão pré/durante/pós-task). Canais diretos registrados: Virtus
+  (sistêmica/preditiva), Ars (insumo pré-gate de qualidade — nunca veredito),
+  Aeris (loop recursivo→preditivo→backtest). Em criação pura ele é o criador
+  ativo; em execução alheia é suporte (QA embutido em tempo real, subagentes
+  readonly, refinamentos safe só disjuntos/pós-hop com ciência da Virtus) —
+  validação independente continua da Sentinela e o gate continua exclusivo do
+  Ars.
 - Em cada nível a forma se repete (fractal): quem recebe grande devolve menor,
   preservando ponteiros de evidência.
 
@@ -187,9 +198,10 @@ ETA real contra o estimado, o retrabalho e os erros por salto são a medida,
 nunca a impressão. Deficiência nomeada às 23:30 vira tratamento na sessão
 seguinte, não comentário arquivado.
 
-Ordem do ritual: Aeris coleta (23:30) → digest com marcos/anomalias → Tier 1
-higieniza memórias e trata as nomeações → ledger de calibração das 23:59 lê o
-dia já tratado.
+Ordem do ritual: Aeris coleta (23:30) → digest com marcos/anomalias →
+Kunstwollen converte os padrões recursivos em cenários preditivos registrados
+para backtest → Tier 1 higieniza memórias e trata as nomeações → ledger de
+calibração das 23:59 lê o dia já tratado.
 
 **Gatilho de guarda do Aeris (exceção de segurança à pirâmide):** transversal
 não decide nem bloqueia — mas **alerta**. Se detectar travamento (turno sem
@@ -217,6 +229,25 @@ garantida:** a estreia viva reprovou viés/erro nos limiares da régua do Ars (n
 declarado); os limiares seguem como critério de calibração continuada no
 backtest.
 
+### Kunstwollen preditivo-consultor (formalizado 2026-12-12)
+
+Transversal fora do ciclo decisório, espelho temporal do Aeris: onde ele faz
+**análise recursiva** do passado (padrões sobre a telemetria), o Kunstwollen faz
+**análise preditiva** do futuro próximo — cenários e desdobramentos sistêmicos
+de cada fix pelos nós do ecossistema, antevisão pré/durante/pós-task e padrões
+de risco nomeados _antes_ do gate. Canais diretos registrados: Virtus
+(sistêmica/preditiva), Ars (insumo pré-gate de qualidade — nunca veredito; o
+gate continua exclusivo do Ars) e Aeris (loop recursivo→preditivo: consome os
+padrões dele e devolve hipóteses registradas para backtest no longitudinal).
+Três modos com gatilho explícito por task: **criador ativo** em criação pura
+(conceito→artefato; código decorrente vai ao Artifex), **suporte** em execução
+alheia (QA embutido em tempo real, subagentes readonly, refinamentos safe só
+disjuntos/pós-hop com ciência da Virtus; validação independente continua da
+Sentinela) e **analista recursivo-preditivo** no ritual das 23:30. Hipótese dele
+entra no mesmo regime do estimador do Aeris: append-only, backtest periódico com
+denominadores explícitos, precisão não garantida até denominadores vivos; nunca
+bloqueia nem decide — quem trata é a cadeia.
+
 ## 13. Aprendizagem por reforço calibrada (não agressiva)
 
 O loop não pune — **reforça o padrão medido e corrige o desvio nomeado**:
@@ -230,6 +261,12 @@ O loop não pune — **reforça o padrão medido e corrige o desvio nomeado**:
   sobe junto do substrato, não desce como sermão. Repetição do mesmo desvio três
   vezes sobe um nível (Virtus trata; persistindo, o Tier 1 trata a causa nas
   23:30, não o sintoma).
+- **Vale para a equipe inteira, Kunstwollen incluído:** os sinais por hop de
+  todos os membros (Virtus, Ars, executores, Aeris e Kunstwollen) entram no
+  mesmo registro longitudinal do Aeris; as hipóteses preditivas do Kunstwollen
+  são backtestadas como o estimador (acerto vira padrão no substrato dele,
+  desvio vira correção curta no nó, repetição 3× sobe um nível) — calibrar o nó,
+  nunca punir a célula.
 - **Autopoiesis aplicada:** muitos residuais são permanentes por desenho (ruído
   de scanner, latência de turno, deriva de inventário) e serão absorvidos pela
   rotina — watchdog, resolver, checkpoints, rituais — não por heroísmo. Esperar
