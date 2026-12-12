@@ -132,6 +132,16 @@ Estimador (publicado por salto, sem caixa-preta):
 - Faixa: [p25, p75] se n ≥ 8; senão [mediana/2, mediana×2].
 - σ = máx(0,30 × mediana, (p75−p25)/1,349) quando disponível; com n < 8, σ =
   mediana/2.
+- **σ por tipo de hop (2026-12-12, medido sobre 34 hops S5–S7):** hop de
+  **medição profunda** (censo integral/dinâmico, duplicatas profundas,
+  revalidação com invocação de projeto) usa **σ = mediana** com n < 8 — sob
+  mediana/2, a probabilidade Monte Carlo de anomalia nesse bucket é 38% contra o
+  teto de 15% da régua; com σ = mediana o limiar prev+2σ sobe para a vizinhança
+  do p85 empírico. Hop de **operação** (gate, validação, correção curta) mantém
+  σ = mediana/2 (P(anomalia) MC = 8,8%, regime são). Hop de execução com custo
+  de medição embutido classifica-se como medição profunda para efeito de σ.
+  Outliers Tukey são nomeados e mantidos nas simulações — nunca deletados do
+  histórico.
 - Classe nova/OOD: previsão sai com faixa larga declarada e flag — nunca
   extrapola a mediana de outra classe em silêncio. (Risco nomeado: o histórico
   nasce de saltos curtos com servidor quente; build frio e integração T18 estão
@@ -179,6 +189,17 @@ Schema v2 (JSONL diário, estende o atual `id/direcao/created_at/chars/erro`):
   "atualizado_em": "<ISO>"
 }
 ```
+
+**Isomorfismo retro↔prospectivo (2026-12-12):** `msg_id` = `ids.reply_msg_id` (=
+`hop_ref` quando reply); `task_id`/`dispatch_id` = `ids.task_id`/
+`ids.dispatch_id`; `recuperabilidade_f1` = mapa de `recuperabilidade`
+(3carimbos→parede); `t_dispatch/t_start/t_reply` prospectivos são os carimbos
+que o retroativo não tem (→ `fila_s`/`execucao_s` null declarados lá);
+`fonte_hash` prospectivo (sha256 truncado de task+dispatch) ↔ `hashfonte`
+retroativo (hash da fonte F1) — mesmo papel de âncora de proveniência, formato
+distinto declarado. Buckets canônicos de tratamento: **tipo de hop**
+(operação/execução/medição-profunda) × célula classe×executor — toda análise
+nova reporta os dois eixos.
 
 `fila_s` e `execucao_s` separados: sem isso a calibração mistura espera de
 coordinator com trabalho do executor (foi o erro de 192s da Biblioteca).
@@ -231,6 +252,31 @@ de anomalia, taxa de fallback. Limiares — **régua publicada pelo Ars em
   carimbo > 5s ou classe trocada reprova o item.
 - Qualquer limiar falho sem causa nomeada aceita = **reprovado para formalizar**
   (o piloto se repete recalibrando).
+
+### Calibração medida 2026-12-12 (pós-backtests S5/S6) — sem fator global
+
+- Backtest consolidado S5+S6 (11 hops vivos, recomputado pelo Ars em
+  2026-12-10): viés mediano prev/real **1,120 PASS**, erro absoluto mediano
+  0,392 PASS, dentro-da-faixa 63,6% PASS; anomalia 18,2% FAIL (2/11: S6-F1
+  dual-executor 218 > 187; S6-F3 aceite repetitivo 1.846 > 540) e OOD 54,5% FAIL
+  (células todas n<5, máx. consolidação×Aeris n=3).
+- **Decisão: nenhum fator global.** O viés pooled já está dentro da faixa
+  [0,80–1,25]; um fator ~2× derivado só da Sprint 6 isolada (viés 0,503 em n=3,
+  dominado pelo hop-estrutura S6-F3) levaria o pooled a ~2,24 — FAIL.
+  Subestimação localizada se trata com os fatores estruturais de §5
+  (dual-executor ≥1,6×; tentativas ×N), aplicados prospectivamente com o
+  critério de saída do veredito do Ars de 2026-12-10: ≥3 hops dual e ≥3 de
+  aceite repetitivo; subconjunto ≥3 prospectivos com o fator declarado no método
+  antes do dispatch, viés mediano do subconjunto em [0,80–1,25] e zero anomalia
+  prev+2σ dentro dele.
+- Precisão segue **NÃO APROVADA** para formalização até células n≥5 com limiares
+  vivos; até lá a previsão sai como estimativa global/OOD com flag, nunca como
+  mediana de célula sem n.
+- Cobertura retroativa ampliada por derivação auditável (errata v2.1,
+  2026-12-12): parede conhecida 11/86 → 26/86 (30,2%) pareando despacho→reply do
+  Farol (v1) e dos saltos H2b/H3b/H4 da Biblioteca; dataset v2 congelado não
+  editado. As células do estimador (taxonomia §5) não ganham n com isso — os
+  pares recuperados são hops `cru:*`.
 
 ## 8. Piloto
 

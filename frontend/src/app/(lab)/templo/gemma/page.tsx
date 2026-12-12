@@ -38,8 +38,8 @@ export interface ChatAttachment {
   name: string;
   size: string;
   type: 'image' | 'video' | 'audio' | 'doc';
-  previewUrl?: string;
-  base64?: string;
+  previewUrl?: string | undefined;
+  base64?: string | undefined;
   textContent?: string;
   keyframes?: VideoKeyframe[];
 }
@@ -50,7 +50,7 @@ export interface Message {
   content: string;
   snapshot?: PhysicsSnapshot;
   attachments?: ChatAttachment[];
-  sources?: WebSearchSource[];
+  sources?: WebSearchSource[] | undefined;
   telemetry?: StreamTelemetry;
   modelUsed?: string;
 }

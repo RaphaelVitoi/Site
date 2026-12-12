@@ -27,7 +27,7 @@ def test_skills_library_parity_and_cookbook_schemas() -> None:
     index = SkillContextRouter(SITE_ROOT).load_index()
     stats = index["stats"]
     assert isinstance(stats, dict)
-    assert stats["local_skill_count"] == 16
+    assert stats["local_skill_count"] == 17
     assert stats["domain_count"] == 6
     assert stats["cookbook_count"] == 6
 
@@ -163,7 +163,7 @@ async def test_api_handlers_index_and_route() -> None:
     assert resp_idx.status == 200
     assert resp_idx.text is not None
     body_idx = json.loads(resp_idx.text)
-    assert body_idx["stats"]["local_skill_count"] == 16
+    assert body_idx["stats"]["local_skill_count"] == 17
     assert body_idx["stats"]["domain_count"] == 6
 
     payload = json.dumps(
@@ -260,7 +260,7 @@ def test_user_prompt_submit_hook_injects_and_fails_open() -> None:
 
 def test_skills_mcp_server_tools() -> None:
     idx = json.loads(icm_skills_index(include_overlay=False))
-    assert idx["stats"]["local_skill_count"] == 16
+    assert idx["stats"]["local_skill_count"] == 17
     assert idx["stats"]["domain_count"] == 6
 
     routed = json.loads(icm_route_skills("Audit HKCU and HKLM sha8 credentials", include_overlay=False))

@@ -276,7 +276,30 @@
       "cookbooks": [
         "data-timeseries-forecast"
       ],
-      "token_estimate": 1895
+      "token_estimate": 2259
+    },
+    "montecarlo-integrado": {
+      "domain": "data-and-knowledge",
+      "scope": "local",
+      "source_path": ".agents/skills/montecarlo-integrado/SKILL.md",
+      "summary": "Monte Carlo integrado (Laya + VegaML + TimesFM 2.5 + Vega-Lite) com calibracao sobre os buckets de telemetria da equipe Orca; perfis Aeris recursivo e Kunstwollen preditivo.",
+      "keywords": {
+        "monte carlo": 5,
+        "telemetria": 4,
+        "buckets": 4,
+        "calibracao": 4,
+        "aeris": 3,
+        "kunstwollen": 3,
+        "laya": 3,
+        "vegalite": 3
+      },
+      "explicit_aliases": [
+        "montecarlo-integrado"
+      ],
+      "cookbooks": [
+        "data-timeseries-forecast"
+      ],
+      "token_estimate": 2214
     },
     "sota-quality-gate": {
       "domain": "engineering-and-quality",
@@ -374,7 +397,7 @@
       "cookbooks": [
         "session-closure-handoff"
       ],
-      "token_estimate": 3285
+      "token_estimate": 4499
     },
     "marionetista": {
       "domain": "governance-and-handoff",
@@ -393,7 +416,7 @@
         "marionetista"
       ],
       "cookbooks": [],
-      "token_estimate": 2173
+      "token_estimate": 2236
     },
     "chrome-devtools-agent-sota": {
       "domain": "browser-and-ui-design",
@@ -695,7 +718,7 @@
         "forecast",
         "analytics"
       ],
-      "token_estimate": 578
+      "token_estimate": 596
     },
     "session-closure-handoff": {
       "domain": "governance-and-handoff",
@@ -717,10 +740,10 @@
     }
   },
   "stats": {
-    "local_skill_count": 16,
+    "local_skill_count": 17,
     "harness_skill_count": 3,
     "domain_count": 6,
     "cookbook_count": 6,
-    "full_library_tokens": 33685
+    "full_library_tokens": 37558
   }
 }
