@@ -26,6 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // '/templo*' NÃO entra: é área do operador — crawler receberia só o
   // redirect para /login (mesma regra de /dashboard, auditoria 2026-12-09).
+  // '/login' também fica fora intencionalmente (mesma família templo/dashboard).
 
   // Mapeia as 17 obras canônicas da Enciclopédia & Tratados PMev (SSOT)
   const encyclopediaRoutes = ENCYCLOPEDIA_CATALOG.map((entry) => ({

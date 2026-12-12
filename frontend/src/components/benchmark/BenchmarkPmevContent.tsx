@@ -155,7 +155,7 @@ export interface EstudoHrcBenchmark {
 export function BenchmarkPmevContent({
   data,
   estudoHrc,
-}: Readonly<{ data: BenchmarkHubPayload; estudoHrc?: EstudoHrcBenchmark }>) {
+}: Readonly<{ data: BenchmarkHubPayload; estudoHrc?: EstudoHrcBenchmark | undefined }>) {
   const [locale, setLocale] = useState<Locale>('pt');
   const [stackFilter, setStackFilter] = useState<string>('all');
   const [posFilter, setPosFilter] = useState<string>('all');
