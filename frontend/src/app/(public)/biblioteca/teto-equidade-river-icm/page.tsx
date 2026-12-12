@@ -9,12 +9,12 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
-import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
 import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
 
 const EquityCalculator = dynamic(() => import('@/components/simulator/panels/EquityCalculator'), { ssr: false });
 
@@ -48,53 +48,49 @@ Explore o orquestrador Malmuth-Harville abaixo. Atribua 90% das fichas do tornei
 
 export default function TetoEquidadeRiverPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen pb-24">
-      <ContentPageHeader
-        title="Teto de Equidade River"
-        subtitle="A barreira invisível de Valuation e a assimetria brutal de risco na última street."
-        category="Mecânica & ICM"
-        icon="fa-arrow-up-right-dots"
-      />
+    <ArticleShell
+      title="Teto de Equidade River"
+      subtitle="A barreira invisível de Valuation e a assimetria brutal de risco na última street."
+      category="Mecânica & ICM"
+      categoryHref="/biblioteca?categoria=mecanica"
+      icon="fa-arrow-up-right-dots"
+      shareTitle={`Teto de Equidade River | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/teto-equidade-river-icm`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'Motor de Diluição', href: '/biblioteca/motor-diluicao' },
+        next: { title: 'Estruturas de Torneio', href: '/biblioteca/estruturas-de-torneio' },
+      }}
+    >
+      <GlassPanel className="border-l-accent-sky group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
 
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto flex max-w-5xl flex-col gap-16">
-          <GlassPanel className="border-l-accent-sky group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors lg:p-12">
-            <SotaMarkdown content={content} />
-          </GlassPanel>
-
-          <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
-            <div>
-              <span className="text-accent-indigo-light block font-mono text-[10px] font-bold uppercase">
-                Tratado Canônico (SSOT)
-              </span>
-              <h2 className="m-0 mt-1 text-base font-black tracking-tight text-white uppercase">
-                Aprofundar na Prova Matemática Completa do River
-              </h2>
-              <p className="text-text-muted m-0 mt-1 text-sm">
-                Leia a dedução algébrica integral da equação de indiferença, teste nos 45% e paradoxo do overbet.
-              </p>
-            </div>
-            <Link
-              href={`${ROUTES.ENCICLOPEDIA}/prova-matematica-teto-river`}
-              className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 rounded-full border px-5 py-2.5 text-xs font-black tracking-widest text-white uppercase transition-colors"
-            >
-              <i className="fa-solid fa-scroll text-xs" aria-hidden="true" />
-              <span>Ler Prova Completa</span>
-            </Link>
-          </GlassPanel>
-
-          <div className="relative z-10 w-full">
-            <EquityCalculator />
-          </div>
+      <GlassPanel className="border-accent-indigo/30 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+        <div>
+          <span className="text-accent-indigo-light block font-mono text-[10px] font-bold uppercase">
+            Tratado Canônico (SSOT)
+          </span>
+          <h2 className="m-0 mt-1 text-base font-black tracking-tight text-white uppercase">
+            Aprofundar na Prova Matemática Completa do River
+          </h2>
+          <p className="text-text-muted m-0 mt-1 text-sm">
+            Leia a dedução algébrica integral da equação de indiferença, teste nos 45% e paradoxo do overbet.
+          </p>
         </div>
-      </div>
+        <Link
+          href={`${ROUTES.ENCICLOPEDIA}/prova-matematica-teto-river`}
+          className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 rounded-full border px-5 py-2.5 text-xs font-black tracking-widest text-white uppercase transition-colors"
+        >
+          <i className="fa-solid fa-scroll text-xs" aria-hidden="true" />
+          <span>Ler Prova Completa</span>
+        </Link>
+      </GlassPanel>
 
-      <ContentFooter
-        shareTitle={`Teto de Equidade River | ${SITE_CONFIG.author}`}
-        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.TETO_EQUIDADE}`}
-        backLinkHref={ROUTES.BIBLIOTECA}
-        backLinkText="Voltar para Biblioteca"
-      />
-    </div>
+      <div className="relative z-10 w-full">
+        <EquityCalculator />
+      </div>
+    </ArticleShell>
   );
 }

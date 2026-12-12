@@ -683,7 +683,7 @@ async def _read_agent_and_project_contexts(agent_clean: str) -> tuple[str, str]:
                 agent_memory = _read_file_with_cache(str(memory_file)) or ""
 
         project_context = ""
-        context_file = Path(".claude/project-context.md")
+        context_file = Path("CLAUDE.md")
         if context_file.exists():
             project_context = _read_file_with_cache(str(context_file)) or ""
         if len(project_context) > 20000:

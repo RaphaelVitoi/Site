@@ -3,6 +3,11 @@ SOTA High-Performance Binary Search & Context Resolution Engine
 Protocol Chico SOTA v7.0 GOLD - Raymond Hill (uBOL) Algorithmic Port for Python / Nexus
 """
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como matcher de binários SOTA sustentado por teste de engines core.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from __future__ import annotations
 
 

@@ -2,12 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
-import {
-  FONT_SIZE_TEXT_CLASS,
-  renderHighlightedText,
-  type MarkdownTabMode,
-  type ReaderFontSize,
-} from './types';
+import { FONT_SIZE_TEXT_CLASS, renderHighlightedText, type MarkdownTabMode, type ReaderFontSize } from './types';
 
 interface EditorialReaderViewerProps {
   readonly category: string;
@@ -244,6 +239,8 @@ export function MarkdownViewer({
     }
   };
 
+  const markdownLinkProps = onNavigateRelativeLink ? { onRelativeLinkClick: onNavigateRelativeLink } : {};
+
   return (
     <div className="flex grow flex-col space-y-2">
       {mdTab === 'formatted' ? (
@@ -306,7 +303,7 @@ export function MarkdownViewer({
                 ))}
               </div>
             )}
-            <SotaMarkdown content={body} onRelativeLinkClick={onNavigateRelativeLink} />
+            <SotaMarkdown content={body} {...markdownLinkProps} />
           </div>
         </>
       ) : (

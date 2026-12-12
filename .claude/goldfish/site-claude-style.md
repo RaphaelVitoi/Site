@@ -6,9 +6,11 @@ Leia a persona abaixo e aplique-a integralmente.
 ## PERSONA DO REVIEWER
 
 ---
+
 name: egm-style
 description: Persona Copy Editor Técnico — clareza, precisão, brevidade; elimina fluff, jargão e opiniões subjetivas.
 license: Apache-2.0
+
 ---
 
 # Mandatos Core (Contexto Goldfish Universal — SOTA)
@@ -118,15 +120,16 @@ Para cada ambiguidade de enquadramento/escopo:
 4. **Requisito de Refinamento**: exigência de precisão obrigatória para
    o Concepts Brief.
 
-
 ## DOCUMENTO ALVO (verbatim)
 
 ---
+
 title: "Governança — projeto `Site`"
 type: governance
 status: active
 owner: raphael-vitoi
-updated_at: 2026-12-02
+updated_at: 2026-12-05
+
 ---
 
 # Governança — projeto `Site`
@@ -134,37 +137,40 @@ updated_at: 2026-12-02
 **Escopo:** este arquivo vale para **`C:\Users\rapha\.gemini\Site`** e nada além.
 Regras globais vivem em `..\CLAUDE.md`; histórico medido, tabelas extensas e notas de calibração detalhadas residem no anexo modular [`docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md`](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md) (para manter este núcleo `< 46.000 B` no harness Hermes sem perda de endereços `§0..§10`).
 
-**Última revisão:** 2026-12-02 (-03:00) · Protocolo Chico SOTA v8.0 GOLD.
+**Última revisão:** 2026-12-07 (-03:00) · Protocolo Chico SOTA v8.0 GOLD.
+
+**Relógio de revisão:** este documento é auditado a cada ciclo quinzenal (schedule agêntico — `reports/REGISTRO-2026-12-07-auditoria-quinzenal-integral.md`). Subseções datadas preservam a cadeia temporal de decisões por desenho (operadores e modelos evoluem juntos desde a origem); poda só por supersessão declarada, nunca por reescrita silenciosa.
 
 ---
 
 ## 0. Identidade, soberania e governança piramidal
 
-Hierarquia canônica de 8 Tiers sob Soberania de **Raphael Vitoi**. **A composição vigente de membros vive em `data/model_catalog.json`** (`tests/test_model_catalog.py`), validado contra `data/agent_identities.json`, `llm/model_registry.py`, `data/ollama_models.json`, `data/agents_manifest.json` e `data/system_config.json`. Este documento define os papéis e regras; listas de membros não se duplicam em prosa.
+Hierarquia canônica de 8 Tiers sob Soberania de **Raphael Vitoi**. **A composição vigente de membros vive em `data/model_catalog.json`** (`tests/test_model_catalog.py`), validado contra `data/agent_identities.json`, `llm/model_registry.py`, `data/ollama_models.json`, `data/agents_manifest.json` e `data/system_config.json`. Este documento define papéis, regras e **preferências de alocação por papel**; o inventário (quem existe, status, fonte) não se duplica em prosa — o que segue são preferências, não a lista.
 
-- **Tier 0 — Raphael Vitoi:** Soberania, Liderança e Veto Máximo. Dev/Arquiteto Responsável, conceituação PMev e validação final. (*Companion:* Microsoft 365 Copilot — assistente pessoal fora da frota autônoma.)
-- **Tier 1 — Coletivo `CHICO` (Núcleo Cognitivo Mestre):** **Antigravity Desktop `2.35.1` / IDE `2.9.0` / CLI `1.5.17` / SDK `v0.1.24`** (quatro componentes da linha de produto `2.0`; os números são versões de build por componente, não tiers) é a superfície primária (`Visual Studio v1.0.261116.0`, `Zed v1.5.0 ACP`, `VSCode / VSCode Insiders + Copilot` secundários). **Não existem feudos funcionais** nem proibições artificiais: modelos equivalentes cobrem uns aos outros sem exclusividade. Preferências operacionais:
-  - Design, Brainstorm, Planejamento e Curadoria/Documentação: família **Gemini 4** via Antigravity (`Gemini 4 Argon`, `Carbon` e `Neon` para Planejamento/Orquestração; `Gemini 4 Hydrogen` para Execução/Fluxo Agêntico; `Gemini 3.8 Flash` selecionável direto no App em Low/Medium/High), em alinhamento com **Google A2UI 1.0 + Stitch + AI Studio** e o trio Tier 2 **(Exa-Stitch-Jules)**.
-  - Governança, Contratos, Âncoras e Código Cirúrgico: `Claude Opus 5.5+` e `Claude Sonnet 5.5+` (`Opus` pode atuar solo ou como orquestrador; `Sonnet` atua como executor, sem função solo nem de orquestrador). Deep Reasoning: `ChatGPT 6.0 Sol+` e `Claude Opus 5.5+`. Pesquisa/Arquitetura Macro: `ChatGPT 6.0 Terra+` e Fast (`Codex GPT-6 Luna`). Engenharia pontual densa e execução agêntica concreta: `Devin Next (SWE 2.0 Flash Medium)` (`swe-2-flash`) e `Devin Next (SWE 1.7 Slow)` (`swe-1.7-slow`) — condutores dos modelos Tier 1 `swe-*` em codificação e execução agêntica pontual, 'faz-tudo' de especialidade pontual e estruturada; **Devin Cloud** (sessões managed `devin-...`) integra o coletivo no mesmo papel (Tier 0, 2026-11-28).
-  - *Pirâmide de papéis por linhagem (decisão Tier 0, 2026-11-28; vence listas divergentes):*
-    - **Topo (uso pontual, reasoning/verificação crítica):** `Claude Fable` (indisponível: fora da cota da assinatura, sem rota) · `ChatGPT 6 Astra+` (limitado a `low`/`medium` por cota flat-fee) · `Gemini 4 Carbon+`.
-    - **Orquestração e Planejamento (inclui papéis de design/topologia):** `Claude Opus 5.5+` · `ChatGPT 6.0 Terra/Sol+` · `Gemini 4 Neon/Argon+`.
-    - **Executores e Fluxo Agêntico (nunca solo nem orquestrador):** `Claude Sonnet 5.5+` · `ChatGPT 6.0 Luna+` · `Gemini 4 Hydrogen`.
-    - **Subagentes, triagem, linting (baratos, baixa latência):** `Claude Haiku 5.5+` · `Gemini 3.8 Flash` · `Gemini 3.5 Flash-Lite`.
-  - *Avatar `chico`:* persona agêntica de **representação pontual** do Coletivo (situações burocráticas/representativas); qualquer membro do Tier 1 pode assumi-la. Não é Tier próprio nem identidade de autoria: a `Assinatura:` continua do condutor individual.
-  - *Notação `+` e Retirados:* `+` indica linha viva em `llm/model_registry.py`; modelo aposentado em `data/model_catalog.json` (`aposentados`) / `MODELOS_RETIRADOS` sai da rota e não vira fallback silencioso. Alias interno (ex.: `gpt-6.0-luna`) não vai ao provedor — usa-se o ID resolvido no registry.
-  - *Assinaturas Pro (`Faixa.FLAT_FEE`):* cotas flat-fee ativas têm precedência sobre pay-as-you-go (ver §3.2).
-  - Cooperação não autoriza cópia privada de MCP, plugin ou hook (§7 de `..\CLAUDE.md`).
-- **Tier 2 — Superagentes de Nuvem & Pesquisa (`data/model_catalog.json`):** trio **(Exa-Stitch-Jules)** via pool OpenRouter Tier 2 (fallback Tiers 4/1, §3.1). **Hermes Agent** é harness/condutor (não identidade): roteia modelos free dinamicamente, recebe sufixo `b` e é **blindado da calibração**.
-- **Tier 3 — Frota Especialista:** batch e dream replay (pool OpenRouter Tier 3, fallback Tier 6 local). **llama.cpp** é harness/condutor (sufixo `b`, blindado da calibração).
-- **Tier 4 — Subagents Dedicados:** pool OpenRouter Tier 4 (fallback Tier 3); base local substituiu `gemma4:31b-cloud` descontinuado em 2026-11-10.
-- **Tier 5 — Bots de Integração & Scanners.**
-- **Tier 6 — Modelos Locais, Edge AI & Aceleração Numérica:** **execução estritamente local** (`data/ollama_models.json`; Ollama `:cloud` descontinuado em 2026-11-10), absorvendo carga de rotina para blindar energia do Tier 0 e evitar custos de servidores/VMs ($\text{Topo} \longrightarrow \text{Base} \longrightarrow \text{Topo} \longrightarrow \infty$).
-- **Tier 7 — Barramento de Base.**
+### Classes de fato neste documento
+
+Fatos **EXTERNOS** (gerações de modelo, preços, disponibilidade — taxonomia da seção 13.A do M.O.) vivem nos catálogos (`data/model_catalog.json`, `llm/model_registry.py`) com revisão datada; onde este texto os cita (composição de tiers acima, faixas em §3.2), valem como snapshot daquela revisão, nunca como invariante — reconsultar o catálogo antes de decidir. Fatos INTERNOS e MEDIDOS seguem suas âncoras próprias (§9 deste documento; seção 13 do M.O.).
+
+* **Tier 0 — Raphael Vitoi:** Soberania, Liderança e Veto Máximo. Dev/Arquiteto Responsável, conceituação PMev e validação final. (*Companion:* Microsoft 365 Copilot — assistente pessoal fora da frota autônoma.)
+* **Tier 1 — Coletivo `CHICO` (Núcleo Cognitivo Mestre):** a superfície primária é o **Antigravity** (desktop, IDE, CLI e SDK); versões e builds vivem no inventário, não aqui. **Não existem feudos funcionais** nem proibições artificiais: modelos equivalentes cobrem uns aos outros sem exclusividade. Preferências operacionais (quem exatamente compõe cada papel vive em `data/model_catalog.json`):
+  * Design, Brainstorm, Planejamento e Curadoria/Documentação: família **Gemini 4** via Antigravity, em alinhamento com **Google A2UI + Stitch + AI Studio** e o trio Tier 2 **(Exa-Stitch-Jules)**.
+  * Governança, Contratos, Âncoras e Código Cirúrgico: linhagem **Claude Opus/Sonnet** (`Opus` pode atuar solo ou como orquestrador; `Sonnet` atua como executor, sem função solo nem de orquestrador). Deep Reasoning: linhagens **ChatGPT Sol** e **Claude Opus**. Pesquisa/Arquitetura Macro: linhagens **ChatGPT Terra** e **Codex Luna**. Engenharia pontual densa e execução agêntica concreta: **Devin** (sessões managed), no mesmo papel (Tier 0, 2026-11-28).
+  * Harnesses e condutores (**WorkBuddy**, **Hermes Agent**, **llama.cpp**) não são identidades de modelo nem autores: quando inventariados, entram no tier natural com `tipo` próprio (`harness`, `condutor` ou `infra`); modelos servidos por eles recebem sufixo `b` e são blindados da calibração. A composição e a assinatura vivem em `data/model_catalog.json` / `data/agent_identities.json`.
+  * *Avatar `chico`:* persona agêntica de **representação pontual** do Coletivo (situações burocráticas/representativas); qualquer membro do Tier 1 pode assumi-la. Não é Tier próprio nem identidade de autoria: a `Assinatura:` continua do condutor individual.
+  * *Notação `+` e Retirados:* `+` indica linha viva em `llm/model_registry.py`; modelo aposentado em `data/model_catalog.json` (`aposentados`) / `MODELOS_RETIRADOS` sai da rota e não vira fallback silencioso. Alias interno não vai ao provedor — usa-se o ID resolvido no registry.
+  * *Assinaturas Pro (`Faixa.FLAT_FEE`):* cotas flat-fee ativas têm precedência sobre pay-as-you-go (ver §3.2).
+  * Cooperação não autoriza cópia privada de MCP, plugin ou hook (§7 de `..\CLAUDE.md`).
+* **Tier 1-Orca — Equipe Virtus (bots Orca sob delegação Tier 1):** time de execução subordinado ao coletivo Tier 1 — qualquer membro Tier 1 pode delegar; o supervisor Tier 1 presente responde por ela. **Líder: Virtus** (verifier e orquestradora: distribui, avalia, consolida e reporta); **Vice-líder: Ars** (verifier/classifier bloqueante: verifica, arbitra, audita e veta avanço sem evidência, sobreponível apenas por Virtus, Tier 1 ou Tier 0 com registro). Não é tier de modelo nem identidade de autoria — os bots executam na superfície Orca/OpenCode e assinam como o condutor que os delegou, quando couber autoria. Protocolo de delegação, topologia piramidal e alertas de mailbox: skill `fractal-delegation`. Relatório oficial do processo e do escopo da equipe: `docs/orca-team-report-2026-12-08.md`.
+* **Tier 2 — Superagentes de Nuvem & Pesquisa (`data/model_catalog.json`):** trio **(Exa-Stitch-Jules)** via pool OpenRouter Tier 2 (fallback Tiers 4/1, §3.1).
+* **Tier 3 — Frota Especialista:** batch e dream replay (pool OpenRouter Tier 3, fallback Tier 6 local).
+* **Tier 4 — Subagents Dedicados:** pool OpenRouter Tier 4 (fallback Tier 3); base local substituiu `gemma4:31b-cloud` descontinuado em 2026-11-10.
+* **Tier 5 — Bots de Integração & Scanners.**
+* **Tier 6 — Modelos Locais, Edge AI & Aceleração Numérica:** **execução estritamente local** (`data/ollama_models.json`; Ollama `:cloud` descontinuado em 2026-11-10), absorvendo carga de rotina para blindar energia do Tier 0 e evitar custos de servidores/VMs ($\text{Topo} \longrightarrow \text{Base} \longrightarrow \text{Topo} \longrightarrow \infty$).
+* **Tier 7 — Barramento de Base.**
 
 **Invariante de Commits e Mutações:** Todo commit/registro declara `SHA` (`git write-tree`), `Assinatura` individual e `Propósito`.
 
-- Anatomia obrigatória da `Assinatura:` — `<Nome> [Tier N] -- modelo=<id> condutor=<veiculo> ts=<ISO-8601> sha=<tree-sha> supervisao=assistida|automatizada sessao=<id>` (se `ts=` faltar, `.husky/commit-msg` injeta o relógio do ato).
+* Anatomia obrigatória da `Assinatura:` — `<Nome> [Tier N] -- modelo=<id> condutor=<veiculo> ts=<ISO-8601> sha=<tree-sha> supervisao=assistida|automatizada sessao=<id>` (se `ts=` faltar, `.husky/commit-msg` injeta o relógio do ato).
 
 ### Chico é o grupo; a assinatura é individual
 
@@ -182,7 +188,7 @@ Commit de agente usa e-mail de fornecedor que nunca resolve para perfil humano (
 
 `.git/config` local preserva `user.name`/`user.email` entre sessões (nunca apagar para vazio, senão cai no e-mail pessoal global do Tier 0). Conferir sempre e usar `git -c user.name='<agente>' -c user.email='<noreply>' commit` ou reapontar a local em coerência estrita com a `Assinatura:`.
 
-- **Modo bifásico `Orchestrator` (2026-11-25):** Orquestradores autorizados: `Gemini 4 Argon`, `Gemini 4 Carbon`, `Gemini 4 Neon` e `Claude Opus 5.5`. Executores: `Gemini 4 Hydrogen` e `Claude Sonnet 5.5`; Sonnet atua como executor, nunca solo ou como orquestrador. A `Assinatura:` primária e `-c user.name` pertencem ao **Executor**; o Orquestrador vai em `Co-authored-by:` (`Co-authored-by: Gemini 4 Carbon <noreply@google.com>` no duo `Carbon -> Hydrogen`). Em execução solo permitida (ex.: `Gemini 4 Carbon` solo), o condutor assina individualmente (`git -c user.name="Gemini 4 Carbon" -c user.email="noreply@google.com"` + `Assinatura: Gemini 4 Carbon [Tier 1] -- modelo=gemini-4-carbon condutor=antigravity ...`). Na calibração registra-se `conductor_model="gemini-4-carbon"` (solo) ou `"orchestrator:<orquestrador>+<executor>"` (duo).
+* **Modo bifásico `Orchestrator` (2026-11-25):** Orquestradores autorizados: `Gemini 4 Argon`, `Gemini 4 Carbon`, `Gemini 4 Neon` e `Claude Opus 5.5`. Executores: `Gemini 4 Hydrogen` e `Claude Sonnet 5.5`; Sonnet atua como executor, nunca solo ou como orquestrador. A `Assinatura:` primária e `-c user.name` pertencem ao **Executor**; o Orquestrador vai em `Co-authored-by:` (`Co-authored-by: Gemini 4 Carbon <noreply@google.com>` no duo `Carbon -> Hydrogen`). Em execução solo permitida (ex.: `Gemini 4 Carbon` solo), o condutor assina individualmente (`git -c user.name="Gemini 4 Carbon" -c user.email="noreply@google.com"` + `Assinatura: Gemini 4 Carbon [Tier 1] -- modelo=gemini-4-carbon condutor=antigravity ...`). Na calibração registra-se `conductor_model="gemini-4-carbon"` (solo) ou `"orchestrator:<orquestrador>+<executor>"` (duo).
 
 ### O catálogo de identidades é `data/agent_identities.json`, e este arquivo não o copia
 
@@ -190,7 +196,7 @@ Pares canônicos (`author`, `email`, `vehicle`, `model`) vivem exclusivamente em
 
 ### A regra passou a ser executável — e a ordem das duas metades importa
 
-`.husky/commit-msg` executa quatro checagens em cascata (`tests/test_hook_commit_msg.py`): (1) sem linha `Assinatura:` $\rightarrow$ **bloqueia**; (2) autor **diverge** da `Assinatura:` normalizada $\rightarrow$ **bloqueia**; (3) autor fora do catálogo $\rightarrow$ **avisa**; (4) Tier diverge $\rightarrow$ **avisa**. Sem exceção invocável fora de arbitragem explícita. Detalhes históricos no [Anexo](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md#1-doutrina-detalhada-de-tiers-primazia-da-base-e-autoria-0).
+`.husky/commit-msg` executa quatro checagens em cascata (`tests/test_hook_commit_msg.py`): (1) sem linha `Assinatura:` $\rightarrow$ **bloqueia**; (2) autor **diverge** da `Assinatura:` normalizada $\rightarrow$ **bloqueia**; (3) autor fora do catálogo $\rightarrow$ **avisa**; (4) Tier diverge $\rightarrow$ **avisa**. Sem exceção invocável fora de arbitragem explícita. Os avisos (3) e (4) são warn-only por desenho: bloquear impediria o commit-bootstrap de um condutor ainda não catalogado, cujo remédio sancionado é catalogá-lo no mesmo commit — a trava dura é o pre-commit somado ao catálogo, não o aviso. Detalhes históricos no [Anexo](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md#1-doutrina-detalhada-de-tiers-primazia-da-base-e-autoria-0).
 
 ---
 
@@ -202,8 +208,8 @@ Pares canônicos (`author`, `email`, `vehicle`, `model`) vivem exclusivamente em
 
 ### 1.0 Soberania de Commit e Push & Staging Contínuo (2026-09-25 / 2026-11-18)
 
-- **Commit e Push sob Demanda:** o agente nunca executa `git commit` nem `git push` autonomamente; apenas mediante ordem explícita do Tier 0. Alterações ficam harmonizadas e prontas para staging quando solicitado.
-- **Escopo Causal de Testes:** não reexecutar suíte integral em loop ou por erro não relacionado (ex.: rejeição de `commit-msg`); retestar estritamente o escopo alterado quando solicitado ou necessário à verificação.
+* **Commit e Push sob Demanda:** o agente nunca executa `git commit` nem `git push` autonomamente; apenas mediante ordem explícita do Tier 0. Alterações ficam harmonizadas e prontas para staging quando solicitado.
+* **Escopo Causal de Testes:** não reexecutar suíte integral em loop ou por erro não relacionado (ex.: rejeição de `commit-msg`); retestar estritamente o escopo alterado quando solicitado ou necessário à verificação.
 
 ### 1.1 Operar de host sem Windows PowerShell 5.1
 
@@ -257,13 +263,13 @@ Auditar `requirements.txt` (`-r`) além do `.venv`, e consultar `api.osv.dev` pa
 
 **Doutrina de Segredos:** nenhum segredo em `.env` ou texto versionado. Fluxo único: `HKCU:\Environment` / `HKLM:\...\Environment` $\longrightarrow$ `utils/env_loader.py` $\longrightarrow$ `os.environ` (regido por `data/credential_registry.json`).
 
-- **Pools OpenRouter:** Tiers `1..4` isolados (`OPENROUTER_TIER{1..4}_KEY_*`), dedicadas (`OPENROUTER_ANTIGRAVITY_KEY`, `OPENROUTER_DEVIN_KEY`, `OPENROUTER_HERMES_KEY`) e ponte legada (`OPENROUTER_API_KEY` $\rightarrow$ Tier 4). Circuit breaker (`llm/openrouter_pool.py`): `429` cooldown 5m/`Retry-After`; `500`, `502` ou `503` cooldown 2m; `401` ou `403` banimento (`is_revoked=True`). Failover: T1 nunca degrada; T2 $\rightarrow$ T4/T1; T4 $\rightarrow$ T3; T3 $\rightarrow$ Tier 6 local.
-- **Pools Gemini, Decision & Multimodal:** `GEMINI_API_KEY_1..5` (`llm/gemini_pool.py`), `DECISION_API_1..3` (`llm/decision_pool.py`, cascata **Laya S1 $\rightarrow$ `gemini-decision-1`**), `GEMINI_{TTS,VIDEO,IMAGE,TRANSLATE}_KEY` + `OPENROUTER_GEMINI_*` (`llm/media_pool.py`), `OLLAMA_API_KEY`/`OLLAMA_CLOUD_KEY` e `HF_TOKEN`/`HF_CREDENTIALS` (`hf-token` e `hf-credentials` distintos; zero duplicata `HF_KEY`).
-- **Auditoria, ICM Skills & Arbitragem +ROI:** `audit-keys` (shim `~\.gemini\bin\audit-keys.cmd`; `Audit-KeyPools.ps1` nao existe no repo) audita sem vazar segredos. `skills_library/CONTEXT.md` + `core/skill_router.py` + MCP `icm-skills-router` entregam contexto MECE por domínio; `core/decision_roi_engine.py` integra **Laya S1 / `gemini-decision-1`** no filtro/arbitragem `+ROI` (ver [Anexo §2](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md#2-notas-históricas-de-portões-dependências-e-roteamento-13) e `docs/POOLS-DE-CHAVES.md`).
+* **Pools OpenRouter:** Tiers `1..4` isolados (`OPENROUTER_TIER{1..4}_KEY_*`), dedicadas (`OPENROUTER_ANTIGRAVITY_KEY`, `OPENROUTER_DEVIN_KEY`, `OPENROUTER_HERMES_KEY`) e ponte legada (`OPENROUTER_API_KEY` $\rightarrow$ Tier 4). Circuit breaker (`llm/openrouter_pool.py`): `429` cooldown 5m/`Retry-After`; `500`, `502` ou `503` cooldown 2m; `401` ou `403` banimento (`is_revoked=True`). Failover: T1 nunca degrada; T2 $\rightarrow$ T4/T1; T4 $\rightarrow$ T3; T3 $\rightarrow$ Tier 6 local.
+* **Pools Gemini, Decision & Multimodal:** `GEMINI_API_KEY_1..5` (`llm/gemini_pool.py`), `DECISION_API_1..3` (`llm/decision_pool.py`, cascata **Laya S1 $\rightarrow$ `gemini-decision-1`**), `GEMINI_{TTS,VIDEO,IMAGE,TRANSLATE}_KEY` + `OPENROUTER_GEMINI_*` (`llm/media_pool.py`), `OLLAMA_API_KEY`/`OLLAMA_CLOUD_KEY` e `HF_TOKEN`/`HF_CREDENTIALS` (`hf-token` e `hf-credentials` distintos; zero duplicata `HF_KEY`).
+* **Auditoria, ICM Skills & Arbitragem +ROI:** `audit-keys` (shim `~\.gemini\bin\audit-keys.cmd`; `Audit-KeyPools.ps1` nao existe no repo) audita sem vazar segredos. `skills_library/CONTEXT.md` + `core/skill_router.py` + MCP `icm-skills-router` entregam contexto MECE por domínio; `core/decision_roi_engine.py` integra **Laya S1 / `gemini-decision-1`** no filtro/arbitragem `+ROI` (ver [Anexo §2](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md#2-notas-históricas-de-portões-dependências-e-roteamento-13) e `docs/POOLS-DE-CHAVES.md`).
 
 ### 3.2 Precedência Econômica, Prioridade de Assinaturas Pro e Sustentação por Modelos Free em Nuvem
 
-Pirâmide quádrupla de alocação econômica: (1) **`Faixa.FLAT_FEE`** (cotas Pro/Max ativas: atualmente **Google AI Studio Pro** e **Devin Desktop SWE-2 Flash Medium**; Anthropic Pro/Max e OpenAI Plus/Pro marcadas `cota_por_assinatura=False` enquanto desativadas); (2) **Edge & Free Runtimes** (**Ollama** estritamente local, **llama.cpp** Qwen local, **Hermes Agent** com modelos free em nuvem, sufixo `b`, zero custo de VM/GPU dedicada); (3) **Pools Multi-Tier OpenRouter** (`T1..T4` + dedicadas + multimodais); (4) **Pay-as-you-go** sob tetos de `esforcos_autorizados`.
+Pirâmide quádrupla de alocação econômica: (1) **`Faixa.FLAT_FEE`** (cotas Pro/Max ativas: atualmente **Google AI Studio Pro** e **Devin Desktop SWE-2 Flash Medium**; Anthropic Pro/Max e OpenAI Plus/Pro marcadas `cota_por_assinatura=False` enquanto desativadas); (2) **Edge & Free Runtimes** (**Ollama** estritamente local, **llama.cpp** Qwen local, **Hermes Agent** com modelos free em nuvem, zero custo de VM/GPU dedicada); (3) **Pools Multi-Tier OpenRouter** (`T1..T4` + dedicadas + multimodais); (4) **Pay-as-you-go** sob tetos de `esforcos_autorizados`.
 
 ---
 
@@ -314,6 +320,10 @@ A lista vigente de MCPs, plugins e hooks compartilhados tem **fonte única** em 
 
 Capacidades opcionais fora do núcleo default são invocadas sob demanda proporcional e revertidas ao terminar, seguindo faseamento sequencial (planejar $\rightarrow$ implementar $\rightarrow$ diagnosticar $\rightarrow$ browser $\rightarrow$ auditar $\rightarrow$ revisar) sem concorrência indevida em browser/deploy/auth.
 
+### Substrato do harness — permissões e slots moram no condutor
+
+Este documento governa o repositório; o substrato de cada harness (config de permissões, slot de contexto/alma, interpretador padrão, scanner de comandos) vive na superfície do respectivo condutor (feudo §8.7 da raiz) e é governado pela memória/soul dele — nunca presumido transparente. Colisões medidas nesse substrato pertencem à memória episódica do condutor dono (ex.: o scanner de permissões do OpenCode em `~/.config/opencode/opencode.json`, medido pelo condutor `tinsel-alpha` em 2026-12-07); achado fora do próprio feudo registra-se em `pendencias/<condutor>/`, sem edição por fora.
+
 ### 8.1 Perfis especializados — opcionais e selecionáveis
 
 Mecanismo de perfis locais foi aposentado em 2026-09-17 pelo Tier 0. Toda capacidade nova entra pelo núcleo (`..\nucleo\nucleo_compartilhado.json`), com aprovação por mérito/ROI (+ROI), sem duplicidade nem `remember`/`desktop-commander`.
@@ -330,8 +340,8 @@ Incidentes em ferramentas locais seguem inferência causal proporcional (prior e
 
 Handoffs formais carregam `.agents/skills/site-session-handoff/SKILL.md`.
 
-- **Nota literal e append-only:** escala `0..10` com decimais sem arredondamento (`7.5` é `7.5`). Erro histórico corrige-se via `Record-AgentCalibrationCorrection.ps1` e é aplicado antes da contagem por `New-AgentCalibrationDailyEvidence.ps1`. Ledger encadeado por SHA-256 (`Register-AgentCalibrationFeedback.ps1`). Ciclo combina **observação recursiva** e **auditoria precursiva** falsificável.
-- **Semântica de "latência" em feedback (arbitragem Tier 0, 2026-11-28):** "latência" refere-se a latência **procedimental** — execução que demora mais do que deveria e poderia ser — nunca a latência mecânica de harness ou API, salvo declaração explícita em contrário.
+* **Nota literal e append-only:** escala `0..10` com decimais sem arredondamento (`7.5` é `7.5`). Erro histórico corrige-se via `Record-AgentCalibrationCorrection.ps1` e é aplicado antes da contagem por `New-AgentCalibrationDailyEvidence.ps1`. Ledger encadeado por SHA-256 (`Register-AgentCalibrationFeedback.ps1`). Ciclo combina **observação recursiva** e **auditoria precursiva** falsificável.
+* **Semântica de "latência" em feedback (arbitragem Tier 0, 2026-11-28):** "latência" refere-se a latência **procedimental** — execução que demora mais do que deveria e poderia ser — nunca a latência mecânica de harness ou API, salvo declaração explícita em contrário.
 
 #### O portão de suficiência — a unidade é a sessão
 
@@ -351,9 +361,9 @@ Paridade estrita: em prosa `veiculo@modelo` (`antigravity@gemini-4-argon`), em d
 
 #### Quando avaliar — aviso proativo, com lastro diário
 
-- **Proveniência:** `AgentCalibrationProvenance.ps1` valida `GPT/ChatGPT` $\rightarrow$ `codex`, `Claude` $\rightarrow$ `claude-code` (ou `antigravity` para `claude-opus-5.5` e `claude-sonnet-5.5`), `Gemini` $\rightarrow$ `antigravity`, `SWE` $\rightarrow$ `devin-desktop` (`swe-2-flash`, `swe-1.7-slow`), além de runtimes locais livres (`hermes-agent`, `ollama`, `llama-cpp`).
-- **Separação estrita (2026-11-15):** (1) **Coleta** (`Register-AgentCalibrationFeedback.ps1`); (2) **Auto-calibragem mínima** (`Record-AgentCalibration.ps1 -AutoMinima` após $\ge 3$ sessões e $\ge 2$ corroborações; grava `auto_calibration` sem zerar ciclo); (3) **Calibração formal** (`Record-AgentCalibration.ps1 -Tier0Present` — única operação que grava `calibration` e reinicia o portão). Retratações usam `-RetractCalibrationId ... -Tier0Present`.
-- **Lastro & Guardas:** corrida diária das 23:59 (`Register-AgentCalibrationDailyTask.ps1`), `New-AgentCalibrationDailyEvidence.ps1`, apoio TimesFM 2.0 / Monte Carlo / CFR (`Invoke-AgentCalibrationQuantitativeSupport.ps1`) e retenção de outliers (`Record-AgentCalibrationOutlier.ps1`), em **PowerShell 7+** (`pwsh`, compatível 5.1 nos gates). Ver `tests/test_calibracao_portao_por_sessao.py`.
+* **Proveniência:** `AgentCalibrationProvenance.ps1` valida `GPT/ChatGPT` $\rightarrow$ `codex`, `Claude` $\rightarrow$ `claude-code` (ou `antigravity` para `claude-opus-5.5` e `claude-sonnet-5.5`), `Gemini` $\rightarrow$ `antigravity`, `SWE` $\rightarrow$ `devin-desktop` (`swe-2-flash`, `swe-1.7-slow`), além de runtimes locais livres (`hermes-agent`, `ollama`, `llama-cpp`).
+* **Separação estrita (2026-11-15):** (1) **Coleta** (`Register-AgentCalibrationFeedback.ps1`); (2) **Auto-calibragem mínima** (`Record-AgentCalibration.ps1 -AutoMinima` após $\ge 3$ sessões e $\ge 2$ corroborações; grava `auto_calibration` sem zerar ciclo); (3) **Calibração formal** (`Record-AgentCalibration.ps1 -Tier0Present` — única operação que grava `calibration` e reinicia o portão). Retratações usam `-RetractCalibrationId ... -Tier0Present`.
+* **Lastro & Guardas:** corrida diária das 23:59 (`Register-AgentCalibrationDailyTask.ps1`), `New-AgentCalibrationDailyEvidence.ps1`, apoio TimesFM 2.0 / Monte Carlo / CFR (`Invoke-AgentCalibrationQuantitativeSupport.ps1`) e retenção de outliers (`Record-AgentCalibrationOutlier.ps1`), em **PowerShell 7+** (`pwsh`, compatível 5.1 nos gates). Ver `tests/test_calibracao_portao_por_sessao.py`.
 
 #### O prompt do heartbeat não é versionado, e é por isso que ele diverge
 
@@ -420,13 +430,11 @@ A régua viaja versionada no repositório e aplica-se igualmente a corridas cron
 **(b) Atribuição no corpo:** como a GitHub App do Jules commita sob conta do instalador, todo commit declara no corpo `Assinatura: google-labs-jules[bot] via Jules -- sessao <session_id>` e `Proposito: <razao tecnica e escopo protegido>` (§0).
 **(c) Portão de 5 fases local:** a VM do runner só testa frontend (sem PS 5.1, CDP `:9222`, dev server `:3000` nem `record_gate.py`). Branch do Jules entra na malha **exclusivamente via merge local revisado**, onde o `pre-commit` real executa (§1).
 
-
-
 ## CONTRATO DE SAIDA v2 (obrigatorio — prioridade maxima)
 
-- Portugues brasileiro, ASCII puro. Read-only: NAO edite, NAO execute comandos, NAO crie arquivos, NAO dispare handoffs.
-- OBJETO DA REVISAO = o DOCUMENTO ALVO acima. Cada finding DEVE citar secao/trecho/linha aproximada do documento. PROIBIDO finding generico sobre ecossistema, Cortex Shield, agentes ou pipeline — se nao esta no documento, nao e finding.
-- Minimo 5 findings especificos sobre o documento (ou declare-o limpo COM justificativa secao a secao).
-- Formato por finding: severidade [CRITICO|ALTO|MEDIO|BAIXO] | localizacao | problema | evidencia (trecho) | sugestao.
-- Nao recomende modelos, nao fale do seu proprio modo de operacao, nao repita o documento.
-- Finalize com contagem por severidade.
+* Portugues brasileiro, ASCII puro. Read-only: NAO edite, NAO execute comandos, NAO crie arquivos, NAO dispare handoffs.
+* OBJETO DA REVISAO = o DOCUMENTO ALVO acima. Cada finding DEVE citar secao/trecho/linha aproximada do documento. PROIBIDO finding generico sobre ecossistema, Cortex Shield, agentes ou pipeline — se nao esta no documento, nao e finding.
+* Minimo 5 findings especificos sobre o documento (ou declare-o limpo COM justificativa secao a secao).
+* Formato por finding: severidade [CRITICO|ALTO|MEDIO|BAIXO] | localizacao | problema | evidencia (trecho) | sugestao.
+* Nao recomende modelos, nao fale do seu proprio modo de operacao, nao repita o documento.
+* Finalize com contagem por severidade.

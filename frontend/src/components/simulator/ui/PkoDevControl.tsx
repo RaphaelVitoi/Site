@@ -43,7 +43,7 @@ export function PkoDevControl({ pkoValue, onPkoChange, preview, isBaseline = fal
 							<span className="text-[0.75rem] font-black tracking-[0.25em] text-white uppercase">
 								Módulo PKO · Peso do Bounty
 							</span>
-							<span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 text-[0.55rem] font-black tracking-widest text-amber-300 uppercase shadow-[0_0_12px_rgba(251,191,36,0.15)]">
+							<span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 text-[0.6rem] font-black tracking-widest text-amber-300 uppercase shadow-[0_0_12px_rgba(251,191,36,0.15)]">
 								Em desenvolvimento
 							</span>
 						</div>
@@ -104,7 +104,7 @@ export function PkoDevControl({ pkoValue, onPkoChange, preview, isBaseline = fal
 										<dt className="text-[0.6rem] font-black tracking-widest text-text-darker uppercase">
 											RP {lado === 'ipRp' ? 'Agressor (IP)' : 'Defensor (OOP)'}
 										</dt>
-										<span className="text-[0.55rem] font-mono text-amber-300/60 uppercase">Preview PKO</span>
+										<span className="text-[0.6rem] font-mono text-amber-300/60 uppercase">Preview PKO</span>
 									</div>
 									<dd className="m-0 mt-2 text-white text-base font-bold">
 										{preview.vanilla[lado].toFixed(1)}% vanilla →{' '}

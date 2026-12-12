@@ -46,14 +46,25 @@ async function startFrontend({ root, base, deadline, logs, lock, lockPath }) {
   let ready = false;
   try {
     if (await isFrontendReady(base)) return 'reused';
-    const outLog = await open(path.join(logs, 'dev-frontend.log'), 'a');
-    const errLog = await open(path.join(logs, 'dev-frontend.err.log'), 'a');
+    const outPath = path.join(logs, 'dev-frontend.log');
+    const errPath = path.join(logs, 'dev-frontend.err.log');
+    let outLog;
+    let errLog;
     let spawnError;
     try {
-      const isWin = process.platform === 'win32';
-      const cmd = isWin ? 'cmd.exe' : 'npm';
-      const args = isWin ? ['/c', 'npm', 'run', 'dev'] : ['run', 'dev'];
-      child = spawn(cmd, args, {
+      // Spawn direto do binario do Next via node (sem cmd.exe/npm no meio):
+      // medido em 2026-12-07 que qualquer camada cmd no caminho detached do
+      // Windows perde os handles de saida -- o sink recebia apenas prompts
+      // de Ctrl-C, nenhuma linha do Next, em tres variantes testadas (fd
+      // via stdio, redirecao como argumento e launcher .cmd). O spawn
+      // direto com fds e o mesmo padrao que o backend (python) ja usa com
+      // sucesso. O hook predev do npm (ensure-dev-backend) fica de fora:
+      // os chamadores do lifecycle sobem o backend antes do frontend.
+      outLog = await open(outPath, 'a');
+      errLog = await open(errPath, 'a');
+      const port = new URL(base).port || '3000';
+      const nextBin = path.join(root, 'node_modules', 'next', 'dist', 'bin', 'next');
+      child = spawn(process.execPath, [nextBin, 'dev', '-p', port], {
         cwd: path.join(root, 'frontend'),
         detached: true,
         windowsHide: true,
@@ -65,8 +76,8 @@ async function startFrontend({ root, base, deadline, logs, lock, lockPath }) {
       });
       child.unref();
     } finally {
-      await outLog.close();
-      await errLog.close();
+      await outLog?.close();
+      await errLog?.close();
     }
     while (Date.now() < deadline) {
       if (spawnError) throw spawnError;

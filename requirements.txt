@@ -8,9 +8,9 @@
 aiofiles>=25.1.0
 aiohttp>=3.14.5
 aiosqlite>=0.22.1
-fastapi>=0.165.2
+fastapi>=0.168.0
 multidict>=7.2.1
-uvicorn[standard]>=0.55.0
+uvicorn[standard]>=0.56.0
 winloop>=0.8.4; sys_platform == 'win32'
 
 # ── PYDANTIC & SETTINGS ───────────────────────────────────────────────────────
@@ -21,7 +21,7 @@ pydantic-settings>=2.16.4
 numpy>=2.5.5
 pandas>=3.1.2
 networkx>=3.7
-scikit-learn>=1.9.1
+scikit-learn>=1.10.0
 
 # ── VISUALIZACAO GRAFICA & TELEMETRIA ────────────────────────────────────────
 
@@ -29,22 +29,23 @@ scikit-learn>=1.9.1
 # SEGURANCA: chromadb movido para extra opcional `legacy-chroma` no pyproject.toml (Onda 1C).
 lancedb>=0.42.1,<1.0.0
 pyarrow>=26.0.1
-onnxruntime>=1.32.0
+onnxruntime>=1.32.0; python_version < '3.15'
 
 # ── CLIENTES LLM, AGENTES & MCP ──────────────────────────────────────────────
-google-genai>=3.7.0
+google-genai>=3.9.0
 google-antigravity>=0.1.24
 httpx>=0.29.0
 mcp>=2.3.0
-laya>=0.5.12
+laya>=0.6.0
 vegaml>=0.20.8
+vl-convert-python>=1.9.0
 
 # ── SERIES TEMPORAIS & INFERENCIA ────────────────────────────────────────────
 accelerate>=1.16.0
 timesfm[torch]==3.0.2
 
 # ── INGESTAO DE DOCUMENTOS ───────────────────────────────────────────────────
-pypdf>=7.3.0,<8.0.0
+pypdf>=7.3.1,<8.0.0
 python-docx>=1.2.0,<2.0.0
 openpyxl>=3.1.5,<4.0.0
 Pillow>=13.0.0
@@ -58,13 +59,13 @@ nanobind>=3.1.0
 pyperclip>=1.11.0
 
 # ── UTILITARIOS ──────────────────────────────────────────────────────────────
-regex>=2026.12.6
+regex>=2026.12.10
 requests>=2.34.2,<3.0.0
 PyYAML>=6.0.4,<7.0.0
 tqdm>=4.70.1,<5.0.0
 rich>=15.0.0,<16.0.0
 python-dateutil>=4.0.0,<5.0.0
-tenacity>=9.1.4,<9.2.0
+tenacity>=9.1.4
 orjson>=3.13.0
 
 # ── FILESYSTEM & CLOUD ───────────────────────────────────────────────────────

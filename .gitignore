@@ -4,8 +4,13 @@
 # ==============================================================================
 
 # 1. INFRAESTRUTURA E RUNTIME (DENSIDADE ZERO) ────────────────────────────────
+# JSONL de memoria runtime gerado em execucao pelo S1 (append-only):
+# nao e fonte versionavel e nao deve bloquear suite_verde (marcador de arvore).
+# Os datasets data/vegaml_pseudo_*.jsonl versionados permanecem rastreados.
+data/vegaml_gold_memory-rag.jsonl
 node_modules/
 .venv/
+.venv-laya-gpu/
 __pycache__/
 *.pyc
 *.pyo
@@ -118,6 +123,7 @@ htmlcov/
 reports/cwv/*
 !reports/cwv/latest_lighthouse_production.json
 engine/avatars/*.txt
+engine/avatars/server_state.local.json
 # Indice ancorado dos registros (M.O. 13.C). DERIVADO dos frontmatters, nunca
 # mantido. Versiona-lo criaria a divergencia que a propria 13.C adverte: cache
 # commitado envelhece no primeiro registro editado sem rebuild. Nao versionado,
@@ -263,6 +269,10 @@ frontend/src/projects/subagents/
 frontend/.claude/
 /history/
 .grepai/
+
+# Resto de scratch local sem dono (auditoria de routing 2026-12-09):
+# 2 arquivos untracked, nao versionar por acidente.
+/queue/
 
 # Estado e memoria do harness WorkBuddy (2026-12-04). Fica FORA do versionamento:
 # a memoria de curto/medio prazo do harness nao e fonte de verdade do produto, e

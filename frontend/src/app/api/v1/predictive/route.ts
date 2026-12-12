@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import prisma from '@/lib/prisma';
-import { buildNexusServerUrl } from '@/lib/api-contract';
+import { buscarPerfilPreditivoDoOperador } from '@/lib/server/predictive-profile';
 import { logger } from '@/lib/logger';
 import { isOperatorEmail } from '@/lib/server/operator';
 import { resolverCorrelationId } from '@/lib/server/visitor-id';
@@ -24,80 +24,51 @@ import { resolverCorrelationId } from '@/lib/server/visitor-id';
 
 export type PredictiveSource = 'nexus-operador' | 'sem-modelo-individual' | 'sem-sessao' | 'indisponivel';
 
-const ASCII_PARA_UTF8: Record<string, string> = {
-	'Aversao ao Risco': 'Aversão ao Risco',
-	'Excesso de Agressao': 'Excesso de Agressão',
-};
-
-async function perfilDoOperador(requestId: string): Promise<Record<string, number> | null> {
-	try {
-		const headers: Record<string, string> = { 'X-Request-Id': requestId };
-		const credencial = process.env['API_SECRET_TOKEN'];
-		if (credencial) headers['Authorization'] = `Bearer ${credencial}`;
-		const res = await fetch(buildNexusServerUrl('/predictive-profile'), {
-			signal: AbortSignal.timeout(1_200),
-			cache: 'no-store',
-			headers,
-		});
-		if (!res.ok) return null;
-		const data: unknown = await res.json();
-		const bruto = (data as { profile?: unknown } | null)?.profile;
-		if (typeof bruto !== 'object' || bruto === null) return null;
-		const perfil: Record<string, number> = {};
-		for (const [chave, valor] of Object.entries(bruto as Record<string, unknown>)) {
-			if (typeof valor === 'number' && Number.isFinite(valor)) perfil[ASCII_PARA_UTF8[chave] ?? chave] = valor;
-		}
-		return Object.keys(perfil).length > 0 ? perfil : null;
-	} catch {
-		return null;
-	}
-}
-
 export async function GET(request?: Request) {
-	const requestId = resolverCorrelationId(request);
-	const responseHeaders = { 'Cache-Control': 'no-store', 'X-Request-Id': requestId };
-	const session = await auth();
-	const userId = session?.user?.id;
-	if (!userId) {
-		return NextResponse.json(
-			{ profile: null, telemetry: [], source: 'sem-sessao' satisfies PredictiveSource },
-			{ headers: responseHeaders },
-		);
-	}
+  const requestId = resolverCorrelationId(request);
+  const responseHeaders = { 'Cache-Control': 'no-store', 'X-Request-Id': requestId };
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) {
+    return NextResponse.json(
+      { profile: null, telemetry: [], source: 'sem-sessao' satisfies PredictiveSource },
+      { headers: responseHeaders },
+    );
+  }
 
-	try {
-		const events = await prisma.telemetryEvent.findMany({
-			where: { userId },
-			orderBy: { createdAt: 'desc' },
-			take: 50,
-		});
-		const telemetry = events.map((e: { evLoss: number | null; isCorrect: boolean; createdAt: Date }) => ({
-			evLoss: e.evLoss ?? 0,
-			isCorrect: e.isCorrect,
-			createdAt: e.createdAt,
-		}));
+  try {
+    const events = await prisma.telemetryEvent.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+    const telemetry = events.map((e: { evLoss: number | null; isCorrect: boolean; createdAt: Date }) => ({
+      evLoss: e.evLoss ?? 0,
+      isCorrect: e.isCorrect,
+      createdAt: e.createdAt,
+    }));
 
-		if (isOperatorEmail(session.user?.email)) {
-			const profile = await perfilDoOperador(requestId);
-			return NextResponse.json(
-				{
-					profile,
-					telemetry,
-					source: (profile ? 'nexus-operador' : 'indisponivel') satisfies PredictiveSource,
-				},
-				{ headers: responseHeaders },
-			);
-		}
+    if (isOperatorEmail(session.user?.email)) {
+      const profile = await buscarPerfilPreditivoDoOperador(requestId, 1_200);
+      return NextResponse.json(
+        {
+          profile,
+          telemetry,
+          source: (profile ? 'nexus-operador' : 'indisponivel') satisfies PredictiveSource,
+        },
+        { headers: responseHeaders },
+      );
+    }
 
-		return NextResponse.json(
-			{ profile: null, telemetry, source: 'sem-modelo-individual' satisfies PredictiveSource },
-			{ headers: responseHeaders },
-		);
-	} catch (error) {
-		logger.error('API:Predictive', 'Falha ao consultar telemetria', { error });
-		return NextResponse.json(
-			{ profile: null, telemetry: [], source: 'indisponivel' satisfies PredictiveSource },
-			{ headers: responseHeaders },
-		);
-	}
+    return NextResponse.json(
+      { profile: null, telemetry, source: 'sem-modelo-individual' satisfies PredictiveSource },
+      { headers: responseHeaders },
+    );
+  } catch (error) {
+    logger.error('API:Predictive', 'Falha ao consultar telemetria', { error });
+    return NextResponse.json(
+      { profile: null, telemetry: [], source: 'indisponivel' satisfies PredictiveSource },
+      { headers: responseHeaders },
+    );
+  }
 }

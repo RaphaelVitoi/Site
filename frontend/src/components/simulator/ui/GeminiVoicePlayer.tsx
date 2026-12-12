@@ -166,7 +166,7 @@ export function GeminiVoicePlayer({
 						<h4 className="text-[0.7rem] font-black text-white uppercase tracking-[0.2em] m-0">
 							{title}
 						</h4>
-						<p className="m-0 text-[0.55rem] text-text-dim font-medium uppercase tracking-wider">
+						<p className="m-0 text-[0.6rem] text-text-dim font-medium uppercase tracking-wider">
 							Voz Neural PT-BR Feminina • Síntese em Tempo Real
 						</p>
 					</div>
@@ -174,7 +174,7 @@ export function GeminiVoicePlayer({
 
 				<div className="flex items-center gap-2">
 					<span
-						className={`px-2 py-0.5 rounded-lg text-[0.55rem] font-mono font-bold border transition-colors ${
+						className={`px-2 py-0.5 rounded-lg text-[0.6rem] font-mono font-bold border transition-colors ${
 							isNexusActive
 								? 'bg-accent-indigo/10 border-accent-indigo/30 text-accent-indigo-light'
 								: 'bg-white/5 border-white/10 text-text-muted'
@@ -183,13 +183,13 @@ export function GeminiVoicePlayer({
 						{isNexusActive ? '✨ Gemini 3.8 Studio' : '🔊 SAPI Neural'}
 					</span>
 					{isPlaying && (
-						<div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-emerald/10 border border-accent-emerald/20 text-accent-emerald text-[0.55rem] font-mono font-bold">
+						<div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-emerald/10 border border-accent-emerald/20 text-accent-emerald text-[0.6rem] font-mono font-bold">
 							<span className="w-1.5 h-1.5 rounded-full bg-accent-emerald animate-pulse" />
 							<span>{UI_I18N.voice.transmitting}</span>
 						</div>
 					)}
 					{selectedVoice && (
-						<span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-text-muted text-[0.55rem] font-mono truncate max-w-40">
+						<span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-text-muted text-[0.6rem] font-mono truncate max-w-40">
 							{selectedVoice.name}
 						</span>
 					)}
@@ -252,7 +252,7 @@ export function GeminiVoicePlayer({
 					)}
 				</div>
 
-				<div className="flex items-center gap-4 text-[0.55rem] font-mono text-text-dim">
+				<div className="flex items-center gap-4 text-[0.6rem] font-mono text-text-dim">
 					<div className="flex items-center gap-1.5">
 						<span>{UI_I18N.voice.speed}</span>
 						<select

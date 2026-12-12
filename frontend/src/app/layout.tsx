@@ -4,13 +4,7 @@
  * ROLE: Prover a estrutura HTML unificada, injetar o globals.css, fontes e prover o contexto Dark/Cyber.
  * BINDING: [src/app/page.tsx, globals.css]
  */
-import { AuthProvider } from '@/AuthProvider';
-import { SotaGlobalSyncProvider } from '@/components/simulator/hooks/useSotaSync';
-import ScrollToTop from '@/components/ui/layout/ScrollToTop';
-import Footer from '@/components/ui/layout/Footer';
-import Header from '@/components/ui/layout/Header';
 import JsonLd from '@/components/seo/JsonLd';
-import SotaBackground from '@/components/ui/layout/SotaBackground';
 // Subconjunto gerado por scripts/fontawesome-subset.py: so os icones citados em src (19 KB de fonte contra 247 KB).
 import '@/styles/fontawesome/fontawesome-subset.css';
 import type { Metadata } from 'next';
@@ -79,13 +73,13 @@ export const metadata: Metadata = {
     locale: 'pt_BR',
     url: 'https://www.pokerracional.com',
     siteName: 'PokerRacional.com',
-    title: 'Raphael Vitoi | Nexus - Inteligência SOTA v8.0 GOLD',
+    title: 'Raphael Vitoi | Nexus - SOTA v8.0 GOLD',
     description: 'A Geometria do Risco: ICM Pós-Flop e o Paradigma da Perspectiva Matemática SOTA GOLD.',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Raphael Vitoi | Nexus - SOTA v8.0 GOLD',
-    description: 'A Nova Fronteira do Edge no Poker: ICM Pós-Flop e Inteligência Quantum GOLD.',
+    description: 'A Geometria do Risco: ICM Pós-Flop, Risk Premium e a Fronteira SOTA v8.0 GOLD do Edge no Poker.',
     creator: '@raphaelvitoi',
   },
 };
@@ -103,20 +97,11 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body
-        data-surface="laboratory"
         className={`${inter.variable} ${jetbrainsMono.variable} ${montserrat.variable} font-body bg-bg-base text-text-main selection:bg-accent-indigo-surface/30 selection:text-text-bright flex min-h-screen w-full max-w-full flex-col overflow-x-hidden antialiased`}
         suppressHydrationWarning
       >
-        <AuthProvider>
-          <SotaGlobalSyncProvider>
-            <SotaBackground />
-            <JsonLd data={rootSchema} />
-            <Header />
-            <main className="relative flex grow flex-col pt-(--header-height)">{children}</main>
-            <Footer />
-            <ScrollToTop />
-          </SotaGlobalSyncProvider>
-        </AuthProvider>
+        <JsonLd data={rootSchema} />
+        {children}
       </body>
     </html>
   );

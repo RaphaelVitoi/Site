@@ -38,6 +38,11 @@ O QUE ESTE MODULO NAO FAZ, E POR QUE:
     possivel sobre um solve; ausencia e ignorancia.
 """
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como ramo de evidência HRC do importador de solvers, sem consumidor de produto.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from __future__ import annotations
 
 from typing import Any

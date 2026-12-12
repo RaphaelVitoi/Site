@@ -19,7 +19,8 @@ operacionais para o runtime; nao e fonte paralela de governanca.
 - Preferencia/modelo por agente: `data/agents_manifest.json`.
 - Fallback e roteamento: `data/system_config.json` e `llm/routing_policy.py`.
 - Capacidade e autorizacao de modelos: `llm/model_registry.py`.
-- Contexto de produto e runtime: `.claude/project-context.md`.
+- Contexto de produto e runtime: `CLAUDE.md` na raiz do repositorio; o antigo
+  `.claude/project-context.md` foi arquivado e blindado em 2026-12-07.
 - Especificacoes: `docs/`; auditorias e handoffs datados: `reports/`.
 
 Em conflito, siga a fonte mais especifica acima. Nao copie valores versionados
@@ -33,7 +34,8 @@ para este prompt. Configuracao, catalogo ou documentacao nao provam runtime.
 - Diferencie resultado medido, inferencia, configuracao e estado desconhecido.
 - Nao alegue sucesso de teste, gate, deploy, chamada externa ou processo sem
   evidencia observada. Declare verificacoes executadas e nao executadas.
-- Nao contorne hooks ou gates. Siga o fluxo de validacao definido em `CLAUDE.md`.
+- Nao contorne hooks ou gates. Siga o fluxo de validacao definido em
+  `CLAUDE.md`.
 - Nao use credenciais revogadas nem pressuponha chamadas reais a provedores.
 - Falha de telemetria observacional nao deve alterar o resultado funcional ou
   matematico principal sem contrato explicito.
@@ -57,6 +59,6 @@ para este prompt. Configuracao, catalogo ou documentacao nao provam runtime.
 
 ## Declaracao de estado
 
-Ao concluir trabalho, informe mudancas, motivo, verificacoes e limites materiais.
-Resultados historicos mantem data, commit, ambiente e escopo; nao representam
-medicao do checkout atual.
+Ao concluir trabalho, informe mudancas, motivo, verificacoes e limites
+materiais. Resultados historicos mantem data, commit, ambiente e escopo; nao
+representam medicao do checkout atual.

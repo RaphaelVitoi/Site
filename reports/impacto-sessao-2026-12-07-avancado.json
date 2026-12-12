@@ -117,9 +117,7 @@
     "head_sha": "66916dab",
     "working_tree_dirty": 5,
     "commits_count": 2,
-    "autores": [
-      "Hy4 Flash <noreply@tencent.com>"
-    ],
+    "autores": ["Hy4 Flash <noreply@tencent.com>"],
     "arquivos_unicos_tocados": 29,
     "insercoes": 3286,
     "delecoes": 540,
@@ -294,7 +292,7 @@
     "conclusao_condensada": "Em sintese, o fechamento em `master` consolidou 2 commit(s), 29 arquivo(s) e +3286/-540 linhas; com 1 pendencia(s) aberta(s), 0 vencida(s) e CWV APROVADO=True (TTFB 88.64 ms); o lastro conferiu HEAD 041c305f e 94 revisoes de ancora, resultando em ROI qualitativo POSITIVO de 0.09; os marcos declarados foram Correcao WAL e estabilizacao TTFB com mediana de 5 navegacoes; Refatoracao de complexidade e limpeza de lint em agents/ llm/ database/; Adaptadores de escopo God Mode por especialista e contra-provas; Reconciliacao de 94 revisoes de ancora e commit 66916dab; Upgrade da skill de impacto com ROI, conclusao condensada e recomendacoes."
   },
   "impacto_roi": {
-    "baseline_artefato": "impacto-sessao-2026-12-07-avancado.json",
+    "baseline_artefato": "impacto-sessao-2026-12-07-avancado.json (snapshot anterior sobrescrito na geracao de 2026-12-07 e nunca commitado; valores antes preservados em impacto_roi.dimensoes)",
     "dimensoes": [
       {
         "nome": "pendencias_abertas",

@@ -30,6 +30,7 @@ import useSWR from 'swr';
 import { fetchJson } from '@/lib/client-fetch';
 
 import { ScenarioQuickSelector } from './ui/ScenarioQuickSelector';
+import type { Scenario } from './solver/types';
 import { generateDynamicICMQuiz } from '../quiz/icmQuizGenerator';
 
 // SOTA: Dynamic imports with ssr: false for WASM/Worker safety
@@ -51,10 +52,12 @@ const fetcher = (url: string) => fetchJson<PredictivePayload>(url, { timeoutMs: 
 
 export type { ActiveTool } from './ui/ToolContent';
 
-export default function MasterSimulator() {
+export default function MasterSimulator({
+  cenariosIniciais,
+}: Readonly<{ cenariosIniciais?: readonly Scenario[] | undefined }> = {}) {
   const isMounted = useMounted();
   const { physics, updatePhysics, isHydrated: isSyncHydrated } = useSotaSync();
-  const { scenario, setScenario, scenarios } = useScenario();
+  const { scenario, setScenario, scenarios } = useScenario(cenariosIniciais);
   const [isPending, startTransition] = useTransition();
   const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<'laboratorio' | 'dashboard' | 'referencial' | 'lente'>(
     'laboratorio',
@@ -258,10 +261,10 @@ export default function MasterSimulator() {
         {/* Espaços de trabalho do simulador — a identidade está na barra de laboratórios acima. */}
         <nav
           aria-label="Áreas de trabalho do Simulador Mestre"
-          className="sticky top-(--simulator-header-height) z-30 border-b border-white/8 bg-slate-950/60 px-4 py-2 backdrop-blur-2xl sm:px-6"
+          className="sticky top-(--simulator-header-height) z-30 border-b border-white/8 bg-slate-950/60 py-2 backdrop-blur-2xl"
         >
-          <div className="mx-auto flex max-w-7xl justify-center">
-            <div className="flex flex-wrap items-center justify-center gap-1 rounded-xl border border-white/8 bg-slate-950/60 p-1 shadow-inner">
+          <div className="sota-container flex">
+            <div className="flex w-full flex-wrap items-center justify-start gap-1 rounded-xl border border-white/8 bg-slate-950/60 p-1 shadow-inner">
               {(['laboratorio', 'dashboard', 'referencial', 'lente'] as const).map((tab) => {
                 const isActive = activeWorkspaceTab === tab;
                 const meta = getWorkspaceTabMeta(tab);
@@ -270,13 +273,13 @@ export default function MasterSimulator() {
                     type="button"
                     key={tab}
                     onClick={() => setActiveWorkspaceTab(tab)}
-                    className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-[0.58rem] font-black tracking-[0.12em] uppercase transition-all duration-200 ${
+                    className={`flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-[0.65rem] font-black tracking-[0.12em] uppercase transition-all duration-200 ${
                       isActive
                         ? 'bg-accent-indigo/20 border-accent-indigo/40 border text-white shadow-md'
                         : 'text-text-dim hover:text-text-muted border border-transparent hover:bg-white/5'
                     }`}
                   >
-                    <i className={`fa-solid ${meta.icon} text-[0.55rem] ${isActive ? 'text-accent-indigo' : ''}`} />
+                    <i className={`fa-solid ${meta.icon} text-[0.65rem] ${isActive ? 'text-accent-indigo' : ''}`} />
                     <span>{meta.text}</span>
                   </button>
                 );
@@ -288,10 +291,7 @@ export default function MasterSimulator() {
         {/* Conteúdo do Workspace Ativo */}
         <div className="w-full flex-1 py-6">
           {activeWorkspaceTab === 'laboratorio' && (
-            <section
-              className="animate-sota-in mx-auto max-w-7xl space-y-5 px-4 sm:px-6 lg:px-8"
-              aria-label="Cockpit Estratégico & Cenários"
-            >
+            <section className="animate-sota-in sota-container space-y-5" aria-label="Cockpit Estratégico & Cenários">
               {/* Atlas: cenários organizados por família estratégica */}
               <div className="rounded-2xl border border-white/8 bg-slate-950/50 p-4 shadow-lg sm:p-5">
                 <ScenarioQuickSelector scenarios={scenarios} activeId={scenario.id} onSelect={handleScenarioSelect} />
@@ -341,16 +341,13 @@ export default function MasterSimulator() {
           )}
 
           {activeWorkspaceTab === 'dashboard' && (
-            <section
-              className="animate-sota-in mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
-              aria-label="Dashboard Quântico de Telemetria e Radar"
-            >
+            <section className="animate-sota-in sota-container" aria-label="Cockpit de Telemetria & Radar SOTA">
               <div className="mx-auto mb-10 max-w-4xl space-y-4 text-center">
                 <SectionHeader
                   step="00"
                   label="Telemetria & Radar Studio"
                   title="Cockpit de Telemetria & Radar SOTA"
-                  description="A sua Assinatura Bayesiana. A Mente Preditiva monitora seus erros de EV, tensões de insolvência e distorções de Nash em tempo real."
+                  description="A sua Assinatura Bayesiana. A Mente Preditiva registra seus erros de EV, tensões de insolvência e distorções de Nash durante a sessão."
                 />
                 <div className="bg-accent-indigo/30 mx-auto h-px w-32" />
               </div>
@@ -366,16 +363,13 @@ export default function MasterSimulator() {
           )}
 
           {activeWorkspaceTab === 'referencial' && (
-            <section
-              className="animate-sota-in mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
-              aria-label="Referencial Empírico"
-            >
+            <section className="animate-sota-in sota-container" aria-label="Referencial Empírico">
               <div className="mx-auto mb-10 max-w-4xl space-y-4 text-center">
                 <SectionHeader
                   step="01"
                   label="Referencial"
                   title="Âncora Empírica (Aula 1.2)"
-                  description="Dados reais e fundamentos absolutos do motor de simulação."
+                  description="Dados reais e fundamentos do motor de simulação."
                 />
                 <div className="bg-accent-indigo/30 mx-auto h-px w-32" />
               </div>
@@ -386,10 +380,7 @@ export default function MasterSimulator() {
           )}
 
           {activeWorkspaceTab === 'lente' && (
-            <section
-              className="animate-sota-in mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
-              aria-label="Framework de Perspectiva Matemática"
-            >
+            <section className="animate-sota-in sota-container" aria-label="Framework de Perspectiva Matemática">
               <div className="mx-auto mb-10 max-w-4xl space-y-4 text-center">
                 <SectionHeader
                   step="02"

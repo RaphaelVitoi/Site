@@ -5,16 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from agents import autonomy  # noqa: F401  -- garante import antes do BASE abaixo
-
 from agents import autonomy
-
 
 BASE = Path("C:/Users/rapha/.gemini/Site")
 
 
 @pytest.mark.parametrize(
-    "relpath,agent,expected",
+    ("relpath", "agent", "expected"),
     [
         # Adaptadores nomeados: cada especialista so acessa seu subdominio.
         ("scripts/ops/foo.ps1", "@implementor", True),

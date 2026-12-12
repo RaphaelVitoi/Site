@@ -1,7 +1,9 @@
 /**
  * SOTA: Arquitetura de Superfícies & Temas
- * Centraliza a inteligência de superfícies editoriais e laboratoriais do Poker Racional.
- * Elimina duplicações da verificação de páginas editoriais claras (Light Editorial).
+ * Desde a O2 (Goldfish), Header/Footer/SotaBackground leem a superfície do
+ * SurfaceContext provido pelo shell do segmento. Este módulo resta para a
+ * única leitura por pathname que resta por desenho: o shell do grupo
+ * `(public)` (misto) resolver editorial × cockpit, e a barra de progresso.
  */
 
 export const LIGHT_EDITORIAL_ROUTES = ['/', '/quem-sou'] as const;
@@ -10,8 +12,8 @@ export const LIGHT_EDITORIAL_ROUTES = ['/', '/quem-sou'] as const;
  * Retorna true se o pathname atual corresponder a uma superfície editorial clara.
  */
 export function isLightPage(pathname: string | null | undefined): boolean {
-	if (!pathname) return false;
-	return pathname === '/' || pathname === '/quem-sou';
+  if (!pathname) return false;
+  return pathname === '/' || pathname === '/quem-sou';
 }
 
 /**
@@ -19,6 +21,6 @@ export function isLightPage(pathname: string | null | undefined): boolean {
  * (Biblioteca ou Aulas) que exibe a barra de progresso de leitura.
  */
 export function isReadingContentPage(pathname: string | null | undefined): boolean {
-	if (!pathname) return false;
-	return pathname.startsWith('/biblioteca/') || pathname.startsWith('/aulas/');
+  if (!pathname) return false;
+  return pathname.startsWith('/biblioteca/') || pathname.startsWith('/aulas/');
 }

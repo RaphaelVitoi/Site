@@ -1,5 +1,10 @@
 """Sentinela de contexto filesystem (watchdog>=7.1.1) para alteracoes em modulos Python."""
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como watchdog com consumidor de teste (test_sota_deps_roi); sem daemon runtime ligado.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from __future__ import annotations
 
 import time

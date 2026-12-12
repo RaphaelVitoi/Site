@@ -350,7 +350,7 @@ export function MasterTableVisualizer({
               y="-2"
               textAnchor="middle"
               fill="#94a3b8"
-              className="text-[0.45rem] font-black uppercase tracking-[0.2em]"
+              className="text-[0.6rem] font-black uppercase tracking-[0.2em]"
             >
               POT TOTAL
             </text>
@@ -369,7 +369,7 @@ export function MasterTableVisualizer({
           <g transform={`translate(${cx - 38}, ${cy + ry - 22})`} filter="url(#chipShadowSota)">
             <circle cx="0" cy="0" r="11" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.5" />
             <circle cx="0" cy="0" r="9" fill="none" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2 1.5" />
-            <text x="0" y="3.5" textAnchor="middle" fill="#0f172a" className="text-[0.55rem] font-black font-mono select-none">
+            <text x="0" y="3.5" textAnchor="middle" fill="#0f172a" className="text-[0.6rem] font-black font-mono select-none">
               D
             </text>
           </g>
@@ -454,7 +454,7 @@ export function MasterTableVisualizer({
                       y="3.5"
                       textAnchor="middle"
                       fill={isHero ? '#6ee7b7' : '#a5b4fc'}
-                      className="text-[0.44rem] font-mono font-black uppercase tracking-wider select-none"
+                      className="text-[0.6rem] font-mono font-black uppercase tracking-wider select-none"
                     >
                       {roleText}
                     </text>
@@ -500,7 +500,7 @@ export function MasterTableVisualizer({
                   y={y + 10}
                   textAnchor="middle"
                   fill="#ffffff"
-                  className="text-[0.52rem] font-mono font-bold select-none"
+                  className="text-[0.6rem] font-mono font-bold select-none"
                 >
                   {stackText}
                 </text>
@@ -524,7 +524,7 @@ export function MasterTableVisualizer({
                       y="3.5"
                       textAnchor="middle"
                       fill="#34d399"
-                      className="text-[0.48rem] font-mono font-black select-none"
+                      className="text-[0.6rem] font-mono font-black select-none"
                     >
                       RP {spot.heroRp.toFixed(1)}%
                     </text>
@@ -549,7 +549,7 @@ export function MasterTableVisualizer({
                       y="3.5"
                       textAnchor="middle"
                       fill="#818cf8"
-                      className="text-[0.48rem] font-mono font-black select-none"
+                      className="text-[0.6rem] font-mono font-black select-none"
                     >
                       RP {spot.villainRp.toFixed(1)}%
                     </text>

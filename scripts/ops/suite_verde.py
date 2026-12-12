@@ -83,20 +83,78 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import tempfile
 import threading
 import time
-from typing import BinaryIO, NamedTuple
+from typing import TYPE_CHECKING, BinaryIO, NamedTuple
 
-import psutil
+if TYPE_CHECKING:
+    import psutil
+else:
+    try:
+        import psutil
+    except ImportError:  # interpretador errado: a guarda no main() nomeia o erro antes de qualquer uso
+        psutil = None  # type: ignore[assignment]
 
 RAIZ = Path(__file__).resolve().parents[2]
-MARCADOR = RAIZ / ".git" / "sota-suite-verde"
-MARCADOR_BUCKETS = RAIZ / ".git" / "sota-suite-buckets.json"
+
+
+def _interpretadores_esperados(raiz: Path) -> tuple[Path, Path]:
+    return (raiz / ".venv" / "Scripts" / "python.exe", raiz / ".venv" / "bin" / "python")
+
+
+def erro_interpretador(executable: str | Path, raiz: Path | None = None) -> str | None:
+    """None se o interpretador e a .venv do repo; senao erro nomeando atual vs esperado.
+
+    Medido na Sprint 5 (F1): o python do PATH resolve a venv RAIZ (laya 0.5.13)
+    e o da .venv do Site resolve o pin declarado (laya 0.6.0) -- a mesma arvore
+    passava ou falhava conforme quem invocava. Interpretador errado e erro de
+    invocacao, nao de codigo: falha cedo, nomeando os dois lados. Sem .venv no
+    disco (clone/CI sem ambiente pinado) nao ha o que guardar -- nao bloqueia.
+    """
+    base = (raiz or RAIZ).resolve()
+    esperados = [p.resolve() for p in _interpretadores_esperados(base)]
+    if not any(e.exists() for e in esperados):
+        return None
+    atual = Path(executable).resolve()
+    if any(str(atual).lower() == str(e).lower() for e in esperados):
+        return None
+    return (
+        f"interpretador errado: atual={atual} esperado={esperados[0]}"
+        f" (alternativa: {esperados[1]}); rode com a .venv do Site "
+        "(uv run / .venv/Scripts/python.exe), nunca o python do PATH"
+    )
+
+
+def _git_dir_comum() -> Path:
+    # Em worktree linkado, .git e arquivo-ponteiro (gitdir: ...) — o diretorio
+    # comum (onde vivem lock e marcador) e o da arvore principal. Sem isso o
+    # hook quebra em worktree filho com FileNotFoundError no lock (medido em
+    # orca/workspaces/Site/lobster, 2026-12-09).
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--git-common-dir"],
+            cwd=str(RAIZ),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    comum = Path(out) if out else RAIZ / ".git"
+    return comum if comum.is_absolute() else RAIZ / comum
+
+
+GIT_DIR_COMUM = _git_dir_comum()
+MARCADOR = GIT_DIR_COMUM / "sota-suite-verde"
+MARCADOR_BUCKETS = GIT_DIR_COMUM / "sota-suite-buckets.json"
 VERSAO_DO_CONTRATO = 1
-ARQUIVO_TRAVA = RAIZ / ".git" / "sota-suite-verde.lock"
+ARQUIVO_TRAVA = GIT_DIR_COMUM / "sota-suite-verde.lock"
 OUTLIER_TEST_FILES: tuple[str, ...] = (
     "tests/test_record_index.py",
     "tests/test_timesfm_agent_calibration.py",
@@ -373,7 +431,7 @@ def _tem_xdist() -> bool:
 
 def paralelismo(extra: list[str]) -> list[str]:
     """Limita workers a 6 (ou SOTA_SUITE_WORKERS) pela RAM livre se quem chamou nao escolheu `-n`."""
-    if any(a.startswith("-n") or a == "no:xdist" for a in extra):
+    if any(a.startswith("-n") or a == _NO_XDIST for a in extra):
         return []
     if not _tem_xdist():
         return []
@@ -387,6 +445,7 @@ def paralelismo(extra: list[str]) -> list[str]:
 
 
 _PYTEST_LOG_CLI_OFF = "log_cli=false"
+_NO_XDIST = "no:xdist"
 
 
 def silencio(extra: list[str]) -> list[str]:
@@ -396,7 +455,7 @@ def silencio(extra: list[str]) -> list[str]:
 
 def _xdist_com_workers(args: list[str]) -> bool:
     """True quando a linha de comando liga o xdist com paralelismo real."""
-    if "no:xdist" in args:
+    if _NO_XDIST in args:
         return False
     for i, a in enumerate(args):
         if a == "-n" and i + 1 < len(args):
@@ -725,6 +784,37 @@ def _executar_comando_pytest(cmd: list[str]) -> int:
     return subprocess.run(cmd, cwd=str(RAIZ), check=False).returncode
 
 
+def _contraprova_cdp_serial() -> int:
+    """Lane serial da contra-prova CDP (mediana de amostras do probe).
+
+    O teste funcional de amostragem se auto-pula sob xdist (CDP concorrente
+    entre workers contaminaria a mediana) e sem o perfil Measure em :9226.
+    Aqui ele roda FORA do xdist, como contra-prova: com :9226 e o dev server
+    :3000 ativos, e medicao de verdade e reprova a suite se falhar; sem
+    qualquer um dos instrumentos, o pulo e declarado e nao reprova.
+    """
+    ausentes: list[str] = []
+    for porta, nome in ((9226, "perfil Measure (:9226)"), (3000, "dev server (:3000)")):
+        with socket.socket() as sock:
+            sock.settimeout(0.4)
+            if sock.connect_ex(("127.0.0.1", porta)) != 0:
+                ausentes.append(nome)
+    if ausentes:
+        print(f"[SUITE] contra-prova CDP pulada -- ausente: {', '.join(ausentes)} (declarado)", flush=True)
+        return 0
+    alvo = "tests/test_cwv_gate_amostragem_ttfb.py::test_mediana_e_exata_e_todas_as_amostras_sao_publicadas"
+    cmd = [sys.executable, "-m", "pytest", "-q", "--no-cov", "-p", _NO_XDIST, alvo]
+    print(f"[SUITE] contra-prova CDP serial (fora de xdist) -- {' '.join(cmd[2:])}", flush=True)
+    removido = os.environ.pop("PYTEST_XDIST_WORKER", None)
+    try:
+        returncode = _executar_comando_pytest(cmd)
+    finally:
+        if removido is not None:
+            os.environ["PYTEST_XDIST_WORKER"] = removido
+    print(f"[SUITE] contra-prova CDP serial: {'verde' if returncode == 0 else 'REPROVADA'}", flush=True)
+    return returncode
+
+
 def rodar_suite(extra: list[str]) -> int:
     """Executa a suite e, se verde E a arvore continuar limpa, grava o marcador."""
     if (erro_ram := _verificar_ram_disponivel()) is not None:
@@ -750,6 +840,13 @@ def rodar_suite(extra: list[str]) -> int:
             MARCADOR_BUCKETS.unlink(missing_ok=True)
         print("[SUITE] REPROVADA -- nenhum marcador gravado", flush=True)
         return returncode
+    cdp_returncode = _contraprova_cdp_serial()
+    if cdp_returncode != 0:
+        MARCADOR.unlink(missing_ok=True)
+        if MARCADOR.parent == MARCADOR_BUCKETS.parent:
+            MARCADOR_BUCKETS.unlink(missing_ok=True)
+        print("[SUITE] REPROVADA -- contra-prova CDP serial falhou", flush=True)
+        return cdp_returncode
     pode, porque = cacheavel()
     if not pode:
         print(f"[SUITE] verde, mas o estado nao e cacheavel ({porque}) -- marcador NAO gravado", flush=True)
@@ -971,6 +1068,10 @@ def main(argv: list[str]) -> int:
 
     if acao == "invalidate":
         return _acao_invalidar()
+    erro = erro_interpretador(sys.executable)
+    if erro is not None:
+        print(f"[SUITE] {erro}", file=sys.stderr)
+        return 2
     if acao == "check":
         return _acao_check()
     if acao == "check-head":

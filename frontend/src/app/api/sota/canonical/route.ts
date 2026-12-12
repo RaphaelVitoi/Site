@@ -15,6 +15,9 @@ const SOLVER_ENDPOINTS: Record<string, string> = {
   'kkt-implicit': '/api/v1/pmev/kkt-implicit/calibrate',
   egraph: '/api/v1/pmev/egraph/optimize',
   'solver-portfolio': '/api/v1/pmev/solver-portfolio/probe',
+  'deepstack-resolve': '/api/v1/game-theory/deepstack/resolve',
+  'rebel-pbs': '/api/v1/game-theory/rebel/pbs/evaluate',
+  'claudico-translate': '/api/v1/game-theory/claudico/translate-action',
 };
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
@@ -32,9 +35,7 @@ export async function POST(req: Request) {
 
   const record = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const solverKey = typeof record['solver'] === 'string' ? record['solver'] : '';
-  const endpoint = Object.hasOwn(SOLVER_ENDPOINTS, solverKey)
-    ? SOLVER_ENDPOINTS[solverKey]
-    : undefined;
+  const endpoint = Object.hasOwn(SOLVER_ENDPOINTS, solverKey) ? SOLVER_ENDPOINTS[solverKey] : undefined;
 
   if (!endpoint) {
     return NextResponse.json(

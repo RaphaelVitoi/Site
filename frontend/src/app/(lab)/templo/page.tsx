@@ -17,6 +17,7 @@ interface TemploModuleCard {
   readonly title: string;
   readonly badge: string;
   readonly desc: string;
+  readonly glossario: string;
   readonly icon: string;
   readonly accentClass: string;
 }
@@ -27,6 +28,8 @@ const TEMPLO_MODULES: readonly TemploModuleCard[] = [
     title: 'Panóptico (EV)',
     badge: 'Analytics & Telemetry',
     desc: 'Telemetria avançada de decisões, EV loss, heatmap espacial de mesas e auditoria preditiva.',
+    glossario:
+      'Painel que observa as decisões: telemetria, perda de EV (valor esperado) e auditoria preditiva das mesas.',
     icon: 'fa-chart-pie',
     accentClass: 'text-accent-indigo border-accent-indigo/30 bg-accent-indigo/10',
   },
@@ -35,6 +38,7 @@ const TEMPLO_MODULES: readonly TemploModuleCard[] = [
     title: 'Oráculo (Gemma)',
     badge: 'Multimodal Local',
     desc: 'Terminal conversacional com modelos locais Gemma, voz neural TTS e síntese contextual.',
+    glossario: 'Conversa com os modelos locais Gemma — multimodal, com voz neural — para analisar spots.',
     icon: 'fa-brain',
     accentClass: 'text-accent-violet border-accent-violet/30 bg-accent-violet/10',
   },
@@ -43,6 +47,7 @@ const TEMPLO_MODULES: readonly TemploModuleCard[] = [
     title: 'Laya S1 (Solvers)',
     badge: 'System-1 Multilingual',
     desc: 'Ponte visual entre o codificador System-1 Laya Multilingual e os motores CFR+, TimesFM e Pluribus.',
+    glossario: 'System-1 Laya: a camada rápida de inferência que alimenta os motores CFR+, TimesFM e Pluribus.',
     icon: 'fa-microchip',
     accentClass: 'text-accent-cyan border-accent-cyan/30 bg-accent-cyan/10',
   },
@@ -51,6 +56,8 @@ const TEMPLO_MODULES: readonly TemploModuleCard[] = [
     title: 'Mente Coletiva (RAG)',
     badge: 'RAG + Laya Predict',
     desc: 'Consulta semântica multipersona (Oráculo, Vilão, IA Dealer e Psicólogo) e inferência direta System-1.',
+    glossario:
+      'Busca semântica (RAG) multipersona — Oráculo, Vilão, IA Dealer e Psicólogo — com inferência System-1 direta.',
     icon: 'fa-brain',
     accentClass: 'text-accent-indigo border-accent-indigo/30 bg-accent-indigo/10',
   },
@@ -59,6 +66,8 @@ const TEMPLO_MODULES: readonly TemploModuleCard[] = [
     title: 'Cascata S1 (A/B)',
     badge: 'Bench & Conformal',
     desc: 'Bancada de homologação A/B entre Laya mmBERT, vegaml-0.8b, Gemini Decision e professores Qwen.',
+    glossario:
+      'Bancada comparativa A/B entre modelos System-1 (Laya mmBERT, vegaml, Gemini Decision) e professores Qwen.',
     icon: 'fa-tower-broadcast',
     accentClass: 'text-accent-amber border-accent-amber/30 bg-accent-amber/10',
   },
@@ -67,6 +76,8 @@ const TEMPLO_MODULES: readonly TemploModuleCard[] = [
     title: 'Telemetria (AGN)',
     badge: 'Cockpit Privado',
     desc: 'Saúde operacional, estado dos pools de chaves, fila de processos e orquestração em tempo real.',
+    glossario:
+      'Cockpit privado de operação: saúde dos pools de chaves, fila de processos e orquestração em tempo real.',
     icon: 'fa-satellite-dish',
     accentClass: 'text-accent-emerald border-accent-emerald/30 bg-accent-emerald/10',
   },
@@ -75,6 +86,7 @@ const TEMPLO_MODULES: readonly TemploModuleCard[] = [
     title: 'Documentos (Files)',
     badge: 'Acervo Workspace',
     desc: 'Navegador e editor de documentos, relatórios e artefatos markdown conectados ao backend Nexus.',
+    glossario: 'Acervo do workspace: navegador e editor de documentos e relatórios conectado ao backend.',
     icon: 'fa-folder-open',
     accentClass: 'text-accent-rose border-accent-rose/30 bg-accent-rose/10',
   },
@@ -120,12 +132,23 @@ export default function TemploRootPage() {
                       <span>Abrir Módulo</span>
                       <i className="fa-solid fa-arrow-right text-[10px]" aria-hidden="true" />
                     </span>
-                    <span className="text-text-dim font-mono text-[10px] uppercase">{mod.href}</span>
                   </div>
                 </GlassPanel>
               </Link>
             ))}
           </div>
+        </section>
+
+        <section aria-label="Glossário dos módulos do Templo">
+          <h2 className="mb-4 text-sm font-black tracking-widest text-white uppercase">Glossário dos módulos</h2>
+          <dl className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-2">
+            {TEMPLO_MODULES.map((mod) => (
+              <div key={mod.href} className="border-t border-white/5 pt-3">
+                <dt className="font-bold text-white">{mod.title}</dt>
+                <dd className="text-text-muted mt-1 text-sm leading-relaxed">{mod.glossario}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
         <EngineCapabilitiesPanel />

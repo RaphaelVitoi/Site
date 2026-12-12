@@ -6,7 +6,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Motor de Distorções ICM | Poker Racional',
   description:
-    'Laboratório Quântico de Distorções ICM: Matriz N-Dimensional de Bubble Factor, Nash Distortion Profiler e Downward Drift em tempo real.',
+    'Laboratório de Distorções ICM: Matriz N-Dimensional de Bubble Factor, Nash Distortion Profiler e Downward Drift em tempo real.',
 };
 
 export default function IcmDistortionsPage() {
@@ -15,7 +15,7 @@ export default function IcmDistortionsPage() {
       <ContentPageHeader
         title="Motor de Distorções ICM"
         subtitle="O epicentro da física de risco do Poker Racional. Simule e visualize a convexidade do Bubble Factor, o colapso da MDF e a assimetria do Risk Premium em qualquer configuração de mesa final."
-        category="Laboratório Quântico"
+        category="Laboratório ICM"
         icon="fa-atom"
       />
 

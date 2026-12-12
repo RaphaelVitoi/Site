@@ -69,9 +69,9 @@ export default function ComparisonRadar({
 				<div className="space-y-1.5">
 					<div className="flex items-center gap-3">
 						<div className="w-2.5 h-2.5 rounded-full bg-accent-indigo shadow-[0_0_12px_var(--color-accent-indigo)] animate-pulse" />
-						<h3 className="text-sm sm:text-base font-black text-white uppercase tracking-[0.25em] m-0 group-hover/radar:text-glow-indigo transition-all duration-500">
+						<h2 className="text-sm sm:text-base font-black text-white uppercase tracking-[0.25em] m-0 group-hover/radar:text-glow-indigo transition-all duration-500">
 							Radar Topológico & Tensões de Nash
-						</h3>
+						</h2>
 					</div>
 					<p className="text-[0.62rem] font-mono text-text-dim uppercase tracking-wider m-0">
 						Mapeamento multidimensional das distorções de ICM e do Fator Ψ · SOTA v8.0 GOLD
@@ -236,7 +236,7 @@ export default function ComparisonRadar({
 								<i className="fa-solid fa-atom animate-spin-slow" />
 								<span>Vetor de Tensão Sistêmica (Θ)</span>
 							</span>
-							<span className="text-[0.55rem] font-mono text-text-dim uppercase">
+							<span className="text-[0.6rem] font-mono text-text-dim uppercase">
 								{metricsA?.tensionIndex.toFixed(1)} / 100
 							</span>
 						</div>
@@ -350,15 +350,15 @@ export default function ComparisonRadar({
 								Cenário A · Ativo
 							</span>
 						</div>
-						<span className="text-[0.55rem] font-mono bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg text-text-muted uppercase">
+						<span className="text-[0.6rem] font-mono bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg text-text-muted uppercase">
 							{metricsA?.category === 'clinical' ? 'Estudo Clínico' : 'Referencial'}
 						</span>
 					</div>
 
 					<div>
-						<h4 className="text-base font-black text-white uppercase tracking-wider m-0">
+						<h3 className="text-base font-black text-white uppercase tracking-wider m-0">
 							{currentScenario?.name}
-						</h4>
+						</h3>
 						<p className="text-[0.65rem] text-text-dim m-0 mt-1">
 							{metricsA?.narrativeSubtitle || currentScenario?.narrativeTitle}
 						</p>
@@ -377,7 +377,7 @@ export default function ComparisonRadar({
 
 					{metricsA?.exploitDirectives && metricsA.exploitDirectives.length > 0 && (
 						<div className="p-3.5 rounded-2xl bg-indigo-500/5 border border-indigo-500/15 space-y-1.5">
-							<span className="text-[0.55rem] font-black uppercase tracking-wider text-accent-indigo block">
+							<span className="text-[0.6rem] font-black uppercase tracking-wider text-accent-indigo block">
 								Diretriz Tática (Axioma Lipe Piv):
 							</span>
 							<p className="text-[0.68rem] text-text-main leading-relaxed m-0 italic">
@@ -400,15 +400,15 @@ export default function ComparisonRadar({
 										Cenário B · Overlay Injetado
 									</span>
 								</div>
-								<span className="text-[0.55rem] font-mono bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg text-text-muted uppercase">
+								<span className="text-[0.6rem] font-mono bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg text-text-muted uppercase">
 									{metricsB.category === 'clinical' ? 'Estudo Clínico' : 'Referencial'}
 								</span>
 							</div>
 
 							<div>
-								<h4 className="text-base font-black text-white uppercase tracking-wider m-0">
+								<h3 className="text-base font-black text-white uppercase tracking-wider m-0">
 									{compareScenario?.name}
-								</h4>
+								</h3>
 								<p className="text-[0.65rem] text-text-dim m-0 mt-1">
 									{metricsB.narrativeSubtitle || compareScenario?.narrativeTitle}
 								</p>
@@ -427,7 +427,7 @@ export default function ComparisonRadar({
 
 							{metricsB.exploitDirectives && metricsB.exploitDirectives.length > 0 && (
 								<div className="p-3.5 rounded-2xl bg-rose-500/5 border border-rose-500/15 space-y-1.5">
-									<span className="text-[0.55rem] font-black uppercase tracking-wider text-accent-rose block">
+									<span className="text-[0.6rem] font-black uppercase tracking-wider text-accent-rose block">
 										Diretriz Tática (Axioma Lipe Piv):
 									</span>
 									<p className="text-[0.68rem] text-text-main leading-relaxed m-0 italic">
@@ -442,9 +442,9 @@ export default function ComparisonRadar({
 								<i className="fa-solid fa-layer-group text-lg" />
 							</div>
 							<div className="space-y-1">
-								<h5 className="text-xs font-black uppercase tracking-[0.2em] text-text-muted m-0">
+								<h4 className="text-xs font-black uppercase tracking-[0.2em] text-text-muted m-0">
 									Nenhum Overlay Injetado
-								</h5>
+								</h4>
 								<p className="text-[0.65rem] text-text-dim max-w-xs mx-auto m-0 leading-relaxed">
 									Selecione um cenário no dropdown superior para projetar o polígono comparativo e analisar as rotações de Nash.
 								</p>

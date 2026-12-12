@@ -73,7 +73,6 @@ def _carregar_modelos_locais() -> frozenset[str]:
 
 MODELOS_LOCAIS: frozenset[str] = _carregar_modelos_locais()
 GPT_6_0_SOL = "gpt-6.0-sol"
-GPT_6_0_TERRA = "gpt-6.0-terra"
 GPT_6_0_LUNA = "gpt-6.0-luna"
 GEMINI_4_ARGON = "gemini-4-argon"
 GEMINI_4_CARBON = "gemini-4-carbon"
@@ -207,21 +206,21 @@ ROTAS: dict[ClasseTarefa, Rota] = {
         modelos_citados=(CLAUDE_SONNET_55, GEMINI_3_8_FLASH, CLAUDE_OPUS_55),
     ),
     ClasseTarefa.VERIFICACAO: Rota(
-        primario=GEMINI_3_8_FLASH,
-        fallback=GPT_6_0_TERRA,
+        primario=GEMINI_3_5_FLASH_LITE,
+        fallback=GEMINI_3_8_FLASH,
         faixa=Faixa.GRATUITA,
         escalona_para=GEMINI_4_ARGON,
         justificativa=(
-            "Revisao de primeira passagem e auditoria. Gemini 3.8 Flash assume a classe "
-            "-- CONFIRMADO VIGENTE pelo Tier 0 em 2026-11-10, junto com 3.5 Flash-Lite "
-            "e 3.1 Pro; descontinuados sao 3.7-flash e abaixo na familia flash. "
-            "Extraordinario orquestrador e agente: permanece em funcoes elevadas "
-            "sob logica de ROI -- nao e a geracao mais nova, mas e a mais capaz "
-            "da familia no trabalho agentico. Fallback solido em GPT-6.0 Terra "
-            "e escalonamento para Gemini 4 Argon."
+            "Revisao de primeira passagem e auditoria em VOLUME. Medido em "
+            "queue/tasks.db (dez/2026): gemini-3.8-flash teve 102 tentativas, "
+            "75 HTTP 429, 15 HTTP 5xx e 12 sucessos (11,8%) na cota livre "
+            "(teto declarado de 50 RPD); gemini-3.5-flash-lite teve 120/120 "
+            "sucessos e 2.000 RPD. O 3.8 permanece no segundo degrau e o Argon "
+            "no escalonamento: preserva o modelo escasso para raciocinio de "
+            "baixo volume, onde a cota nao e o gargalo. Reavaliar se a cota subir."
         ),
-        ancorado_em="2026-11-11",
-        modelos_citados=(GEMINI_3_8_FLASH, GPT_6_0_TERRA, GEMINI_4_ARGON),
+        ancorado_em="2026-12-07",
+        modelos_citados=(GEMINI_3_5_FLASH_LITE, GEMINI_3_8_FLASH, GEMINI_4_ARGON),
     ),
     ClasseTarefa.OPERACIONAL: Rota(
         primario=GEMINI_3_5_FLASH_LITE,
@@ -236,7 +235,9 @@ ROTAS: dict[ClasseTarefa, Rota] = {
             "parsing, extracao estruturada e rotinas de alta frequencia -- "
             "benchmarks publicos: SWE-Bench Pro 54.2%, Terminal-Bench 54.0%, "
             "350 tok/s. Fallback em GPT-6.0 Luna e escalonamento para Claude "
-            "Haiku 5.5, formando a triade Tier 1 de fast operations."
+            "Haiku 5.5, formando a triade Tier 1 de fast operations. "
+            "Faixa.GRATUITA nomeia a cota do free tier; fora dela, o preco e o "
+            "standard declarado acima."
         ),
         ancorado_em="2026-11-12",
         modelos_citados=(GEMINI_3_5_FLASH_LITE, GPT_6_0_LUNA, CLAUDE_HAIKU_55),
@@ -343,7 +344,7 @@ SUBAGENTES: dict[str, ClasseTarefa] = {
 CONFLITOS_MANIFESTO: dict[str, str] = {
     "implementor": (
         "manifesto diz fast_operations; a tabela o coloca em Tier 3 Construcao "
-        "com claude-sonnet-5. Tabela prevalece: escrever codigo multi-arquivo "
+        "com claude-sonnet-5.5. Tabela prevalece: escrever codigo multi-arquivo "
         "nao e operacao rapida."
     ),
     "historian": (

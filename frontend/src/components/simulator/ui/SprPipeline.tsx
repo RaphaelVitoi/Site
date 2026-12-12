@@ -73,12 +73,12 @@ export default function SprPipeline({ stages, activeStage = 0, onSelectStage }: 
 						<i className="fa-solid fa-water text-accent-sky text-xs animate-pulse" />
 						<span>Dissipação Estrutural (Pot Entrapment)</span>
 					</h4>
-					<p className="m-0 mt-1 text-[0.55rem] font-mono text-text-dim uppercase tracking-wider">
+					<p className="m-0 mt-1 text-[0.6rem] font-mono text-text-dim uppercase tracking-wider">
 						Erosão de Risk Premium Street a Street • Transição de Frequências
 					</p>
 				</div>
 				<div className="flex items-center gap-2">
-					<span className="text-[0.55rem] font-mono text-accent-sky uppercase tracking-widest bg-accent-sky/10 px-2.5 py-1 rounded-lg border border-accent-sky/20 shadow-inner">
+					<span className="text-[0.6rem] font-mono text-accent-sky uppercase tracking-widest bg-accent-sky/10 px-2.5 py-1 rounded-lg border border-accent-sky/20 shadow-inner">
 						Sync: {physics.referenceStatus}
 					</span>
 				</div>
@@ -131,7 +131,7 @@ export default function SprPipeline({ stages, activeStage = 0, onSelectStage }: 
 							<div
 								className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center border-2 bg-slate-950 backdrop-blur-md transition-all duration-300 ${activeClasses}`}
 							>
-								<span className="text-[0.55rem] text-text-dim font-black uppercase tracking-tighter leading-none mb-0.5">
+								<span className="text-[0.6rem] text-text-dim font-black uppercase tracking-tighter leading-none mb-0.5">
 									{stage.name}
 								</span>
 								<span
@@ -157,7 +157,7 @@ export default function SprPipeline({ stages, activeStage = 0, onSelectStage }: 
 								Street: {activeStageData.name}
 							</span>
 							<span className="text-text-darker">·</span>
-							<span className={`text-[0.58rem] font-black uppercase tracking-wider ${tactical.color}`}>
+							<span className={`text-[0.6rem] font-black uppercase tracking-wider ${tactical.color}`}>
 								{tactical.status}
 							</span>
 						</div>

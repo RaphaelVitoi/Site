@@ -4,6 +4,7 @@ import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { ROUTES } from '@/constants/routes';
 import { ENCYCLOPEDIA_CATALOG, FORMAT_QUICK_JUMPS, type EncyclopediaEntry } from '@/lib/encyclopedia-catalog';
+import { loadEncyclopediaDocument } from '@/lib/encyclopedia';
 
 export const metadata: Metadata = {
   title: 'Enciclopédia Teórica PMev — 17 Obras Canônicas',
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 };
 
 function EncyclopediaCard({ entry }: Readonly<{ entry: EncyclopediaEntry }>) {
+  const readingMinutes = loadEncyclopediaDocument(entry.slug)?.readingMinutes;
   return (
     <GlassPanel className="hover:border-accent-indigo/40 flex h-full flex-col justify-between rounded-2xl border-white/10 p-6 transition-all duration-300 hover:bg-slate-900/60">
       <div>
@@ -19,10 +21,12 @@ function EncyclopediaCard({ entry }: Readonly<{ entry: EncyclopediaEntry }>) {
           <span className="border-accent-indigo/30 bg-accent-indigo/15 text-accent-indigo-light rounded-full border px-3 py-0.5 font-mono text-[10px] font-black tracking-wider uppercase">
             {entry.volumeBadge}
           </span>
-          <span className="text-text-dim flex items-center gap-1.5 font-mono text-[11px]">
-            <i className="fa-solid fa-clock text-[10px]" aria-hidden="true" />
-            {entry.estimatedMinutes} min
-          </span>
+          {readingMinutes !== undefined && (
+            <span className="text-text-dim flex items-center gap-1.5 font-mono text-[11px]">
+              <i className="fa-solid fa-clock text-[10px]" aria-hidden="true" />
+              {readingMinutes} min
+            </span>
+          )}
         </div>
 
         <h3 className="m-0 mb-2 text-lg font-black tracking-tight text-white">{entry.title}</h3>
@@ -63,13 +67,16 @@ function EncyclopediaCard({ entry }: Readonly<{ entry: EncyclopediaEntry }>) {
 export default function EnciclopediaIndexPage() {
   const volumes = ENCYCLOPEDIA_CATALOG.filter((e) => e.group === 'enciclopedia');
   const treatises = ENCYCLOPEDIA_CATALOG.filter((e) => e.group === 'tratados');
-  const totalMinutes = ENCYCLOPEDIA_CATALOG.reduce((sum, e) => sum + e.estimatedMinutes, 0);
+  const totalMinutes = ENCYCLOPEDIA_CATALOG.reduce(
+    (sum, e) => sum + (loadEncyclopediaDocument(e.slug)?.readingMinutes ?? 0),
+    0,
+  );
 
   return (
     <div className="bg-bg-base text-text-bright font-body min-h-screen overflow-x-hidden pb-24">
       <ContentPageHeader
         title="Enciclopédia Teórica PMev"
-        subtitle="Obra canônica completa de Raphael Vitoi: 11 volumes progressivos e 6 tratados/provas formais lidos diretamente da fonte científica (SSOT), sem redundância editorial."
+        subtitle={`Obra canônica completa de Raphael Vitoi: ${volumes.length} volumes progressivos e ${treatises.length} tratados/provas formais lidos diretamente da fonte científica (SSOT), sem redundância editorial.`}
         category="Atlas Científico & Didático"
         icon="fa-book-journal-whills"
       />
@@ -91,7 +98,7 @@ export default function EnciclopediaIndexPage() {
               <span className="mt-1 block text-2xl font-black text-white">{treatises.length} Obras</span>
             </GlassPanel>
             <GlassPanel className="border-white/10 p-5">
-              <span className="text-text-muted block font-mono text-[10px] uppercase">Tempo Total Estimado</span>
+              <span className="text-text-muted block font-mono text-[10px] uppercase">Tempo Total de Leitura</span>
               <span className="mt-1 block text-2xl font-black text-emerald-200">{totalMinutes} min</span>
             </GlassPanel>
           </div>

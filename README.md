@@ -93,7 +93,7 @@ python "$HOME/.gemini/spark_equilibrium_engine.py"  # Linux/macOS
 | Categoria               | Documento Principal                                  | Propósito                                                                                 |
 | :---------------------- | :--------------------------------------------------- | :---------------------------------------------------------------------------------------- |
 | **Governança Canônica** | [`CLAUDE.md`](CLAUDE.md)                             | Regras constitucionais, soberania piramidal, Tiers e qualidade.                           |
-| **Rotas do Frontend**   | [`ROUTES.md`](ROUTES.md)                             | Mapeamento das 49 páginas estáticas/dinâmicas e laboratórios interativos.                 |
+| **Rotas do Frontend**   | [`ROUTES.md`](ROUTES.md)                             | Mapeamento das 55 páginas estáticas/dinâmicas e laboratórios interativos.                 |
 | **Córtex & Memória**    | [`.claude/`](.claude/)                               | Portal de navegação do córtex cognitivo, memórias e manifestos matemáticos.               |
 | **Roteamento IA**       | [`data/system_config.json`](data/system_config.json) | Config viva de roteamento; `data/routing_map.json` é fallback sombreado (`CLAUDE.md` §3). |
 

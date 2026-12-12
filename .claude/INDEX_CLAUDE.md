@@ -21,16 +21,17 @@ autoridade (essa e a
   [`../GEMINI.md`](../GEMINI.md); nao substituem a governanca canonica.
 - Instrucoes injetadas no runtime dos agentes:
   [`GOVERNANCA/GLOBAL_INSTRUCTIONS.md`](GOVERNANCA/GLOBAL_INSTRUCTIONS.md).
-- Contexto dinamico de produto e runtime:
-  [`project-context.md`](project-context.md).
+- Contexto dinamico de produto e runtime: [`../CLAUDE.md`](../CLAUDE.md) (o
+  antigo `project-context.md` foi arquivado em `.ARQUIVE/contexto-2026-11-26/`).
 
 ## Mapa da arvore `.claude/`
 
 - `GOVERNANCA/` — documentos canonicos de escopo `.claude`: `COSMOVISAO.md`,
   `GLOBAL_INSTRUCTIONS.md`, `CLAUDE.md` (ponteiro de identidade),
-  `COHERENCE_MANIFEST.md`, `LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md`,
-  `PRODUCT_OWNERSHIP.md`, `ETHICAL_PLAYBOOKS.md`,
-  `ESTADO_ARTE_APRENDIZADO_GENERATIVO.md`.
+  `LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md`, `PRODUCT_OWNERSHIP.md`,
+  `ETHICAL_PLAYBOOKS.md`. (`COHERENCE_MANIFEST.md` e
+  `ESTADO_ARTE_APRENDIZADO_GENERATIVO.md` foram arquivados em `.ARQUIVE/` em
+  2026-12-07 — ver `SUPERSEDED.md`.)
 - `ARQUITETURA/` — invariantes, persona, roteamento e arquitetura de referencia
   (`ARCHITECTURAL_INVARIANTS.md`, `CHICO_PERSONA.md`, `SYSTEM_ROUTING_MAP.md`,
   `SOTA_REFERENCE_ARCHITECTURE.md`, `HOLOGRAPHIC_ROUTING_PROTOCOL.md`,
