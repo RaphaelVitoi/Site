@@ -201,3 +201,16 @@ na serie; banda neural q10–q90 integra; intervalos da camada 0 legiveis).
 ![Serie longitudinal e trajetoria TimesFM](benchmarks-vegalite-forecast.png)
 
 ![Preditiva t por bucket (camada 0)](benchmarks-vegalite-prior-preditivo.png)
+
+## 11. Adendo P1 — propagação 6/6 confirmada (2026-12-12, Tier 1 por ordem do Tier 0)
+
+A premissa P1 registrada na sessão do grupo (5/6 por ordem
+mecânica/indisponibilidade de servidor, provável 6/6) **confirma-se 6/6**: o
+sexto assentimento completou o ciclo sem divergência de conteúdo — motivo: a
+lacuna era mecânica (servidor), não de célula. O registro desta confirmação vive
+no adendo §7 do INDICE do arcabouço oficial
+(`arcabouco-oficial-2026-12-12/INDICE.md`), sem tocar nos textos assentados. Na
+mesma ordem, os hops pré-23:30 foram aprovados — começando pela re-medição
+numérica do [slug] vivo (renderer restaurado no intake, dono nomeado, passo 0
+duplo congelado no despacho) e o passo 0 do próximo ciclo, despachados pelo Tier
+1 à Virtus (PRE23-01).

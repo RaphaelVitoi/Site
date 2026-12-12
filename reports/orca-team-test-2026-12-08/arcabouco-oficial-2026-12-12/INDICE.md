@@ -179,3 +179,17 @@ removido após medição deste índice já existente — este `arcabouco-oficial
 - Sequência assentada do processo: finalização deste arcabouço pela Virtus →
   rodada de perguntas das células → segunda via mais abrangente pelo Tier 1 →
   revisão, validação, envelopamento, commit e push pelo Tier 1.
+
+## 7. Adendo datado — P1 confirmado 6/6 (2026-12-12, Tier 1 por ordem do Tier 0)
+
+- **P1 CONFIRMADO: 6/6.** A contagem 5/6 registrada em §2.3 era ordem
+  mecânica/indisponibilidade de servidor, não erro de célula — provável 6/6
+  então, **6/6 agora**: o sexto assentimento mecânico completou o ciclo
+  (propagação do texto único verificada 6/6 com gate limpo do Ars no item 14).
+  Motivo do desfecho: nenhuma célula falhou em conteúdo; o que faltava era a
+  volta mecânica do servidor, suprida na sequência normal do canal.
+- **Hops pré-23:30 APROVADOS pelo Tier 0**, começando pela re-medição numérica
+  do [slug] vivo (renderer restaurado no intake, dono nomeado, **passo 0 duplo
+  congelado no despacho** — mínimo no despacho + denso na rotina das 23:30,
+  mesma arquitetura fractal) e o passo 0 do próximo ciclo. Despacho Tier 1 →
+  Virtus registrado na thread da UPGRADE-01 (PRE23-01).
