@@ -1,10 +1,22 @@
 ---
+id: spec-aula-icm-rp-arquivada
+tipo: spec
 title: "SPEC: Aula Completa sobre ICM e Risk Premium em Final Tables"
 type: technical
 status: active
 owner: site-governance
+escopo: Site — epics aula-icm-rp (arquivado/superseded)
+autor: site-governance
+criado_em: 2026-10-30
 updated_at: 2026-10-30
+verificado:
+  - "banner SUPERSEDED adicionado na Sprint 7 Fase 2 apontando a SPEC canonica; conteudo historico preservado"
+nao_verificado: "nenhuma — documento arquivado e superseded, sem afirmacoes vigentes a verificar"
 ---
+
+> **SUPERSEDED:** esta SPEC arquivada foi substituída pela canônica em
+> `docs/architecture/SPEC_SIMULADOR_ICM_GLOBAL.md`. Mantenha este arquivo
+> apenas como histórico; não use como fonte vigente.
 
 # CHANGELOG DE AUDITORIA
 

@@ -53,7 +53,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 CLAUDE = RAIZ / "CLAUDE.md"
 KERNEL = RAIZ / "governance" / "KERNEL.md"
 INDEX = RAIZ / "docs" / "INDEX.md"
-MANIFEST = RAIZ / ".claude" / "GOVERNANCA" / "COHERENCE_MANIFEST.md"
+MANIFEST = RAIZ / ".claude" / "GOVERNANCA" / "LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md"
 
 
 def _ler(p: Path) -> str:
@@ -86,7 +86,7 @@ DOCUMENTOS_DE_GOVERNANCA = (
     "governance/environment.md",
     "governance/REPOSITORY_RULES.md",
     ".claude/GOVERNANCA/PRODUCT_OWNERSHIP.md",
-    ".claude/GOVERNANCA/COHERENCE_MANIFEST.md",
+    ".claude/GOVERNANCA/LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md",
     "tests/test_governanca_kernel_ponteiro.py",
     "tests/test_autonomia_politica_declarada.py",
 )
@@ -358,28 +358,30 @@ def test_claude_nao_declara_contagem_de_mcp() -> None:
 
 
 @pytest.mark.unit
-def test_manifesto_de_coerencia_aponta_para_caminhos_vivos() -> None:
-    """22 referencias apontam para `.cerebro/` e para a pasta errada.
+def test_lideranca_aponta_para_caminhos_vivos() -> None:
+    """Guard retargetado para a LIDERANCA em 2026-12-07 (arquivamento do
+    COHERENCE_MANIFEST; ver registro da operacao).
 
-    `.claude/CLAUDE.md` nao existe desde a fusao `.cerebro` -> `.claude`, e
-    `GLOBAL_INSTRUCTIONS.md` vive em `.claude/GOVERNANCA/`. O leitor recebia
-    um conjunto de regras em que a camada de identidade simplesmente nao
-    carregava.
+    O defeito original (no COHERENCE): 22 referencias apontavam para
+    `.cerebro/` e para a pasta errada; `.claude/CLAUDE.md` nao existe desde
+    a fusao `.cerebro` -> `.claude`, e `GLOBAL_INSTRUCTIONS.md` vive em
+    `.claude/GOVERNANCA/`. O leitor recebia um conjunto de regras em que a
+    camada de identidade simplesmente nao carregava.
     """
     texto = _ler(MANIFEST)
     assert "`.claude/CLAUDE.md`" not in texto, (
-        "COHERENCE_MANIFEST.md voltou a apontar `.claude/CLAUDE.md`, que nao "
+        "LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md voltou a apontar `.claude/CLAUDE.md`, que nao "
         "existe desde a fusao `.cerebro` -> `.claude`. A constituticao esta "
         "na raiz do repositorio."
     )
     assert "`GLOBAL_INSTRUCTIONS.md`" not in texto, (
-        "COHERENCE_MANIFEST.md voltou a apontar `GLOBAL_INSTRUCTIONS.md` na raiz "
+        "LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md voltou a apontar `GLOBAL_INSTRUCTIONS.md` na raiz "
         "de `.claude/`. O arquivo vive em `.claude/GOVERNANCA/`."
     )
 
 
 @pytest.mark.unit
-def test_todo_caminho_backtickado_do_manifesto_resolve() -> None:
+def test_todo_caminho_backtickado_da_lideranca_resolve() -> None:
     """Caminho citado em documento de coerencia que nao resolve e agujero.
 
     A leitura e tolerante -- um caminho morto nao levanta excecao nenhuma, ele
@@ -396,7 +398,7 @@ def test_todo_caminho_backtickado_do_manifesto_resolve() -> None:
         if not ((RAIZ / c).exists() or (RAIZ / ".claude" / c).exists() or (RAIZ / "GOVERNANCA" / c).exists()):
             mortos.append(c)
 
-    assert not mortos, f"COHERENCE_MANIFEST.md aponta para caminhos mortos: {sorted(set(mortos))}"
+    assert not mortos, f"LIDERANCA aponta para caminhos mortos: {sorted(set(mortos))}"
 
 
 # --- 5. posicao da autoridade, declarada ---------------------------------------

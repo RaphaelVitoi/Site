@@ -105,6 +105,58 @@ export function ruinPriorityFromLayaPrediction(prediction: LayaPredictionPayload
   return 1.0;
 }
 
+/**
+ * Fallback heurístico determinístico S1 quando o microserviço `:8192` está
+ * offline — fonte TS única consumida pelas rotas `laya/predict` e
+ * `laya/solve` (antes duplicada nas duas). O sinal é a fração não-latina do
+ * estado, convertida no mesmo prior de ruína do backend (Teorema 2);
+ * proveniência sempre declara simulação sem pesos (`fallback_used: true`).
+ */
+export function simularPredicaoHeuristica(
+  state: string | Record<string, unknown>,
+  questions?: Record<string, unknown>,
+  modelOverride?: string,
+): LayaPredictionPayload {
+  const stateText = typeof state === 'string' ? state : JSON.stringify(state);
+  const clean = stateText || '';
+  const nonLatinMatch = clean.match(/[^\u0000-\u024F\u1E00-\u1EFF]/g);
+  const nonLatinCount = nonLatinMatch ? nonLatinMatch.length : 0;
+  const frac = clean.length > 0 ? nonLatinCount / clean.length : 0.0;
+  const rp = ruinPriorityFromIntencao({ nao_latin_fraction_pct: Number((frac * 100).toFixed(2)) });
+  const noul = Math.max(0.0, Math.min(1.0, Number((1.0 - (rp - 1.0) / 0.3).toFixed(4))));
+
+  const targetModel = modelOverride || CANONICAL_LAYA_MODEL;
+
+  return {
+    answers: questions || {},
+    model_used: targetModel,
+    device: 'edge-runtime-ts',
+    n_tokens: Math.min(8192, Math.max(1, Math.round(clean.length / 4))),
+    latency_ms: 1.25,
+    noul,
+    choice: noul > 0.7 ? 'simple' : 'complex',
+    score: noul,
+    confidence: Math.max(0.5, noul),
+    provenia: {
+      engine_id: 'laya-s1-predict-ts-simulation',
+      implementation_level: 'simulation',
+      runtime_used: 'nextjs-typescript',
+      model_used: CANONICAL_LAYA_REPO,
+      intended_model: targetModel,
+      weights_loaded: false,
+      fallback_used: true,
+      assumptions: [
+        'laya-predict-ts-simulation',
+        'canonical-model=multilingual',
+        'shannon-entropy-parity',
+        'solver-bridge-coupled',
+      ],
+      limitations: ['typescript-edge-runtime-simulation', 'no-torch-cuda-in-next-edge', 'advisory-modulation'],
+      units: ['ms', 'tokens', 'probability', 'score'],
+    },
+  };
+}
+
 export interface LayaSolverBridgePayload {
   target_solver: string;
   adapted_parameters: Record<string, unknown>;
@@ -353,6 +405,7 @@ export function speculativeSolve(
   stateTextOrDict: string | Record<string, unknown>,
   baseParameters?: Record<string, unknown>,
   fastPrediction?: LayaPredictionPayload,
+  options?: { readonly timeoutMs?: number },
 ): SpeculativeSolveOutput {
   const initialPrediction: LayaPredictionPayload = fastPrediction || {
     answers: {},
@@ -383,17 +436,20 @@ export function speculativeSolve(
   const settledPromise = (async (): Promise<LayaSolverBridgePayload> => {
     try {
       if (typeof fetch !== 'undefined') {
-        const data = await fetchJson<LayaSolverBridgePayload>('/api/sota/laya/solve', {
+        // Contrato real da rota: { solver_name, state, base_parameters } →
+        // { status, bridge_result }. Desembrulhar o envelope é obrigatório —
+        // devolver o envelope como payload era o bug corrigido em 2026-12-09.
+        const data = await fetchJson<{ bridge_result?: LayaSolverBridgePayload }>('/api/sota/laya/solve', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            solver: solverName,
+            solver_name: solverName,
             state: stateTextOrDict,
-            parameters: baseParameters || {},
+            base_parameters: baseParameters || {},
           }),
-          timeoutMs: 4_000,
+          timeoutMs: options?.timeoutMs ?? 4_000,
         });
-        if (data) return data;
+        if (data?.bridge_result) return data.bridge_result;
       }
     } catch {
       // Fail-open: em caso de timeout ou rede indisponivel, mantem o resultado especulativo

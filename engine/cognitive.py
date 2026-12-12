@@ -66,10 +66,6 @@ async def _build_infra_ctx(task: Task | None, task_files: list | None) -> str:
             [".claude/GOVERNANCA/LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md"],
         ),
         (
-            "TEMPLO DO APRENDIZADO GENERATIVO",
-            [".claude/GOVERNANCA/ESTADO_ARTE_APRENDIZADO_GENERATIVO.md"],
-        ),
-        (
             "MANUAL DO WORKFLOW",
             [
                 ".claude/DEPLOY/MANUAL_WORKFLOW_AGENTES.md",
@@ -84,7 +80,6 @@ async def _build_infra_ctx(task: Task | None, task_files: list | None) -> str:
             [".claude/ARQUITETURA/HOLOGRAPHIC_ROUTING_PROTOCOL.md"],
         ),
         ("ARQUITETURA DO CEREBRO HIBRIDO", [".claude/ARQUITETURA/HYBRID_BRAIN_ARCHITECTURE.md"]),
-        ("MANIFESTO DE COERENCIA E HARMONIA", [".claude/GOVERNANCA/COHERENCE_MANIFEST.md"]),
     ]
 
     for doc_name, doc_paths in docs_to_read:
@@ -189,7 +184,7 @@ async def _read_memory_and_context(agent_clean: str) -> tuple[str, str]:
                 agent_memory = await f.read()
 
     project_context = ""
-    context_file = Path(".claude/project-context.md")
+    context_file = Path("CLAUDE.md")
     if context_file.exists():
         async with aiofiles.open(context_file, encoding="utf-8") as f:
             project_context = await f.read()

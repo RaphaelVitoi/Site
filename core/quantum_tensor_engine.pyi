@@ -3,6 +3,8 @@
 # pyright: reportUnusedVariable=false
 """Type stub definitions for quantum_tensor_engine C++ AVX2 extension module."""
 
+from __future__ import annotations
+
 import numpy as np
 import numpy.typing as npt
 

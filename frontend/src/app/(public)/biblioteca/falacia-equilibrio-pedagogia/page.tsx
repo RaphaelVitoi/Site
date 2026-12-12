@@ -6,12 +6,11 @@
  */
 
 import type { Metadata } from 'next';
-import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
-import ContentFooter from '@/components/ui/layout/ContentFooter';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
-import { ROUTES } from '@/constants/routes';
 import { SITE_CONFIG } from '@/constants/site';
+import { ArticleShell } from '@/components/ui/layout/ArticleShell';
+import { extractMarkdownToc } from '@/lib/heading-slugger';
 
 export const metadata: Metadata = {
   title: 'A Falácia do Equilíbrio na Pedagogia',
@@ -28,7 +27,7 @@ Muitos jogadores acreditam que "estudar poker" é decorar tabelas de Nash ou rep
 
 ## 1. O Mapa não é o Território
 
-O GTO (Game Optimal Theory) é um mapa. Se o território (a mesa) está inundado ou em chamas, seguir o mapa cegamente levará ao desastre. O equilíbrio assume que todos os jogadores estão jogando de forma ideal — o que é **estatisticamente impossível** em qualquer MTT.
+O GTO (Game Theory Optimal) é um mapa. Se o território (a mesa) está inundado ou em chamas, seguir o mapa cegamente levará ao desastre. O equilíbrio assume que todos os jogadores estão jogando de forma ideal — o que é **estatisticamente impossível** em qualquer MTT.
 
 ---
 
@@ -59,28 +58,24 @@ O aprendizado soberano foca na **Adaptação Elástica**: quão longe você pode
 
 export default function FalaciaEquilibrioPage() {
   return (
-    <div className="bg-bg-base text-text-bright min-h-screen">
-      <ContentPageHeader
-        title="A Falácia do Equilíbrio"
-        subtitle="Por que o aprendizado tradicional de poker está falhando e como a visão sistêmica muda o jogo."
-        category="Pedagogia SOTA"
-        icon="fa-graduation-cap"
-      />
-
-      <div className="sota-container py-12 md:py-24">
-        <div className="mx-auto max-w-4xl">
-          <GlassPanel className="border-l-accent-indigo border-l-4 p-8 lg:p-12">
-            <SotaMarkdown content={content} />
-          </GlassPanel>
-        </div>
-      </div>
-
-      <ContentFooter
-        shareTitle={`A Falácia do Equilíbrio | ${SITE_CONFIG.author}`}
-        shareUrl={`${SITE_CONFIG.baseUrl}${ROUTES.LIBRARY.FALACIA_EQUILIBRIO}`}
-        backLinkHref={ROUTES.BIBLIOTECA}
-        backLinkText="Voltar para Biblioteca"
-      />
-    </div>
+    <ArticleShell
+      title="A Falácia do Equilíbrio"
+      subtitle="Por que o aprendizado tradicional de poker está falhando e como a visão sistêmica muda o jogo."
+      category="Laboratórios & Exegese"
+      categoryHref="/biblioteca?categoria=laboratorios"
+      icon="fa-graduation-cap"
+      shareTitle={`A Falácia do Equilíbrio | ${SITE_CONFIG.author}`}
+      shareUrl={`${SITE_CONFIG.baseUrl}/biblioteca/falacia-equilibrio-pedagogia`}
+      backLinkText="Voltar para Biblioteca"
+      toc={extractMarkdownToc(content)}
+      prevNext={{
+        prev: { title: 'Teoria da Perspectiva & PMev', href: '/biblioteca/teoria-da-perspectiva' },
+        next: { title: 'Laboratório ChipEV vs ICMev', href: '/biblioteca/laboratorio-chipev-vs-icmev' },
+      }}
+    >
+      <GlassPanel className="border-l-accent-indigo border-l-4 p-8 sm:p-12 lg:p-16">
+        <SotaMarkdown content={content} demoteHeadings />
+      </GlassPanel>
+    </ArticleShell>
   );
 }

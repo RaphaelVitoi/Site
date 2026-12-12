@@ -249,9 +249,11 @@ async def test_custom_agents_routing_hierarchy_in_runtime(monkeypatch):
             assert m_code[0] == "gemini-3.5-flash-lite"
             assert m_code.index("gemini-3.5-flash-lite") < m_code.index("gemini-3.8-flash")
 
-        # Deep thinking / Reasoning (@chico, @maverick, @architect, @auditor): gemini-3.8-flash primeiro,
-        # com laguna/3.5-flash-lite antes de gemini-4-neon
-        for agent in ("@chico", "@maverick", "@architect", "@auditor"):
+        # Deep thinking / Reasoning (@chico, @maverick, @architect): gemini-3.8-flash primeiro,
+        # com laguna/3.5-flash-lite antes de gemini-4-neon. @auditor e excecao
+        # medida: VERIFICACAO em volume roda no 3.5-flash-lite (100% de sucesso
+        # em dez/2026) e o 3.8 fica como segundo degrau.
+        for agent in ("@chico", "@maverick", "@architect"):
             t_reason = Task(
                 id=f"T-{agent}",
                 description="raciocinio sistemico",
@@ -262,3 +264,14 @@ async def test_custom_agents_routing_hierarchy_in_runtime(monkeypatch):
             m_reason, _, _ = await _prepare_routing_pipeline(t_reason, MagicMock())
             assert m_reason[0] == "gemini-3.8-flash", f"{agent} selecionou {m_reason}"
             assert m_reason.index("gemini-3.5-flash-lite") < m_reason.index("gemini-4-neon")
+
+        t_auditor = Task(
+            id="T-@auditor",
+            description="auditoria de volume",
+            agent="@auditor",
+            status="running",
+            timestamp=datetime.now(UTC).isoformat(),
+        )
+        m_auditor, _, _ = await _prepare_routing_pipeline(t_auditor, MagicMock())
+        assert m_auditor[0] == "gemini-3.5-flash-lite", f"@auditor selecionou {m_auditor}"
+        assert m_auditor.index("gemini-3.5-flash-lite") < m_auditor.index("gemini-3.8-flash")

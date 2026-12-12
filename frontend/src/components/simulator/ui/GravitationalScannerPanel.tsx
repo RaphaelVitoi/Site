@@ -192,13 +192,13 @@ export function GravitationalScannerPanel({
             <h4 className="text-white m-0 text-[0.75rem] font-black tracking-[0.3em] uppercase">
               Scanner Gravitacional &middot; Astrofísica PMev
             </h4>
-            <p className="text-text-dim m-0 text-[0.58rem] font-mono uppercase tracking-wider">
+            <p className="text-text-dim m-0 text-[0.6rem] font-mono uppercase tracking-wider">
               Mapeamento de Curvatura de Risco ICM, Singularidade e Poder de Veto
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1 font-mono text-[0.55rem] text-text-muted">
+        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1 font-mono text-[0.6rem] text-text-muted">
           <span>MASSA TOTAL:</span>
           <span className="font-black text-white">{systemData.totalChips.toFixed(1)} bb</span>
         </div>
@@ -354,7 +354,7 @@ export function GravitationalScannerPanel({
           <span className="font-mono text-xs font-black text-white">
             {center.stack.toFixed(1)} bb
           </span>
-          <span className="text-[0.52rem] font-mono text-amber-200/80 font-bold mt-0.5">
+          <span className="text-[0.6rem] font-mono text-amber-200/80 font-bold mt-0.5">
             {center.massPct}% da mesa
           </span>
         </button>
@@ -389,14 +389,14 @@ export function GravitationalScannerPanel({
                   className={`h-1.5 w-1.5 rounded-full ${planet.isHero ? 'bg-accent-indigo shadow-[0_0_6px_var(--color-accent-indigo)]' : ''}`}
                   style={!planet.isHero ? { backgroundColor: meta.color } : undefined}
                 />
-                <span className="text-[0.58rem] font-black tracking-wider text-white uppercase">
+                <span className="text-[0.6rem] font-black tracking-wider text-white uppercase">
                   {planet.isHero ? 'HERO' : planet.name}
                 </span>
               </div>
               <span className="font-mono text-[0.68rem] font-black text-white">
                 {planet.stack.toFixed(1)} bb
               </span>
-              <span className="text-[0.48rem] font-mono text-text-dim font-bold">
+              <span className="text-[0.6rem] font-mono text-text-dim font-bold">
                 {meta.name.split(' ')[0]}
               </span>
             </button>
@@ -424,7 +424,7 @@ export function GravitationalScannerPanel({
                   {activeInspected.isHero ? 'HERO' : activeInspected.name}
                 </span>
                 <span
-                  className="text-[0.52rem] font-black px-2 py-0.5 rounded-full uppercase"
+                  className="text-[0.6rem] font-black px-2 py-0.5 rounded-full uppercase"
                   style={{
                     backgroundColor: `${TIER_META[activeInspected.tier].color}20`,
                     color: TIER_META[activeInspected.tier].color,
@@ -434,7 +434,7 @@ export function GravitationalScannerPanel({
                   {TIER_META[activeInspected.tier].label}
                 </span>
               </div>
-              <span className="text-[0.55rem] font-mono text-text-muted">
+              <span className="text-[0.6rem] font-mono text-text-muted">
                 Massa: {activeInspected.stack.toFixed(1)} bb ({activeInspected.massPct}% do field ativo)
               </span>
             </div>

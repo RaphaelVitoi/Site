@@ -73,6 +73,9 @@ describe('/api/sota/canonical', () => {
     ['kkt-implicit', '/api/v1/pmev/kkt-implicit/calibrate'],
     ['egraph', '/api/v1/pmev/egraph/optimize'],
     ['solver-portfolio', '/api/v1/pmev/solver-portfolio/probe'],
+    ['deepstack-resolve', '/api/v1/game-theory/deepstack/resolve'],
+    ['rebel-pbs', '/api/v1/game-theory/rebel/pbs/evaluate'],
+    ['claudico-translate', '/api/v1/game-theory/claudico/translate-action'],
   ])('encaminha solver "%s" para "%s"', async (solverKey, expectedPath) => {
     const fetchMock = jest.fn().mockResolvedValue(
       new Response(JSON.stringify({ status: 'SUCCESS', solverKey }), {

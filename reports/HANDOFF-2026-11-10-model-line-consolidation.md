@@ -1464,6 +1464,7 @@ nao_verificado:
   - "CI remoto do push -- gates locais nao sao CI"
 referencias_nao_resolviveis:
   - frontend/src/lib/ai/mesh-router.ts
+  - core/agent_clustering.py
   # caminho(s) citado(s) historicamente; removido(s) na Fase 2 da auditoria SOTA (2026-11-17) como codigo morto/fluxo residual
 ---
 

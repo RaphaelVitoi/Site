@@ -29,7 +29,7 @@ function Get-AgentCalibrationModelosCanonicos {
     $code = 'import json,sys; sys.path.insert(0, sys.argv[1]); from llm.model_registry import MODEL_REGISTRY as R; ' +
     'from llm.model_registry import MODELOS_RETIRADOS as T; ' +
     'I=json.load(open(sys.argv[1]+"/data/agent_identities.json", encoding="utf-8")); ' +
-    'V={"codex","claude-code","antigravity","hermes-agent","ollama","llama-cpp","devin-desktop","devin-cloud"}; ' +
+    'V={"codex","claude-code","antigravity","hermes-agent","ollama","llama-cpp","devin-desktop","devin-cloud","opencode"}; ' +
     'A={x["modelo"] for x in I["canonicas"] if x.get("modelo") and x.get("veiculo") in V}; ' +
     'N={c.model_name for c in R.values() if getattr(c,"model_name",None)}; ' +
     'print(json.dumps(sorted(set(R) | set(T) | set(N) | A | {"gpt-6-luna"})))'
@@ -118,7 +118,7 @@ function Get-AgentCalibrationProvenance {
     if ($values.supervision_mode -and $values.supervision_mode -cnotin @('assistida', 'automatizada')) {
         $reasons.Add('invalid:supervision_mode')
     }
-    if ($values.conductor_vehicle -and $values.conductor_vehicle -cnotin @('codex', 'claude-code', 'antigravity', 'hermes-agent', 'ollama', 'llama-cpp', 'devin-desktop', 'devin-cloud')) {
+    if ($values.conductor_vehicle -and $values.conductor_vehicle -cnotin @('codex', 'claude-code', 'antigravity', 'hermes-agent', 'ollama', 'llama-cpp', 'devin-desktop', 'devin-cloud', 'opencode')) {
         $reasons.Add('unknown:conductor_vehicle')
     }
     # Fonte unica dos condutores. O `default` do switch abaixo consulta este

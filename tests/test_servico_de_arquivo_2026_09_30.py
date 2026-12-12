@@ -136,14 +136,22 @@ def test_todo_volume_de_segredo_do_compose_esta_bloqueado():
 
 
 def test_o_segredo_do_compose_aponta_para_um_caminho_bloqueado():
-    """O `secrets:` de topo do compose precisa cair em `secrets` da lista.
+    """Se o `secrets:` de topo do compose existir, ele precisa cair na lista.
 
     Este teste amarra os dois lados: se o compose mudar o diretorio e a lista
     nao acompanhar, reprova aqui em vez de expor em producao.
+
+    Revisado em 2026-12-07 (Tinsel Alpha Free via OpenCode): o compose nao
+    declara mais secret de arquivo. `AUTH_SECRET_FILE` nunca teve leitor no
+    codigo -- `frontend/src/lib/server/auth-secret.ts` le
+    `AUTH_SECRET`/`NEXTAUTH_SECRET` do ambiente -- e
+    `.claude/secrets/auth_secret.txt` nao existia no checkout, o que fazia o
+    compose falhar antes de subir. O frontend recebe `AUTH_SECRET`/`AUTH_URL`
+    por ambiente. A guarda de classe permanece: secret de arquivo que voltar
+    continua obrigado a estar bloqueado.
     """
     declarados = (yaml.safe_load(COMPOSE.read_text(encoding="utf-8")) or {}).get("secrets") or {}
     caminhos = {str(v.get("file", "")).replace("./", "") for v in declarados.values() if isinstance(v, dict)}
-    assert caminhos, "o compose nao declara mais nenhum secret de arquivo -- revisar a lista de bloqueio"
     for caminho in caminhos:
         assert _e_sensivel(Path("/app") / caminho), (
             f"o compose monta o segredo em {caminho}, e a lista de bloqueio nao o alcanca"

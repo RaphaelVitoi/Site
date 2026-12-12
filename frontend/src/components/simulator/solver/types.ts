@@ -110,9 +110,9 @@ export interface Scenario {
   /** RP manual (fallback). Quando prizes está definido, o motor deriva RP automaticamente. */
   oopRp: number;
   ipPos: string;
-  ipMorph?: string;
+  ipMorph?: string | undefined;
   oopPos: string;
-  oopMorph?: string;
+  oopMorph?: string | undefined;
   verdict: string;
   narrativeTitle: string;
   narrativeSubtitle: string;

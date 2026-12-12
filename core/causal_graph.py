@@ -4,6 +4,11 @@ Governanca: Raphael Vitoi (Tier 0) | Membrana Cognitiva Nexus
 Persistencia: SQLite ACID / WAL Mode | Topologia: Directed Acyclic Graph (DAG)
 """
 
+# STATUS (auditoria de routing 2026-12-09): motor sem consumidor de runtime.
+# Existe como grafo causal experimental sem consumidor de runtime.
+# Uso-zero != valor-zero (§8.6): promover = ligar um consumidor real
+# nomeado e remover este selo; até lá, testes são o consumidor declarado.
+
 from __future__ import annotations
 
 import contextlib

@@ -11,6 +11,7 @@ import json
 
 from aiohttp import web
 from aiohttp.test_utils import make_mocked_request
+import numpy as np
 import pytest
 
 from api.v1.handlers import handle_timesfm_forecast
@@ -19,6 +20,7 @@ from engine.timesfm_engine import (
     LicenseTier,
     TimesFMEngine,
     TimesFMGovernanceError,
+    _extract_quantiles_from_legacy_forecast,
     forecast_bankroll_trajectory,
     forecast_cfr_convergence,
     forecast_ev_variance_envelope,
@@ -93,6 +95,22 @@ def test_timesfm_engine_unknown_model_rejected():
     """Valida que chave de modelo inexistente dispara ValueError."""
     with pytest.raises(ValueError, match="Modelo desconhecido"):
         TimesFMEngine(preferred_model_key="timesfm-non-existent")
+
+
+def test_extract_legacy_quantiles_takes_tail_not_padding():
+    """Regressao 2026-12-12: o forecast legacy do TimesFM 2.5 devolve a sequencia completa com padding a esquerda (contexto curto preenchido com constante) e o futuro no FIM. O extrator deve fatiar a cauda, nao a cabeca."""
+    pad = 20
+    horizon = 3
+    tail_mean = [100.0, 110.0, 120.0]
+    points = np.array([[3.42] * pad + tail_mean])
+    tail_q = [[m, m - 40, m - 30, m - 20, m - 10, m, m + 10, m + 20, m + 30, m + 40] for m in tail_mean]
+    quantiles = np.array([[[3.42] * 10 for _ in range(pad)] + tail_q])
+
+    mean_pred, q10, q90 = _extract_quantiles_from_legacy_forecast(points, quantiles, horizon=horizon)
+
+    assert mean_pred == tail_mean
+    assert q10 == [m - 40 for m in tail_mean]
+    assert q90 == [m + 40 for m in tail_mean]
 
 
 def test_timesfm_forecast_univariate_success():

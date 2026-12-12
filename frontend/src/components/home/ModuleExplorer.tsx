@@ -100,8 +100,8 @@ export function ModuleExplorer() {
             onKeyDown={(event) => handleModuleKeyDown(event, idx)}
             className={`flex items-center justify-between rounded border px-5 py-4 text-left font-mono text-sm tracking-[0.12em] transition-all duration-300 ${
               activeModule === idx
-                ? 'border-[#0D0C0A] bg-[#0D0C0A] text-[#F5F3EE]'
-                : 'border-[#DED9D2] bg-transparent text-[#5d5a55] hover:border-[#0D0C0A] hover:text-[#0D0C0A]'
+                ? 'border-light-text-main bg-light-text-main text-light-canvas'
+                : 'border-light-border bg-transparent text-light-text-muted hover:border-[var(--color-light-text-main)] hover:text-light-text-main'
             }`}
           >
             <span className="font-bold">MÓDULO 0{m.num}</span>
@@ -115,7 +115,7 @@ export function ModuleExplorer() {
         id={`module-panel-${modules[activeModule]?.num ?? 1}`}
         role="tabpanel"
         aria-labelledby={`module-tab-${modules[activeModule]?.num ?? 1}`}
-        className="flex min-h-85 flex-col justify-between rounded-xl border border-[#DED9D2] bg-[#FAFAF7] p-8 shadow-[0_4px_20px_rgba(13,12,10,0.02)] lg:p-10"
+        className="flex min-h-85 flex-col justify-between rounded-xl border border-light-border bg-light-surface p-8 shadow-[0_4px_20px_rgba(13,12,10,0.02)] lg:p-10"
       >
         {(() => {
           const currentModule = modules[activeModule];
@@ -123,21 +123,21 @@ export function ModuleExplorer() {
           return (
             <div className="space-y-8">
               <div>
-                <p className="mb-3.5 font-mono text-xs font-bold tracking-[0.14em] text-[#765421] uppercase">
+                <p className="mb-3.5 font-mono text-xs font-bold tracking-[0.14em] text-light-text-accent uppercase">
                   Módulo 0{currentModule.num} · {currentModule.desc}
                 </p>
-                <h3 className="font-display text-[1.8rem] leading-[1.2] tracking-tight text-[#0D0C0A]">
+                <h3 className="font-display text-[1.8rem] leading-[1.2] tracking-tight text-light-text-main">
                   {currentModule.title}
                 </h3>
               </div>
-              <div className="h-px bg-[#DED9D2]" />
+              <div className="h-px bg-light-border" />
               <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {currentModule.topics.map((t) => (
                   <li
                     key={t}
-                    className="flex items-start gap-3 font-serif text-[1.05rem] leading-[1.65] text-[#262423]"
+                    className="flex items-start gap-3 font-serif text-[1.05rem] leading-[1.65] text-light-text-main"
                   >
-                    <div className="mt-2.25 h-1 w-1 shrink-0 rounded-full bg-[#B09460]" />
+                    <div className="mt-2.25 h-1 w-1 shrink-0 rounded-full bg-[var(--color-light-text-accent)]" />
                     {t}
                   </li>
                 ))}
@@ -151,9 +151,9 @@ export function ModuleExplorer() {
                   <Link
                     key={cta.href}
                     href={cta.href}
-                    className="flex items-center gap-2 rounded border border-[#DED9D2] px-5.5 py-2.5 font-mono text-xs tracking-[0.14em] text-[#262423] uppercase transition-all duration-300 hover:border-[#0D0C0A] hover:text-[#0D0C0A]"
+                    className="flex items-center gap-2 rounded border border-light-border px-5.5 py-2.5 font-mono text-xs tracking-[0.14em] text-light-text-main uppercase transition-all duration-300 hover:border-[var(--color-light-text-main)] hover:text-light-text-main"
                   >
-                    <i className={`fa-solid ${cta.icon} text-[#B09460]`} /> {cta.label}
+                    <i className={`fa-solid ${cta.icon} text-light-text-accent`} /> {cta.label}
                   </Link>
                 ))}
               </div>

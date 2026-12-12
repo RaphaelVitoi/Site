@@ -64,7 +64,6 @@ COPY data ./data
 COPY database ./database
 COPY engine ./engine
 COPY llm ./llm
-COPY math ./math
 COPY memory ./memory
 COPY monitoring ./monitoring
 COPY utils ./utils

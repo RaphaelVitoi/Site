@@ -23,7 +23,7 @@ export const NashDistortionViz = ({ streetName, nashData }: Readonly<NashDistort
 					{streetName} Distortion
 				</h4>
 				{!nashData && (
-					<span className="text-[0.55rem] uppercase tracking-[0.4em] text-text-dim animate-pulse">
+					<span className="text-[0.6rem] uppercase tracking-[0.4em] text-text-dim animate-pulse">
 						Calculando...
 					</span>
 				)}
@@ -55,7 +55,7 @@ export const NashDistortionViz = ({ streetName, nashData }: Readonly<NashDistort
 
 			<div className="flex justify-between text-[0.65rem] font-black font-mono mt-1 px-1">
 				<div className="flex flex-col gap-0.5">
-					<span className="text-text-darker uppercase text-[0.45rem] tracking-widest">
+					<span className="text-text-darker uppercase text-[0.6rem] tracking-widest">
 						Fold
 					</span>
 					<span className="text-accent-danger drop-shadow-[0_0_8px_rgba(244,63,94,0.4)] font-bold">
@@ -63,7 +63,7 @@ export const NashDistortionViz = ({ streetName, nashData }: Readonly<NashDistort
 					</span>
 				</div>
 				<div className="flex flex-col gap-0.5 items-center">
-					<span className="text-text-darker uppercase text-[0.45rem] tracking-widest">
+					<span className="text-text-darker uppercase text-[0.6rem] tracking-widest">
 						Call
 					</span>
 					<span className="text-accent-emerald drop-shadow-[0_0_8px_rgba(16,185,129,0.4)] font-bold">
@@ -71,7 +71,7 @@ export const NashDistortionViz = ({ streetName, nashData }: Readonly<NashDistort
 					</span>
 				</div>
 				<div className="flex flex-col gap-0.5 items-end">
-					<span className="text-text-darker uppercase text-[0.45rem] tracking-widest">
+					<span className="text-text-darker uppercase text-[0.6rem] tracking-widest">
 						Raise
 					</span>
 					<span className="text-accent-indigo drop-shadow-[0_0_8px_rgba(99,102,241,0.4)] font-bold">
