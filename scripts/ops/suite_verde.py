@@ -3,7 +3,7 @@
 
 PARA QUEM CHEGA AGORA, EM UMA LINHA:
 
-    python scripts/ops/suite_verde.py [ensure|check|check-head|run|targeted|lock-core|outliers|buckets|invalidate]
+    python scripts/ops/suite_verde.py [ensure|check|check-head|run|targeted|lock-core|outliers|buckets|amarela|invalidate]
 
 Roda a suite se precisar, e nao roda se nao precisar. E so isso. Nao existe
 segunda forma de fazer certo, e nao existe forma de fazer errado que passe.
@@ -757,6 +757,13 @@ def _verificar_ram_disponivel() -> int | None:
     return None
 
 
+def _filtro_suite_verde(extra: list[str]) -> list[str]:
+    """Exclui `@pytest.mark.suite_amarela` da suite verde salvo se quem chamou ja passou `-m`."""
+    if any(a == "-m" or a.startswith("-m") for a in extra):
+        return []
+    return ["-m", "not suite_amarela"]
+
+
 def _montar_args_execucao(extra: list[str], pre_args: list[str] | None = None) -> list[str]:
     tem_basetemp = any(arg.startswith("--basetemp") for arg in extra)
     base = os.environ.get("SOTA_SUITE_BASETEMP") or str(Path(tempfile.gettempdir()) / f"pytest-sota-{os.getpid()}")
@@ -819,7 +826,7 @@ def rodar_suite(extra: list[str]) -> int:
     """Executa a suite e, se verde E a arvore continuar limpa, grava o marcador."""
     if (erro_ram := _verificar_ram_disponivel()) is not None:
         return erro_ram
-    args = _montar_args_execucao(extra)
+    args = _montar_args_execucao(extra, pre_args=_filtro_suite_verde(extra))
     # `--cov` mede a superficie declarada em pyproject [tool.coverage.run] e
     # o fail_under=60 de [tool.coverage.report] reprova regressao -- Fase 5 da
     # auditoria: antes o relatorio era gerado sem nunca reprovar nada, e o CI
@@ -840,13 +847,6 @@ def rodar_suite(extra: list[str]) -> int:
             MARCADOR_BUCKETS.unlink(missing_ok=True)
         print("[SUITE] REPROVADA -- nenhum marcador gravado", flush=True)
         return returncode
-    cdp_returncode = _contraprova_cdp_serial()
-    if cdp_returncode != 0:
-        MARCADOR.unlink(missing_ok=True)
-        if MARCADOR.parent == MARCADOR_BUCKETS.parent:
-            MARCADOR_BUCKETS.unlink(missing_ok=True)
-        print("[SUITE] REPROVADA -- contra-prova CDP serial falhou", flush=True)
-        return cdp_returncode
     pode, porque = cacheavel()
     if not pode:
         print(f"[SUITE] verde, mas o estado nao e cacheavel ({porque}) -- marcador NAO gravado", flush=True)
@@ -1001,9 +1001,66 @@ def _executar_bucket(bucket: str, pre_args: list[str], extra: list[str]) -> int:
 
 
 def rodar_bucket_core(extra: list[str]) -> int:
-    """Trava ~95% da suite (excluindo outliers pesados) no hash da arvore atual."""
+    """Trava ~95% da suite (excluindo outliers pesados e suite_amarela) no hash da arvore atual."""
     ignores = [f"--ignore={p}" for p in OUTLIER_TEST_FILES if (RAIZ / p).exists()]
-    return _executar_bucket("core", ignores, extra)
+    return _executar_bucket("core", [*_filtro_suite_verde(extra), *ignores], extra)
+
+
+def rodar_suite_amarela(extra: list[str]) -> int:
+    """Executa testes `@pytest.mark.suite_amarela` em serie, preservando o selo da suite verde se reprovar."""
+    try:
+        with trava_suite():
+            vale, motivo = bucket_cache_valido("amarela")
+            if vale:
+                print(f"[SUITE AMARELA] travada verde (cache): {motivo}", flush=True)
+                return 0
+            cmd = [
+                sys.executable,
+                "-m",
+                "pytest",
+                "-q",
+                "--no-cov",
+                "-p",
+                _NO_XDIST,
+                "-m",
+                "suite_amarela",
+                *silencio(extra),
+                *extra,
+            ]
+            print(f"[SUITE AMARELA] medindo em serie -- {' '.join(cmd[2:])}", flush=True)
+            removido = os.environ.pop("PYTEST_XDIST_WORKER", None)
+            t0 = time.monotonic()
+            try:
+                returncode = _executar_comando_pytest(cmd)
+            finally:
+                if removido is not None:
+                    os.environ["PYTEST_XDIST_WORKER"] = removido
+            duracao_s = time.monotonic() - t0
+            if returncode != 0:
+                _remover_bucket_do_marcador("amarela")
+                print(
+                    f"[SUITE AMARELA] REPROVADA ({duracao_s:.1f}s) -- selo da suite verde preservado",
+                    flush=True,
+                )
+                return returncode
+            pode, porque = cacheavel()
+            if not pode:
+                print(
+                    f"[SUITE AMARELA] concluida ({duracao_s:.1f}s), "
+                    f"estado nao cacheavel ({porque}) -- marcador NAO gravado",
+                    flush=True,
+                )
+                return 0
+            arvore = arvore_de_conteudo()
+            _gravar_bucket_verde("amarela", arvore, duracao_s)
+            print(
+                f"[SUITE AMARELA] travada verde para a arvore {arvore[:8]} ({duracao_s:.1f}s)",
+                flush=True,
+            )
+            return 0
+    except TimeoutError as erro:
+        print(f"[SUITE AMARELA] {erro}", file=sys.stderr)
+        return 2
 
 
 def rodar_bucket_outliers(extra: list[str]) -> int:
@@ -1084,12 +1141,14 @@ def main(argv: list[str]) -> int:
         return rodar_bucket_outliers(extra)
     if acao == "buckets":
         return rodar_buckets(extra)
+    if acao == "amarela":
+        return rodar_suite_amarela(extra)
     if acao in ("ensure", "run"):
         return _executar_garantia_suite(acao, extra)
 
     print(
         "acao desconhecida: "
-        f"{acao}. Use ensure (padrao), check, check-head, run, targeted, lock-core, outliers, buckets ou invalidate.",
+        f"{acao}. Use ensure (padrao), check, check-head, run, targeted, lock-core, outliers, buckets, amarela ou invalidate.",
         file=sys.stderr,
     )
     return 2

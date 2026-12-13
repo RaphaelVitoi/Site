@@ -1,7 +1,9 @@
 import rawCapabilities from '../../../data/engine_capabilities.json';
+import rawEvidenceBundle from '../../../data/pmev_evidence_bundle.v1.json';
 import rawSensitivity from '../../../data/pmev_benchmark.json';
 import rawHypotheses from '../../../data/pmev_hypotheses.json';
 import { PMEV_BENCHMARK } from '@/lib/pmevBenchmark';
+import { parsePmevEvidenceBundle, type PmevEvidenceBundleV1 } from '@/lib/pmevEvidenceContract';
 
 const FRONTIER_ENGINE_IDS = new Set([
   'matrix-free-equilibrium-solver',
@@ -65,6 +67,7 @@ export interface BenchmarkHubPayload {
   readonly capabilitiesUpdatedAt: string;
   readonly totalEnginesCount: number;
   readonly frontierEngines: readonly FrontierEngineCapabilitySummary[];
+  readonly evidenceBundle: PmevEvidenceBundleV1;
 }
 
 export function getBenchmarkHubData(): BenchmarkHubPayload {
@@ -96,6 +99,7 @@ export function getBenchmarkHubData(): BenchmarkHubPayload {
         api_routes: entry.api_routes,
         limitations: entry.limitations,
       })),
+    evidenceBundle: parsePmevEvidenceBundle(rawEvidenceBundle),
     realDatasetSummary: {
       schema: PMEV_BENCHMARK.schema,
       generatedAt: PMEV_BENCHMARK.gerado_em,

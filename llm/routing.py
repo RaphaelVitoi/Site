@@ -577,6 +577,7 @@ DOMINIO_POR_AGENTE: dict[str, str] = {
     "pesquisador": DOMINIO_RAZONIO,
     "prompter": DOMINIO_RAZONIO,
     "historian": DOMINIO_RAZONIO,
+    "virtus": DOMINIO_RAZONIO,
     # Curadoria: unificar estetica, memoria e coerencia entre arvores.
     "curator": DOMINIO_CURADORIA,
     # Inteligencia: fundamentar antes de executar. O gemma 31b/120b e o

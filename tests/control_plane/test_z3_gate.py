@@ -183,6 +183,7 @@ def test_z3_gate_solves_coupled_multivar_linear_and_constant_contracts() -> None
 
 
 @pytest.mark.unit
+@pytest.mark.suite_amarela
 def test_z3_gate_coupled_solve_latency_p95_under_50ms() -> None:
     gate = Z3ConstraintGate(timeout_ms=50, prefer_z3=True)
     spec_json = json.dumps(

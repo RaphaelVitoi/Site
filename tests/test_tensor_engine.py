@@ -86,6 +86,7 @@ def numpy_icm_distortion(
     return n_fold, n_call, n_raise
 
 
+@pytest.mark.suite_amarela
 def test_perspective_simd_isometry(tensor_module: Any) -> None:
     """Valida a isometria exata do calculo de perspectiva C++ SIMD vs NumPy."""
     n_elements = 100_000
@@ -103,6 +104,7 @@ def test_perspective_simd_isometry(tensor_module: Any) -> None:
     np.testing.assert_allclose(res_numpy, res_cpp, rtol=1e-5, atol=1e-5)
 
 
+@pytest.mark.suite_amarela
 def test_icm_distortion_simd_isometry(tensor_module: Any) -> None:
     """Valida a convergencia e simetria do resolvedor SIMD de ICM."""
     n_elements = 100_000
@@ -137,6 +139,7 @@ def test_icm_distortion_simd_isometry(tensor_module: Any) -> None:
     np.testing.assert_allclose(total_prob, np.ones(n_elements, dtype=np.float32), rtol=1e-4, atol=1e-4)
 
 
+@pytest.mark.suite_amarela
 def test_avx512_wide_lane_isometry(tensor_module: Any) -> None:
     """Valida a isometria e alinhamento do processamento 16-wide (512-bit ZMM register chunks)."""
     n_elements = 524_288  # 2^19 elementos (alinhamento exato de 16 floats / 512-bit)

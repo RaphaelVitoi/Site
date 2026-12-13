@@ -389,6 +389,8 @@ markers = [
     "agents_llm: suite tematica Multi-Agent System, 19 Avatares e LLM Routing",
     "database_infra: suite tematica Infraestrutura, Fila SQLite WAL, MDA e Circuit Breaker",
     "security_governance: suite tematica SOTA Guard, Hardening, Desambiguacao e Nexus CLI",
+    "suite_amarela: testes sensiveis a contencao xdist/latencia ou dependentes de extensao/instrumento opcional (rodados em serie no pre-push apos suite_verde)",
+    "xdist_group: agrupamento de testes no pytest-xdist (mantido valido mesmo com -p no:xdist)",
 ]
 filterwarnings = [
     "ignore::DeprecationWarning:chromadb.*",

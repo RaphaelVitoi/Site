@@ -1,0 +1,79 @@
+"""Testes hermiticos da ponte Solvers PMev <-> Hipoteses H1-H12."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from engine.pmev_empirical_feeder import FeederConfig, extract_empirical_panels
+from engine.pmev_hypothesis_solver_bridge import evaluate_all_hypotheses
+from tests.test_pmev_empirical_feeder import _write_synthetic_hm2_parquets
+
+
+@pytest.mark.unit
+def test_evaluate_all_hypotheses_integra_solvers_e_respeita_sem_evidencia(tmp_path: Path) -> None:
+    pq_dir = tmp_path / "parquet"
+    _write_synthetic_hm2_parquets(pq_dir)
+
+    bench_path = tmp_path / "bench.json"
+    bench_payload = {
+        "schema": "pmev-benchmark-icm-chipev/v1",
+        "digest_amostra": "deadbeef",
+        "estados_total": 2,
+        "estruturas": [
+            {
+                "id": "ps-stt-9p",
+                "rotulo": "STT 9p",
+                "field": 9,
+                "vencedor_leva_tudo": False,
+                "estados": 1,
+                "torneios": 1,
+                "metricas": {"brier_lugar": {"diferenca": -0.04}, "logloss_lugar": {"diferenca": -0.09}},
+                "amostras": [
+                    {
+                        "stacks": [3000, 2500, 1500],
+                        "icm_ev": [35.0, 30.0, 20.0],
+                    }
+                ],
+            },
+            {
+                "id": "ps-spin-3p",
+                "rotulo": "Spin 3p",
+                "field": 3,
+                "vencedor_leva_tudo": True,
+                "estados": 1,
+                "torneios": 1,
+                "metricas": {"brier_lugar": {"diferenca": 0.0}, "logloss_lugar": {"diferenca": 0.0}},
+                "amostras": [],
+            },
+        ],
+    }
+    bench_path.write_text(json.dumps(bench_payload), encoding="utf-8")
+
+    panels = extract_empirical_panels(FeederConfig(parquet_dir=pq_dir, benchmark_v1_path=bench_path))
+    bundle = evaluate_all_hypotheses(panels)
+
+    assert bundle["schema"] == "pmev-evidence-bundle/v1"
+    assert len(bundle["hypotheses"]) == 12
+    by_id = {h["id"]: h for h in bundle["hypotheses"]}
+
+    # H2 e H11 jamais fabricam evidencia sem dado externo
+    assert by_id["H2"]["estado_evidencia"] == "sem_evidencia"
+    assert by_id["H2"]["verdict"] == "sem_dados_externos"
+    assert by_id["H11"]["estado_evidencia"] == "sem_evidencia"
+    assert by_id["H11"]["verdict"] == "sem_dados_externos"
+
+    # H9 combina prova formal Z3 + LateRegistration
+    assert by_id["H9"]["estado_evidencia"] == "evidencia_reproduzivel"
+    assert by_id["H9"]["z3_non_conservation_unsat_proven"] is True
+    assert by_id["H9"]["chip_sum_conserved"] is True
+
+    # H1 executa controle negativo WTA e MFG 1D por velocidade
+    assert by_id["H1"]["negative_control_spin_wta"]["control_passed"] is True
+    assert all(bundle["mfg_1d_by_speed_bucket"][sb]["converged"] for sb in ("vanilla_regular", "turbo", "hyper_turbo"))
+
+    # H6 verifica paridade PDHG vs HiGHS LP + EFE bayesiano
+    assert by_id["H6"]["pdhg_vs_highs_parity"]["abs_diff"] < 1e-4
+    assert by_id["H6"]["bayesian_epistemic_efe"]["epistemic_gain_bits"] >= 0.0

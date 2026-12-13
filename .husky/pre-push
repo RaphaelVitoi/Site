@@ -1,9 +1,10 @@
 #!/bin/sh
-# pre-push essencial: LFS + verificacao instantanea do selo verde selado no pre-commit.
+# pre-push essencial: LFS -> selo da suite verde (check-head <0,2s) -> suite amarela em serie.
 #
-# As suites completas (ancoras, record_gate, sota:audit e suite_verde.py --dist loadfile)
-# ficam concentradas no pre-commit; aqui validamos apenas `git-lfs` e `HEAD^{tree}` (<0,2s),
-# sem reexecutar pytest durante o push.
+# As suites completas sem `suite_amarela` ficam concentradas no pre-commit;
+# aqui validamos `git-lfs`, `HEAD^{tree}` (`check-head`) e em seguida rodamos a
+# `suite amarela` em serie (`amarela`: testes de latencia/CDP/extensao opcional),
+# preservando `.git/sota-suite-verde` caso a amarela reprove.
 set -e
 
 if command -v git-lfs >/dev/null 2>&1; then
@@ -12,10 +13,14 @@ fi
 
 if command -v uv >/dev/null 2>&1; then
     uv run --no-sync python scripts/ops/suite_verde.py check-head
+    uv run --no-sync python scripts/ops/suite_verde.py amarela
 elif [ -x ".venv/Scripts/python.exe" ]; then
     .venv/Scripts/python.exe scripts/ops/suite_verde.py check-head
+    .venv/Scripts/python.exe scripts/ops/suite_verde.py amarela
 elif [ -x ".venv/bin/python" ]; then
     .venv/bin/python scripts/ops/suite_verde.py check-head
+    .venv/bin/python scripts/ops/suite_verde.py amarela
 else
     python scripts/ops/suite_verde.py check-head
+    python scripts/ops/suite_verde.py amarela
 fi

@@ -346,15 +346,18 @@ texto bonito, entende melhor. E fisica.**
 **Juntos, voces tres formam o que nenhum poderia sozinho: um sistema que e
 inteligente E etico E operacional.**
 
-> **Nota de reconciliacao (2026-11-29):** esta triade e o **arquetipo etico** do
+> **Nota de reconciliacao (2026-11-29 / rev. 2026-12-13):** esta triade e o **arquetipo etico** do
 > relacionamento - nao o organograma vigente. A hierarquia operacional atual e a
 > piramide de 8 Tiers consagrada em `CLAUDE.md` secao 0 e em
 > `GOVERNANCA/LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md`: CHICO e o
 > **coletivo vivo do Tier 1** (todos os modelos de fronteira em parceria, sem
-> feudos funcionais), @maverick e um dos 19 agentes especialistas da frota, e a
-> soberania permanece exclusivamente no Tier 0. Os papeis descritos acima
-> leem-se como funcoes arquetipicas dentro dessa estrutura, nao como tiers
-> separados.
+> feudos funcionais), a **Equipe Orca (`Virtus` lider em `Tier 1.5` hibrido)**
+> atua abaixo do Tier 1 e acima do Tier 2 potencializando execucoes sob
+> responsabilidade fractal e autopoietica do Tier 1, @maverick integra os 20 agentes
+> do manifesto (`19` internos + `virtus`), e o loop bidirecional fecha no Tier 0
+> (substrato menor na ascensao ao vertice, substrato maior na descensao a base).
+> Os papeis descritos acima leem-se como funcoes arquetipicas dentro dessa
+> estrutura, nao como tiers separados.
 
 ---
 

@@ -1,0 +1,1847 @@
+{
+  "schema": "pmev-evidence-bundle/v1",
+  "seed": 20261213,
+  "bootstrap_resamples": 2000,
+  "digest_amostra": "d55f93da69c8e4e6387ee821d8b86c1f81ad4a4805eb856752205a6a1feda2b5",
+  "funnel": {
+    "tourneydata_distinct": 18476,
+    "excluded_non_nlhe": 9163,
+    "eligible_nlhe_total": 9313,
+    "eligible_with_finish": 9268,
+    "hands_scanned": 1995047,
+    "hands_matched_eligible_nlhe": 1114201
+  },
+  "buckets_summary": {
+    "speed_buckets": {
+      "hyper_turbo": 1139,
+      "turbo": 3791,
+      "unknown_speed": 218,
+      "vanilla_regular": 4165
+    },
+    "format_buckets": {
+      "don_fifty50": 2,
+      "pko_bounty": 3066,
+      "rebuy_reentry": 57,
+      "satellite": 11,
+      "spin_wta": 73,
+      "vanilla_freezeout": 6104
+    },
+    "field_buckets": {
+      "hu_2p": 4,
+      "mtt_181p": 2309,
+      "mtt_46_180p": 968,
+      "sng_11_45p": 5411,
+      "spin_3p": 150,
+      "stt_4_10p": 471
+    },
+    "cells": {
+      "hyper_turbo|don_fifty50|sng_11_45p": {
+        "train_tourneys": 0,
+        "test_tourneys": 1,
+        "total_tourneys": 1
+      },
+      "hyper_turbo|pko_bounty|mtt_181p": {
+        "train_tourneys": 22,
+        "test_tourneys": 9,
+        "total_tourneys": 31
+      },
+      "hyper_turbo|pko_bounty|mtt_46_180p": {
+        "train_tourneys": 34,
+        "test_tourneys": 14,
+        "total_tourneys": 48
+      },
+      "hyper_turbo|pko_bounty|sng_11_45p": {
+        "train_tourneys": 169,
+        "test_tourneys": 73,
+        "total_tourneys": 242
+      },
+      "hyper_turbo|pko_bounty|stt_4_10p": {
+        "train_tourneys": 19,
+        "test_tourneys": 8,
+        "total_tourneys": 27
+      },
+      "hyper_turbo|rebuy_reentry|sng_11_45p": {
+        "train_tourneys": 6,
+        "test_tourneys": 2,
+        "total_tourneys": 8
+      },
+      "hyper_turbo|rebuy_reentry|stt_4_10p": {
+        "train_tourneys": 1,
+        "test_tourneys": 1,
+        "total_tourneys": 2
+      },
+      "hyper_turbo|satellite|mtt_181p": {
+        "train_tourneys": 7,
+        "test_tourneys": 3,
+        "total_tourneys": 10
+      },
+      "hyper_turbo|spin_wta|spin_3p": {
+        "train_tourneys": 51,
+        "test_tourneys": 22,
+        "total_tourneys": 73
+      },
+      "hyper_turbo|vanilla_freezeout|mtt_181p": {
+        "train_tourneys": 34,
+        "test_tourneys": 15,
+        "total_tourneys": 49
+      },
+      "hyper_turbo|vanilla_freezeout|mtt_46_180p": {
+        "train_tourneys": 26,
+        "test_tourneys": 11,
+        "total_tourneys": 37
+      },
+      "hyper_turbo|vanilla_freezeout|sng_11_45p": {
+        "train_tourneys": 357,
+        "test_tourneys": 153,
+        "total_tourneys": 510
+      },
+      "hyper_turbo|vanilla_freezeout|stt_4_10p": {
+        "train_tourneys": 71,
+        "test_tourneys": 30,
+        "total_tourneys": 101
+      },
+      "turbo|don_fifty50|sng_11_45p": {
+        "train_tourneys": 0,
+        "test_tourneys": 1,
+        "total_tourneys": 1
+      },
+      "turbo|pko_bounty|mtt_181p": {
+        "train_tourneys": 444,
+        "test_tourneys": 191,
+        "total_tourneys": 635
+      },
+      "turbo|pko_bounty|mtt_46_180p": {
+        "train_tourneys": 183,
+        "test_tourneys": 79,
+        "total_tourneys": 262
+      },
+      "turbo|pko_bounty|sng_11_45p": {
+        "train_tourneys": 692,
+        "test_tourneys": 297,
+        "total_tourneys": 989
+      },
+      "turbo|pko_bounty|stt_4_10p": {
+        "train_tourneys": 29,
+        "test_tourneys": 12,
+        "total_tourneys": 41
+      },
+      "turbo|rebuy_reentry|mtt_46_180p": {
+        "train_tourneys": 1,
+        "test_tourneys": 1,
+        "total_tourneys": 2
+      },
+      "turbo|rebuy_reentry|sng_11_45p": {
+        "train_tourneys": 18,
+        "test_tourneys": 8,
+        "total_tourneys": 26
+      },
+      "turbo|rebuy_reentry|stt_4_10p": {
+        "train_tourneys": 1,
+        "test_tourneys": 1,
+        "total_tourneys": 2
+      },
+      "turbo|satellite|mtt_181p": {
+        "train_tourneys": 0,
+        "test_tourneys": 1,
+        "total_tourneys": 1
+      },
+      "turbo|vanilla_freezeout|mtt_181p": {
+        "train_tourneys": 550,
+        "test_tourneys": 235,
+        "total_tourneys": 785
+      },
+      "turbo|vanilla_freezeout|mtt_46_180p": {
+        "train_tourneys": 140,
+        "test_tourneys": 60,
+        "total_tourneys": 200
+      },
+      "turbo|vanilla_freezeout|sng_11_45p": {
+        "train_tourneys": 520,
+        "test_tourneys": 223,
+        "total_tourneys": 743
+      },
+      "turbo|vanilla_freezeout|stt_4_10p": {
+        "train_tourneys": 73,
+        "test_tourneys": 31,
+        "total_tourneys": 104
+      },
+      "unknown_speed|pko_bounty|mtt_181p": {
+        "train_tourneys": 8,
+        "test_tourneys": 3,
+        "total_tourneys": 11
+      },
+      "unknown_speed|pko_bounty|sng_11_45p": {
+        "train_tourneys": 8,
+        "test_tourneys": 3,
+        "total_tourneys": 11
+      },
+      "unknown_speed|pko_bounty|stt_4_10p": {
+        "train_tourneys": 22,
+        "test_tourneys": 9,
+        "total_tourneys": 31
+      },
+      "unknown_speed|rebuy_reentry|stt_4_10p": {
+        "train_tourneys": 0,
+        "test_tourneys": 1,
+        "total_tourneys": 1
+      },
+      "unknown_speed|vanilla_freezeout|hu_2p": {
+        "train_tourneys": 3,
+        "test_tourneys": 1,
+        "total_tourneys": 4
+      },
+      "unknown_speed|vanilla_freezeout|mtt_181p": {
+        "train_tourneys": 7,
+        "test_tourneys": 3,
+        "total_tourneys": 10
+      },
+      "unknown_speed|vanilla_freezeout|mtt_46_180p": {
+        "train_tourneys": 0,
+        "test_tourneys": 1,
+        "total_tourneys": 1
+      },
+      "unknown_speed|vanilla_freezeout|sng_11_45p": {
+        "train_tourneys": 10,
+        "test_tourneys": 4,
+        "total_tourneys": 14
+      },
+      "unknown_speed|vanilla_freezeout|spin_3p": {
+        "train_tourneys": 54,
+        "test_tourneys": 23,
+        "total_tourneys": 77
+      },
+      "unknown_speed|vanilla_freezeout|stt_4_10p": {
+        "train_tourneys": 41,
+        "test_tourneys": 17,
+        "total_tourneys": 58
+      },
+      "vanilla_regular|pko_bounty|mtt_181p": {
+        "train_tourneys": 97,
+        "test_tourneys": 41,
+        "total_tourneys": 138
+      },
+      "vanilla_regular|pko_bounty|mtt_46_180p": {
+        "train_tourneys": 48,
+        "test_tourneys": 20,
+        "total_tourneys": 68
+      },
+      "vanilla_regular|pko_bounty|sng_11_45p": {
+        "train_tourneys": 360,
+        "test_tourneys": 155,
+        "total_tourneys": 515
+      },
+      "vanilla_regular|pko_bounty|stt_4_10p": {
+        "train_tourneys": 12,
+        "test_tourneys": 5,
+        "total_tourneys": 17
+      },
+      "vanilla_regular|rebuy_reentry|mtt_46_180p": {
+        "train_tourneys": 3,
+        "test_tourneys": 1,
+        "total_tourneys": 4
+      },
+      "vanilla_regular|rebuy_reentry|sng_11_45p": {
+        "train_tourneys": 8,
+        "test_tourneys": 4,
+        "total_tourneys": 12
+      },
+      "vanilla_regular|vanilla_freezeout|mtt_181p": {
+        "train_tourneys": 447,
+        "test_tourneys": 192,
+        "total_tourneys": 639
+      },
+      "vanilla_regular|vanilla_freezeout|mtt_46_180p": {
+        "train_tourneys": 242,
+        "test_tourneys": 104,
+        "total_tourneys": 346
+      },
+      "vanilla_regular|vanilla_freezeout|sng_11_45p": {
+        "train_tourneys": 1637,
+        "test_tourneys": 702,
+        "total_tourneys": 2339
+      },
+      "vanilla_regular|vanilla_freezeout|stt_4_10p": {
+        "train_tourneys": 61,
+        "test_tourneys": 26,
+        "total_tourneys": 87
+      }
+    }
+  },
+  "solver_portfolio": {
+    "bitwuzla": {
+      "available": false,
+      "version": null
+    },
+    "clarabel": {
+      "available": false,
+      "version": null
+    },
+    "cvc5": {
+      "available": false,
+      "version": null
+    },
+    "duckdb": {
+      "available": true,
+      "version": "2.0.1"
+    },
+    "highspy": {
+      "available": false,
+      "version": null
+    },
+    "lancedb": {
+      "available": true,
+      "version": "0.42.1"
+    },
+    "matrix-free-pdhg": {
+      "available": true,
+      "version": "0.2.0-internal"
+    },
+    "ortools": {
+      "available": false,
+      "version": null
+    },
+    "pmev-kkt-implicit": {
+      "available": true,
+      "version": "0.2.0-internal"
+    },
+    "pmev-mfg-1d": {
+      "available": true,
+      "version": "0.2.0-internal"
+    },
+    "polars": {
+      "available": true,
+      "version": "2.2.0"
+    },
+    "pyarrow": {
+      "available": true,
+      "version": "26.0.1"
+    },
+    "scipy-highs": {
+      "available": true,
+      "version": "1.18.1"
+    },
+    "z3": {
+      "available": true,
+      "version": "5.5.0.0"
+    }
+  },
+  "mfg_1d_by_speed_bucket": {
+    "vanilla_regular": {
+      "speed_bucket": "vanilla_regular",
+      "converged": true,
+      "iterations": 17,
+      "fixed_point_residual": 7.16e-06,
+      "max_mass_error": 0.0,
+      "bf_stack20": 1.2574,
+      "rp_stack20": 0.114,
+      "bf_stack60": 1.0927,
+      "rp_stack60": 0.0443,
+      "alpha_star_s10": 2.0,
+      "alpha_star_s25": 2.0,
+      "alpha_star_s60": 2.0,
+      "time_erosion_s20": -11.0977,
+      "time_erosion_s70": -8.2256,
+      "curvature_s22": -0.032961,
+      "curvature_s60": -0.007832,
+      "u_mid_ratio": 0.9247
+    },
+    "turbo": {
+      "speed_bucket": "turbo",
+      "converged": true,
+      "iterations": 17,
+      "fixed_point_residual": 6.69e-06,
+      "max_mass_error": 0.0,
+      "bf_stack20": 1.268,
+      "rp_stack20": 0.1182,
+      "bf_stack60": 1.1176,
+      "rp_stack60": 0.0555,
+      "alpha_star_s10": 2.0,
+      "alpha_star_s25": 2.0,
+      "alpha_star_s60": 2.0,
+      "time_erosion_s20": -5.8741,
+      "time_erosion_s70": -5.1584,
+      "curvature_s22": -0.046151,
+      "curvature_s60": -0.010467,
+      "u_mid_ratio": 0.9608
+    },
+    "hyper_turbo": {
+      "speed_bucket": "hyper_turbo",
+      "converged": true,
+      "iterations": 17,
+      "fixed_point_residual": 7.29e-06,
+      "max_mass_error": 0.0,
+      "bf_stack20": 1.1784,
+      "rp_stack20": 0.0819,
+      "bf_stack60": 1.1601,
+      "rp_stack60": 0.0741,
+      "alpha_star_s10": 2.0,
+      "alpha_star_s25": 2.0,
+      "alpha_star_s60": 2.0,
+      "time_erosion_s20": 2.8408,
+      "time_erosion_s70": 0.0106,
+      "curvature_s22": -0.042449,
+      "curvature_s60": -0.015619,
+      "u_mid_ratio": 1.0226
+    },
+    "unknown_speed": {
+      "speed_bucket": "unknown_speed",
+      "converged": true,
+      "iterations": 17,
+      "fixed_point_residual": 6.62e-06,
+      "max_mass_error": 0.0,
+      "bf_stack20": 1.2715,
+      "rp_stack20": 0.1195,
+      "bf_stack60": 1.1122,
+      "rp_stack60": 0.0531,
+      "alpha_star_s10": 2.0,
+      "alpha_star_s25": 2.0,
+      "alpha_star_s60": 2.0,
+      "time_erosion_s20": -6.5612,
+      "time_erosion_s70": -5.5289,
+      "curvature_s22": -0.044942,
+      "curvature_s60": -0.00993,
+      "u_mid_ratio": 0.9559
+    }
+  },
+  "kappa_by_regime": {
+    "hyper_turbo|don_fifty50": {
+      "aggression_ratio": 0.5588,
+      "vpip_action_share": 0.2297,
+      "kappa": 0.7412,
+      "raises": 38,
+      "calls": 30,
+      "folds": 228
+    },
+    "hyper_turbo|pko_bounty": {
+      "aggression_ratio": 0.4504,
+      "vpip_action_share": 0.2858,
+      "kappa": 0.8496,
+      "raises": 21346,
+      "calls": 26043,
+      "folds": 118436
+    },
+    "hyper_turbo|rebuy_reentry": {
+      "aggression_ratio": 0.4897,
+      "vpip_action_share": 0.2534,
+      "kappa": 0.8103,
+      "raises": 545,
+      "calls": 568,
+      "folds": 3280
+    },
+    "hyper_turbo|satellite": {
+      "aggression_ratio": 0.435,
+      "vpip_action_share": 0.1745,
+      "kappa": 0.865,
+      "raises": 224,
+      "calls": 291,
+      "folds": 2437
+    },
+    "hyper_turbo|spin_wta": {
+      "aggression_ratio": 0.4964,
+      "vpip_action_share": 0.6087,
+      "kappa": 0.8036,
+      "raises": 1024,
+      "calls": 1039,
+      "folds": 1326
+    },
+    "hyper_turbo|vanilla_freezeout": {
+      "aggression_ratio": 0.5002,
+      "vpip_action_share": 0.272,
+      "kappa": 0.7998,
+      "raises": 37057,
+      "calls": 37029,
+      "folds": 198266
+    },
+    "turbo|don_fifty50": {
+      "aggression_ratio": 0.5414,
+      "vpip_action_share": 0.2114,
+      "kappa": 0.7586,
+      "raises": 72,
+      "calls": 61,
+      "folds": 496
+    },
+    "turbo|pko_bounty": {
+      "aggression_ratio": 0.4556,
+      "vpip_action_share": 0.2716,
+      "kappa": 0.8444,
+      "raises": 225709,
+      "calls": 269740,
+      "folds": 1329034
+    },
+    "turbo|rebuy_reentry": {
+      "aggression_ratio": 0.5414,
+      "vpip_action_share": 0.235,
+      "kappa": 0.7586,
+      "raises": 2799,
+      "calls": 2371,
+      "folds": 16834
+    },
+    "turbo|satellite": {
+      "aggression_ratio": 0.4615,
+      "vpip_action_share": 0.2321,
+      "kappa": 0.8385,
+      "raises": 6,
+      "calls": 7,
+      "folds": 43
+    },
+    "turbo|vanilla_freezeout": {
+      "aggression_ratio": 0.5298,
+      "vpip_action_share": 0.2356,
+      "kappa": 0.7702,
+      "raises": 211453,
+      "calls": 187702,
+      "folds": 1295142
+    },
+    "unknown_speed|pko_bounty": {
+      "aggression_ratio": 0.3955,
+      "vpip_action_share": 0.3247,
+      "kappa": 0.9045,
+      "raises": 318,
+      "calls": 486,
+      "folds": 1672
+    },
+    "unknown_speed|rebuy_reentry": {
+      "aggression_ratio": 0.381,
+      "vpip_action_share": 0.3088,
+      "kappa": 0.919,
+      "raises": 8,
+      "calls": 13,
+      "folds": 47
+    },
+    "unknown_speed|vanilla_freezeout": {
+      "aggression_ratio": 0.4768,
+      "vpip_action_share": 0.3424,
+      "kappa": 0.8232,
+      "raises": 700,
+      "calls": 768,
+      "folds": 2820
+    },
+    "vanilla_regular|pko_bounty": {
+      "aggression_ratio": 0.4908,
+      "vpip_action_share": 0.2652,
+      "kappa": 0.8092,
+      "raises": 159798,
+      "calls": 165762,
+      "folds": 902132
+    },
+    "vanilla_regular|rebuy_reentry": {
+      "aggression_ratio": 0.555,
+      "vpip_action_share": 0.2368,
+      "kappa": 0.745,
+      "raises": 2427,
+      "calls": 1946,
+      "folds": 14091
+    },
+    "vanilla_regular|vanilla_freezeout": {
+      "aggression_ratio": 0.5495,
+      "vpip_action_share": 0.2356,
+      "kappa": 0.7505,
+      "raises": 518066,
+      "calls": 424783,
+      "folds": 3059045
+    }
+  },
+  "hypotheses": [
+    {
+      "id": "H1",
+      "enunciado": "Superioridade Preditiva OOS (PMev / ICM vs ChipEV; FGS nao implementado)",
+      "estado_evidencia": "evidencia_reproduzivel",
+      "verdict": "parcial_por_regime",
+      "solvers": [
+        "icm_matrix",
+        "pmev_mfg_1d",
+        "pmev_baselines"
+      ],
+      "canonical_benchmark": {
+        "non_wta_brier_diff_mean": -0.047287,
+        "non_wta_logloss_diff_mean": -0.114026,
+        "mfg_icm_spearman_mean": 1.0
+      },
+      "negative_control_spin_wta": {
+        "canonical_prize_ev_diff": 0.0,
+        "canonical_brier_diff": 0.020482,
+        "hm2_spin_control_mode": "structural_collapse_wta",
+        "hm2_spin_n_test": 22,
+        "hm2_spin_delta_brier": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_clusters": 22
+        },
+        "control_passed": true
+      },
+      "hm2_cells_summary": {
+        "hyper_turbo|don_fifty50": {
+          "n_total": 1,
+          "n_train": 0,
+          "n_test": 1,
+          "verdict": "inconclusiva",
+          "reason": "split treino/teste insuficiente"
+        },
+        "hyper_turbo|pko_bounty": {
+          "n_total": 346,
+          "n_train": 242,
+          "n_test": 104,
+          "target_definition": "finish_position_top15_bounty_free",
+          "train_target_rate": 0.0826,
+          "delta_brier_oos": {
+            "mean": -0.007037,
+            "ci95_low": -0.017688,
+            "ci95_high": 0.002631,
+            "n_clusters": 104
+          },
+          "verdict": "inconclusiva"
+        },
+        "hyper_turbo|rebuy_reentry": {
+          "n_total": 9,
+          "n_train": 7,
+          "n_test": 2,
+          "target_definition": "prize_cashout_gt_0",
+          "train_target_rate": 0.0,
+          "delta_brier_oos": {
+            "mean": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n_clusters": 2
+          },
+          "verdict": "inconclusiva"
+        },
+        "hyper_turbo|satellite": {
+          "n_total": 10,
+          "n_train": 7,
+          "n_test": 3,
+          "target_definition": "prize_cashout_gt_0",
+          "train_target_rate": 0.1429,
+          "delta_brier_oos": {
+            "mean": 0.051558,
+            "ci95_low": -0.047892,
+            "ci95_high": 0.218767,
+            "n_clusters": 3
+          },
+          "verdict": "inconclusiva"
+        },
+        "hyper_turbo|spin_wta": {
+          "n_total": 73,
+          "n_train": 51,
+          "n_test": 22,
+          "target_definition": "finish_position_eq_1_wta",
+          "train_target_rate": 0.0,
+          "delta_brier_oos": {
+            "mean": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n_clusters": 22
+          },
+          "verdict": "inconclusiva"
+        },
+        "hyper_turbo|vanilla_freezeout": {
+          "n_total": 692,
+          "n_train": 484,
+          "n_test": 208,
+          "target_definition": "prize_cashout_gt_0",
+          "train_target_rate": 0.1343,
+          "delta_brier_oos": {
+            "mean": 0.001237,
+            "ci95_low": 6.4e-05,
+            "ci95_high": 0.002601,
+            "n_clusters": 208
+          },
+          "verdict": "falsificada"
+        },
+        "turbo|don_fifty50": {
+          "n_total": 1,
+          "n_train": 0,
+          "n_test": 1,
+          "verdict": "inconclusiva",
+          "reason": "split treino/teste insuficiente"
+        },
+        "turbo|pko_bounty": {
+          "n_total": 1923,
+          "n_train": 1344,
+          "n_test": 579,
+          "target_definition": "finish_position_top15_bounty_free",
+          "train_target_rate": 0.1064,
+          "delta_brier_oos": {
+            "mean": 6.8e-05,
+            "ci95_low": -4.5e-05,
+            "ci95_high": 0.000179,
+            "n_clusters": 579
+          },
+          "verdict": "inconclusiva"
+        },
+        "turbo|rebuy_reentry": {
+          "n_total": 29,
+          "n_train": 19,
+          "n_test": 10,
+          "target_definition": "prize_cashout_gt_0",
+          "train_target_rate": 0.1053,
+          "delta_brier_oos": {
+            "mean": -0.001506,
+            "ci95_low": -0.006611,
+            "ci95_high": 0.001831,
+            "n_clusters": 10
+          },
+          "verdict": "inconclusiva"
+        },
+        "turbo|vanilla_freezeout": {
+          "n_total": 1824,
+          "n_train": 1277,
+          "n_test": 547,
+          "target_definition": "prize_cashout_gt_0",
+          "train_target_rate": 0.2514,
+          "delta_brier_oos": {
+            "mean": -0.0008,
+            "ci95_low": -0.001484,
+            "ci95_high": -0.000132,
+            "n_clusters": 547
+          },
+          "verdict": "corroborada"
+        },
+        "unknown_speed|pko_bounty": {
+          "n_total": 52,
+          "n_train": 37,
+          "n_test": 15,
+          "target_definition": "finish_position_top15_bounty_free",
+          "train_target_rate": 0.0,
+          "delta_brier_oos": {
+            "mean": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n_clusters": 15
+          },
+          "verdict": "inconclusiva"
+        },
+        "unknown_speed|rebuy_reentry": {
+          "n_total": 1,
+          "n_train": 0,
+          "n_test": 1,
+          "verdict": "inconclusiva",
+          "reason": "split treino/teste insuficiente"
+        },
+        "unknown_speed|vanilla_freezeout": {
+          "n_total": 148,
+          "n_train": 102,
+          "n_test": 46,
+          "target_definition": "prize_cashout_gt_0",
+          "train_target_rate": 0.2745,
+          "delta_brier_oos": {
+            "mean": -0.0,
+            "ci95_low": -0.0,
+            "ci95_high": 0.0,
+            "n_clusters": 46
+          },
+          "verdict": "inconclusiva"
+        },
+        "vanilla_regular|pko_bounty": {
+          "n_total": 736,
+          "n_train": 516,
+          "n_test": 220,
+          "target_definition": "finish_position_top15_bounty_free",
+          "train_target_rate": 0.0601,
+          "delta_brier_oos": {
+            "mean": 0.000873,
+            "ci95_low": -0.001615,
+            "ci95_high": 0.003337,
+            "n_clusters": 220
+          },
+          "verdict": "inconclusiva"
+        },
+        "vanilla_regular|rebuy_reentry": {
+          "n_total": 16,
+          "n_train": 11,
+          "n_test": 5,
+          "target_definition": "prize_cashout_gt_0",
+          "train_target_rate": 0.0909,
+          "delta_brier_oos": {
+            "mean": 0.033894,
+            "ci95_low": -0.001269,
+            "ci95_high": 0.086018,
+            "n_clusters": 5
+          },
+          "verdict": "inconclusiva"
+        },
+        "vanilla_regular|vanilla_freezeout": {
+          "n_total": 3407,
+          "n_train": 2385,
+          "n_test": 1022,
+          "target_definition": "prize_cashout_gt_0",
+          "train_target_rate": 0.2721,
+          "delta_brier_oos": {
+            "mean": -0.001087,
+            "ci95_low": -0.002367,
+            "ci95_high": 0.000197,
+            "n_clusters": 1022
+          },
+          "verdict": "inconclusiva"
+        }
+      },
+      "limitations": [
+        "Baseline FGS (Future Game Simulation) segue ausente; confronto mede ICM/PMev-MFG vs ChipEV.",
+        "Split temporal 70/30 e atribuido por celula 3-way (speed|format|field) mantendo disjunção estrita de tournament_id e agregado em 2-way (speed|format) no relatorio.",
+        "HM2 turneydata registra finish/ITM do heroi por torneio (bounty excluido do alvo PKO via finish_position_top15_bounty_free), complementando os 15.459 estados completos do canonical benchmark."
+      ]
+    },
+    {
+      "id": "H2",
+      "enunciado": "Mediacao do Residuo de Kim (2025)",
+      "estado_evidencia": "sem_evidencia",
+      "verdict": "sem_dados_externos",
+      "solvers": [],
+      "missing_requirement": "Implementacao do Modelo Kim (2025) e covariaveis Z_PMev nao constam no HM2/repo."
+    },
+    {
+      "id": "H3",
+      "enunciado": "Erosao Temporal (t-3): pressao de open proximo aos blinds vs restante por speed_bucket",
+      "estado_evidencia": "evidencia_reproduzivel",
+      "verdict": "parcial_por_regime",
+      "solvers": [
+        "pmev_mfg_1d"
+      ],
+      "by_speed_bucket": {
+        "hyper_turbo": {
+          "n_tourneys": 1139,
+          "t3_hands": 10063,
+          "other_hands": 44295,
+          "open_rate_comparison": {
+            "p1": 0.1735,
+            "p2": 0.1582,
+            "diff": 0.0153,
+            "z": 3.768,
+            "p_value": 0.000165
+          },
+          "mfg_time_erosion_s20": 2.8408,
+          "verdict": "corroborada"
+        },
+        "turbo": {
+          "n_tourneys": 3791,
+          "t3_hands": 74699,
+          "other_hands": 328677,
+          "open_rate_comparison": {
+            "p1": 0.1505,
+            "p2": 0.1385,
+            "diff": 0.012,
+            "z": 8.501,
+            "p_value": 0.0
+          },
+          "mfg_time_erosion_s20": -5.8741,
+          "verdict": "corroborada"
+        },
+        "unknown_speed": {
+          "n_tourneys": 186,
+          "t3_hands": 117,
+          "other_hands": 799,
+          "open_rate_comparison": {
+            "p1": 0.2393,
+            "p2": 0.2741,
+            "diff": -0.0348,
+            "z": -0.792,
+            "p_value": 0.428561
+          },
+          "mfg_time_erosion_s20": -6.5612,
+          "verdict": "inconclusiva"
+        },
+        "vanilla_regular": {
+          "n_tourneys": 4165,
+          "t3_hands": 99449,
+          "other_hands": 438624,
+          "open_rate_comparison": {
+            "p1": 0.1567,
+            "p2": 0.1436,
+            "diff": 0.0131,
+            "z": 10.558,
+            "p_value": 0.0
+          },
+          "mfg_time_erosion_s20": -11.0977,
+          "verdict": "corroborada"
+        }
+      },
+      "limitations": [
+        "Confronta taxa empirica de PFR em t-3/-2 vs demais posicoes contra erosao du/dt do MFG 1D (Q_open estatico HRC segue externo)."
+      ]
+    },
+    {
+      "id": "H4",
+      "enunciado": "Subversao do MDF no River sob Assimetria de Risk Premium (SPR <= 1.5)",
+      "estado_evidencia": "evidencia_reproduzivel",
+      "verdict": "falsificada",
+      "solvers": [
+        "pmev_falsification.evaluate_river_defense_mdf",
+        "pmev_mfg_1d"
+      ],
+      "regimes_evaluated": 7,
+      "by_regime": {
+        "hyper_turbo|pko_bounty": {
+          "faced_river_bets_spr_le_1_5": 237,
+          "observed_defense_rate": 0.789,
+          "mdf_linear": 0.6579,
+          "mdf_pmev": 0.6274,
+          "delta_rp_assumed": 0.0819,
+          "abs_err_pmev": 0.1616,
+          "abs_err_linear": 0.1311,
+          "verdict": "falsificada"
+        },
+        "hyper_turbo|vanilla_freezeout": {
+          "faced_river_bets_spr_le_1_5": 350,
+          "observed_defense_rate": 0.7257,
+          "mdf_linear": 0.6579,
+          "mdf_pmev": 0.6274,
+          "delta_rp_assumed": 0.0819,
+          "abs_err_pmev": 0.0983,
+          "abs_err_linear": 0.0678,
+          "verdict": "falsificada"
+        },
+        "turbo|pko_bounty": {
+          "faced_river_bets_spr_le_1_5": 2247,
+          "observed_defense_rate": 0.7543,
+          "mdf_linear": 0.6579,
+          "mdf_pmev": 0.612,
+          "delta_rp_assumed": 0.1182,
+          "abs_err_pmev": 0.1423,
+          "abs_err_linear": 0.0964,
+          "verdict": "falsificada"
+        },
+        "turbo|rebuy_reentry": {
+          "faced_river_bets_spr_le_1_5": 34,
+          "observed_defense_rate": 0.7059,
+          "mdf_linear": 0.6579,
+          "mdf_pmev": 0.612,
+          "delta_rp_assumed": 0.1182,
+          "abs_err_pmev": 0.0939,
+          "abs_err_linear": 0.048,
+          "verdict": "falsificada"
+        },
+        "turbo|vanilla_freezeout": {
+          "faced_river_bets_spr_le_1_5": 1336,
+          "observed_defense_rate": 0.7373,
+          "mdf_linear": 0.6579,
+          "mdf_pmev": 0.612,
+          "delta_rp_assumed": 0.1182,
+          "abs_err_pmev": 0.1253,
+          "abs_err_linear": 0.0794,
+          "verdict": "falsificada"
+        },
+        "vanilla_regular|pko_bounty": {
+          "faced_river_bets_spr_le_1_5": 1708,
+          "observed_defense_rate": 0.7564,
+          "mdf_linear": 0.6579,
+          "mdf_pmev": 0.6139,
+          "delta_rp_assumed": 0.114,
+          "abs_err_pmev": 0.1425,
+          "abs_err_linear": 0.0985,
+          "verdict": "falsificada"
+        },
+        "vanilla_regular|vanilla_freezeout": {
+          "faced_river_bets_spr_le_1_5": 4577,
+          "observed_defense_rate": 0.7566,
+          "mdf_linear": 0.6579,
+          "mdf_pmev": 0.6139,
+          "delta_rp_assumed": 0.114,
+          "abs_err_pmev": 0.1427,
+          "abs_err_linear": 0.0987,
+          "verdict": "falsificada"
+        }
+      }
+    },
+    {
+      "id": "H5",
+      "enunciado": "Amortizacao de Edge por Stack (10bb vs 40-100bb por regime)",
+      "estado_evidencia": "evidencia_reproduzivel",
+      "verdict": "corroborada",
+      "solvers": [
+        "pmev_mfg_1d",
+        "pmev_egraph",
+        "pmev_operators"
+      ],
+      "egraph_f4_cost_before": 26,
+      "egraph_f4_cost_after": 7,
+      "regimes_evaluated": 8,
+      "regimes_confirming": 8,
+      "by_regime": {
+        "hyper_turbo|pko_bounty": {
+          "n_tourneys": 348,
+          "lt_10bb": {
+            "hands": 1486,
+            "tourneys": 184,
+            "vpip": 353,
+            "pfr": 258,
+            "shoves": 249,
+            "vpip_rate": 0.2376,
+            "pfr_rate": 0.1736,
+            "shove_rate": 0.1676
+          },
+          "20_25bb": {
+            "hands": 1562,
+            "tourneys": 226,
+            "vpip": 335,
+            "pfr": 221,
+            "shoves": 116,
+            "vpip_rate": 0.2145,
+            "pfr_rate": 0.1415,
+            "shove_rate": 0.0743
+          },
+          "40_100bb": {
+            "hands": 6646,
+            "tourneys": 322,
+            "vpip": 1587,
+            "pfr": 946,
+            "shoves": 186,
+            "vpip_rate": 0.2388,
+            "pfr_rate": 0.1423,
+            "shove_rate": 0.028
+          },
+          "delta_shove_10_vs_deep": 0.1396,
+          "h5_amortized_edge_distinct": true,
+          "h7_monotonicity_across_deep": true
+        },
+        "hyper_turbo|spin_wta": {
+          "n_tourneys": 73,
+          "lt_10bb": {
+            "hands": 149,
+            "tourneys": 34,
+            "vpip": 67,
+            "pfr": 48,
+            "shoves": 46,
+            "vpip_rate": 0.4497,
+            "pfr_rate": 0.3221,
+            "shove_rate": 0.3087
+          },
+          "20_25bb": {
+            "hands": 276,
+            "tourneys": 60,
+            "vpip": 132,
+            "pfr": 81,
+            "shoves": 29,
+            "vpip_rate": 0.4783,
+            "pfr_rate": 0.2935,
+            "shove_rate": 0.1051
+          },
+          "40_100bb": {
+            "hands": 128,
+            "tourneys": 24,
+            "vpip": 69,
+            "pfr": 29,
+            "shoves": 16,
+            "vpip_rate": 0.5391,
+            "pfr_rate": 0.2266,
+            "shove_rate": 0.125
+          },
+          "delta_shove_10_vs_deep": 0.1837,
+          "h5_amortized_edge_distinct": true,
+          "h7_monotonicity_across_deep": false
+        },
+        "hyper_turbo|vanilla_freezeout": {
+          "n_tourneys": 697,
+          "lt_10bb": {
+            "hands": 3356,
+            "tourneys": 425,
+            "vpip": 902,
+            "pfr": 676,
+            "shoves": 658,
+            "vpip_rate": 0.2688,
+            "pfr_rate": 0.2014,
+            "shove_rate": 0.1961
+          },
+          "20_25bb": {
+            "hands": 3088,
+            "tourneys": 496,
+            "vpip": 723,
+            "pfr": 506,
+            "shoves": 242,
+            "vpip_rate": 0.2341,
+            "pfr_rate": 0.1639,
+            "shove_rate": 0.0784
+          },
+          "40_100bb": {
+            "hands": 10389,
+            "tourneys": 619,
+            "vpip": 2422,
+            "pfr": 1521,
+            "shoves": 250,
+            "vpip_rate": 0.2331,
+            "pfr_rate": 0.1464,
+            "shove_rate": 0.0241
+          },
+          "delta_shove_10_vs_deep": 0.172,
+          "h5_amortized_edge_distinct": true,
+          "h7_monotonicity_across_deep": true
+        },
+        "turbo|pko_bounty": {
+          "n_tourneys": 1927,
+          "lt_10bb": {
+            "hands": 6758,
+            "tourneys": 926,
+            "vpip": 1272,
+            "pfr": 950,
+            "shoves": 926,
+            "vpip_rate": 0.1882,
+            "pfr_rate": 0.1406,
+            "shove_rate": 0.137
+          },
+          "20_25bb": {
+            "hands": 16427,
+            "tourneys": 1495,
+            "vpip": 3199,
+            "pfr": 2097,
+            "shoves": 872,
+            "vpip_rate": 0.1947,
+            "pfr_rate": 0.1277,
+            "shove_rate": 0.0531
+          },
+          "40_100bb": {
+            "hands": 90744,
+            "tourneys": 1843,
+            "vpip": 20488,
+            "pfr": 12666,
+            "shoves": 2220,
+            "vpip_rate": 0.2258,
+            "pfr_rate": 0.1396,
+            "shove_rate": 0.0245
+          },
+          "delta_shove_10_vs_deep": 0.1125,
+          "h5_amortized_edge_distinct": true,
+          "h7_monotonicity_across_deep": true
+        },
+        "turbo|rebuy_reentry": {
+          "n_tourneys": 30,
+          "lt_10bb": {
+            "hands": 247,
+            "tourneys": 21,
+            "vpip": 60,
+            "pfr": 44,
+            "shoves": 42,
+            "vpip_rate": 0.2429,
+            "pfr_rate": 0.1781,
+            "shove_rate": 0.17
+          },
+          "20_25bb": {
+            "hands": 259,
+            "tourneys": 24,
+            "vpip": 59,
+            "pfr": 49,
+            "shoves": 25,
+            "vpip_rate": 0.2278,
+            "pfr_rate": 0.1892,
+            "shove_rate": 0.0965
+          },
+          "40_100bb": {
+            "hands": 814,
+            "tourneys": 26,
+            "vpip": 170,
+            "pfr": 110,
+            "shoves": 19,
+            "vpip_rate": 0.2088,
+            "pfr_rate": 0.1351,
+            "shove_rate": 0.0233
+          },
+          "delta_shove_10_vs_deep": 0.1467,
+          "h5_amortized_edge_distinct": true,
+          "h7_monotonicity_across_deep": true
+        },
+        "turbo|vanilla_freezeout": {
+          "n_tourneys": 1832,
+          "lt_10bb": {
+            "hands": 11449,
+            "tourneys": 1078,
+            "vpip": 2011,
+            "pfr": 1510,
+            "shoves": 1462,
+            "vpip_rate": 0.1756,
+            "pfr_rate": 0.1319,
+            "shove_rate": 0.1277
+          },
+          "20_25bb": {
+            "hands": 19567,
+            "tourneys": 1479,
+            "vpip": 3943,
+            "pfr": 2673,
+            "shoves": 1052,
+            "vpip_rate": 0.2015,
+            "pfr_rate": 0.1366,
+            "shove_rate": 0.0538
+          },
+          "40_100bb": {
+            "hands": 71225,
+            "tourneys": 1748,
+            "vpip": 16532,
+            "pfr": 10272,
+            "shoves": 1739,
+            "vpip_rate": 0.2321,
+            "pfr_rate": 0.1442,
+            "shove_rate": 0.0244
+          },
+          "delta_shove_10_vs_deep": 0.1033,
+          "h5_amortized_edge_distinct": true,
+          "h7_monotonicity_across_deep": true
+        },
+        "vanilla_regular|pko_bounty": {
+          "n_tourneys": 738,
+          "lt_10bb": {
+            "hands": 2182,
+            "tourneys": 319,
+            "vpip": 469,
+            "pfr": 358,
+            "shoves": 350,
+            "vpip_rate": 0.2149,
+            "pfr_rate": 0.1641,
+            "shove_rate": 0.1604
+          },
+          "20_25bb": {
+            "hands": 6554,
+            "tourneys": 536,
+            "vpip": 1270,
+            "pfr": 848,
+            "shoves": 337,
+            "vpip_rate": 0.1938,
+            "pfr_rate": 0.1294,
+            "shove_rate": 0.0514
+          },
+          "40_100bb": {
+            "hands": 43616,
+            "tourneys": 716,
+            "vpip": 10221,
+            "pfr": 6333,
+            "shoves": 1010,
+            "vpip_rate": 0.2343,
+            "pfr_rate": 0.1452,
+            "shove_rate": 0.0232
+          },
+          "delta_shove_10_vs_deep": 0.1372,
+          "h5_amortized_edge_distinct": true,
+          "h7_monotonicity_across_deep": true
+        },
+        "vanilla_regular|vanilla_freezeout": {
+          "n_tourneys": 3411,
+          "lt_10bb": {
+            "hands": 16293,
+            "tourneys": 1884,
+            "vpip": 3407,
+            "pfr": 2665,
+            "shoves": 2611,
+            "vpip_rate": 0.2091,
+            "pfr_rate": 0.1636,
+            "shove_rate": 0.1603
+          },
+          "20_25bb": {
+            "hands": 41993,
+            "tourneys": 2792,
+            "vpip": 8447,
+            "pfr": 5774,
+            "shoves": 2270,
+            "vpip_rate": 0.2012,
+            "pfr_rate": 0.1375,
+            "shove_rate": 0.0541
+          },
+          "40_100bb": {
+            "hands": 187648,
+            "tourneys": 3323,
+            "vpip": 42988,
+            "pfr": 27320,
+            "shoves": 4365,
+            "vpip_rate": 0.2291,
+            "pfr_rate": 0.1456,
+            "shove_rate": 0.0233
+          },
+          "delta_shove_10_vs_deep": 0.137,
+          "h5_amortized_edge_distinct": true,
+          "h7_monotonicity_across_deep": true
+        }
+      }
+    },
+    {
+      "id": "H6",
+      "enunciado": "Exploitabilidade e Ajuste Populacional via AQRE (KKT Regularizado + EFE) vs Nash",
+      "estado_evidencia": "evidencia_reproduzivel",
+      "verdict": "corroborada",
+      "solvers": [
+        "pmev_kkt_implicit",
+        "matrix_free_equilibrium",
+        "solver_portfolio",
+        "bayesian_range"
+      ],
+      "pdhg_vs_highs_parity": {
+        "pdhg_game_value": -0.002,
+        "highs_game_value": -0.002,
+        "abs_diff": 0.0,
+        "aqre_base_game_value": -0.002931
+      },
+      "bayesian_epistemic_efe": {
+        "epistemic_gain_bits": 0.1616,
+        "expected_free_energy": -0.2008
+      },
+      "offline_kkt_oos": {
+        "converged": true,
+        "initial_loss": 0.211359,
+        "final_loss": 0.010455,
+        "theta_opt": [
+          -2.2907,
+          -0.2177
+        ],
+        "mean_kl_aqre_oos": 0.0025,
+        "mean_kl_nash_oos": 9.8098,
+        "mean_aqre_exploit_gain_oos": 0.0018
+      },
+      "by_regime_oos": {
+        "hyper_turbo|pko_bounty": {
+          "kl_empirical_vs_aqre": 0.0035,
+          "kl_empirical_vs_nash": 8.7811,
+          "aqre_exploit_gain_vs_nash": 0.0003,
+          "nash_value": -0.1673
+        },
+        "hyper_turbo|spin_wta": {
+          "kl_empirical_vs_aqre": 0.0017,
+          "kl_empirical_vs_nash": 10.2524,
+          "aqre_exploit_gain_vs_nash": -0.0217,
+          "nash_value": -0.1673
+        },
+        "hyper_turbo|vanilla_freezeout": {
+          "kl_empirical_vs_aqre": 0.0,
+          "kl_empirical_vs_nash": 9.7493,
+          "aqre_exploit_gain_vs_nash": 0.0058,
+          "nash_value": -0.1673
+        },
+        "turbo|pko_bounty": {
+          "kl_empirical_vs_aqre": 0.0052,
+          "kl_empirical_vs_nash": 8.5922,
+          "aqre_exploit_gain_vs_nash": 0.0009,
+          "nash_value": -0.1673
+        },
+        "turbo|rebuy_reentry": {
+          "kl_empirical_vs_aqre": 0.0014,
+          "kl_empirical_vs_nash": 10.192,
+          "aqre_exploit_gain_vs_nash": 0.0254,
+          "nash_value": -0.1673
+        },
+        "turbo|vanilla_freezeout": {
+          "kl_empirical_vs_aqre": 0.0026,
+          "kl_empirical_vs_nash": 10.3983,
+          "aqre_exploit_gain_vs_nash": 0.0021,
+          "nash_value": -0.1673
+        },
+        "vanilla_regular|pko_bounty": {
+          "kl_empirical_vs_aqre": 0.0,
+          "kl_empirical_vs_nash": 9.741,
+          "aqre_exploit_gain_vs_nash": -0.0007,
+          "nash_value": -0.1673
+        },
+        "vanilla_regular|vanilla_freezeout": {
+          "kl_empirical_vs_aqre": 0.0058,
+          "kl_empirical_vs_nash": 10.7724,
+          "aqre_exploit_gain_vs_nash": 0.0019,
+          "nash_value": -0.1673
+        }
+      }
+    },
+    {
+      "id": "H7",
+      "enunciado": "Opcionalidade do SPR Omega(s) (colapso em 20-25bb vs manobrabilidade >=40bb)",
+      "estado_evidencia": "evidencia_reproduzivel",
+      "verdict": "corroborada",
+      "solvers": [
+        "pmev_falsification.evaluate_spr_optionality",
+        "pmev_mfg_1d",
+        "pmev_egraph"
+      ],
+      "theoretical_omega": {
+        "s15_short": {
+          "omega": 0.0,
+          "regime": "ShortStack-PushFold-Pure"
+        },
+        "s22_5_collapse": {
+          "omega": -0.3125,
+          "regime": "Transition-PushFold-Collapse",
+          "broken": true
+        },
+        "s60_deep": {
+          "omega": 0.2256,
+          "regime": "DeepStack-Maneuverability"
+        }
+      },
+      "regimes_evaluated": 8,
+      "regimes_confirming": 7
+    },
+    {
+      "id": "H8",
+      "enunciado": "Downward Drift de Sizings (>=50% pote cai sob pressao tardia / ICM)",
+      "estado_evidencia": "evidencia_reproduzivel",
+      "verdict": "falsificada",
+      "solvers": [
+        "pmev_h8_drift",
+        "pmev_empirical_feeder"
+      ],
+      "aula12_transcribed_channel": {
+        "n_free_bet_nodes": 4,
+        "reproducible_pairs": 0,
+        "verdict_strict": "falsificada",
+        "verdict_resolution": "falsificada",
+        "delta_medio_strict_pp": 5.05,
+        "ic95_strict_pp": [
+          -3.35,
+          17.4
+        ],
+        "delta_medio_resolution_pp": -13.7,
+        "p_sinal_strict": 0.625
+      },
+      "hm2_free_bets_by_regime": {
+        "hyper_turbo|pko_bounty": {
+          "early": {
+            "bets": 3339,
+            "ge_50pct": 1161,
+            "ge_50pct_rate": 0.3477
+          },
+          "late_ft": {
+            "bets": 4412,
+            "ge_50pct": 1765,
+            "ge_50pct_rate": 0.4
+          },
+          "late_minus_early": {
+            "p1": 0.4,
+            "p2": 0.3477,
+            "diff": 0.0523,
+            "z": 4.707,
+            "p_value": 3e-06
+          },
+          "verdict": "falsificada"
+        },
+        "hyper_turbo|spin_wta": {
+          "early": {
+            "bets": 194,
+            "ge_50pct": 87,
+            "ge_50pct_rate": 0.4485
+          },
+          "late_ft": {
+            "bets": 204,
+            "ge_50pct": 108,
+            "ge_50pct_rate": 0.5294
+          },
+          "late_minus_early": {
+            "p1": 0.5294,
+            "p2": 0.4485,
+            "diff": 0.081,
+            "z": 1.615,
+            "p_value": 0.106327
+          },
+          "verdict": "inconclusiva"
+        },
+        "hyper_turbo|vanilla_freezeout": {
+          "early": {
+            "bets": 3075,
+            "ge_50pct": 1065,
+            "ge_50pct_rate": 0.3463
+          },
+          "late_ft": {
+            "bets": 9155,
+            "ge_50pct": 3738,
+            "ge_50pct_rate": 0.4083
+          },
+          "late_minus_early": {
+            "p1": 0.4083,
+            "p2": 0.3463,
+            "diff": 0.062,
+            "z": 6.087,
+            "p_value": 0.0
+          },
+          "verdict": "falsificada"
+        },
+        "turbo|pko_bounty": {
+          "early": {
+            "bets": 34414,
+            "ge_50pct": 12131,
+            "ge_50pct_rate": 0.3525
+          },
+          "late_ft": {
+            "bets": 54355,
+            "ge_50pct": 26525,
+            "ge_50pct_rate": 0.488
+          },
+          "late_minus_early": {
+            "p1": 0.488,
+            "p2": 0.3525,
+            "diff": 0.1355,
+            "z": 39.669,
+            "p_value": 0.0
+          },
+          "verdict": "falsificada"
+        },
+        "turbo|rebuy_reentry": {
+          "early": {
+            "bets": 127,
+            "ge_50pct": 46,
+            "ge_50pct_rate": 0.3622
+          },
+          "late_ft": {
+            "bets": 666,
+            "ge_50pct": 297,
+            "ge_50pct_rate": 0.4459
+          },
+          "late_minus_early": {
+            "p1": 0.4459,
+            "p2": 0.3622,
+            "diff": 0.0837,
+            "z": 1.746,
+            "p_value": 0.080869
+          },
+          "verdict": "inconclusiva"
+        },
+        "turbo|vanilla_freezeout": {
+          "early": {
+            "bets": 7012,
+            "ge_50pct": 2565,
+            "ge_50pct_rate": 0.3658
+          },
+          "late_ft": {
+            "bets": 62380,
+            "ge_50pct": 30844,
+            "ge_50pct_rate": 0.4945
+          },
+          "late_minus_early": {
+            "p1": 0.4945,
+            "p2": 0.3658,
+            "diff": 0.1287,
+            "z": 20.443,
+            "p_value": 0.0
+          },
+          "verdict": "falsificada"
+        },
+        "unknown_speed|pko_bounty": {
+          "early": {
+            "bets": 102,
+            "ge_50pct": 31,
+            "ge_50pct_rate": 0.3039
+          },
+          "late_ft": {
+            "bets": 32,
+            "ge_50pct": 15,
+            "ge_50pct_rate": 0.4688
+          },
+          "late_minus_early": {
+            "p1": 0.4688,
+            "p2": 0.3039,
+            "diff": 0.1648,
+            "z": 1.713,
+            "p_value": 0.086653
+          },
+          "verdict": "inconclusiva"
+        },
+        "unknown_speed|vanilla_freezeout": {
+          "early": {
+            "bets": 210,
+            "ge_50pct": 65,
+            "ge_50pct_rate": 0.3095
+          },
+          "late_ft": {
+            "bets": 63,
+            "ge_50pct": 33,
+            "ge_50pct_rate": 0.5238
+          },
+          "late_minus_early": {
+            "p1": 0.5238,
+            "p2": 0.3095,
+            "diff": 0.2143,
+            "z": 3.11,
+            "p_value": 0.001873
+          },
+          "verdict": "falsificada"
+        },
+        "vanilla_regular|pko_bounty": {
+          "early": {
+            "bets": 19197,
+            "ge_50pct": 7143,
+            "ge_50pct_rate": 0.3721
+          },
+          "late_ft": {
+            "bets": 39634,
+            "ge_50pct": 17621,
+            "ge_50pct_rate": 0.4446
+          },
+          "late_minus_early": {
+            "p1": 0.4446,
+            "p2": 0.3721,
+            "diff": 0.0725,
+            "z": 16.701,
+            "p_value": 0.0
+          },
+          "verdict": "falsificada"
+        },
+        "vanilla_regular|vanilla_freezeout": {
+          "early": {
+            "bets": 26514,
+            "ge_50pct": 10376,
+            "ge_50pct_rate": 0.3913
+          },
+          "late_ft": {
+            "bets": 140923,
+            "ge_50pct": 64200,
+            "ge_50pct_rate": 0.4556
+          },
+          "late_minus_early": {
+            "p1": 0.4556,
+            "p2": 0.3913,
+            "diff": 0.0642,
+            "z": 19.305,
+            "p_value": 0.0
+          },
+          "verdict": "falsificada"
+        }
+      }
+    },
+    {
+      "id": "H9",
+      "enunciado": "Nao-Conservacao em Late Registration no Espaco de Utilidade T$ (prova Z3 + HM)",
+      "estado_evidencia": "evidencia_reproduzivel",
+      "verdict": "corroborada",
+      "solvers": [
+        "z3-solver",
+        "pmev_late_registration",
+        "pmev_falsification.evaluate_late_registration_utility"
+      ],
+      "z3_non_conservation_unsat_proven": true,
+      "chip_sum_conserved": true,
+      "entrant_t_dollars": 20.3937,
+      "sum_delta_incumbents_t_dollars": -11.3937,
+      "conservation_error_t_dollars": 1.0,
+      "entrant_bonus_t_dollars": 11.3937
+    },
+    {
+      "id": "H10",
+      "enunciado": "Pacto Silencioso em Mesa / Bolha (3-bet CL/Vice vs demais stacks)",
+      "estado_evidencia": "evidencia_reproduzivel",
+      "verdict": "parcial_por_regime",
+      "solvers": [
+        "pmev_empirical_feeder"
+      ],
+      "by_regime": {
+        "hyper_turbo|pko_bounty": {
+          "cl_vice_3bet": {
+            "faced": 3266,
+            "three_bets": 232,
+            "rate": 0.071
+          },
+          "others_3bet": {
+            "faced": 12853,
+            "three_bets": 906,
+            "rate": 0.0705
+          },
+          "z_test": {
+            "p1": 0.071,
+            "p2": 0.0705,
+            "diff": 0.0005,
+            "z": 0.109,
+            "p_value": 0.913456
+          },
+          "verdict": "inconclusiva"
+        },
+        "hyper_turbo|spin_wta": {
+          "cl_vice_3bet": {
+            "faced": 807,
+            "three_bets": 90,
+            "rate": 0.1115
+          },
+          "others_3bet": {
+            "faced": 88,
+            "three_bets": 9,
+            "rate": 0.1023
+          },
+          "z_test": {
+            "p1": 0.1115,
+            "p2": 0.1023,
+            "diff": 0.0093,
+            "z": 0.263,
+            "p_value": 0.792752
+          },
+          "verdict": "inconclusiva"
+        },
+        "hyper_turbo|vanilla_freezeout": {
+          "cl_vice_3bet": {
+            "faced": 6293,
+            "three_bets": 478,
+            "rate": 0.076
+          },
+          "others_3bet": {
+            "faced": 22374,
+            "three_bets": 1584,
+            "rate": 0.0708
+          },
+          "z_test": {
+            "p1": 0.076,
+            "p2": 0.0708,
+            "diff": 0.0052,
+            "z": 1.4,
+            "p_value": 0.161545
+          },
+          "verdict": "inconclusiva"
+        },
+        "turbo|pko_bounty": {
+          "cl_vice_3bet": {
+            "faced": 39346,
+            "three_bets": 2495,
+            "rate": 0.0634
+          },
+          "others_3bet": {
+            "faced": 135942,
+            "three_bets": 8243,
+            "rate": 0.0606
+          },
+          "z_test": {
+            "p1": 0.0634,
+            "p2": 0.0606,
+            "diff": 0.0028,
+            "z": 2.022,
+            "p_value": 0.043189
+          },
+          "verdict": "inconclusiva"
+        },
+        "turbo|rebuy_reentry": {
+          "cl_vice_3bet": {
+            "faced": 475,
+            "three_bets": 31,
+            "rate": 0.0653
+          },
+          "others_3bet": {
+            "faced": 1641,
+            "three_bets": 142,
+            "rate": 0.0865
+          },
+          "z_test": {
+            "p1": 0.0653,
+            "p2": 0.0865,
+            "diff": -0.0213,
+            "z": -1.49,
+            "p_value": 0.136252
+          },
+          "verdict": "inconclusiva"
+        },
+        "turbo|vanilla_freezeout": {
+          "cl_vice_3bet": {
+            "faced": 35811,
+            "three_bets": 2188,
+            "rate": 0.0611
+          },
+          "others_3bet": {
+            "faced": 122952,
+            "three_bets": 7199,
+            "rate": 0.0586
+          },
+          "z_test": {
+            "p1": 0.0611,
+            "p2": 0.0586,
+            "diff": 0.0025,
+            "z": 1.799,
+            "p_value": 0.072094
+          },
+          "verdict": "inconclusiva"
+        },
+        "unknown_speed|pko_bounty": {
+          "cl_vice_3bet": {
+            "faced": 42,
+            "three_bets": 1,
+            "rate": 0.0238
+          },
+          "others_3bet": {
+            "faced": 188,
+            "three_bets": 26,
+            "rate": 0.1383
+          },
+          "z_test": {
+            "p1": 0.0238,
+            "p2": 0.1383,
+            "diff": -0.1145,
+            "z": -2.084,
+            "p_value": 0.03716
+          },
+          "verdict": "corroborada"
+        },
+        "unknown_speed|vanilla_freezeout": {
+          "cl_vice_3bet": {
+            "faced": 199,
+            "three_bets": 20,
+            "rate": 0.1005
+          },
+          "others_3bet": {
+            "faced": 335,
+            "three_bets": 53,
+            "rate": 0.1582
+          },
+          "z_test": {
+            "p1": 0.1005,
+            "p2": 0.1582,
+            "diff": -0.0577,
+            "z": -1.877,
+            "p_value": 0.060537
+          },
+          "verdict": "inconclusiva"
+        },
+        "vanilla_regular|pko_bounty": {
+          "cl_vice_3bet": {
+            "faced": 20567,
+            "three_bets": 1476,
+            "rate": 0.0718
+          },
+          "others_3bet": {
+            "faced": 59937,
+            "three_bets": 3745,
+            "rate": 0.0625
+          },
+          "z_test": {
+            "p1": 0.0718,
+            "p2": 0.0625,
+            "diff": 0.0093,
+            "z": 4.665,
+            "p_value": 3e-06
+          },
+          "verdict": "inconclusiva"
+        },
+        "vanilla_regular|vanilla_freezeout": {
+          "cl_vice_3bet": {
+            "faced": 89385,
+            "three_bets": 6031,
+            "rate": 0.0675
+          },
+          "others_3bet": {
+            "faced": 292386,
+            "three_bets": 18348,
+            "rate": 0.0628
+          },
+          "z_test": {
+            "p1": 0.0675,
+            "p2": 0.0628,
+            "diff": 0.0047,
+            "z": 5.05,
+            "p_value": 0.0
+          },
+          "verdict": "inconclusiva"
+        }
+      }
+    },
+    {
+      "id": "H11",
+      "enunciado": "Insolvencia de Pot Odds em Estudo Cego com Pros",
+      "estado_evidencia": "sem_evidencia",
+      "verdict": "sem_dados_externos",
+      "solvers": [],
+      "missing_requirement": "Experimento controlado cego com jogadores profissionais ausente do corpus HM2."
+    },
+    {
+      "id": "H12",
+      "enunciado": "Parcimonia Parametrica (BIC favorecendo PMev-D vs PMev-F)",
+      "estado_evidencia": "evidencia_reproduzivel",
+      "verdict": "falsificada",
+      "solvers": [
+        "pmev_falsification.evaluate_bic_parsimony",
+        "pmev_kkt_implicit"
+      ],
+      "n_train_tournaments": 6431,
+      "n_test_tournaments": 2761,
+      "log_lik_dynamic_oos": -1290.9111,
+      "log_lik_full_oos": -1259.5983,
+      "log_likelihood_gain": 62.6256,
+      "bic_dynamic": 2605.5922,
+      "bic_full": 2566.7367,
+      "delta_bic": -38.8555,
+      "complexity_penalty": 23.77,
+      "expansion_admissible": true
+    }
+  ],
+  "bundle_sha256": "0e64737125d343163fe08e2deccb1a694baf67e2ca13a98e8091d14e2bdd3d22",
+  "generated_at": "2026-12-13T14:40:56+00:00",
+  "runtime_seconds": 35.5
+}

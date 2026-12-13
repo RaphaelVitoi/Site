@@ -521,3 +521,70 @@ class SolverPortfolioProbeResponse(BaseModel):
     assumptions: list[str]
     limitations: list[str]
     error: str | None = None
+
+
+class PmevFalsifyRequest(BaseModel):
+    """Requisicao para testes de fronteira de falsificacao PMev (H4, H7, H9, H12)."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    mode: Literal["river_mdf", "spr_optionality", "late_registration", "bic_parsimony"]
+    # river_mdf (H4)
+    pot: float | None = Field(default=None, gt=0)
+    bet: float | None = Field(default=None, gt=0)
+    delta_rp_def: float | None = Field(default=None, ge=0.0, lt=1.0)
+    s_eff: float | None = Field(default=None, gt=0)
+    # spr_optionality (H7)
+    s_eff_bb: float | None = Field(default=None, ge=0.0)
+    # late_registration (H9)
+    stacks: list[float] | None = None
+    payouts: list[float] | None = None
+    entrant_stack: float | None = Field(default=None, gt=0)
+    buy_in: float | None = Field(default=None, gt=0)
+    rake_pct: float = Field(default=0.10, ge=0.0, lt=1.0)
+    # bic_parsimony (H12)
+    log_lik_d: float | None = None
+    log_lik_f: float | None = None
+    k_d: int | None = Field(default=None, ge=1)
+    k_f: int | None = Field(default=None, ge=2)
+    n_samples: int | None = Field(default=None, ge=2)
+
+    @model_validator(mode="after")
+    def _validate_mode_fields(self) -> PmevFalsifyRequest:
+        if self.mode == "river_mdf":
+            if self.pot is None or self.bet is None or self.delta_rp_def is None:
+                raise ValueError("river_mdf requires pot, bet, and delta_rp_def")
+        elif self.mode == "spr_optionality":
+            if self.s_eff_bb is None:
+                raise ValueError("spr_optionality requires s_eff_bb")
+        elif self.mode == "late_registration":
+            if self.stacks is None or self.payouts is None or self.entrant_stack is None or self.buy_in is None:
+                raise ValueError("late_registration requires stacks, payouts, entrant_stack, and buy_in")
+            if len(self.stacks) < 2 or any(s <= 0 for s in self.stacks):
+                raise ValueError("stacks must have at least 2 positive elements")
+            if not self.payouts or any(p < 0 for p in self.payouts) or sum(self.payouts) <= 0:
+                raise ValueError("payouts must be non-empty non-negative with positive sum")
+        elif self.mode == "bic_parsimony":
+            if (
+                self.log_lik_d is None
+                or self.log_lik_f is None
+                or self.k_d is None
+                or self.k_f is None
+                or self.n_samples is None
+            ):
+                raise ValueError("bic_parsimony requires log_lik_d, log_lik_f, k_d, k_f, and n_samples")
+            if self.k_f <= self.k_d:
+                raise ValueError("k_f must be strictly greater than k_d")
+        return self
+
+
+class PmevFalsifyResponse(BaseModel):
+    """Resultado do teste de fronteira de falsificacao PMev."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    status: Literal["SUCCESS", "ERROR"] = "SUCCESS"
+    mode: str
+    hypothesis_id: str
+    result: dict[str, Any]
+    error: str | None = None

@@ -65,8 +65,9 @@ def test_cobertura_bidirecional_com_o_manifesto():
 
 
 def test_sao_dezenove_agentes():
-    assert cobertura()["agentes"] == 19
+    assert cobertura()["agentes"] == 20
     assert "gemma4" in AGENTES
+    assert "virtus" in AGENTES
 
 
 def test_todo_nivel_de_subagente_do_mesh_tem_rota():
@@ -366,11 +367,12 @@ def test_core_config_expoe_modelo_concreto_por_agente():
     alguem le-lo e outra. A metade que faltava esta em
     `tests/test_frente4_autoridade_de_roteamento.py`."""
     mapa = cfg.AGENT_MODEL_MAP
-    assert len(mapa) == 19, f"esperado 19 agentes resolvidos, veio {len(mapa)}"
+    assert len(mapa) == 20, f"esperado 20 agentes resolvidos, veio {len(mapa)}"
     assert len(set(mapa.values())) >= 3, f"roteamento colapsou: {set(mapa.values())}"
     assert mapa["@chico"] == "claude-opus-5.5"
     assert mapa["@dispatcher"] == "gemini-3.5-flash-lite"
     assert mapa["@gemma4"] == "gemma4:e4b"
+    assert mapa["@virtus"] == "gemini-3.5-flash-lite"
 
 
 def test_nenhum_agente_fica_sem_modelo():

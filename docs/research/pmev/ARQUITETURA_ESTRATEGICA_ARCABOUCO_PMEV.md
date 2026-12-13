@@ -3,7 +3,7 @@ title: "Arquitetura Estratégica Unificada do Arcabouço Poker & PMev"
 type: theoretical
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+updated_at: 2026-12-13
 id: arquitetura-estrategica-arcabouco-pmev
 tipo: research
 escopo: pmev
@@ -174,20 +174,22 @@ integram-se quatro teoremas estruturais ao arcabouço:
 ## 3. O Ledger Mestre das 12 Hipóteses Falsificáveis ($H_1$ a $H_{12}$)
 
 <!-- pmev-hypotheses:begin (gerado de data/pmev_hypotheses.json; nao editar a mao) -->
+
 | Hipótese | Enunciado | Baseline | Critério Estrito de Falsificação | Módulo Python Local | Evidência |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **$H_1$** | Superioridade Preditiva OOS | $\text{PMev-0}$ / $\text{FGS}$ | $\mathbb{E}[\mathcal{L}_{\text{PMev-D}}^{\text{OOS}}] \ge \mathbb{E}[\mathcal{L}_{\text{ICM}}^{\text{OOS}}]$ | `pmev_pipeline.py` | sem evidência |
+| **$H_1$** | Superioridade Preditiva OOS | $\text{PMev-0}$ / $\text{FGS}$ | $\mathbb{E}[\mathcal{L}_{\text{PMev-D}}^{\text{OOS}}] \ge \mathbb{E}[\mathcal{L}_{\text{ICM}}^{\text{OOS}}]$ | `pmev_pipeline.py` | reproduzível |
 | **$H_2$** | Mediação do Resíduo de Kim | Modelo Kim (2025) | $\beta_{\text{stack}}$ não atenua com $\mathbf{Z}_{\text{PMev}}$ ($p > 0,05$) | Regressão OLS local | sem evidência |
-| **$H_3$** | Erosão Temporal ($t-3$) | Solver estático | $\Delta Q(\text{open}) \le 0$ na iminência dos blinds | `pmev_spec.py` | sem evidência |
-| **$H_4$** | Subversão de MDF no River | $\text{MDF} = \frac{P}{P+B}$ | Defesa converge para MDF tradicional | `pmev_controlled_experiments.py` | sem evidência |
-| **$H_5$** | Amortização de Edge por Stack | Edge Constante | $\Delta \text{ROI}(10\text{bb}) \approx \Delta \text{ROI}(100\text{bb})$ | Análise MDA | sem evidência |
-| **$H_6$** | Exploitabilidade via AQRE | Nash Inexplorável | Política AQRE apresenta regret superior | Estimador Bayesiano | sem evidência |
-| **$H_7$** | Opcionalidade do SPR $\Omega(s)$ | $\Omega(s) \equiv 0$ | $\Omega(s) \le 0$ para $S_{\text{eff}} \ge 40\text{bb}$ | `pmev_spec.py` | sem evidência |
-| **$H_8$** | Downward Drift de Sizings | Árvores ChipEV | Em nós de aposta livre, frequência de apostas $\ge 50\%$ inalterada ou crescente | `pmev_h8_drift.py` | transcrita, não reproduzível |
-| **$H_9$** | Conservação em Late Reg | Valor Nulo | $\sum \Delta V_i + B_{\text{entry}} \neq 0$ | `pmev_late_registration.py` | sem evidência |
-| **$H_{10}$** | Pacto Silencioso em FT | ChipEV | Frequência de 3-bet CL vs Vice inalterada | Aula 1.2 (HRC 9-Max) | sem evidência |
+| **$H_3$** | Erosão Temporal ($t-3$) | Solver estático | $\Delta Q(\text{open}) \le 0$ na iminência dos blinds | `pmev_spec.py` | reproduzível |
+| **$H_4$** | Subversão de MDF no River | $\text{MDF} = \frac{P}{P+B}$ | Defesa converge para MDF tradicional | `pmev_controlled_experiments.py` | reproduzível |
+| **$H_5$** | Amortização de Edge por Stack | Edge Constante | $\Delta \text{ROI}(10\text{bb}) \approx \Delta \text{ROI}(100\text{bb})$ | Análise MDA | reproduzível |
+| **$H_6$** | Exploitabilidade via AQRE | Nash Inexplorável | Política AQRE apresenta regret superior | Estimador Bayesiano | reproduzível |
+| **$H_7$** | Opcionalidade do SPR $\Omega(s)$ | $\Omega(s) \equiv 0$ | $\Omega(s) \le 0$ para $S_{\text{eff}} \ge 40\text{bb}$ | `pmev_spec.py` | reproduzível |
+| **$H_8$** | Downward Drift de Sizings | Árvores ChipEV | Em nós de aposta livre, frequência de apostas $\ge 50\%$ inalterada ou crescente | `pmev_h8_drift.py` | reproduzível |
+| **$H_9$** | Conservação em Late Reg | Valor Nulo | $\sum \Delta V_i + B_{\text{entry}} \neq 0$ | `pmev_late_registration.py` | reproduzível |
+| **$H_{10}$** | Pacto Silencioso em FT | ChipEV | Frequência de 3-bet CL vs Vice inalterada | Aula 1.2 (HRC 9-Max) | reproduzível |
 | **$H_{11}$** | Insolvência de Pot Odds | Decisão Linear | Decisões por Odds têm desempenho idêntico | Estudo cego com pros | sem evidência |
-| **$H_{12}$** | Parcimônia Paramétrica | $\text{PMev-0}$ / $\text{PMev-D}$ | $\text{BIC}(\text{PMev-F}) > \text{BIC}(\text{PMev-D})$ | `pmev_pipeline.py` | sem evidência |
+| **$H_{12}$** | Parcimônia Paramétrica | $\text{PMev-0}$ / $\text{PMev-D}$ | $\text{BIC}(\text{PMev-F}) > \text{BIC}(\text{PMev-D})$ | `pmev_pipeline.py` | reproduzível |
+
 <!-- pmev-hypotheses:end -->
 
 ---

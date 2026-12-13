@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -32,9 +33,28 @@ def test_a_tabela_do_documento_e_a_gerada_do_registro():
     )
 
 
-def test_nenhuma_hipotese_se_declara_reproduzivel_sem_par_reproduzivel():
-    """Hoje countReproduciblePairs e 0: estado reproduzivel seria alegacao sem base."""
-    assert all(h.estado_evidencia is not EvidenceState.REPRODUCIBLE for h in load_registry())
+def test_hipoteses_reproduziveis_exigem_bundle_verificado_e_h2_h11_sem_evidencia():
+    """H2/H11 seguem sem evidencia e todo estado reproduzivel exige bundle SHA-256 verificado."""
+    hipoteses = load_registry()
+    by_id = {h.id: h for h in hipoteses}
+    assert by_id["H2"].estado_evidencia is EvidenceState.NONE
+    assert by_id["H11"].estado_evidencia is EvidenceState.NONE
+
+    repro_ids = [h.id for h in hipoteses if h.estado_evidencia is EvidenceState.REPRODUCIBLE]
+    if not repro_ids:
+        return
+
+    bundle_path = REGISTRY_PATH.parent / "pmev_evidence_bundle.v1.json"
+    assert bundle_path.is_file(), f"Bundle ausente para hipoteses reproduziveis: {repro_ids}"
+    raw_bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+    core = {k: v for k, v in raw_bundle.items() if k not in {"bundle_sha256", "generated_at", "runtime_seconds"}}
+    expected_sha = hashlib.sha256(json.dumps(core, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    assert raw_bundle.get("bundle_sha256") == expected_sha
+
+    bundle_by_id = {entry["id"]: entry for entry in raw_bundle.get("hypotheses", [])}
+    for hid in repro_ids:
+        assert hid in bundle_by_id
+        assert bundle_by_id[hid]["estado_evidencia"] == "evidencia_reproduzivel"
 
 
 def _escrever(tmp_path: Path, mutar) -> Path:

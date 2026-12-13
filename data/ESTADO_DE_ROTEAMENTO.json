@@ -116,17 +116,17 @@
   "o_que_foi_medido": {
     "data": "2026-08-28, depois da decisao",
     "metodo": "execucao, nao leitura: core.config carregado e o caminho quente comparado com a politica agente a agente",
-    "agentes_no_manifesto": 19,
-    "agentes_em_AGENT_MODEL_MAP": 19,
-    "agentes_em_que_o_caminho_quente_SEGUE_a_politica": 19,
+    "agentes_no_manifesto": 20,
+    "agentes_em_AGENT_MODEL_MAP": 20,
+    "agentes_em_que_o_caminho_quente_SEGUE_a_politica": 20,
     "agentes_em_que_DIVERGEM": 0,
     "modelos_distintos_no_caminho_quente": 5,
     "faixa_por_agente": {
       "local": 1,
-      "gratuita": 11,
+      "gratuita": 12,
       "api_paga": 7
     },
-    "custo_marginal_zero": 12,
+    "custo_marginal_zero": 13,
     "nota_sobre_custo": [
       "A v1.0 desta declaracao dizia 'x5,5 para a maioria'. Estava errada, e o",
       "erro era comparar PRECO UNITARIO entre faixas -- exatamente o que a",

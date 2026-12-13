@@ -23,6 +23,7 @@ requires_rust_core = pytest.mark.skipif(
 
 
 @pytest.mark.unit
+@pytest.mark.suite_amarela
 @requires_rust_core
 def test_rust_core_available() -> None:
     """Verifica que a extensao compilada CPython foi carregada com sucesso."""
@@ -32,6 +33,7 @@ def test_rust_core_available() -> None:
 
 
 @pytest.mark.unit
+@pytest.mark.suite_amarela
 @requires_rust_core
 def test_nexus_core_rust_direct_execution() -> None:
     """Valida chamada direta a funcao PyO3 exportada pelo crate Rust."""

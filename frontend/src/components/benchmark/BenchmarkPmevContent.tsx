@@ -695,6 +695,139 @@ export function BenchmarkPmevContent({
           ))}
         </div>
       </section>
+
+      {/* Section V: Regime Buckets & Live Solver <-> H1-H12 Evidence */}
+      <section aria-label="Estratificação por Buckets de Regime e Evidência H1-H12" className="space-y-5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="m-0 text-xl font-black tracking-tight text-white uppercase">
+              V. Estratificação por Buckets de Regime & Evidência Solvers ↔ H1–H12
+            </h2>
+            <p className="text-text-muted m-0 mt-1 text-sm">
+              Varredura completa do corpus HM2 (100% torneios NLHE elegíveis · split temporal estrito 70/30 por{' '}
+              <span className="font-mono text-white">tournament_id</span> · Zero-PII) cruzada contra os solvers Fases 3–5.
+            </p>
+          </div>
+          <span className="font-mono text-[11px] text-emerald-300">
+            SHA bundle: {data.evidenceBundle.bundle_sha256.slice(0, 16)}…
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <GlassPanel className="border-white/10 p-4">
+            <span className="text-text-muted block font-mono text-[10px] uppercase">Torneios Distintos (HM2)</span>
+            <span className="mt-1 block font-mono text-lg font-black text-white">
+              {data.evidenceBundle.funnel.tourneydata_distinct.toLocaleString('pt-BR')}
+            </span>
+          </GlassPanel>
+          <GlassPanel className="border-white/10 p-4">
+            <span className="text-text-muted block font-mono text-[10px] uppercase">NLHE Elegíveis (100%)</span>
+            <span className="mt-1 block font-mono text-lg font-black text-emerald-200">
+              {data.evidenceBundle.funnel.eligible_nlhe_total.toLocaleString('pt-BR')}
+            </span>
+          </GlassPanel>
+          <GlassPanel className="border-white/10 p-4">
+            <span className="text-text-muted block font-mono text-[10px] uppercase">Com Finish Registrado</span>
+            <span className="mt-1 block font-mono text-lg font-black text-white">
+              {data.evidenceBundle.funnel.eligible_with_finish.toLocaleString('pt-BR')}
+            </span>
+          </GlassPanel>
+          <GlassPanel className="border-white/10 p-4">
+            <span className="text-text-muted block font-mono text-[10px] uppercase">Mãos Pareadas NLHE</span>
+            <span className="mt-1 block font-mono text-lg font-black text-indigo-200">
+              {data.evidenceBundle.funnel.hands_matched_eligible_nlhe.toLocaleString('pt-BR')}
+            </span>
+          </GlassPanel>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {(
+            [
+              ['Velocidade (speed_bucket)', data.evidenceBundle.buckets_summary.speed_buckets],
+              ['Formato (format_bucket)', data.evidenceBundle.buckets_summary.format_buckets],
+              ['Field (field_bucket)', data.evidenceBundle.buckets_summary.field_buckets],
+            ] as const
+          ).map(([title, counts]) => (
+            <GlassPanel key={title} className="border-white/10 p-4">
+              <h3 className="m-0 mb-2 font-mono text-xs font-black text-white uppercase">{title}</h3>
+              <ul className="m-0 space-y-1 p-0 font-mono text-xs">
+                {Object.entries(counts)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([bucket, count]) => (
+                    <li key={bucket} className="flex items-center justify-between text-slate-300">
+                      <span>{bucket}</span>
+                      <span className="font-bold text-white">{count.toLocaleString('pt-BR')}</span>
+                    </li>
+                  ))}
+              </ul>
+            </GlassPanel>
+          ))}
+        </div>
+
+        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+          <h3 className="m-0 mb-3 font-mono text-xs font-black text-white uppercase">
+            Mean-Field 1D (HJB + Fokker-Planck) por Regime de Velocidade
+          </h3>
+          <table className="w-full border-collapse text-left font-mono text-xs">
+            <thead>
+              <tr className="text-text-muted border-b border-white/10 text-[10px] uppercase">
+                <th className="py-2 pr-3">Regime</th>
+                <th className="py-2 pr-3">Conv.</th>
+                <th className="py-2 pr-3">BF (20bb)</th>
+                <th className="py-2 pr-3">RP (20bb)</th>
+                <th className="py-2 pr-3">BF (60bb)</th>
+                <th className="py-2 pr-3">Erosão du/dt (20bb)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.values(data.evidenceBundle.mfg_1d_by_speed_bucket).map((mfg) => (
+                <tr key={mfg.speed_bucket} className="border-b border-white/5 text-slate-200">
+                  <td className="py-1.5 pr-3 font-bold text-white">{mfg.speed_bucket}</td>
+                  <td className="py-1.5 pr-3">{mfg.converged ? 'OK' : 'NO'}</td>
+                  <td className="py-1.5 pr-3">{mfg.bf_stack20.toFixed(4)}</td>
+                  <td className="py-1.5 pr-3">{mfg.rp_stack20.toFixed(4)}</td>
+                  <td className="py-1.5 pr-3">{mfg.bf_stack60.toFixed(4)}</td>
+                  <td className="py-1.5 pr-3">{mfg.time_erosion_s20.toFixed(4)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {data.evidenceBundle.hypotheses.map((hv) => {
+            const verdictColor =
+              hv.verdict === 'corroborada'
+                ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200'
+                : hv.verdict === 'parcial_por_regime'
+                  ? 'border-amber-400/40 bg-amber-500/10 text-amber-200'
+                  : hv.verdict === 'falsificada'
+                    ? 'border-rose-400/40 bg-rose-500/10 text-rose-200'
+                    : 'border-white/15 bg-white/5 text-slate-300';
+            return (
+              <GlassPanel key={hv.id} className="flex flex-col justify-between border-white/10 p-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-black text-white">{hv.id}</span>
+                    <span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase ${verdictColor}`}>
+                      {hv.verdict}
+                    </span>
+                  </div>
+                  <p className="m-0 text-xs font-bold text-white">{hv.enunciado}</p>
+                  <div className="text-text-muted font-mono text-[10px]">
+                    Estado: <span className="text-slate-200">{hv.estado_evidencia}</span>
+                  </div>
+                </div>
+                <div className="text-text-dim mt-2 border-t border-white/5 pt-2 font-mono text-[10px]">
+                  {hv.solvers.length > 0
+                    ? `Solvers: ${hv.solvers.join(', ')}`
+                    : (hv.missing_requirement ?? 'Sem dataset externo')}
+                </div>
+              </GlassPanel>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

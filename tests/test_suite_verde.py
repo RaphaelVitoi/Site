@@ -545,3 +545,45 @@ def test_main_recusa_interpretador_errado(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(sv.sys, "executable", str(tmp_path / "outra" / "python.exe"))
     assert sv.main(["ensure"]) == 2
     assert "interpretador errado" in capsys.readouterr().err
+
+
+def test_rodar_suite_exclui_suite_amarela_por_padrao_e_respeita_override(monkeypatch, tmp_path):
+    cmd = _comando_da_suite(monkeypatch, tmp_path, [], tem_xdist=True)
+    m_vals = [cmd[i + 1] for i, a in enumerate(cmd) if a == "-m"]
+    assert "not suite_amarela" in m_vals
+
+    cmd_override = _comando_da_suite(monkeypatch, tmp_path, ["-m", "pmev"], tem_xdist=True)
+    assert "not suite_amarela" not in cmd_override
+
+
+def test_suite_amarela_roda_em_serie_e_preserva_selo_verde_se_falhar(monkeypatch, tmp_path):
+    chamadas: list[list[str]] = []
+    marcador_verde = tmp_path / "sota-suite-verde"
+    marcador_verde.write_text('{"contrato":"1"}', encoding="utf-8")
+    marcador_buckets = tmp_path / "buckets.json"
+
+    monkeypatch.setattr(sv, "MARCADOR", marcador_verde)
+    monkeypatch.setattr(sv, "MARCADOR_BUCKETS", marcador_buckets)
+    monkeypatch.setattr(sv, "ARQUIVO_TRAVA", tmp_path / "suite.lock")
+    monkeypatch.setattr(sv, "cacheavel", lambda: (True, ""))
+    monkeypatch.setattr(sv, "arvore_de_conteudo", lambda: "cafe1234")
+    monkeypatch.setattr(sv, "_git", lambda *a: "headsha\n")
+    monkeypatch.setattr(
+        sv.subprocess,
+        "run",
+        lambda cmd, **k: chamadas.append(cmd) or subprocess.CompletedProcess(cmd, 1),
+    )
+
+    assert sv.main(["amarela"]) == 1
+    assert marcador_verde.exists(), "falha na suite amarela nao pode invalidar o selo verde"
+    assert "-p" in chamadas[0]
+    assert sv._NO_XDIST in chamadas[0]
+    assert "--no-cov" in chamadas[0]
+    assert "-m" in chamadas[0]
+    m_vals = [chamadas[0][i + 1] for i, a in enumerate(chamadas[0]) if a == "-m"]
+    assert "suite_amarela" in m_vals
+
+
+def test_pre_push_executa_suite_amarela_apos_check_head():
+    hook = (RAIZ / ".husky" / "pre-push").read_text(encoding="utf-8")
+    assert hook.index("scripts/ops/suite_verde.py check-head") < hook.index("scripts/ops/suite_verde.py amarela")

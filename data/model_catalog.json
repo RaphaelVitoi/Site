@@ -264,8 +264,13 @@
           "tipo": "bot",
           "modelo": "indeterminado",
           "identidade": "VirtusOrca",
+          "subtier": "1.5",
+          "posicao_hibrida": "Abaixo do Tier 1 (potencializador de execucoes Tier 1) e acima do Tier 2",
+          "responsabilidade_tier1": "fractal-autopoietica: manutenabilidade, calibracao e evolucao organica e dirigida pelo Tier 1",
+          "loop_bidirecional": "Base -> Tier 1.5 -> Tier 1 -> Tier 0 (menor substrato na ascensao; fecha no vertice e retorna maior substrato na descensao)",
+          "equipe_orca": ["Virtus", "Ars", "Artifex", "Argus", "Sentinela", "Aeris", "Kunstwollen", "Fio"],
           "status": "vigente",
-          "preferencia": "Bot Orca — lider da equipe Tier 1-Orca (Virtus > Ars > Artifex/Argus/Sentinela; Aeris e Kunstwollen transversais): verificacao, distribuicao e consolidacao de missoes sob delegacao Tier 1; registra e assina como agente (documento de liberacao); modelo executante varia por sessao e vai na Assinatura; registrado pelo Tier 0 em 2026-12-12; casa em ~/.orca/bots/virtus",
+          "preferencia": "Bot Orca — lider da Equipe Orca em posicao hibrida Tier 1.5 (abaixo do Tier 1, acima do Tier 2; Virtus > Ars > Artifex/Argus/Sentinela; Aeris e Kunstwollen transversais; Fio mailbox): verificacao, distribuicao, gates independentes em 4 familias de modelos e consolidacao de missoes sob delegacao Tier 1, mantendo autopoiese bidirecional com o Tier 0; casa em ~/.orca/bots/virtus e representante @virtus em data/agents_manifest.json",
           "fonte": "data/agent_identities.json"
         }
       ],
@@ -321,7 +326,7 @@
       "papel": "Frota Especialista de agentes + modelos especialistas locais",
       "membros": [
         {
-          "nome": "Frota de 19 agentes especialistas",
+          "nome": "Frota de 20 agentes especialistas (19 internos + Virtus Tier 1.5 Orca)",
           "tipo": "condutor",
           "status": "vigente",
           "nota": "Documentos gerados por scripts/routines/sync_agents_reality.ps1 a partir de data/agents_manifest.json — editar o manifesto, nunca o .md gerado",

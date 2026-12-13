@@ -282,12 +282,14 @@ ROTAS: dict[ClasseTarefa, Rota] = {
 
 
 # ==============================================================================
-# OS 19 AGENTES DO MANIFESTO
+# OS 20 AGENTES DO MANIFESTO (19 INTERNOS + VIRTUS TIER 1.5 ORCA)
 # ==============================================================================
 
 AGENTES: dict[str, tuple[TierAgente, ClasseTarefa]] = {
     # Tier 1  Governanca
     "chico": (TierAgente.GOVERNANCA, ClasseTarefa.GOVERNANCA),
+    # Tier 1.5  Equipe Orca (Hibrido abaixo do Tier 1, acima do Tier 2)
+    "virtus": (TierAgente.GOVERNANCA, ClasseTarefa.VERIFICACAO),
     # Tier 2  Estrategia
     "maverick": (TierAgente.ESTRATEGIA, ClasseTarefa.ESTRATEGIA),
     # Tier 3  Construcao

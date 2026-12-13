@@ -7,11 +7,14 @@
       "baseline": "$\\text{PMev-0}$ / $\\text{FGS}$",
       "criterio_falsificacao": "$\\mathbb{E}[\\mathcal{L}_{\\text{PMev-D}}^{\\text{OOS}}] \\ge \\mathbb{E}[\\mathcal{L}_{\\text{ICM}}^{\\text{OOS}}]$",
       "onde_testar": "`pmev_pipeline.py`",
-      "estado_evidencia": "sem_evidencia",
+      "estado_evidencia": "evidencia_reproduzivel",
       "implementacoes": [
-        "engine/pmev_pipeline.py"
+        "engine/pmev_pipeline.py",
+        "engine/pmev_empirical_feeder.py",
+        "engine/pmev_hypothesis_solver_bridge.py",
+        "engine/pmev_mfg_1d.py"
       ],
-      "nota": "Pipeline composicional existe e reduz ao ICM com parametros neutros; o baseline FGS nao esta implementado, e nenhuma avaliacao fora da amostra foi executada."
+      "nota": "Confronto OOS reproduzivel (`verdict=parcial_por_regime`): canonical non-WTA delta Brier=-0.047287, Spearman MFG-ICM=1.0; HM2 MLE: 1 corroborada, 1 falsificada, 14 inconclusivas em 16 celulas (suporte principal via canal canonico non-WTA); controle negativo spin_wta passed=True (canonical prize_ev_diff=0.0, brier_lugar_diff=0.020482, hm2_spin_control_mode=structural_collapse_wta). FGS segue ausente (limitation declarada em pmev_evidence_bundle.v1.json)."
     },
     {
       "id": "H2",
@@ -29,9 +32,13 @@
       "baseline": "Solver estático",
       "criterio_falsificacao": "$\\Delta Q(\\text{open}) \\le 0$ na iminência dos blinds",
       "onde_testar": "`pmev_spec.py`",
-      "estado_evidencia": "sem_evidencia",
-      "implementacoes": [],
-      "nota": "Nenhuma implementação nem dado; hipótese apenas enunciada."
+      "estado_evidencia": "evidencia_reproduzivel",
+      "implementacoes": [
+        "engine/pmev_spec.py",
+        "engine/pmev_empirical_feeder.py",
+        "engine/pmev_mfg_1d.py"
+      ],
+      "nota": "Canal HM2+MFG 1D reproduzivel (`verdict=parcial_por_regime`) em speed_buckets [hyper_turbo:corroborada(n=1139), turbo:corroborada(n=3791), unknown_speed:inconclusiva(n=186), vanilla_regular:corroborada(n=4165)]. Sem HRC static-tree externo."
     },
     {
       "id": "H4",
@@ -39,11 +46,13 @@
       "baseline": "$\\text{MDF} = \\frac{P}{P+B}$",
       "criterio_falsificacao": "Defesa converge para MDF tradicional",
       "onde_testar": "`pmev_controlled_experiments.py`",
-      "estado_evidencia": "sem_evidencia",
+      "estado_evidencia": "evidencia_reproduzivel",
       "implementacoes": [
-        "engine/pmev_falsification.py"
+        "engine/pmev_falsification.py",
+        "engine/pmev_empirical_feeder.py",
+        "engine/pmev_hypothesis_solver_bridge.py"
       ],
-      "nota": "Fórmula implementada e testada contra ela mesma; nenhum dado confrontado."
+      "nota": "Confronto HM2 river SPR<=1.5 reproduzivel (`verdict=falsificada`, 7 regimes) vs MDF_PMev & MDF_linear (ver pmev_evidence_bundle.v1.json)."
     },
     {
       "id": "H5",
@@ -51,9 +60,13 @@
       "baseline": "Edge Constante",
       "criterio_falsificacao": "$\\Delta \\text{ROI}(10\\text{bb}) \\approx \\Delta \\text{ROI}(100\\text{bb})$",
       "onde_testar": "Análise MDA",
-      "estado_evidencia": "sem_evidencia",
-      "implementacoes": [],
-      "nota": "Nenhuma implementação nem dado; hipótese apenas enunciada."
+      "estado_evidencia": "evidencia_reproduzivel",
+      "implementacoes": [
+        "engine/pmev_empirical_feeder.py",
+        "engine/pmev_mfg_1d.py",
+        "engine/pmev_egraph.py"
+      ],
+      "nota": "Curvas 10bb vs 40-100bb + E-Graph f4 (26->7 custo AST) reproduziveis (`verdict=corroborada`, 8/8 regimes)."
     },
     {
       "id": "H6",
@@ -61,9 +74,14 @@
       "baseline": "Nash Inexplorável",
       "criterio_falsificacao": "Política AQRE apresenta regret superior",
       "onde_testar": "Estimador Bayesiano",
-      "estado_evidencia": "sem_evidencia",
-      "implementacoes": [],
-      "nota": "Nenhuma implementação nem dado; hipótese apenas enunciada."
+      "estado_evidencia": "evidencia_reproduzivel",
+      "implementacoes": [
+        "engine/pmev_kkt_implicit.py",
+        "engine/matrix_free_equilibrium.py",
+        "engine/solver_portfolio.py",
+        "engine/bayesian_range.py"
+      ],
+      "nota": "Equilibrio PDHG vs HiGHS LP (|diff|=0.0) + KKT OOS AQRE vs Nash (`verdict=corroborada`, KL_AQRE=0.0025 vs KL_Nash=9.8098) + EFE=0.1616 bits."
     },
     {
       "id": "H7",
@@ -71,11 +89,13 @@
       "baseline": "$\\Omega(s) \\equiv 0$",
       "criterio_falsificacao": "$\\Omega(s) \\le 0$ para $S_{\\text{eff}} \\ge 40\\text{bb}$",
       "onde_testar": "`pmev_spec.py`",
-      "estado_evidencia": "sem_evidencia",
+      "estado_evidencia": "evidencia_reproduzivel",
       "implementacoes": [
-        "engine/pmev_falsification.py"
+        "engine/pmev_falsification.py",
+        "engine/pmev_mfg_1d.py",
+        "engine/pmev_egraph.py"
       ],
-      "nota": "Fórmula implementada e testada contra ela mesma; nenhum dado confrontado. Limiares de 20 a 25 bb fixados no código, sem fonte."
+      "nota": "Curvatura Omega(s) (20-25bb collapse vs >=40bb deep) confrontada com taxa empirica de shove por regime (`verdict=corroborada`, 7/8 regimes)."
     },
     {
       "id": "H8",
@@ -83,14 +103,15 @@
       "baseline": "Árvores ChipEV",
       "criterio_falsificacao": "Em nós de aposta livre, frequência de apostas $\\ge 50\\%$ inalterada ou crescente",
       "onde_testar": "`pmev_h8_drift.py`",
-      "estado_evidencia": "evidencia_transcrita_nao_reproduzivel",
+      "estado_evidencia": "evidencia_reproduzivel",
       "implementacoes": [
         "engine/pmev_h8_drift.py",
         "engine/pmev_postflop_matrix.py",
         "scripts/validation/testar_h8_downward_drift.py",
-        "frontend/src/tests/simulator/contrasteIcmevChipev.test.ts"
+        "frontend/src/tests/simulator/contrasteIcmevChipev.test.ts",
+        "engine/pmev_empirical_feeder.py"
       ],
-      "nota": "Arbitragem Tier 0 (2026-09-19): domínio formal restrito a nós de aposta livre (onde check é legal), excluindo nós de aumento pela distorção dimensional entre convenção de raise-by (sobre pote pós-call) e fração do pote. Medição tornada reproduzível e determinística em engine/pmev_h8_drift.py (16 testes verdes); no recorte da Aula 1.2 o limiar estrito de 50% refuta a hipótese pelo ramo intermediário a 50.4% do pote; observação bruta dos solvers segue pendente de re-execução externa (0 de 7 pares reproduzíveis)."
+      "nota": "Duplo canal: Aula 1.2 segue 0/7 pares externos reproduziveis (verdict_strict=falsificada); canal novo HM2 free-bet stage drift (`early` vs `late_ft`, bets>=50% pote) obteve `verdict=falsificada`."
     },
     {
       "id": "H9",
@@ -98,12 +119,13 @@
       "baseline": "Valor Nulo",
       "criterio_falsificacao": "$\\sum \\Delta V_i + B_{\\text{entry}} \\neq 0$",
       "onde_testar": "`pmev_late_registration.py`",
-      "estado_evidencia": "sem_evidencia",
+      "estado_evidencia": "evidencia_reproduzivel",
       "implementacoes": [
         "engine/pmev_falsification.py",
-        "engine/pmev_late_registration.py"
+        "engine/pmev_late_registration.py",
+        "engine/pmev_hypothesis_solver_bridge.py"
       ],
-      "nota": "Fórmula implementada e testada contra ela mesma; nenhum dado confrontado."
+      "nota": "Prova formal Z3 (`unsat=True`) + ICM conservacao fichas (True) e nao-conservacao em T$ (erro=1.0, `verdict=corroborada`)."
     },
     {
       "id": "H10",
@@ -111,9 +133,12 @@
       "baseline": "ChipEV",
       "criterio_falsificacao": "Frequência de 3-bet CL vs Vice inalterada",
       "onde_testar": "Aula 1.2 (HRC 9-Max)",
-      "estado_evidencia": "sem_evidencia",
-      "implementacoes": [],
-      "nota": "Nenhuma implementação nem dado; hipótese apenas enunciada."
+      "estado_evidencia": "evidencia_reproduzivel",
+      "implementacoes": [
+        "engine/pmev_empirical_feeder.py",
+        "engine/pmev_hypothesis_solver_bridge.py"
+      ],
+      "nota": "Taxa 3-bet FT/short-table (CL+Vice vs outros) por regime HM2 reproduzivel (`verdict=parcial_por_regime`, 10 regimes)."
     },
     {
       "id": "H11",
@@ -131,12 +156,13 @@
       "baseline": "$\\text{PMev-0}$ / $\\text{PMev-D}$",
       "criterio_falsificacao": "$\\text{BIC}(\\text{PMev-F}) > \\text{BIC}(\\text{PMev-D})$",
       "onde_testar": "`pmev_pipeline.py`",
-      "estado_evidencia": "sem_evidencia",
+      "estado_evidencia": "evidencia_reproduzivel",
       "implementacoes": [
         "engine/pmev_falsification.py",
-        "engine/pmev_pipeline.py"
+        "engine/pmev_pipeline.py",
+        "engine/pmev_hypothesis_solver_bridge.py"
       ],
-      "nota": "Fórmula implementada e testada contra ela mesma; nenhum dado confrontado."
+      "nota": "Parcimonia BIC OOS em 2761 torneios de teste HM2 (`verdict=falsificada`, delta_BIC=-38.8555, expansion_admissible=True)."
     }
   ]
 }

@@ -107,6 +107,7 @@ def test_fallback_de_perfil_e_declarado_com_causa_e_acao(gate_texto: str):
     assert "CdpFallback" in gate_texto
 
 
+@pytest.mark.suite_amarela
 @pytest.mark.skipif(
     not _cdp_ativo() or bool(os.environ.get("PYTEST_XDIST_WORKER")),
     reason="perfil Measure (:9226) ausente ou suite xdist com CDP concorrente",

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -28,7 +29,7 @@ DEFAULT_LEASES_PATH = Path.home() / ".orca" / "worktree-leases.json"
 DEFAULT_LEASE_TTL_SECONDS = 1800
 _REQUEST_ID_RE = re.compile(r"^req_[a-f0-9]{12}$")
 _RECIPIENT_RE = re.compile(r"^bot:[A-Za-z0-9_-]+$")
-_FENCED_JSON_RE = re.compile(r"```json\s*(\{.*?\})\s*```", re.DOTALL | re.IGNORECASE)
+_FENCED_JSON_RE = re.compile(r"```json\s*(\{[^\}]*\})\s*```", re.DOTALL | re.IGNORECASE)
 _FROM_MARKER = "· from:"
 _BULLET_DATE_RE = re.compile(r"^-\s+(\d{4}-\d{2}-\d{2})\b")
 _MIN_ENFORCED_DATE = "2026-12-13"
@@ -38,28 +39,62 @@ _GH_PR_REF_RE = re.compile(
 EXPECTED_RUNNING_PLUGINS_MAX = 7
 MAX_OWN_MCPS_PER_BOT = 4
 
+MODEL_MUSE_EMBER_FREE = "opencode/muse-ember-1.1-free"
+MODEL_DEEPSEEK_V41_FLASH_FREE = "opencode/deepseek-v4.1-flash-free"
+MODEL_NEMOTRON_35_SUPER_VL_FREE = "opencode/nemotron-3.5-super-vl-free"
+FIO_MAILBOX = "bot:Fio"
+
 FLEET_MODEL_PROFILES: dict[str, dict[str, tuple[str, str]]] = {
     "optimized": {
-        "Virtus": ("opencode/muse-ember-1.1-free", "max"),
-        "Ars": ("opencode/deepseek-v4.1-flash-free", "max"),
-        "Artifex": ("opencode/muse-ember-1.1-free", "max"),
-        "Sentinela": ("opencode/nemotron-3.5-super-vl-free", "xhigh"),
+        "Virtus": (MODEL_MUSE_EMBER_FREE, "max"),
+        "Ars": (MODEL_DEEPSEEK_V41_FLASH_FREE, "max"),
+        "Artifex": (MODEL_MUSE_EMBER_FREE, "max"),
+        "Sentinela": (MODEL_NEMOTRON_35_SUPER_VL_FREE, "xhigh"),
         "Argus": ("opencode/hy4-flash-free", "high"),
-        "Aeris": ("opencode/deepseek-v4.1-flash-free", "max"),
-        "Kunstwollen": ("opencode/muse-ember-1.1-free", "max"),
-        "Fio": ("opencode/deepseek-v4.1-flash-free", "max"),
+        "Aeris": (MODEL_DEEPSEEK_V41_FLASH_FREE, "max"),
+        "Kunstwollen": (MODEL_MUSE_EMBER_FREE, "max"),
+        "Fio": (MODEL_DEEPSEEK_V41_FLASH_FREE, "max"),
     },
     "fallback-no-promo": {
-        "Virtus": ("opencode/deepseek-v4.1-flash-free", "max"),
-        "Ars": ("opencode/deepseek-v4.1-flash-free", "max"),
-        "Artifex": ("opencode/deepseek-v4.1-flash-free", "max"),
-        "Sentinela": ("opencode/nemotron-3.5-super-vl-free", "xhigh"),
+        "Virtus": (MODEL_DEEPSEEK_V41_FLASH_FREE, "max"),
+        "Ars": (MODEL_DEEPSEEK_V41_FLASH_FREE, "max"),
+        "Artifex": (MODEL_DEEPSEEK_V41_FLASH_FREE, "max"),
+        "Sentinela": (MODEL_NEMOTRON_35_SUPER_VL_FREE, "xhigh"),
         "Argus": ("opencode/hy4-flash-free", "high"),
-        "Aeris": ("opencode/deepseek-v4.1-flash-free", "max"),
-        "Kunstwollen": ("opencode/nemotron-3.5-super-vl-free", "xhigh"),
-        "Fio": ("opencode/deepseek-v4.1-flash-free", "max"),
+        "Aeris": (MODEL_DEEPSEEK_V41_FLASH_FREE, "max"),
+        "Kunstwollen": (MODEL_NEMOTRON_35_SUPER_VL_FREE, "xhigh"),
+        "Fio": (MODEL_DEEPSEEK_V41_FLASH_FREE, "max"),
     },
 }
+
+# Tempos recomendados de wait (segundos) calibrados na estreia live cross-harness (2026-12-13)
+FAMILY_RECOMMENDED_WAIT_S: dict[str, int] = {
+    "Sentinela": 60,
+    "Argus": 120,
+    "Kunstwollen": 120,
+    "Virtus": 120,
+    "Artifex": 120,
+    "Aeris": 120,
+    "Fio": 120,
+    "Ars": 240,
+}
+
+EPHEMERAL_BOT_CACHE_DIRS: tuple[str, ...] = (
+    ".ruff_cache",
+    ".playwright-mcp",
+    ".umlando",
+    ".pytest_cache",
+    "__pycache__",
+)
+
+
+def recommended_wait_for_bot(recipient: str) -> int:
+    """Retorna o timeout de wait recomendado (s) para um bot conforme telemetria por familia."""
+    name = recipient.removeprefix("bot:").strip()
+    for key, val in FAMILY_RECOMMENDED_WAIT_S.items():
+        if key.lower() == name.lower():
+            return val
+    return 120
 
 
 def orca_exe() -> str:
@@ -104,74 +139,106 @@ def _run_orca(
     return payload
 
 
-def build_dispatch_envelope(
-    recipient: str,
-    tier: str,
-    subject: str,
-    task: str,
-    *,
-    sender: str = "tier1-antigravity",
-    tier0_window: str = "active-session",
-    constraints: list[str] | None = None,
-    request_id: str | None = None,
-    origin_conductor: str = "antigravity",
-    hop_count: int = 0,
-    max_hops: int | None = None,
-    via_mailbox: str | None = None,
-    worktree_path: str | None = None,
-    write_owner: str | None = None,
-) -> dict[str, Any]:
-    """Constroi envelope tipado de despacho conforme `orca_handoff_contract.schema.json`."""
+@dataclass(slots=True)
+class DispatchRequest:
+    """Opcoes de contrato/transporte de um despacho (DTO unico dos `dispatch_*`)."""
+
+    sender: str = "tier1-antigravity"
+    tier0_window: str = "active-session"
+    constraints: list[str] | None = None
+    request_id: str | None = None
+    origin_conductor: str = "antigravity"
+    hop_count: int = 0
+    max_hops: int | None = None
+    via_mailbox: str | None = None
+    worktree_path: Path | str | None = None
+    write_owner: str | None = None
+    msg_type: str | None = None
+    wait_seconds: float = 0.0
+    leases_path: Path = DEFAULT_LEASES_PATH
+    dry_run: bool = False
+    steer_now: bool = False
+    retry_request_id: str | None = None
+    session_id: str | None = None
+
+
+def _resolve_max_hops(tier: str, max_hops: int | None) -> int:
+    if max_hops is not None:
+        return max_hops
+    return 5 if tier == "L3" else 3
+
+
+def _validate_dispatch_request(recipient: str, tier: str, request: DispatchRequest, resolved_max_hops: int) -> None:
     if tier not in VALID_TIERS:
         raise ValueError(f"Tier invalido {tier!r}; esperado um de {sorted(VALID_TIERS)}")
     if not _RECIPIENT_RE.match(recipient):
         raise ValueError(f"Destinatario invalido {recipient!r}; esperado formato bot:<Nome>")
-    if origin_conductor not in VALID_CONDUCTORS:
-        raise ValueError(f"origin_conductor invalido {origin_conductor!r}; validos: {sorted(VALID_CONDUCTORS)}")
-    resolved_max_hops = max_hops if max_hops is not None else (5 if tier == "L3" else 3)
+    if request.origin_conductor not in VALID_CONDUCTORS:
+        raise ValueError(f"origin_conductor invalido {request.origin_conductor!r}; validos: {sorted(VALID_CONDUCTORS)}")
     if not (1 <= resolved_max_hops <= 6):
         raise ValueError(f"max_hops fora da faixa [1, 6]: {resolved_max_hops}")
-    if hop_count < 0 or hop_count >= resolved_max_hops:
-        raise ValueError(f"Trava anti-loop: hop_count={hop_count} atingiu ou excedeu max_hops={resolved_max_hops}")
-    if via_mailbox is not None and not _RECIPIENT_RE.match(via_mailbox):
-        raise ValueError(f"via_mailbox invalido {via_mailbox!r}; esperado formato bot:<Nome>")
+    if request.hop_count < 0 or request.hop_count >= resolved_max_hops:
+        raise ValueError(
+            f"Trava anti-loop: hop_count={request.hop_count} atingiu ou excedeu max_hops={resolved_max_hops}"
+        )
+    if request.via_mailbox is not None and not _RECIPIENT_RE.match(request.via_mailbox):
+        raise ValueError(f"via_mailbox invalido {request.via_mailbox!r}; esperado formato bot:<Nome>")
 
+
+def _clean_subject_task(subject: str, task: str) -> tuple[str, str]:
     clean_subject = subject.strip()
     if not clean_subject or len(clean_subject) > 160:
         raise ValueError("Subject deve ter entre 1 e 160 caracteres")
     clean_task = task.strip()
     if not clean_task:
         raise ValueError("Task nao pode ser vazia")
+    return clean_subject, clean_task
 
-    rid = request_id or f"req_{uuid.uuid4().hex[:12]}"
+
+def build_dispatch_envelope(
+    recipient: str,
+    tier: str,
+    subject: str,
+    task: str,
+    request: DispatchRequest | None = None,
+) -> dict[str, Any]:
+    """Constroi envelope tipado de despacho conforme `orca_handoff_contract.schema.json`."""
+    req = request or DispatchRequest()
+    resolved_max_hops = _resolve_max_hops(tier, req.max_hops)
+    _validate_dispatch_request(recipient, tier, req, resolved_max_hops)
+    clean_subject, clean_task = _clean_subject_task(subject, task)
+
+    rid = req.request_id or f"req_{uuid.uuid4().hex[:12]}"
     if not _REQUEST_ID_RE.match(rid):
         raise ValueError(f"request_id invalido {rid!r}")
 
     read_only = tier == "L1"
-    merged_constraints = list(constraints or [])
+    merged_constraints = list(req.constraints or [])
     if read_only:
         merged_constraints.insert(0, "L1 fast-path: somente leitura, zero escrita em codigo/git/remotos.")
     envelope: dict[str, Any] = {
         "schema_version": "1.0",
         "request_id": rid,
         "tier": tier,
-        "sender": sender,
+        "sender": req.sender,
         "recipient": recipient,
         "subject": clean_subject,
         "task": clean_task,
         "read_only": read_only,
-        "tier0_window": tier0_window,
+        "tier0_window": req.tier0_window,
         "constraints": merged_constraints,
-        "origin_conductor": origin_conductor,
-        "hop_count": hop_count,
+        "origin_conductor": req.origin_conductor,
+        "hop_count": req.hop_count,
         "max_hops": resolved_max_hops,
     }
-    if via_mailbox is not None:
-        envelope["via_mailbox"] = via_mailbox
-    if worktree_path is not None:
-        envelope["worktree_path"] = worktree_path
-    if write_owner is not None:
-        envelope["write_owner"] = write_owner
+    if req.via_mailbox is not None:
+        envelope["via_mailbox"] = req.via_mailbox
+    if req.worktree_path is not None:
+        envelope["worktree_path"] = (
+            req.worktree_path.as_posix() if isinstance(req.worktree_path, Path) else req.worktree_path
+        )
+    if req.write_owner is not None:
+        envelope["write_owner"] = req.write_owner
     return envelope
 
 
@@ -214,6 +281,12 @@ def render_dispatch_body(envelope: dict[str, Any], *, reply_mode: str = "orchest
     if envelope.get("constraints"):
         lines.extend(["", "Restricoes:"])
         lines.extend(f"- {c}" for c in envelope["constraints"])
+    lines.extend(
+        [
+            "",
+            "Nota de ambiente Windows/OpenCode: ao executar scripts .ps1 locais do repo, invoque diretamente via `& <caminho.ps1>` sem `-ExecutionPolicy Bypass`.",
+        ]
+    )
     reply_instruction = (
         "Responda DIRETAMENTE neste chat (NAO use `orca orchestration reply`) incluindo exatamente um bloco ```json neste formato:"
         if reply_mode == "chat"
@@ -252,16 +325,7 @@ def extract_json_block(text: str) -> dict[str, Any] | None:
     return None
 
 
-def validate_handoff_response(
-    payload: dict[str, Any] | str,
-    *,
-    expected_request_id: str | None = None,
-) -> tuple[bool, list[str], dict[str, Any] | None]:
-    """Valida um retorno contra os campos obrigatorios de `orca_handoff_contract.schema.json`."""
-    data = extract_json_block(payload) if isinstance(payload, str) else payload
-    if not isinstance(data, dict):
-        return False, ["Nenhum objeto JSON valido encontrado na resposta"], None
-
+def _check_response_contract_fields(data: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     allowed_keys = {
         "schema_version",
@@ -285,7 +349,11 @@ def validate_handoff_response(
     for field in required:
         if field not in data:
             errors.append(f"Campo obrigatorio ausente: {field}")
+    return errors
 
+
+def _check_response_identity_fields(data: dict[str, Any], expected_request_id: str | None) -> list[str]:
+    errors: list[str] = []
     if data.get("schema_version") != "1.0":
         errors.append(f"schema_version invalida: {data.get('schema_version')!r}")
     rid = data.get("request_id")
@@ -299,7 +367,11 @@ def validate_handoff_response(
         errors.append("bot deve ser string nao vazia")
     if data.get("verdict") not in VALID_VERDICTS:
         errors.append(f"verdict invalido: {data.get('verdict')!r}")
+    return errors
 
+
+def _check_response_optional_fields(data: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
     for list_field in ("changed", "evidence", "not_verified", "residuals"):
         if list_field in data:
             val = data[list_field]
@@ -313,7 +385,22 @@ def validate_handoff_response(
         hc = data["hop_count"]
         if isinstance(hc, bool) or not isinstance(hc, int) or not (0 <= hc <= 6):
             errors.append(f"hop_count invalido: {hc!r}")
+    return errors
 
+
+def validate_handoff_response(
+    payload: dict[str, Any] | str,
+    *,
+    expected_request_id: str | None = None,
+) -> tuple[bool, list[str], dict[str, Any] | None]:
+    """Valida um retorno contra os campos obrigatorios de `orca_handoff_contract.schema.json`."""
+    data = extract_json_block(payload) if isinstance(payload, str) else payload
+    if not isinstance(data, dict):
+        return False, ["Nenhum objeto JSON valido encontrado na resposta"], None
+
+    errors = _check_response_contract_fields(data)
+    errors.extend(_check_response_identity_fields(data, expected_request_id))
+    errors.extend(_check_response_optional_fields(data))
     return not errors, errors, data
 
 
@@ -441,50 +528,91 @@ def release_worktree_lease(
     return {"ok": True, "released": True, "worktree_key": wt_key}
 
 
+def _resolve_msg_type(request: DispatchRequest, tier: str) -> str:
+    if request.msg_type:
+        return request.msg_type
+    if request.wait_seconds > 0 or tier == "L1":
+        return "question"
+    return "handoff"
+
+
+def _send_dispatch_and_poll(
+    handle: str,
+    envelope: dict[str, Any],
+    resolved_msg_type: str,
+    send_recipient: str,
+    wait_seconds: float,
+) -> tuple[str | None, bool, str | None, dict[str, Any] | None, list[str]]:
+    """Envia o despacho ao terminal efemero e (opcionalmente) aguarda/valida a resposta."""
+    send_payload = _run_orca(
+        [
+            "orchestration",
+            "send",
+            "--from",
+            handle,
+            "--to",
+            send_recipient,
+            "--type",
+            resolved_msg_type,
+            "--subject",
+            envelope["subject"],
+            "--body-file",
+            "-",
+            "--json",
+        ],
+        stdin_text=render_dispatch_body(envelope),
+    )
+    message_id = send_payload.get("result", {}).get("messageId")
+    reply_received = False
+    reply_text: str | None = None
+    parsed_response: dict[str, Any] | None = None
+    validation_errors: list[str] = []
+    if wait_seconds > 0:
+        reply_received, reply_text = _poll_inbox(handle, wait_seconds)
+        if reply_text is not None:
+            _, validation_errors, parsed_response = validate_handoff_response(
+                reply_text,
+                expected_request_id=envelope["request_id"],
+            )
+    return message_id, reply_received, reply_text, parsed_response, validation_errors
+
+
 def dispatch_to_bot(
     recipient: str,
     tier: str,
     subject: str,
     task: str,
-    *,
-    worktree_path: Path | None = None,
-    msg_type: str | None = None,
-    wait_seconds: float = 0.0,
-    tier0_window: str = "active-session",
-    constraints: list[str] | None = None,
-    origin_conductor: str = "antigravity",
-    hop_count: int = 0,
-    max_hops: int | None = None,
-    via_mailbox: str | None = None,
-    write_owner: str | None = None,
-    leases_path: Path = DEFAULT_LEASES_PATH,
+    request: DispatchRequest | None = None,
 ) -> dict[str, Any]:
-    """Despacha tarefa estruturada usando terminal efemero proprio com cleanup garantido em `finally`."""
+    """Despacha via terminal efemero proprio; fecha no `finally`, exceto com reply pendente apos `wait_seconds` (fica aberto p/ coleta via inbox do handle)."""
+    req = request or DispatchRequest()
     t0 = time.monotonic()
-    wt_resolved = (worktree_path or REPO_ROOT).resolve()
+    wt_resolved = Path(req.worktree_path or REPO_ROOT).resolve()
     wt = wt_resolved.as_posix()
-    resolved_owner = write_owner or f"{origin_conductor}:{recipient}"
+    resolved_owner = req.write_owner or f"{req.origin_conductor}:{recipient}"
     envelope = build_dispatch_envelope(
         recipient,
         tier,
         subject,
         task,
-        tier0_window=tier0_window,
-        constraints=constraints,
-        origin_conductor=origin_conductor,
-        hop_count=hop_count,
-        max_hops=max_hops,
-        via_mailbox=via_mailbox,
-        worktree_path=wt,
-        write_owner=None if tier == "L1" else resolved_owner,
+        DispatchRequest(
+            tier0_window=req.tier0_window,
+            constraints=req.constraints,
+            origin_conductor=req.origin_conductor,
+            hop_count=req.hop_count,
+            max_hops=req.max_hops,
+            via_mailbox=req.via_mailbox,
+            worktree_path=wt,
+            write_owner=None if tier == "L1" else resolved_owner,
+        ),
     )
     if not envelope["read_only"]:
-        lock = check_worktree_write_lock(wt_resolved, resolved_owner, read_only=False, leases_path=leases_path)
+        lock = check_worktree_write_lock(wt_resolved, resolved_owner, read_only=False, leases_path=req.leases_path)
         if not lock["allowed"]:
             raise RuntimeError(lock["reason"])
-    resolved_msg_type = msg_type or ("question" if wait_seconds > 0 or tier == "L1" else "handoff")
+    resolved_msg_type = _resolve_msg_type(req, tier)
     title = f"TIER1-BRIDGE-{envelope['request_id'][-6:]}"
-    send_recipient = via_mailbox or recipient
+    send_recipient = req.via_mailbox or recipient
 
     created = _run_orca(["terminal", "create", "--worktree", f"path:{wt}", "--title", title, "--keep-open", "--json"])
     handle = _extract_terminal_handle(created)
@@ -496,49 +624,35 @@ def dispatch_to_bot(
     validation_errors: list[str] = []
     terminal_closed = False
     close_error: str | None = None
+    reply_pending = False
 
     try:
-        send_payload = _run_orca(
-            [
-                "orchestration",
-                "send",
-                "--from",
-                handle,
-                "--to",
-                send_recipient,
-                "--type",
-                resolved_msg_type,
-                "--subject",
-                envelope["subject"],
-                "--body-file",
-                "-",
-                "--json",
-            ],
-            stdin_text=render_dispatch_body(envelope),
+        message_id, reply_received, reply_text, parsed_response, validation_errors = _send_dispatch_and_poll(
+            handle, envelope, resolved_msg_type, send_recipient, req.wait_seconds
         )
-        message_id = send_payload.get("result", {}).get("messageId")
-        if wait_seconds > 0:
-            reply_received, reply_text = _poll_inbox(handle, wait_seconds)
-            if reply_text is not None:
-                _, validation_errors, parsed_response = validate_handoff_response(
-                    reply_text,
-                    expected_request_id=envelope["request_id"],
-                )
+        # Reply nao chega dentro da janela: manter o terminal aberto para coleta
+        # posterior via inbox do handle — fechar aqui perde o canal e o reply
+        # tardio do bot vira terminal_not_found (medido 2026-12-13: Virtus
+        # respondeu em 7m32s contra poll de 90s; entrega msg_dfb3599401af).
+        reply_pending = bool(req.wait_seconds > 0 and message_id and not reply_received)
     finally:
-        try:
-            _run_orca(["terminal", "close", "--terminal", handle, "--tab", "--json"])
-            terminal_closed = True
-        except Exception as exc:  # noqa: BLE001
-            close_error = str(exc)
+        if not reply_pending:
+            try:
+                _run_orca(["terminal", "close", "--terminal", handle, "--tab", "--json"])
+                terminal_closed = True
+            except Exception as exc:  # noqa: BLE001
+                close_error = str(exc)
 
     return {
-        "ok": bool(message_id) and terminal_closed and (not reply_received or not validation_errors),
+        "ok": bool(message_id)
+        and (reply_pending or (terminal_closed and (not reply_received or not validation_errors))),
         "request_id": envelope["request_id"],
         "tier": tier,
         "recipient": recipient,
         "message_type": resolved_msg_type,
         "message_id": message_id,
         "reply_received": reply_received,
+        "reply_pending": reply_pending,
         "reply_text": reply_text,
         "parsed_response": parsed_response,
         "validation_errors": validation_errors,
@@ -607,86 +721,141 @@ def _has_windows_nul(bot_dir: Path) -> bool:
         return False
 
 
-def audit_bot_memories(bots_root: Path | None = None, *, max_line_chars: int = 240) -> dict[str, Any]:
+def _clean_single_bot_caches(bot_dir: Path) -> list[str]:
+    cleaned: list[str] = []
+    for cache_name in EPHEMERAL_BOT_CACHE_DIRS:
+        target = bot_dir / cache_name
+        if target.exists():
+            if target.is_dir():
+                shutil.rmtree(target, ignore_errors=True)
+            else:
+                target.unlink(missing_ok=True)
+            if not target.exists():
+                cleaned.append(cache_name)
+    return cleaned
+
+
+def clean_bot_ephemeral_caches(bots_root: Path | None = None) -> dict[str, list[str]]:
+    """Remove caches efemeros de ferramentas em `~/.orca/bots/*` sem tocar em SOUL/MEMORY/bot.json."""
+    root = bots_root or DEFAULT_BOTS_ROOT
+    removed: dict[str, list[str]] = {}
+    if not root.is_dir():
+        return removed
+    for d in sorted(root.iterdir()):
+        if not d.is_dir() or d.name.startswith("group"):
+            continue
+        cleaned = _clean_single_bot_caches(d)
+        if cleaned:
+            removed[d.name] = cleaned
+    return removed
+
+
+def _check_bot_static_files(bot_dir: Path) -> tuple[list[str], list[str]]:
+    """Warnings de bot.json/caches/nul (ordem original) + lista de caches residuais."""
+    warnings: list[str] = []
+    bot_json_path = bot_dir / "bot.json"
+    if bot_json_path.is_file():
+        try:
+            json.loads(bot_json_path.read_text(encoding="utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            warnings.append(f"bot.json invalido: {exc}")
+    else:
+        warnings.append("bot.json ausente")
+
+    caches = [name for name in EPHEMERAL_BOT_CACHE_DIRS if (bot_dir / name).exists()]
+    if caches:
+        warnings.append(f"caches residuais: {caches}")
+    if _has_windows_nul(bot_dir):
+        warnings.append("arquivo reservado nul presente")
+    return warnings, caches
+
+
+def _scan_bot_memory(mem_path: Path, max_line_chars: int) -> dict[str, Any]:
+    """Estatisticas de bullets do MEMORY.md; `present=False` quando o arquivo nao existe."""
+    stats: dict[str, Any] = {
+        "present": mem_path.is_file(),
+        "memory_bytes": 0,
+        "bullets": 0,
+        "tracked_from_lines": 0,
+        "exact_duplicates": 0,
+        "oversized_untracked_lines": [],
+    }
+    if not stats["present"]:
+        return stats
+
+    mem_raw = mem_path.read_text(encoding="utf-8")
+    stats["memory_bytes"] = len(mem_raw.encode("utf-8"))
+    seen: set[str] = set()
+    for lineno, line in enumerate(mem_raw.splitlines(), start=1):
+        stripped = line.strip()
+        if not stripped.startswith("- "):
+            continue
+        stats["bullets"] += 1
+        if stripped in seen:
+            stats["exact_duplicates"] += 1
+        seen.add(stripped)
+        if _FROM_MARKER in stripped:
+            stats["tracked_from_lines"] += 1
+        else:
+            date_m = _BULLET_DATE_RE.match(stripped)
+            if date_m and date_m.group(1) >= _MIN_ENFORCED_DATE and len(stripped) > max_line_chars:
+                stats["oversized_untracked_lines"].append(lineno)
+    return stats
+
+
+def _audit_one_bot_memory(bot_dir: Path, max_line_chars: int) -> tuple[dict[str, Any], list[str]]:
+    warnings, caches = _check_bot_static_files(bot_dir)
+    stats = _scan_bot_memory(bot_dir / "MEMORY.md", max_line_chars)
+    if not stats["present"]:
+        warnings.append("MEMORY.md ausente")
+    else:
+        if stats["exact_duplicates"]:
+            warnings.append(f"{stats['exact_duplicates']} linha(s) exatamente duplicada(s) em MEMORY.md")
+        if stats["oversized_untracked_lines"]:
+            warnings.append(f"linhas novas > {max_line_chars} chars em MEMORY.md: {stats['oversized_untracked_lines']}")
+
+    soul_path = bot_dir / "SOUL.md"
+    mem_files = sorted(p.name for p in (bot_dir / "memory").iterdir()) if (bot_dir / "memory").is_dir() else []
+    report = {
+        "soul_bytes": soul_path.stat().st_size if soul_path.is_file() else 0,
+        "memory_bytes": stats["memory_bytes"],
+        "bullets": stats["bullets"],
+        "tracked_from_lines": stats["tracked_from_lines"],
+        "exact_duplicates": stats["exact_duplicates"],
+        "oversized_untracked_lines": stats["oversized_untracked_lines"],
+        "memory_archive_files": len(mem_files),
+        "caches": caches,
+        "warnings": warnings,
+    }
+    return report, warnings
+
+
+def audit_bot_memories(
+    bots_root: Path | None = None,
+    *,
+    max_line_chars: int = 240,
+    clean_caches: bool = False,
+) -> dict[str, Any]:
     """Audita integridade, duplicatas, caches e teto de linhas nos homes dos bots Orca."""
     root = bots_root or DEFAULT_BOTS_ROOT
     if not root.is_dir():
         return {"status": "warn", "error": f"Diretorio nao encontrado: {root}", "bots": {}, "totals": {}}
 
+    cleaned_caches = clean_bot_ephemeral_caches(root) if clean_caches else {}
     bots_report: dict[str, Any] = {}
     total_warnings = 0
     for d in sorted(root.iterdir()):
         if not d.is_dir() or d.name.startswith("group"):
             continue
-        warnings: list[str] = []
-        bot_json_path = d / "bot.json"
-        if bot_json_path.is_file():
-            try:
-                json.loads(bot_json_path.read_text(encoding="utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                warnings.append(f"bot.json invalido: {exc}")
-        else:
-            warnings.append("bot.json ausente")
-
-        caches = [name for name in (".ruff_cache", ".playwright-mcp", ".umlando") if (d / name).exists()]
-        if caches:
-            warnings.append(f"caches residuais: {caches}")
-        if _has_windows_nul(d):
-            warnings.append("arquivo reservado nul presente")
-
-        soul_path = d / "SOUL.md"
-        mem_path = d / "MEMORY.md"
-        soul_bytes = soul_path.stat().st_size if soul_path.is_file() else 0
-        mem_bytes = 0
-        bullets: list[str] = []
-        tracked_from = 0
-        oversized_untracked: list[int] = []
-        exact_dups = 0
-
-        if mem_path.is_file():
-            mem_raw = mem_path.read_text(encoding="utf-8")
-            mem_bytes = len(mem_raw.encode("utf-8"))
-            seen: set[str] = set()
-            for lineno, line in enumerate(mem_raw.splitlines(), start=1):
-                stripped = line.strip()
-                if not stripped.startswith("- "):
-                    continue
-                bullets.append(stripped)
-                if stripped in seen:
-                    exact_dups += 1
-                seen.add(stripped)
-                if _FROM_MARKER in stripped:
-                    tracked_from += 1
-                else:
-                    date_m = _BULLET_DATE_RE.match(stripped)
-                    if date_m and date_m.group(1) >= _MIN_ENFORCED_DATE and len(stripped) > max_line_chars:
-                        oversized_untracked.append(lineno)
-        else:
-            warnings.append("MEMORY.md ausente")
-
-        if exact_dups:
-            warnings.append(f"{exact_dups} linha(s) exatamente duplicada(s) em MEMORY.md")
-        if oversized_untracked:
-            warnings.append(f"linhas novas > {max_line_chars} chars em MEMORY.md: {oversized_untracked}")
-
+        report, warnings = _audit_one_bot_memory(d, max_line_chars)
         total_warnings += len(warnings)
-        mem_files = sorted(p.name for p in (d / "memory").iterdir()) if (d / "memory").is_dir() else []
-        bots_report[d.name] = {
-            "soul_bytes": soul_bytes,
-            "memory_bytes": mem_bytes,
-            "bullets": len(bullets),
-            "tracked_from_lines": tracked_from,
-            "exact_duplicates": exact_dups,
-            "oversized_untracked_lines": oversized_untracked,
-            "memory_archive_files": len(mem_files),
-            "caches": caches,
-            "warnings": warnings,
-        }
+        bots_report[d.name] = report
 
     return {
         "status": "ok" if total_warnings == 0 else "warn",
         "bots_root": str(root),
         "max_line_chars": max_line_chars,
+        "cleaned_caches": cleaned_caches,
         "bots": bots_report,
         "totals": {
             "bots_audited": len(bots_report),
@@ -695,6 +864,29 @@ def audit_bot_memories(bots_root: Path | None = None, *, max_line_chars: int = 2
             "total_soul_bytes": sum(v["soul_bytes"] for v in bots_report.values()),
         },
     }
+
+
+def _audit_opencode_numeric_caps(exp: dict[str, Any], tool_output: dict[str, Any]) -> tuple[list[str], Any, Any]:
+    warnings: list[str] = []
+    subagent_depth = exp.get("subagent_depth")
+    if not isinstance(subagent_depth, int) or subagent_depth > 1:
+        warnings.append(f"subagent_depth fora do teto <=1: {subagent_depth!r}")
+    max_bytes = tool_output.get("max_bytes")
+    if not isinstance(max_bytes, int) or max_bytes > 32768:
+        warnings.append(f"tool_output.max_bytes acima de 32768: {max_bytes!r}")
+    return warnings, subagent_depth, max_bytes
+
+
+def _audit_opencode_agents(agents_ci: dict[str, Any]) -> list[str]:
+    warnings: list[str] = []
+    for required_agent in ("explore", "general"):
+        cfg = agents_ci.get(required_agent)
+        if not cfg or not cfg.get("model") or not cfg.get("steps"):
+            warnings.append(f"subagente OpenCode '{required_agent}' sem model/steps configurados")
+    explore_steps = (agents_ci.get("explore") or {}).get("steps")
+    if isinstance(explore_steps, int) and explore_steps > 24:
+        warnings.append(f"subagente 'explore' com steps excessivos: {explore_steps}")
+    return warnings
 
 
 def _audit_opencode_config(cfg_path: Path) -> tuple[dict[str, Any], list[str]]:
@@ -710,24 +902,13 @@ def _audit_opencode_config(cfg_path: Path) -> tuple[dict[str, Any], list[str]]:
         warnings.append(f"TINSEL.md global vazado em instructions: {leaked_tinsel}")
 
     exp = data.get("experimental") or {}
-    subagent_depth = exp.get("subagent_depth")
-    if not isinstance(subagent_depth, int) or subagent_depth > 1:
-        warnings.append(f"subagent_depth fora do teto <=1: {subagent_depth!r}")
-
     tool_output = data.get("tool_output") or {}
-    max_bytes = tool_output.get("max_bytes")
-    if not isinstance(max_bytes, int) or max_bytes > 32768:
-        warnings.append(f"tool_output.max_bytes acima de 32768: {max_bytes!r}")
+    cap_warnings, subagent_depth, max_bytes = _audit_opencode_numeric_caps(exp, tool_output)
+    warnings.extend(cap_warnings)
 
     agents_raw = data.get("agents") or {}
     agents_ci = {str(k).lower(): v for k, v in agents_raw.items() if isinstance(v, dict)}
-    for required_agent in ("explore", "general"):
-        cfg = agents_ci.get(required_agent)
-        if not cfg or not cfg.get("model") or not cfg.get("steps"):
-            warnings.append(f"subagente OpenCode '{required_agent}' sem model/steps configurados")
-    explore_steps = (agents_ci.get("explore") or {}).get("steps")
-    if isinstance(explore_steps, int) and explore_steps > 24:
-        warnings.append(f"subagente 'explore' com steps excessivos: {explore_steps}")
+    warnings.extend(_audit_opencode_agents(agents_ci))
 
     summary = {
         "exists": True,
@@ -744,18 +925,8 @@ def _audit_opencode_config(cfg_path: Path) -> tuple[dict[str, Any], list[str]]:
     return summary, warnings
 
 
-def _audit_live_orca_surface() -> tuple[dict[str, Any], list[str]]:
-    """Audita plugins ativos, MCPs por bot, hooks, repos e snapshot de memoria no runtime Orca."""
+def _audit_bot_own_mcps() -> tuple[dict[str, list[str]], list[str]]:
     warnings: list[str] = []
-    status_res = _run_orca(["status", "--json"]).get("result", {})
-    app_version = (status_res.get("runtime") or {}).get("appVersion")
-
-    plugins_payload = _run_orca(["plugin", "list", "--json"]).get("result", {})
-    plugins = plugins_payload.get("plugins", [])
-    running_plugins = sorted(str(p.get("pluginKey")) for p in plugins if p.get("status") == "running")
-    if len(running_plugins) > EXPECTED_RUNNING_PLUGINS_MAX:
-        warnings.append(f"plugins running ({len(running_plugins)}) acima do teto {EXPECTED_RUNNING_PLUGINS_MAX}")
-
     bot_mcps: dict[str, list[str]] = {}
     for bot in TEAM_BOTS:
         tools_res = _run_orca(["bot", "tools", "--bot", bot, "--json"]).get("result", {})
@@ -765,12 +936,10 @@ def _audit_live_orca_surface() -> tuple[dict[str, Any], list[str]]:
             warnings.append(f"context7 duplicado nos MCPs proprios de {bot}")
         if len(own_names) > MAX_OWN_MCPS_PER_BOT:
             warnings.append(f"{bot} com {len(own_names)} MCPs proprios (teto {MAX_OWN_MCPS_PER_BOT})")
+    return bot_mcps, warnings
 
-    hooks_res = _run_orca(["agent", "hooks", "status", "--json"]).get("result", {})
-    hook_notes = [
-        f"{item.get('agent')}: {item.get('detail')}" for item in hooks_res.get("statuses", []) if item.get("detail")
-    ]
 
+def _audit_orca_repos() -> tuple[list[dict[str, Any]], list[str]]:
     repos_raw = _run_orca(["repo", "list", "--json"]).get("result", {}).get("repos", [])
     repos_info: list[dict[str, Any]] = []
     repo_notes: list[str] = []
@@ -793,9 +962,41 @@ def _audit_live_orca_surface() -> tuple[dict[str, Any], list[str]]:
             repo_notes.append(
                 f"repo '{display}' possui hookSettings.scripts.setup='{setup_cmd}' coexistindo com orca.yaml"
             )
+    return repos_info, repo_notes
 
+
+def _live_memory_metrics() -> dict[str, Any]:
     mem_res = _run_orca(["diagnostics", "memory", "--json"]).get("result", {})
     host_mem = mem_res.get("host") or {}
+    return {
+        "memory_mb": round((mem_res.get("totalMemory") or 0) / 1048576, 2),
+        "private_memory_mb": round((mem_res.get("totalPrivateMemory") or 0) / 1048576, 2),
+        "cpu_pct": round(float(mem_res.get("totalCpu") or 0.0), 2),
+        "host_memory_pct": round(float(host_mem.get("memoryUsagePercent") or 0.0), 2),
+    }
+
+
+def _audit_live_orca_surface() -> tuple[dict[str, Any], list[str]]:
+    """Audita plugins ativos, MCPs por bot, hooks, repos e snapshot de memoria no runtime Orca."""
+    warnings: list[str] = []
+    status_res = _run_orca(["status", "--json"]).get("result", {})
+    app_version = (status_res.get("runtime") or {}).get("appVersion")
+
+    plugins_payload = _run_orca(["plugin", "list", "--json"]).get("result", {})
+    plugins = plugins_payload.get("plugins", [])
+    running_plugins = sorted(str(p.get("pluginKey")) for p in plugins if p.get("status") == "running")
+    if len(running_plugins) > EXPECTED_RUNNING_PLUGINS_MAX:
+        warnings.append(f"plugins running ({len(running_plugins)}) acima do teto {EXPECTED_RUNNING_PLUGINS_MAX}")
+
+    bot_mcps, mcp_warnings = _audit_bot_own_mcps()
+    warnings.extend(mcp_warnings)
+
+    hooks_res = _run_orca(["agent", "hooks", "status", "--json"]).get("result", {})
+    hook_notes = [
+        f"{item.get('agent')}: {item.get('detail')}" for item in hooks_res.get("statuses", []) if item.get("detail")
+    ]
+
+    repos_info, repo_notes = _audit_orca_repos()
     live_summary = {
         "app_version": app_version,
         "running_plugins": running_plugins,
@@ -804,10 +1005,7 @@ def _audit_live_orca_surface() -> tuple[dict[str, Any], list[str]]:
         "hook_notes": hook_notes,
         "repos": repos_info,
         "repo_notes": repo_notes,
-        "memory_mb": round((mem_res.get("totalMemory") or 0) / 1048576, 2),
-        "private_memory_mb": round((mem_res.get("totalPrivateMemory") or 0) / 1048576, 2),
-        "cpu_pct": round(float(mem_res.get("totalCpu") or 0.0), 2),
-        "host_memory_pct": round(float(host_mem.get("memoryUsagePercent") or 0.0), 2),
+        **_live_memory_metrics(),
     }
     return live_summary, warnings
 
@@ -876,66 +1074,57 @@ def dispatch_via_fio_mailbox(
     tier: str,
     subject: str,
     task: str,
-    *,
-    origin_conductor: str = "antigravity",
-    hop_count: int = 0,
-    max_hops: int | None = None,
-    worktree_path: Path | None = None,
-    write_owner: str | None = None,
-    wait_seconds: float = 0.0,
-    tier0_window: str = "active-session",
-    constraints: list[str] | None = None,
-    dry_run: bool = False,
-    leases_path: Path = DEFAULT_LEASES_PATH,
+    request: DispatchRequest | None = None,
 ) -> dict[str, Any]:
     """Roteia despacho cross-CLI via `bot:Fio` impondo anti-loop, trava de escrita e contrato unico."""
-    wt_resolved = (worktree_path or REPO_ROOT).resolve()
-    resolved_owner = write_owner or f"{origin_conductor}:{target}"
+    req = request or DispatchRequest()
+    wt_resolved = Path(req.worktree_path or REPO_ROOT).resolve()
+    resolved_owner = req.write_owner or f"{req.origin_conductor}:{target}"
     envelope = build_dispatch_envelope(
         target,
         tier,
         subject,
         task,
-        sender=f"conductor:{origin_conductor}",
-        tier0_window=tier0_window,
-        constraints=constraints,
-        origin_conductor=origin_conductor,
-        hop_count=hop_count,
-        max_hops=max_hops,
-        via_mailbox="bot:Fio",
-        worktree_path=wt_resolved.as_posix(),
-        write_owner=None if tier == "L1" else resolved_owner,
+        DispatchRequest(
+            sender=f"conductor:{req.origin_conductor}",
+            tier0_window=req.tier0_window,
+            constraints=req.constraints,
+            origin_conductor=req.origin_conductor,
+            hop_count=req.hop_count,
+            max_hops=req.max_hops,
+            via_mailbox=FIO_MAILBOX,
+            worktree_path=wt_resolved.as_posix(),
+            write_owner=None if tier == "L1" else resolved_owner,
+        ),
     )
     lock = check_worktree_write_lock(
-        wt_resolved, resolved_owner, read_only=envelope["read_only"], leases_path=leases_path
+        wt_resolved, resolved_owner, read_only=envelope["read_only"], leases_path=req.leases_path
     )
     if not lock["allowed"]:
         raise RuntimeError(lock["reason"])
-    if dry_run:
+    if req.dry_run:
         return {
             "ok": True,
             "dry_run": True,
-            "via_mailbox": "bot:Fio",
+            "via_mailbox": FIO_MAILBOX,
             "envelope": envelope,
             "lease_check": lock,
             "body": render_dispatch_body(envelope),
         }
-    return dispatch_to_bot(
-        target,
-        tier,
-        subject,
-        task,
+    forward: DispatchRequest = DispatchRequest(
+        tier0_window=req.tier0_window,
+        constraints=req.constraints,
+        origin_conductor=req.origin_conductor,
+        hop_count=req.hop_count,
+        max_hops=req.max_hops,
+        via_mailbox=FIO_MAILBOX,
         worktree_path=wt_resolved,
-        wait_seconds=wait_seconds,
-        tier0_window=tier0_window,
-        constraints=constraints,
-        origin_conductor=origin_conductor,
-        hop_count=hop_count,
-        max_hops=max_hops,
-        via_mailbox="bot:Fio",
         write_owner=resolved_owner,
-        leases_path=leases_path,
+        msg_type=req.msg_type,
+        wait_seconds=req.wait_seconds,
+        leases_path=req.leases_path,
     )
+    return dispatch_to_bot(target, tier, subject, task, forward)
 
 
 def resolve_bot_session_id(bot_name: str) -> str:
@@ -950,6 +1139,37 @@ def resolve_bot_session_id(bot_name: str) -> str:
     raise RuntimeError(f"Sessao de chat ativa nao encontrada para '{clean_name}' em `orca agent list --json`")
 
 
+def _entry_candidate_text(entry: Any) -> str | None:
+    """Texto util de uma entrada de leitura de agente; entradas de tool/user nao contam."""
+    if isinstance(entry, str):
+        return entry if entry.strip() else None
+    if not isinstance(entry, dict):
+        return None
+    kind = entry.get("kind")
+    if kind is not None and kind != "message":
+        return None
+    role = str(entry.get("role") or entry.get("sender") or "").lower()
+    if role in {"user", "human"}:
+        return None
+    text = entry.get("text") or entry.get("body") or entry.get("content")
+    return text if isinstance(text, str) and text.strip() else None
+
+
+def _find_text_for_request(candidates: list[str], expected_request_id: str) -> str | None:
+    for text in candidates:
+        parsed = extract_json_block(text)
+        if (parsed and parsed.get("request_id") == expected_request_id) or (expected_request_id in text):
+            return text
+    return None
+
+
+def _first_json_candidate(candidates: list[str]) -> str | None:
+    for text in candidates:
+        if extract_json_block(text) is not None:
+            return text
+    return None
+
+
 def _extract_agent_read_text(
     read_payload: dict[str, Any],
     *,
@@ -959,28 +1179,14 @@ def _extract_agent_read_text(
     entries = result.get("messages") or result.get("entries") or result.get("turns") or []
     candidates: list[str] = []
     for entry in reversed(entries):
-        if isinstance(entry, str) and entry.strip():
-            candidates.append(entry)
-            continue
-        if isinstance(entry, dict):
-            kind = entry.get("kind")
-            if kind is not None and kind != "message":
-                continue
-            role = str(entry.get("role") or entry.get("sender") or "").lower()
-            if role in {"user", "human"}:
-                continue
-            text = entry.get("text") or entry.get("body") or entry.get("content")
-            if isinstance(text, str) and text.strip():
-                candidates.append(text)
+        text = _entry_candidate_text(entry)
+        if text is not None:
+            candidates.append(text)
     if expected_request_id:
-        for text in candidates:
-            parsed = extract_json_block(text)
-            if (parsed and parsed.get("request_id") == expected_request_id) or (expected_request_id in text):
-                return text
-        return None
-    for text in candidates:
-        if extract_json_block(text) is not None:
-            return text
+        return _find_text_for_request(candidates, expected_request_id)
+    found = _first_json_candidate(candidates)
+    if found is not None:
+        return found
     return candidates[0] if candidates else None
 
 
@@ -993,12 +1199,12 @@ def _wait_and_read_chat(
     read_limit: int = 8,
 ) -> tuple[dict[str, Any], str | None, dict[str, Any] | None, list[str]]:
     """Aguarda turno de chat (tolerando `unproven` com polling limitado ate `expected_request_id`)."""
-    deadline = time.monotonic() + max(1, int(wait_seconds))
+    deadline = time.monotonic() + max(1, wait_seconds)
     wait_result: dict[str, Any]
     try:
         wait_res = _run_orca(
-            ["agent", "wait", str(send_request_id), "--timeout", str(int(wait_seconds)), "--json"],
-            timeout=int(wait_seconds) + 30,
+            ["agent", "wait", send_request_id, "--timeout", str(wait_seconds), "--json"],
+            timeout=wait_seconds + 30,
         )
         wait_result = wait_res.get("result", wait_res)
     except RuntimeError as exc:
@@ -1035,47 +1241,37 @@ def chat_send_to_bot(
     tier: str,
     subject: str,
     task: str,
-    *,
-    origin_conductor: str = "antigravity",
-    hop_count: int = 0,
-    max_hops: int | None = None,
-    worktree_path: Path | None = None,
-    write_owner: str | None = None,
-    wait_seconds: int = 0,
-    steer_now: bool = False,
-    retry_request_id: str | None = None,
-    tier0_window: str = "active-session",
-    constraints: list[str] | None = None,
-    session_id: str | None = None,
-    dry_run: bool = False,
-    leases_path: Path = DEFAULT_LEASES_PATH,
+    request: DispatchRequest | None = None,
 ) -> dict[str, Any]:
     """Envia despacho estruturado diretamente para o chat do bot (zero-PTY, `orca agent send/wait/read`)."""
-    wt_resolved = (worktree_path or REPO_ROOT).resolve()
-    resolved_owner = write_owner or f"{origin_conductor}:{recipient}"
+    req = request or DispatchRequest()
+    wt_resolved = Path(req.worktree_path or REPO_ROOT).resolve()
+    resolved_owner = req.write_owner or f"{req.origin_conductor}:{recipient}"
     envelope = build_dispatch_envelope(
         recipient,
         tier,
         subject,
         task,
-        sender=f"conductor:{origin_conductor}",
-        tier0_window=tier0_window,
-        constraints=constraints,
-        origin_conductor=origin_conductor,
-        hop_count=hop_count,
-        max_hops=max_hops,
-        worktree_path=wt_resolved.as_posix(),
-        write_owner=None if tier == "L1" else resolved_owner,
+        DispatchRequest(
+            sender=f"conductor:{req.origin_conductor}",
+            tier0_window=req.tier0_window,
+            constraints=req.constraints,
+            origin_conductor=req.origin_conductor,
+            hop_count=req.hop_count,
+            max_hops=req.max_hops,
+            worktree_path=wt_resolved.as_posix(),
+            write_owner=None if tier == "L1" else resolved_owner,
+        ),
     )
     lock = check_worktree_write_lock(
-        wt_resolved, resolved_owner, read_only=envelope["read_only"], leases_path=leases_path
+        wt_resolved, resolved_owner, read_only=envelope["read_only"], leases_path=req.leases_path
     )
     if not lock["allowed"]:
         raise RuntimeError(lock["reason"])
 
-    resolved_sid = session_id or resolve_bot_session_id(recipient)
+    resolved_sid = req.session_id or resolve_bot_session_id(recipient)
     body = render_dispatch_body(envelope, reply_mode="chat")
-    if dry_run:
+    if req.dry_run:
         return {
             "ok": True,
             "dry_run": True,
@@ -1087,10 +1283,10 @@ def chat_send_to_bot(
         }
 
     send_args = ["agent", "send", resolved_sid, body]
-    if steer_now:
+    if req.steer_now:
         send_args.append("--now")
-    if retry_request_id:
-        send_args.extend(["--retry-request", retry_request_id])
+    if req.retry_request_id:
+        send_args.extend(["--retry-request", req.retry_request_id])
     send_args.append("--json")
     send_res = _run_orca(send_args)
     send_result = send_res.get("result", {})
@@ -1100,12 +1296,12 @@ def chat_send_to_bot(
     reply_text: str | None = None
     parsed_response: dict[str, Any] | None = None
     validation_errors: list[str] = []
-    if wait_seconds > 0 and send_request_id:
+    if req.wait_seconds > 0 and send_request_id:
         wait_result, reply_text, parsed_response, validation_errors = _wait_and_read_chat(
             resolved_sid,
             str(send_request_id),
             envelope["request_id"],
-            int(wait_seconds),
+            int(req.wait_seconds),
             read_limit=5,
         )
 
@@ -1143,17 +1339,19 @@ def chat_fanout(
                 item["tier"],
                 item["subject"],
                 item["task"],
-                origin_conductor=item.get("origin_conductor", "antigravity"),
-                hop_count=int(item.get("hop_count", 0)),
-                max_hops=item.get("max_hops"),
-                worktree_path=item.get("worktree_path"),
-                write_owner=item.get("write_owner"),
-                wait_seconds=0,
-                steer_now=bool(item.get("steer_now", False)),
-                tier0_window=item.get("tier0_window", "active-session"),
-                constraints=item.get("constraints"),
-                session_id=item.get("session_id"),
-                leases_path=leases_path,
+                DispatchRequest(
+                    origin_conductor=item.get("origin_conductor", "antigravity"),
+                    hop_count=int(item.get("hop_count", 0)),
+                    max_hops=item.get("max_hops"),
+                    worktree_path=item.get("worktree_path"),
+                    write_owner=item.get("write_owner"),
+                    wait_seconds=0,
+                    steer_now=bool(item.get("steer_now", False)),
+                    tier0_window=item.get("tier0_window", "active-session"),
+                    constraints=item.get("constraints"),
+                    session_id=item.get("session_id"),
+                    leases_path=leases_path,
+                ),
             )
             in_flight.append((item, t_start, sent))
 
@@ -1299,6 +1497,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_ma = sub.add_parser("memory-audit", help="Audita integridade e teto dos MEMORY.md")
     p_ma.add_argument("--bots-root", type=Path, default=DEFAULT_BOTS_ROOT)
     p_ma.add_argument("--max-chars", type=int, default=240)
+    p_ma.add_argument("--clean-caches", action="store_true", help="Remove caches efemeros antes da auditoria")
     p_ma.add_argument("--json", action="store_true")
 
     p_ha = sub.add_parser("harness-audit", help="Audita higiene do harness OpenCode e Orca")
@@ -1345,6 +1544,11 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _emit(result: dict[str, Any], is_ok: bool) -> int:
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if is_ok else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     """Ponto de entrada CLI."""
     args = _build_parser().parse_args(argv)
@@ -1354,81 +1558,78 @@ def main(argv: list[str] | None = None) -> int:
             args.tier,
             args.subject,
             args.task,
-            worktree_path=args.worktree,
-            msg_type=args.msg_type,
-            wait_seconds=args.wait,
-            tier0_window=args.window,
-            constraints=args.constraint,
+            DispatchRequest(
+                worktree_path=args.worktree,
+                msg_type=args.msg_type,
+                wait_seconds=args.wait,
+                tier0_window=args.window,
+                constraints=args.constraint,
+            ),
         )
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0 if result["ok"] else 1
+        return _emit(result, bool(result["ok"]))
     if args.command == "mailbox":
         result = dispatch_via_fio_mailbox(
             args.to,
             args.tier,
             args.subject,
             args.task,
-            origin_conductor=args.origin,
-            hop_count=args.hop,
-            max_hops=args.max_hops,
-            worktree_path=args.worktree,
-            write_owner=args.write_owner,
-            wait_seconds=args.wait,
-            tier0_window=args.window,
-            constraints=args.constraint,
-            dry_run=args.dry_run,
+            DispatchRequest(
+                origin_conductor=args.origin,
+                hop_count=args.hop,
+                max_hops=args.max_hops,
+                worktree_path=args.worktree,
+                write_owner=args.write_owner,
+                wait_seconds=args.wait,
+                tier0_window=args.window,
+                constraints=args.constraint,
+                dry_run=args.dry_run,
+            ),
         )
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0 if result["ok"] else 1
+        return _emit(result, bool(result["ok"]))
     if args.command == "lease-check":
         result = check_worktree_write_lock(args.worktree, args.owner, read_only=args.read_only)
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0 if result["allowed"] else 1
+        return _emit(result, bool(result["allowed"]))
     if args.command == "lease-release":
         result = release_worktree_lease(args.worktree, owner=args.owner, force=args.force)
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0 if result["ok"] else 1
+        return _emit(result, bool(result["ok"]))
     if args.command == "status":
         result = collect_fleet_status()
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0 if result["ok"] else 1
+        return _emit(result, bool(result["ok"]))
     if args.command == "memory-audit":
-        result = audit_bot_memories(args.bots_root, max_line_chars=args.max_chars)
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0 if result["status"] == "ok" else 1
+        result = audit_bot_memories(args.bots_root, max_line_chars=args.max_chars, clean_caches=args.clean_caches)
+        return _emit(result, result["status"] == "ok")
     if args.command == "harness-audit":
         result = audit_harness(
             args.opencode_config,
             args.bots_root,
             include_live=not args.offline,
         )
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0 if result["status"] == "ok" else 1
+        return _emit(result, result["status"] == "ok")
     if args.command == "apply-fleet-models":
         result = apply_fleet_models(args.profile, dry_run=args.dry_run)
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0 if result["ok"] else 1
+        return _emit(result, bool(result["ok"]))
     if args.command == "chat-send":
         result = chat_send_to_bot(
             args.to,
             args.tier,
             args.subject,
             args.task,
-            origin_conductor=args.origin,
-            hop_count=args.hop,
-            max_hops=args.max_hops,
-            worktree_path=args.worktree,
-            write_owner=args.write_owner,
-            wait_seconds=args.wait,
-            steer_now=args.now,
-            retry_request_id=args.retry_request,
-            tier0_window=args.window,
-            constraints=args.constraint,
-            session_id=args.session_id,
-            dry_run=args.dry_run,
+            DispatchRequest(
+                origin_conductor=args.origin,
+                hop_count=args.hop,
+                max_hops=args.max_hops,
+                worktree_path=args.worktree,
+                write_owner=args.write_owner,
+                wait_seconds=args.wait,
+                steer_now=args.now,
+                retry_request_id=args.retry_request,
+                tier0_window=args.window,
+                constraints=args.constraint,
+                session_id=args.session_id,
+                dry_run=args.dry_run,
+            ),
         )
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0 if result["ok"] else 1
+        return _emit(result, bool(result["ok"]))
     if args.command == "watch-pr":
         result = watch_github_pr(
             args.pr,
@@ -1437,13 +1638,11 @@ def main(argv: list[str] | None = None) -> int:
             prompt=args.prompt,
             dry_run=args.dry_run,
         )
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0 if result["ok"] else 1
+        return _emit(result, bool(result["ok"]))
 
     raw_stdin = sys.stdin.read()
     ok, errors, parsed = validate_handoff_response(raw_stdin, expected_request_id=args.request_id)
-    print(json.dumps({"ok": ok, "errors": errors, "data": parsed}, ensure_ascii=False, indent=2))
-    return 0 if ok else 1
+    return _emit({"ok": ok, "errors": errors, "data": parsed}, ok)
 
 
 if __name__ == "__main__":

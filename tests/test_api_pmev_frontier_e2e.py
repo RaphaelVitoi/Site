@@ -174,5 +174,83 @@ async def test_pmev_frontier_e2e_server_pipeline(
         assert pf_json["execution_provenance"]["engine_id"] == "solver-portfolio-router"
         assert pf_json["selected_solver"] == "matrix-free-pdhg"
         assert math.isclose(pf_json["highs_crosscheck"]["game_value"], pdhg_json["game_value"], abs_tol=1e-4)
+
+        # 7. Evidence bundle GET (full, single hypothesis, invalid ID 400)
+        ev_full = await client.get("/api/v1/pmev/evidence", headers=headers)
+        assert ev_full.status == 200
+        ev_json = await ev_full.json()
+        assert ev_json["status"] == "SUCCESS"
+        assert ev_json["schema"] == "pmev-evidence-bundle/v1"
+        assert len(ev_json["hypotheses"]) == 12
+        assert ev_json["execution_provenance"]["model_used"] == "pmev-hypothesis-solver-bridge"
+
+        ev_h9 = await client.get("/api/v1/pmev/evidence?hypothesis_id=H9", headers=headers)
+        assert ev_h9.status == 200
+        ev_h9_json = await ev_h9.json()
+        assert len(ev_h9_json["hypotheses"]) == 1
+        assert ev_h9_json["hypotheses"][0]["id"] == "H9"
+
+        ev_bad = await client.get("/api/v1/pmev/evidence?hypothesis_id=H99", headers=headers)
+        assert ev_bad.status == 400
+
+        # 8. Falsification POST (river_mdf, spr_optionality, late_registration, bic_parsimony + 400)
+        fal_mdf = await client.post(
+            "/api/v1/pmev/falsify",
+            headers=headers,
+            json={"mode": "river_mdf", "pot": 100.0, "bet": 50.0, "delta_rp_def": 0.12, "s_eff": 100.0},
+        )
+        assert fal_mdf.status == 200
+        fal_mdf_json = await fal_mdf.json()
+        assert fal_mdf_json["hypothesis_id"] == "H4"
+        assert fal_mdf_json["result"]["is_decoupled"] is True
+        assert fal_mdf_json["execution_provenance"]["model_used"] == "pmev-falsification-engine"
+
+        fal_spr = await client.post(
+            "/api/v1/pmev/falsify",
+            headers=headers,
+            json={"mode": "spr_optionality", "s_eff_bb": 22.5},
+        )
+        assert fal_spr.status == 200
+        assert (await fal_spr.json())["result"]["monotonicity_broken"] is True
+
+        fal_lr = await client.post(
+            "/api/v1/pmev/falsify",
+            headers=headers,
+            json={
+                "mode": "late_registration",
+                "stacks": [3200.0, 1500.0, 900.0, 600.0],
+                "payouts": [50.0, 30.0, 20.0],
+                "entrant_stack": 1500.0,
+                "buy_in": 10.0,
+                "rake_pct": 0.10,
+            },
+        )
+        assert fal_lr.status == 200
+        fal_lr_json = await fal_lr.json()
+        assert fal_lr_json["hypothesis_id"] == "H9"
+        assert fal_lr_json["result"]["conserved_chips"] is True
+        assert fal_lr_json["result"]["is_non_conserved_in_utility"] is True
+
+        fal_bic = await client.post(
+            "/api/v1/pmev/falsify",
+            headers=headers,
+            json={
+                "mode": "bic_parsimony",
+                "log_lik_d": -100.0,
+                "log_lik_f": -99.5,
+                "k_d": 3,
+                "k_f": 6,
+                "n_samples": 1000,
+            },
+        )
+        assert fal_bic.status == 200
+        assert (await fal_bic.json())["result"]["is_expansion_admissible"] is False
+
+        fal_bad = await client.post(
+            "/api/v1/pmev/falsify",
+            headers=headers,
+            json={"mode": "river_mdf", "pot": 100.0},
+        )
+        assert fal_bad.status == 400
     finally:
         await client.close()

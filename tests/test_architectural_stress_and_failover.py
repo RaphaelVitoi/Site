@@ -148,15 +148,15 @@ def test_provider_inference_across_all_tiers(model_name: str, expected_provider:
 
 
 # =========================================================================
-# CENARIO 5: MATRIZ DOS 19 AGENTES - DETERMINISMO E AFINIDADE DE MEMORIA
+# CENARIO 5: MATRIZ DOS 20 AGENTES - DETERMINISMO E AFINIDADE DE MEMORIA
 # =========================================================================
 def test_all_19_agents_manifest_integrity():
-    """Valida que todos os 19 agentes possuem modelos primarios, fallbacks e afinidade declarada."""
+    """Valida que todos os 20 agentes possuem modelos primarios, fallbacks e afinidade declarada."""
     manifest_path = RAIZ / "data" / "agents_manifest.json"
     assert manifest_path.exists(), f"agents_manifest.json deve existir em {manifest_path}"
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert len(manifest) == 19, f"Devem existir exatamente 19 agentes, encontrados {len(manifest)}"
+    assert len(manifest) == 20, f"Devem existir exatamente 20 agentes, encontrados {len(manifest)}"
 
     expected_agents = [
         "maverick",
@@ -178,6 +178,7 @@ def test_all_19_agents_manifest_integrity():
         "organizador",
         "sequenciador",
         "skillmaster",
+        "virtus",
     ]
 
     for agent_id in expected_agents:

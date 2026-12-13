@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 from pathlib import Path
 import sqlite3
@@ -38,7 +39,7 @@ def test_build_dispatch_envelope_l1_read_only() -> None:
         "L1",
         "Medir portas canonicamente",
         "Checar :17042 e :3000",
-        request_id="req_abcdef012345",
+        orca_bridge.DispatchRequest(request_id="req_abcdef012345"),
     )
     assert env["read_only"] is True
     assert env["tier"] == "L1"
@@ -101,6 +102,43 @@ def test_dispatch_to_bot_fecha_terminal_no_finally(monkeypatch: pytest.MonkeyPat
         orca_bridge.dispatch_to_bot("bot:Argus", "L1", "Teste", "Medir algo")
 
     assert any(c[1:3] == ["terminal", "close"] and "term_test_123" in c for c in calls)
+
+
+def test_dispatch_to_bot_mantem_terminal_aberto_com_reply_pendente(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Reply nao recebido na janela de espera nao pode fechar o canal (terminal_not_found tardio)."""
+    calls: list[list[str]] = []
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls.append(cmd)
+        sub = cmd[1:3]
+        if sub == ["terminal", "create"]:
+            out = json.dumps({"ok": True, "result": {"terminal": {"handle": "term_test_456"}}})
+            return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
+        if sub == ["orchestration", "send"]:
+            out = json.dumps({"ok": True, "result": {"messageId": "msg_test_1"}})
+            return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
+        if sub == ["orchestration", "inbox"]:
+            out = json.dumps({"ok": True, "result": {"messages": []}})
+            return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout='{"ok": true}', stderr="")
+
+    monkeypatch.setattr(orca_bridge, "orca_exe", lambda: "orca")
+    monkeypatch.setattr(orca_bridge.subprocess, "run", fake_run)
+
+    result = orca_bridge.dispatch_to_bot(
+        "bot:Virtus",
+        "L1",
+        "Teste",
+        "Medir algo",
+        orca_bridge.DispatchRequest(wait_seconds=1),
+    )
+
+    assert result["reply_pending"] is True
+    assert result["terminal_closed"] is False
+    assert result["message_id"] == "msg_test_1"
+    assert not any(c[1:3] == ["terminal", "close"] for c in calls)
 
 
 def test_audit_bot_memories_detecta_duplicata_e_estouro(tmp_path: Path) -> None:
@@ -242,9 +280,7 @@ def test_anti_loop_rejeita_hop_excedido_e_valida_conductor() -> None:
             "L1",
             "Checar loop",
             "Nao deve passar",
-            origin_conductor="devin",
-            hop_count=3,
-            max_hops=3,
+            orca_bridge.DispatchRequest(origin_conductor="devin", hop_count=3, max_hops=3),
         )
 
     ok_resp, errs, data = orca_bridge.validate_handoff_response(
@@ -329,11 +365,9 @@ def test_dispatch_via_fio_mailbox_dry_run_e_bloqueio_escrita(tmp_path: Path) -> 
         "L1",
         "Auditar build",
         "Rodar lint e smoke",
-        origin_conductor="copilot",
-        hop_count=1,
-        worktree_path=wt,
-        dry_run=True,
-        leases_path=leases,
+        orca_bridge.DispatchRequest(
+            origin_conductor="copilot", hop_count=1, worktree_path=wt, dry_run=True, leases_path=leases
+        ),
     )
     assert dry["ok"] is True
     assert dry["via_mailbox"] == "bot:Fio"
@@ -349,11 +383,13 @@ def test_dispatch_via_fio_mailbox_dry_run_e_bloqueio_escrita(tmp_path: Path) -> 
             "L2",
             "Editar rota",
             "Aplicar patch",
-            origin_conductor="devin",
-            worktree_path=wt,
-            write_owner="devin:bot:Artifex",
-            dry_run=True,
-            leases_path=leases,
+            orca_bridge.DispatchRequest(
+                origin_conductor="devin",
+                worktree_path=wt,
+                write_owner="devin:bot:Artifex",
+                dry_run=True,
+                leases_path=leases,
+            ),
         )
 
 
@@ -381,10 +417,9 @@ def test_chat_send_zero_pty_dry_run_e_fluxo_completo(monkeypatch: pytest.MonkeyP
         "L1",
         "Checar gateway",
         "Medir 8933",
-        session_id="orca_session_id:sess-argus-1",
-        worktree_path=wt,
-        dry_run=True,
-        leases_path=leases,
+        orca_bridge.DispatchRequest(
+            session_id="orca_session_id:sess-argus-1", worktree_path=wt, dry_run=True, leases_path=leases
+        ),
     )
     assert dry["ok"] is True
     assert dry["transport"] == "agent-chat"
@@ -448,10 +483,7 @@ def test_chat_send_zero_pty_dry_run_e_fluxo_completo(monkeypatch: pytest.MonkeyP
         "L1",
         "Checar gateway",
         "Medir 8933",
-        worktree_path=wt,
-        wait_seconds=30,
-        steer_now=True,
-        leases_path=leases,
+        orca_bridge.DispatchRequest(worktree_path=wt, wait_seconds=30, steer_now=True, leases_path=leases),
     )
     assert live["ok"] is True, live["validation_errors"]
     assert live["session_id"] == "orca_session_id:sess-argus-live"
@@ -481,8 +513,7 @@ def test_chat_send_body_sem_orchestration_reply_e_ignora_tool_entry() -> None:
         "L1",
         "Auditar contrato",
         "Conferir numeros",
-        session_id="orca_session_id:sess-ars",
-        dry_run=True,
+        orca_bridge.DispatchRequest(session_id="orca_session_id:sess-ars", dry_run=True),
     )
     assert "NAO use `orca orchestration reply`" in dry["body"]
 
@@ -547,11 +578,12 @@ def test_chat_fanout_respeita_teto_e_executa_lote(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(orca_bridge.subprocess, "run", fake_run)
     # Fixa build_dispatch_envelope request_id deterministico para bater no read
     orig_build = orca_bridge.build_dispatch_envelope
-    monkeypatch.setattr(
-        orca_bridge,
-        "build_dispatch_envelope",
-        lambda *a, **kw: orig_build(*a, **{**kw, "request_id": "req_0123456789ab"}),
-    )
+
+    def _build_fixed_id(recipient, tier, subject, task, request=None):  # noqa: ANN001, ANN202
+        req = request or orca_bridge.DispatchRequest()
+        return orig_build(recipient, tier, subject, task, replace(req, request_id="req_0123456789ab"))
+
+    monkeypatch.setattr(orca_bridge, "build_dispatch_envelope", _build_fixed_id)
 
     out = orca_bridge.chat_fanout(
         [
@@ -647,3 +679,27 @@ def test_wait_and_read_chat_fallback_quando_wait_retorna_unproven(monkeypatch: p
     assert parsed is not None
     assert parsed["bot"] == "Sentinela"
     assert errors == []
+
+
+def test_clean_bot_ephemeral_caches_e_waits_calibrados(tmp_path: Path) -> None:
+    bot_dir = tmp_path / "ars"
+    (bot_dir / ".ruff_cache").mkdir(parents=True)
+    (bot_dir / ".umlando").mkdir()
+    (bot_dir / "__pycache__").mkdir()
+    (bot_dir / "bot.json").write_text('{"name": "Ars"}', encoding="utf-8")
+    (bot_dir / "SOUL.md").write_text("# Ars\n", encoding="utf-8")
+    (bot_dir / "MEMORY.md").write_text("- ok\n", encoding="utf-8")
+
+    audit = orca_bridge.audit_bot_memories(tmp_path, clean_caches=True)
+    assert audit["status"] == "ok"
+    assert audit["totals"]["warnings"] == 0
+    assert set(audit["cleaned_caches"]["ars"]) == {".ruff_cache", ".umlando", "__pycache__"}
+    assert (bot_dir / "SOUL.md").is_file()
+    assert (bot_dir / "MEMORY.md").is_file()
+    assert orca_bridge.recommended_wait_for_bot("bot:Sentinela") == 60
+    assert orca_bridge.recommended_wait_for_bot("bot:Ars") == 240
+    assert orca_bridge.recommended_wait_for_bot("bot:Virtus") == 120
+
+    env = orca_bridge.build_dispatch_envelope("bot:Argus", "L1", "Check", "Verify")
+    rendered = orca_bridge.render_dispatch_body(env, reply_mode="chat")
+    assert "& <caminho.ps1>" in rendered

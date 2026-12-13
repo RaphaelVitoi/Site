@@ -124,7 +124,7 @@ Para cada ambiguidade de enquadramento/escopo:
 
 # Governança — raiz multiprojeto
 
-> **Ponte com a memória do harness:** quem opera aqui é o Hermes Agent, e sua memória canônica é [`memoria/HERMES.md`](memoria/HERMES.md). Carregue-a antes de emitir output; este arquivo é a governança canônica da raiz — teto em [`nucleo/limites_de_contexto.json`](nucleo/limites_de_contexto.json) — e inventários/histórico medidos residem em [`docs/CLAUDE_ANEXO_INVENTARIO.md`](docs/CLAUDE_ANEXO_INVENTARIO.md).
+> **Ponte com a memória do harness:** quem opera aqui é o Hermes Agent, e sua memória canônica é [`memoria/HERMES.md`](memoria/HERMES.md). Carregue-a antes de emitir output; este arquivo é a governança canônica da raiz — teto em [`nucleo/limites_de_contexto.json`](../../../nucleo/limites_de_contexto.json) — e inventários/histórico medidos residem em [`docs/CLAUDE_ANEXO_INVENTARIO.md`](../../../docs/CLAUDE_ANEXO_INVENTARIO.md).
 
 **Escopo:** `C:\Users\rapha\.gemini` é a **raiz de projetos**. Regras específicas de cada subprojeto residem no `CLAUDE.md` daquele subprojeto. As regras globais injetadas nos harnesses (`GEMINI.md`, `AGENTS.md`, Codex, Copilot) são compiladas deterministicamente a partir de [`nucleo/rules_ssot/`](nucleo/rules_ssot/manifest.json) via [`scripts/ops/sync_rules_ssot.py`](scripts/ops/sync_rules_ssot.py). Os dois *souls* têm fonte única em [`SOUL.md`](SOUL.md): o do Hermes (`%LOCALAPPDATA%\hermes\SOUL.md`) é espelho exato; o do Devin ([`DEVIN.md`](DEVIN.md)) é composto pelo mesmo compilador — cabeçalho de identidade + corpo de `SOUL.md` + pré-voo específico. Nenhum dos dois se edita no destino. `TINSEL.md` é o soul compilado do condutor Tinsel Alpha Free (OpenCode, Tier 1b; alvo `tinsel_soul` de `nucleo/rules_ssot/manifest.json`), injetado pré-sessão pelo ponteiro `instructions` de `~/.config/opencode/opencode.json` — o OpenCode não tem slot de soul próprio; sua memória viva mora em `Site/.claude/agent-memory/tinsel-alpha/`.
 
@@ -163,6 +163,7 @@ C:\Users\rapha\                     ← pasta do usuário (NÃO É RAIZ DE PROJE
 | Execução e memória do projeto | `<projeto>\.claude\launch.json` e `~\.claude\projects\C--Users-rapha\memory\` |
 | Soul Devin / Soul Hermes | `~\.gemini\DEVIN.md` (`%APPDATA%\devin\AGENTS.md`) / `~\.gemini\SOUL.md` (`%LOCALAPPDATA%\hermes\SOUL.md`) |
 | Soul Tinsel (OpenCode) | `~\.gemini\TINSEL.md` (compilado `tinsel_soul`; slot pré-sessão `instructions`; memória em `Site\.claude\agent-memory\tinsel-alpha\`) |
+| Equipe Orca (`Tier 1.5` Híbrido) | `~/.orca/bots/` + `Site/data/agents_manifest.json` (`@virtus`) + `Site/data/model_catalog.json` (`VirtusOrca`); ponte zero-PTY `Site/scripts/ops/orca_bridge.py` (`fractal-delegation`) |
 | Versionamento da raiz | `RaphaelVitoi/raiz-multiprojeto` — **privado** (§2.2) |
 
 ### 2.1 Retenção das áreas de espera
@@ -184,7 +185,7 @@ Exceções medidas permanecem na raiz por vínculos externos (`.lnk`, auto-aprov
 
 ### 2.4 O que sobreviver a uma purga de histórico continua sendo servido
 
-`filter-repo` remove refs locais, mas o GitHub continua servindo objetos alcançáveis por SHA até coleta de lixo no servidor — que exige **dado sensível** E **risco não mitigável por rotação**. Reescrever histórico por dado não sensível paga custo integral sem benefício. `scripts\ops\New-GitHubGcRequest.ps1` exige `-DadoSensivel -RiscoNaoMitigavel`; limpeza local usa `scripts\ops\Invoke-LocalGitGc.ps1`. Ver [Anexo §1](docs/CLAUDE_ANEXO_INVENTARIO.md#1-medições-históricas-de-retenção-versionamento-e-lançadores-2125).
+`filter-repo` remove refs locais, mas o GitHub continua servindo objetos alcançáveis por SHA até coleta de lixo no servidor — que exige **dado sensível** E **risco não mitigável por rotação**. Reescrever histórico por dado não sensível paga custo integral sem benefício. `scripts\ops\New-GitHubGcRequest.ps1` exige `-DadoSensivel -RiscoNaoMitigavel`; limpeza local usa `scripts\ops\Invoke-LocalGitGc.ps1`. Ver [Anexo §1](../../../docs/CLAUDE_ANEXO_INVENTARIO.md#1-medições-históricas-de-retenção-versionamento-e-lançadores-2125).
 
 ### 2.5 Pacote que só existe em git não sobrevive ao npm 12
 
@@ -235,7 +236,7 @@ Declarar objetivamente **quais verificações rodaram, quais não rodaram e seus
 
 ### 6.1 A hierarquia é declarada, e o saneamento não a mudou
 
-Um catálogo mestre (`config\mcp_config.json`) e três espelhos (`antigravity\`, `antigravity-ide\`, `antigravity-backup\` — que é Backup Mirror idêntico aos ativos, nunca rollback; rollback fica em `remediacao_backup_aplicado\`). Histórico de contagens em [Anexo §3](docs/CLAUDE_ANEXO_INVENTARIO.md#3-evolução-histórica-da-camada-mcp-e-gateway-671).
+Um catálogo mestre (`config\mcp_config.json`) e três espelhos (`antigravity\`, `antigravity-ide\`, `antigravity-backup\` — que é Backup Mirror idêntico aos ativos, nunca rollback; rollback fica em `remediacao_backup_aplicado\`). Histórico de contagens em [Anexo §3](../../../docs/CLAUDE_ANEXO_INVENTARIO.md#3-evolução-histórica-da-camada-mcp-e-gateway-671).
 
 ### 6.2 A paridade é a invariante — e ela nunca foi contagem igual
 
@@ -268,7 +269,7 @@ Nenhum hospedeiro declara MCP, plugin, hook ou rule paralela fora dos geradores 
 
 ### 7.1 Arquitetura do Gateway MCP Compartilhado
 
-Tabela de portas, invariantes de `connectex`, telemetria e reparo vivem em [Anexo §7.1](docs/CLAUDE_ANEXO_INVENTARIO.md#anexo-7-1-gateway). Aqui fica o endereço, não a segunda cópia.
+Tabela de portas, invariantes de `connectex`, telemetria e reparo vivem em [Anexo §7.1](../../../docs/CLAUDE_ANEXO_INVENTARIO.md#anexo-7-1-gateway). Aqui fica o endereço, não a segunda cópia.
 
 ---
 
@@ -276,7 +277,7 @@ Tabela de portas, invariantes de `connectex`, telemetria e reparo vivem em [Anex
 
 Aplica-se a todo add-on, plugin, skill, conector MCP, script ou extensão em toda a raiz e subprojetos.
 
-> **Numeração:** §8.2–§8.5 não existem — a numeração histórica foi preservada na extração; o texto integral de §8.6/§8.7 vive no [Anexo §4–§5](docs/CLAUDE_ANEXO_INVENTARIO.md#4-detalhes-históricos-de-add-ons-escada-86-e-feudo-87).
+> **Numeração:** §8.2–§8.5 não existem — a numeração histórica foi preservada na extração; o texto integral de §8.6/§8.7 vive no [Anexo §4–§5](../../../docs/CLAUDE_ANEXO_INVENTARIO.md#4-detalhes-históricos-de-add-ons-escada-86-e-feudo-87).
 
 ### 8.1 Axiomas da Arquitetura de Add-ons
 
@@ -288,7 +289,7 @@ Aplica-se a todo add-on, plugin, skill, conector MCP, script ou extensão em tod
 
 ### 8.6 Escada de Tratamento de Elementos Outsiders — corrigir > melhorar > fundir > arquivar > apagar
 
-Elemento outsider sai por medição percorrendo os 5 degraus — **1. CORRIGIR** $\to$ **2. MELHORAR** $\to$ **3. FUNDIR** (`+ROI`) $\to$ **4. ARQUIVAR** (`*_archive/`) $\to$ **5. EXCLUIR** (irreversível, só com prova plena de entropia ou ordem do Tier 0). Pular degrau exige justificativa registrada. Saídas laterais (**ARQUIVAMENTO**, **QUARENTENA 30d**, **PURGA COMPLETA**), obrigações de prova (distinguir uso zero de valor zero; provar duplicata por capacidade, nunca por nome) e tabela integral residem em [Anexo §8.6](docs/CLAUDE_ANEXO_INVENTARIO.md#anexo-8-6).
+Elemento outsider sai por medição percorrendo os 5 degraus — **1. CORRIGIR** $\to$ **2. MELHORAR** $\to$ **3. FUNDIR** (`+ROI`) $\to$ **4. ARQUIVAR** (`*_archive/`) $\to$ **5. EXCLUIR** (irreversível, só com prova plena de entropia ou ordem do Tier 0). Pular degrau exige justificativa registrada. Saídas laterais (**ARQUIVAMENTO**, **QUARENTENA 30d**, **PURGA COMPLETA**), obrigações de prova (distinguir uso zero de valor zero; provar duplicata por capacidade, nunca por nome) e tabela integral residem em [Anexo §8.6](../../../docs/CLAUDE_ANEXO_INVENTARIO.md#anexo-8-6).
 
 * **Obrigação de contexto (`§8.6.4`):** quem remove ou reorganiza capacidade carrega esta regra antes de agir; delegação não isenta o executor.
 * **Recurso fora do feudo (`§8.6.5`):** antes de agir/matar processo, porta, plugin ou extensão externa, responder: (1) **ORIGEM** (quem criou/quando); (2) **ALIMENTAÇÃO** (quem reinicia/sustenta); (3) **DESTINATÁRIO** (a quem serve e dependências).
@@ -304,7 +305,7 @@ Fato re-derivável em 10s lendo o repo **não** vai para `MEMORY.md`. Alvo opera
 
 ### 8.7 Feudo do condutor — a superfície IDE não tem dono, o condutor tem
 
-Sem feudos funcionais entre modelos (§3/§7), mas cada **condutor/harness** (`MODUS_OPERANDI.md §1.5`) tem território técnico próprio (configs, formatos, ciclo de vida). Ao achar defeito no território de outro condutor: não editar por fora (evita perder contratos invisíveis); registrar em `pendencias/<condutor>/` com medição e origem (§8.6.5), injetar no contexto do condutor e deixar o dono nativo resolver. Justificativa completa e pendências iniciais (2026-09-30) residem em [Anexo §4](docs/CLAUDE_ANEXO_INVENTARIO.md#4-detalhes-históricos-de-add-ons-escada-86-e-feudo-87) e [Anexo §8.6](docs/CLAUDE_ANEXO_INVENTARIO.md#anexo-8-6).
+Sem feudos funcionais entre modelos (§3/§7), mas cada **condutor/harness** (`MODUS_OPERANDI.md §1.5`) tem território técnico próprio (configs, formatos, ciclo de vida). Ao achar defeito no território de outro condutor: não editar por fora (evita perder contratos invisíveis); registrar em `pendencias/<condutor>/` com medição e origem (§8.6.5), injetar no contexto do condutor e deixar o dono nativo resolver. Justificativa completa e pendências iniciais (2026-09-30) residem em [Anexo §4](../../../docs/CLAUDE_ANEXO_INVENTARIO.md#4-detalhes-históricos-de-add-ons-escada-86-e-feudo-87) e [Anexo §8.6](../../../docs/CLAUDE_ANEXO_INVENTARIO.md#anexo-8-6).
 
 ## CONTRATO DE SAIDA v2 (obrigatorio — prioridade maxima)
 

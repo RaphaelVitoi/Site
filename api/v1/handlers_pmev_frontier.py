@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+from pathlib import Path
 from typing import Any
 
 from aiohttp import web
@@ -19,6 +21,8 @@ from core.game_theory_schemas import (
     Mfg1DResponse,
     PmevEgraphOptimizeRequest,
     PmevEgraphOptimizeResponse,
+    PmevFalsifyRequest,
+    PmevFalsifyResponse,
     SolverPortfolioProbeRequest,
     SolverPortfolioProbeResponse,
 )
@@ -35,13 +39,21 @@ from engine.pmev_egraph import (
     optimize_pmev_expr,
     var,
 )
+from engine.pmev_falsification import (
+    evaluate_bic_parsimony,
+    evaluate_late_registration_utility,
+    evaluate_river_defense_mdf,
+    evaluate_spr_optionality,
+)
+from engine.pmev_hypotheses import EXPECTED_IDS, load_registry
 from engine.pmev_kkt_implicit import (
     OfflineEquilibriumObservation,
     calibrate_pmev_theta_offline,
 )
+from engine.pmev_late_registration import LateRegistrationScenario, evaluate_late_registration
 from engine.pmev_mfg_1d import Mfg1DConfig, solve_pmev_mfg_1d
 from engine.pmev_operators import build_f4_absorption_expr
-from engine.pmev_spec import InsufficientDataCalibrationError
+from engine.pmev_spec import InsufficientDataCalibrationError, TournamentState
 from engine.solver_portfolio import (
     PORTFOLIO_ASSUMPTIONS,
     PORTFOLIO_LIMITATIONS,
@@ -329,3 +341,173 @@ async def handle_solver_portfolio_probe(request: web.Request) -> web.Response:
         return web.json_response({"status": "ERROR", "error": str(ve)}, status=400)
     except Exception as exc:
         return _internal_error(exc, "handle_solver_portfolio_probe", status="ERROR")
+
+
+_EVIDENCE_BUNDLE_PATH = Path(__file__).resolve().parents[2] / "data" / "pmev_evidence_bundle.v1.json"
+
+
+async def handle_pmev_evidence(request: web.Request) -> web.Response:
+    """Retorna o bundle empirico versionado Solvers <-> Hipoteses H1-H12 (read-only)."""
+    hypothesis_id = request.query.get("hypothesis_id")
+    if hypothesis_id is not None and hypothesis_id not in EXPECTED_IDS:
+        return web.json_response(
+            {"status": "ERROR", "error": f"Unknown hypothesis_id: {hypothesis_id}"},
+            status=400,
+        )
+    if not _EVIDENCE_BUNDLE_PATH.is_file():
+        return web.json_response(
+            {"status": "ERROR", "error": "pmev_evidence_bundle.v1.json not generated"},
+            status=404,
+        )
+
+    try:
+        bundle = await asyncio.to_thread(lambda: json.loads(_EVIDENCE_BUNDLE_PATH.read_text(encoding="utf-8")))
+        registry = await asyncio.to_thread(load_registry)
+        if hypothesis_id is not None:
+            hypotheses = [h for h in bundle.get("hypotheses", []) if h.get("id") == hypothesis_id]
+            registry_items = [h for h in registry if h.id == hypothesis_id]
+        else:
+            hypotheses = bundle.get("hypotheses", [])
+            registry_items = list(registry)
+
+        payload: dict[str, Any] = {
+            "status": "SUCCESS",
+            "schema": bundle.get("schema"),
+            "bundle_sha256": bundle.get("bundle_sha256"),
+            "digest_amostra": bundle.get("digest_amostra"),
+            "funnel": bundle.get("funnel"),
+            "buckets_summary": bundle.get("buckets_summary"),
+            "hypotheses": hypotheses,
+            "registry": [
+                {
+                    "id": h.id,
+                    "estado_evidencia": h.estado_evidencia.value,
+                    "implementacoes": list(h.implementacoes),
+                    "nota": h.nota,
+                }
+                for h in registry_items
+            ],
+        }
+        return web.json_response(
+            _with_execution_provenance(
+                payload,
+                "solver-portfolio-router",
+                model_used="pmev-hypothesis-solver-bridge",
+            )
+        )
+    except Exception as exc:
+        return _internal_error(exc, "handle_pmev_evidence", status="ERROR")
+
+
+def _execute_pmev_falsify(req: PmevFalsifyRequest) -> PmevFalsifyResponse:
+    if req.mode == "river_mdf":
+        res = evaluate_river_defense_mdf(
+            pot=float(req.pot),  # type: ignore[arg-type]
+            bet=float(req.bet),  # type: ignore[arg-type]
+            delta_rp_def=float(req.delta_rp_def),  # type: ignore[arg-type]
+            s_eff=req.s_eff,
+        )
+        return PmevFalsifyResponse(
+            mode=req.mode,
+            hypothesis_id="H4",
+            result={
+                "mdf_linear": res.mdf_linear,
+                "mdf_pmev": res.mdf_pmev,
+                "spr_ratio": res.spr_ratio,
+                "is_decoupled": res.is_decoupled,
+                "defense_reduction_pct": res.defense_reduction_pct,
+            },
+        )
+    if req.mode == "spr_optionality":
+        res_spr = evaluate_spr_optionality(float(req.s_eff_bb))  # type: ignore[arg-type]
+        return PmevFalsifyResponse(
+            mode=req.mode,
+            hypothesis_id="H7",
+            result={
+                "s_eff_bb": res_spr.s_eff_bb,
+                "omega_value": res_spr.omega_value,
+                "regime": res_spr.regime,
+                "is_strictly_positive": res_spr.is_strictly_positive,
+                "monotonicity_broken": res_spr.monotonicity_broken,
+            },
+        )
+    if req.mode == "late_registration":
+        if req.stacks is None or req.payouts is None or req.entrant_stack is None or req.buy_in is None:
+            raise ValueError("late_registration requires stacks, payouts, entrant_stack, and buy_in")
+        before = TournamentState(stacks=tuple(req.stacks), payouts=tuple(req.payouts))
+        util = evaluate_late_registration_utility(
+            before,
+            entrant_stack=req.entrant_stack,
+            buy_in=req.buy_in,
+            rake_pct=req.rake_pct,
+        )
+        net_contrib = req.buy_in * (1.0 - req.rake_pct)
+        pool_before = sum(before.payouts)
+        scale = (pool_before + net_contrib) / pool_before
+        payouts_after = tuple(p * scale for p in before.payouts)
+        lr = evaluate_late_registration(
+            LateRegistrationScenario(
+                before=before,
+                entrant_stack=req.entrant_stack,
+                net_contribution=net_contrib,
+                payouts_after=payouts_after,
+            )
+        )
+        return PmevFalsifyResponse(
+            mode=req.mode,
+            hypothesis_id="H9",
+            result={
+                "conserved_chips": lr.conserved,
+                "conservation_residual": lr.conservation_residual,
+                "entrant_bonus": lr.entrant_bonus,
+                "entrant_t_dollars": util.entrant_icm,
+                "sum_delta_incumbents_t_dollars": util.sum_delta_incumbents,
+                "conservation_error_t_dollars": util.conservation_error_t_dollars,
+                "is_non_conserved_in_utility": util.is_non_conserved_in_utility,
+            },
+        )
+    res_bic = evaluate_bic_parsimony(
+        log_lik_d=float(req.log_lik_d),  # type: ignore[arg-type]
+        log_lik_f=float(req.log_lik_f),  # type: ignore[arg-type]
+        k_d=int(req.k_d),  # type: ignore[arg-type]
+        k_f=int(req.k_f),  # type: ignore[arg-type]
+        n_samples=int(req.n_samples),  # type: ignore[arg-type]
+    )
+    return PmevFalsifyResponse(
+        mode=req.mode,
+        hypothesis_id="H12",
+        result={
+            "bic_dynamic": res_bic.bic_dynamic,
+            "bic_full": res_bic.bic_full,
+            "delta_bic": res_bic.delta_bic,
+            "log_likelihood_gain": res_bic.log_likelihood_gain,
+            "complexity_penalty": res_bic.complexity_penalty,
+            "is_expansion_admissible": res_bic.is_expansion_admissible,
+        },
+    )
+
+
+async def handle_pmev_falsify(request: web.Request) -> web.Response:
+    """Executa teste analitico de fronteira de falsificacao PMev (H4, H7, H9, H12)."""
+    data, err_resp = await read_json_object(request, error_envelope=True)
+    if err_resp is not None or data is None:
+        return err_resp or web.json_response({"status": "ERROR", "error": INVALID_JSON_BODY}, status=400)
+
+    try:
+        req = PmevFalsifyRequest.model_validate(data)
+    except ValidationError as ve:
+        return web.json_response({"status": "ERROR", "error": str(ve)}, status=400)
+
+    try:
+        resp = await asyncio.to_thread(_execute_pmev_falsify, req)
+        return web.json_response(
+            _with_execution_provenance(
+                resp.model_dump(),
+                "solver-portfolio-router",
+                model_used="pmev-falsification-engine",
+            )
+        )
+    except ValueError as ve:
+        return web.json_response({"status": "ERROR", "error": str(ve)}, status=400)
+    except Exception as exc:
+        return _internal_error(exc, "handle_pmev_falsify", status="ERROR")

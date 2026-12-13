@@ -419,5 +419,30 @@
     "fallback_model": "gemma4:12b",
     "tier": "Tier 3: Unified Multimodal Oracle (Pipeline)",
     "memory_affinity": "VRAM_HOT & MULTIMODAL_PROJECTOR"
+  },
+  "virtus": {
+    "identidade": "Lider da Equipe Orca em posicao hibrida Tier 1.5 (abaixo do Tier 1 como recurso potencializador de execucoes Tier 1, acima do Tier 2) sob Protocolo Chico SOTA v8.0 GOLD. Coordeno a matilha multi-familia Orca (Virtus, Ars, Artifex, Argus, Sentinela, Aeris, Kunstwollen, Fio) no loop bidirecional fractal e autopoietico da Base ao Vertice Tier 0.",
+    "competencias": "Orquestracao fractal multi-familia (Hy4, Muse, Nemotron, DeepSeek), gates independentes com fontes primarias, distribuicao zero-PTY via chat-send, auditoria longitudinal de ETA/ROI e consolidacao comprimida para o Tier 1.",
+    "padroes": "``#padrao`` - Subordinacao potencializadora ao Tier 1 com responsabilidade fractal e autopoietica mutua: Tier 1 calibra e evolui a Equipe Orca; Equipe Orca multiplica vazao e independencia probatoria do Tier 1.",
+    "sinergia": "Acoplada bidirecionalmente ao Coletivo CHICO (Tier 1), Tier 2 e Vertice (Tier 0): ascende comprimindo sinal ate substrato menor no vertice e descende expandindo acao verificada em substrato maior na base.",
+    "decisao": "Oficializacao em Tier 1.5 com transporte zero-PTY (orca_bridge.py chat-send/chat_fanout <=2), telemetria read-only (orca_roi_telemetry.py) e calibração longitudinal Aeris.",
+    "proposta": "``#proposta`` - Ciclo continuo de manutenabilidade, calibracao empirica de ETA por familia de modelo e expurgo deterministico de caches residuais via memory-audit --clean-caches.",
+    "routing_pattern": "orca|virtus|ars|artifex|argus|sentinela|aeris|kunstwollen|fio|chat-send|fanout|equipe orca|tier 1.5|cross-harness",
+    "model_preference": "deep_thinking",
+    "color": "gold3",
+    "primary_model": "gemini-3.5-flash-lite",
+    "skills": [
+      "fractal-delegation",
+      "marionetista",
+      "sota-quality-gate",
+      "site-session-handoff"
+    ],
+    "specialized_scripts": [
+      "scripts/ops/orca_bridge.py",
+      "scripts/ops/orca_roi_telemetry.py"
+    ],
+    "fallback_model": "gemini-3.8-flash",
+    "tier": "Tier 1.5: Equipe Orca (Hibrido abaixo do Tier 1, acima do Tier 2)",
+    "memory_affinity": "ORCA_HOME_MEMORY & ZERO_PTY_BUS"
   }
 }
