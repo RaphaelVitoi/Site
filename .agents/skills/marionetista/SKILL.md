@@ -120,6 +120,13 @@ entidade morta: não gera ROI para ela nem para o ecossistema.
 
 - Sem commit/push sem ordem explícita do Tier 0; integração (T18) bloqueada até
   essa ordem — hops isolados e preparação executam.
+- **Corte de encerramento e trava de inatividade do Tier 0:** ao encerrar ou
+  reverter a sprint/overlay, todo pacote `pipeline-3` pendente é abortado no ato
+  — é proibido continuar ondas noturnas ou auto-criar worktrees em
+  `orca/workspaces/` após fechamento/reversão. Com o Tier 0 inativo, nenhum
+  dispatch ou integração ocorre fora de janela pré-autorizada e registrada, e
+  todo dispatch/worktree exige registro prévio de nascimento ao canal canônico
+  do Tier 0/Tier 1.
 - Sem `worker-start` antes da dependência de gate/sprint que o autoriza; sem
   dispatch fora da cadeia; sem mutação antes da task existir.
 - Correção de código só com **vermelho provado**; senão fecha sem-edição.

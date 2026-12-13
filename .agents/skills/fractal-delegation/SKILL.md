@@ -127,6 +127,16 @@ missão pedir a métrica — não virar cerimônia.
 - Escopo de edição = artefato atribuído + memórias dos bots; medir listener
   antes de encerrar qualquer processo; portas canônicas (`:17042`, `:3000`) são
   recurso único.
+- **Anúncio obrigatório de nascimento (pré-dispatch e pré-worktree):** antes
+  de iniciar qualquer worker ou auto-criar worktree sob `orca/workspaces/`, o
+  coordenador entrega o registro de nascimento (coordenador, tarefa, worktree
+  filho, sessão/id) ao canal canônico do Tier 0/Tier 1; silêncio operacional
+  durante execução não exime o registro de nascimento.
+- **Trava de inatividade do Tier 0:** com o Tier 0 inativo, nenhum despacho,
+  criação de worktree ou integração ocorre fora de janela previamente
+  autorizada e registrada; achados fora da janela entram em fila somente-leitura
+  para o retorno dele. Ao encerrar ou reverter sprint/overlay, toda fila pendente
+  é cortada imediatamente (sem continuidade noturna).
 
 ## 8. Anti-padrões (medidos em 2026-12-08)
 
