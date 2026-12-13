@@ -62,6 +62,23 @@ def _isola_env_servico_laya(monkeypatch):
     return
 
 
+@pytest.fixture(autouse=True)
+def _isola_env_git_hook(monkeypatch):
+    """Impede que `git init` em tmp_path herde GIT_DIR de hooks (.husky) e corrompa Site/.git/config."""
+    for chave in (
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_PREFIX",
+        "GIT_SUPER_PREFIX",
+        "GIT_QUARANTINE_PATH",
+    ):
+        monkeypatch.delenv(chave, raising=False)
+
+
 def _configurar_safetensors_pread_windows() -> None:
     """Evita access violation de `mmap` em `torch/storage.py` sob xdist no Windows."""
     if sys.platform != "win32" or not os.environ.get("PYTEST_XDIST_WORKER"):
