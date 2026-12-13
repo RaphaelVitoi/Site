@@ -61,7 +61,7 @@ jobs:
           persist-credentials: false
 
       - name: ⚡ Setup Astral uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: 'latest'
           enable-cache: true
@@ -93,7 +93,7 @@ jobs:
       # secao 5 do CLAUDE.md e explicita: verificacao nao executada nao e
       # verificacao aprovada.
       - name: 📦 Setup Node (dependencia de teste do extrator Lighthouse)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: 'npm'
@@ -120,7 +120,7 @@ jobs:
           persist-credentials: false
 
       - name: 🟢 Setup Node.js 24.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: 'npm'
@@ -217,7 +217,7 @@ jobs:
           git submodule status --recursive || true
 
       - name: ⚡ Setup Astral uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: 🐍 Set up Python 3.12
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
