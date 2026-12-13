@@ -36,9 +36,16 @@ relativos ao repo do Site, salvo indicação contrária.
 
 ## Processo da equipe
 
+- `docs/orca-arcabouco-registros.md` — **Arcabouço Oficial de Registros da Equipe Orca** (consulta exclusivamente sob arbitragem, demanda, palavra-chave ou pesquisa via `orca_bridge.py registry-query`).
 - `.agents/skills/fractal-delegation/SKILL.md` — protocolo fractal de delegação
-  (topologia, decisão no nó, alertas de mailbox, desambiguação por fonte
-  primária).
+  (topologia piramidal Tier 0 > Tier 1 > Tier 1.5 Virtus/Equipe, devolutório,
+  RL persistente, alertas de mailbox e desambiguação por fonte primária).
+- `.agents/skills/marionetista/SKILL.md` — overlay temporário para sprints longas
+  e destrave com `pipeline-3`, `chat-send` e fechamento T10.
+- `C:\Users\rapha\.agents\skills\orchestration\SKILL.md` — guia `ORCA skills get orchestration` integrado ao ecossistema CHICO.
+- `scripts/ops/orca_rl.py` + `data/orca_rl_ledger.jsonl` — motor e ledger persistente de Aprendizado por Reforço personalizado por papel.
+- `scripts/ops/orca_bridge.py` + `schemas/orca_handoff_contract.schema.json` — ponte programática Tier 1 <-> Equipe Orca e contrato JSON com `devolutorio`.
+- `data/pmev_evidence_bundle.v1.json` — bundle empírico 100% HM2 <-> Solvers PMev (`H1–H12`).
 - `C:\Users\rapha\.orca\bots\virtus\memory\substrato-minimo.md` — substrato
   mínimo fractal na casa da líder.
 - `C:\Users\rapha\.orca\bots\virtus\memory\mcp-architecture.md` — matriz de MCPs

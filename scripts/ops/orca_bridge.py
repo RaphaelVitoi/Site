@@ -17,8 +17,14 @@ import uuid
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = REPO_ROOT / "schemas" / "orca_handoff_contract.schema.json"
+DEFAULT_REGISTRY_PATH = REPO_ROOT / "docs" / "orca-arcabouco-registros.md"
 DEFAULT_BOTS_ROOT = Path.home() / ".orca" / "bots"
 DEFAULT_OPENCODE_CONFIG = Path.home() / ".config" / "opencode" / "opencode.json"
+
+try:
+    from scripts.ops import orca_rl
+except ImportError:  # pragma: no cover - invocacao direta `python scripts/ops/orca_bridge.py`
+    import orca_rl  # type: ignore[import-not-found,no-redef]
 TEAM_BOTS = ("Virtus", "Ars", "Artifex", "Argus", "Sentinela", "Aeris", "Kunstwollen", "Fio")
 VALID_TIERS = frozenset({"L1", "L2", "L3"})
 VALID_VERDICTS = frozenset({"pass", "fail", "blocked", "info"})
@@ -29,7 +35,7 @@ DEFAULT_LEASES_PATH = Path.home() / ".orca" / "worktree-leases.json"
 DEFAULT_LEASE_TTL_SECONDS = 1800
 _REQUEST_ID_RE = re.compile(r"^req_[a-f0-9]{12}$")
 _RECIPIENT_RE = re.compile(r"^bot:[A-Za-z0-9_-]+$")
-_FENCED_JSON_RE = re.compile(r"```json\s*(\{[^\}]*\})\s*```", re.DOTALL | re.IGNORECASE)
+_FENCED_JSON_RE = re.compile(r"```json\s*(\{.*?\})\s*```", re.DOTALL | re.IGNORECASE)
 _FROM_MARKER = "· from:"
 _BULLET_DATE_RE = re.compile(r"^-\s+(\d{4}-\d{2}-\d{2})\b")
 _MIN_ENFORCED_DATE = "2026-12-13"
@@ -257,6 +263,12 @@ def render_dispatch_body(envelope: dict[str, Any], *, reply_mode: str = "orchest
         "next_action": "",
         "conductor": "orca-bot",
         "hop_count": int(envelope.get("hop_count", 0)) + 1,
+        "devolutorio": {
+            "aprendizado": "<sintese objetiva do que foi aprendido neste salto>",
+            "ajuste_sugerido": "<calibracao concreta ou nenhum>",
+            "propagacao_memoria": "<arquivo/linha atualizada na memoria do bot>",
+            "gatilhos_arcabouco": ["<palavras-chave consultadas ou []>"],
+        },
     }
     header_parts = [
         f"TIER1 DISPATCH [{envelope['tier']}] request_id={envelope['request_id']} read_only={envelope['read_only']}",
@@ -285,6 +297,7 @@ def render_dispatch_body(envelope: dict[str, Any], *, reply_mode: str = "orchest
         [
             "",
             "Nota de ambiente Windows/OpenCode: ao executar scripts .ps1 locais do repo, invoque diretamente via `& <caminho.ps1>` sem `-ExecutionPolicy Bypass`.",
+            "Disciplina RL e Arcabouco: consulte `memory/rl-profile.md` (aprendizado persistente) e acione `memory/arcabouco-orca.md` (`registry-query`) SOMENTE sob arbitragem, demanda, palavra-chave ou pesquisa.",
         ]
     )
     reply_instruction = (
@@ -340,6 +353,7 @@ def _check_response_contract_fields(data: dict[str, Any]) -> list[str]:
         "next_action",
         "conductor",
         "hop_count",
+        "devolutorio",
     }
     extra = sorted(set(data) - allowed_keys)
     if extra:
@@ -385,6 +399,30 @@ def _check_response_optional_fields(data: dict[str, Any]) -> list[str]:
         hc = data["hop_count"]
         if isinstance(hc, bool) or not isinstance(hc, int) or not (0 <= hc <= 6):
             errors.append(f"hop_count invalido: {hc!r}")
+    if "devolutorio" in data:
+        errors.extend(_check_devolutorio_field(data["devolutorio"]))
+    return errors
+
+
+def _check_devolutorio_field(dev: Any) -> list[str]:
+    if not isinstance(dev, dict):
+        return ["devolutorio deve ser objeto JSON"]
+    errors: list[str] = []
+    allowed = {"aprendizado", "ajuste_sugerido", "propagacao_memoria", "gatilhos_arcabouco"}
+    extra = sorted(set(dev) - allowed)
+    if extra:
+        errors.append(f"Campos fora do contrato em devolutorio: {extra}")
+    for key in ("aprendizado", "ajuste_sugerido", "propagacao_memoria"):
+        if key not in dev:
+            errors.append(f"Campo obrigatorio ausente em devolutorio: {key}")
+        elif not isinstance(dev[key], str):
+            errors.append(f"devolutorio.{key} deve ser string")
+    if "gatilhos_arcabouco" not in dev:
+        errors.append("Campo obrigatorio ausente em devolutorio: gatilhos_arcabouco")
+    else:
+        triggers = dev["gatilhos_arcabouco"]
+        if not isinstance(triggers, list) or not all(isinstance(x, str) for x in triggers):
+            errors.append("devolutorio.gatilhos_arcabouco deve ser lista de strings")
     return errors
 
 
@@ -392,6 +430,7 @@ def validate_handoff_response(
     payload: dict[str, Any] | str,
     *,
     expected_request_id: str | None = None,
+    require_devolutorio: bool = False,
 ) -> tuple[bool, list[str], dict[str, Any] | None]:
     """Valida um retorno contra os campos obrigatorios de `orca_handoff_contract.schema.json`."""
     data = extract_json_block(payload) if isinstance(payload, str) else payload
@@ -401,7 +440,62 @@ def validate_handoff_response(
     errors = _check_response_contract_fields(data)
     errors.extend(_check_response_identity_fields(data, expected_request_id))
     errors.extend(_check_response_optional_fields(data))
+    if require_devolutorio and "devolutorio" not in data:
+        errors.append("Campo obrigatorio ausente para devolutório: devolutorio")
     return not errors, errors, data
+
+
+def query_orca_registry(
+    *,
+    keyword: str | None = None,
+    category: str | None = None,
+    registry_path: Path = DEFAULT_REGISTRY_PATH,
+) -> dict[str, Any]:
+    """Consulta o Arcabouco Oficial da Equipe Orca sob demanda (por palavra-chave ou categoria)."""
+    if not registry_path.is_file():
+        return {"ok": False, "error": f"Arcabouco nao encontrado: {registry_path}", "matches": []}
+
+    entries: list[dict[str, str]] = []
+    for raw_line in registry_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line.startswith("|") or line.startswith(("| :---", "| Gatilhos")):
+            continue
+        cols = [c.strip() for c in line.strip("|").split("|")]
+        if len(cols) != 5:
+            continue
+        entries.append(
+            {
+                "triggers": cols[0],
+                "category": cols[1],
+                "source": cols[2],
+                "scope": cols[3],
+                "owner": cols[4],
+            }
+        )
+
+    kw_lower = (keyword or "").strip().lower()
+    cat_lower = (category or "").strip().lower()
+    matches = [
+        item
+        for item in entries
+        if (not cat_lower or item["category"].lower() == cat_lower)
+        and (
+            not kw_lower
+            or kw_lower in item["triggers"].lower()
+            or kw_lower in item["scope"].lower()
+            or kw_lower in item["source"].lower()
+            or kw_lower in item["category"].lower()
+        )
+    ]
+    return {
+        "ok": True,
+        "registry_path": str(registry_path),
+        "total_indexed": len(entries),
+        "matched": len(matches),
+        "keyword": keyword,
+        "category": category,
+        "matches": matches,
+    }
 
 
 def _extract_terminal_handle(create_payload: dict[str, Any]) -> str:
@@ -1540,7 +1634,43 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_val = sub.add_parser("validate-response", help="Valida resposta JSON vinda via stdin")
     p_val.add_argument("--request-id")
+    p_val.add_argument("--require-devolutorio", action="store_true")
     p_val.add_argument("--json", action="store_true")
+
+    p_rl_rec = sub.add_parser("rl-record", help="Registra evento RL persistente para um membro Orca")
+    p_rl_rec.add_argument("--bot", required=True)
+    p_rl_rec.add_argument("--request-id", required=True)
+    p_rl_rec.add_argument("--tier", required=True, choices=sorted(VALID_TIERS))
+    p_rl_rec.add_argument("--verdict", required=True, choices=sorted(VALID_VERDICTS))
+    p_rl_rec.add_argument("--origin", default="antigravity")
+    p_rl_rec.add_argument("--eta-s", type=float, default=120.0)
+    p_rl_rec.add_argument("--actual-s", type=float)
+    p_rl_rec.add_argument("--evidence-count", type=int, default=1)
+    p_rl_rec.add_argument("--not-verified-declared", action="store_true", default=True)
+    p_rl_rec.add_argument("--contract-valid", action=argparse.BooleanOptionalAction, default=True)
+    p_rl_rec.add_argument("--devolutorio-present", action="store_true")
+    p_rl_rec.add_argument("--deviation", default="")
+    p_rl_rec.add_argument("--positive", default="")
+    p_rl_rec.add_argument("--correction", default="")
+    p_rl_rec.add_argument("--task-kind", default="general")
+    p_rl_rec.add_argument("--ledger", type=Path, default=orca_rl.DEFAULT_RL_LEDGER)
+    p_rl_rec.add_argument("--sync", action="store_true", help="Atualiza rl-profile.md apos registrar")
+    p_rl_rec.add_argument("--json", action="store_true")
+
+    p_rl_st = sub.add_parser("rl-status", help="Resumo dos perfis RL dos 8 bots Orca")
+    p_rl_st.add_argument("--ledger", type=Path, default=orca_rl.DEFAULT_RL_LEDGER)
+    p_rl_st.add_argument("--json", action="store_true")
+
+    p_rl_sy = sub.add_parser("rl-sync", help="Projeta memory/rl-profile.md nas 8 casas Orca")
+    p_rl_sy.add_argument("--bots-root", type=Path, default=DEFAULT_BOTS_ROOT)
+    p_rl_sy.add_argument("--ledger", type=Path, default=orca_rl.DEFAULT_RL_LEDGER)
+    p_rl_sy.add_argument("--json", action="store_true")
+
+    p_rq = sub.add_parser("registry-query", help="Consulta Arcabouco Oficial da Equipe Orca sob demanda")
+    p_rq.add_argument("--keyword")
+    p_rq.add_argument("--category")
+    p_rq.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY_PATH)
+    p_rq.add_argument("--json", action="store_true")
     return parser
 
 
@@ -1640,8 +1770,46 @@ def main(argv: list[str] | None = None) -> int:
         )
         return _emit(result, bool(result["ok"]))
 
+    if args.command == "rl-record":
+        recorded = orca_rl.record_rl_event(
+            orca_rl.RLSignalInput(
+                bot=args.bot,
+                request_id=args.request_id,
+                tier=args.tier,
+                verdict=args.verdict,
+                origin_conductor=args.origin,
+                eta_s=args.eta_s,
+                actual_s=args.actual_s,
+                evidence_count=args.evidence_count,
+                not_verified_declared=args.not_verified_declared,
+                contract_valid=args.contract_valid,
+                devolutorio_present=args.devolutorio_present,
+                deviation_class=args.deviation,
+                positive_pattern=args.positive,
+                correction_note=args.correction,
+                task_kind=args.task_kind,
+            ),
+            ledger_path=args.ledger,
+        )
+        sync_res = orca_rl.sync_bot_rl_profiles(ledger_path=args.ledger) if args.sync else None
+        out = {"ok": True, "recorded": recorded, **({"sync": sync_res} if sync_res else {})}
+        return _emit(out, True)
+    if args.command == "rl-status":
+        summary = orca_rl.summarize_rl_profiles(args.ledger)
+        return _emit({"ok": True, **summary}, True)
+    if args.command == "rl-sync":
+        res = orca_rl.sync_bot_rl_profiles(bots_root=args.bots_root, ledger_path=args.ledger)
+        return _emit({"ok": res["status"] == "ok", **res}, res["status"] == "ok")
+    if args.command == "registry-query":
+        res = query_orca_registry(keyword=args.keyword, category=args.category, registry_path=args.registry)
+        return _emit(res, bool(res["ok"]))
+
     raw_stdin = sys.stdin.read()
-    ok, errors, parsed = validate_handoff_response(raw_stdin, expected_request_id=args.request_id)
+    ok, errors, parsed = validate_handoff_response(
+        raw_stdin,
+        expected_request_id=args.request_id,
+        require_devolutorio=args.require_devolutorio,
+    )
     return _emit({"ok": ok, "errors": errors, "data": parsed}, ok)
 
 

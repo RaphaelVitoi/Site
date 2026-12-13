@@ -18,16 +18,17 @@ roteiro mínimo da seção 6 e escalar só o que for crítico.
 ## 1. Topologia (piramidal em cada nível)
 
 ```
-DESCIDA (distribui)                 SUBIDA (retorna e comprime)
-Tier 0  ── intenção/decisão ──►     relatório mínimo de decisão
-  │                                   ▲
-Tier 1 supervisor (Tinsel)            │ substrato consolidado
-  │                                   │
-Virtus (líder/orquestradora) ──► Ars (gate, na subida)
-  │  distribui por papel             ▲
-  ├─► Argus (evidência bruta) ────────┤
-  ├─► Artifex (síntese/execução) ─────┤  retornam À VIRTUS
-  └─► Sentinela (validação) ──────────┘
+DESCIDA (distribui)                                SUBIDA (retorna, devolve e comprime)
+Tier 0  ── intenção/decisão ──►                    relatório mínimo + devolutório consolidado
+  │                                                  ▲
+Tier 1 (qualquer condutor em comando)                │ substrato + RL persistente
+  │                                                  │
+Virtus (Tier 1.5, 20º agente — líder) ──► Ars (gate bloqueante na subida)
+  │  distribui por papel (RACI / chat-send <=2)      ▲
+  ├─► Argus (evidência bruta / L1 read-only) ────────┤
+  ├─► Artifex (código em worktree isolado) ──────────┤  retornam À VIRTUS com `devolutorio`
+  ├─► Sentinela (Suite Verde/Amarela, lint, CWV) ────┤
+  └─► Fio (mailbox cross-CLI / GitHub / Tier 1b) ────┘
 ```
 
 - A Virtus distribui; a equipe **retorna a ela**; ela avalia e consolida; **só
@@ -162,9 +163,9 @@ Todo despacho programático usa a ponte [`scripts/ops/orca_bridge.py`](../../../
 
 ### 6.5 Primitivas Orca `1.4.309` (Chat Zero-PTY e Integração GitHub/Repos)
 
-- **Transporte `chat-send` zero-PTY:** para acionar qualquer bot Orca em chat (`Virtus`..`Fio`), preferir `python scripts/ops/orca_bridge.py chat-send` (`orca agent send` + `wait` + `read`, `--now` para direcionar turno ativo e `--retry-request` para replay idempotente) em vez de abrir PTY efêmero; manter `dispatch` (`orchestration send`) para agentes em terminal PTY (`claude`/`codex`/`devin`).
-- **Matriz GitHub & Watch de PRs:** `Fio`, `Virtus` e `Kunstwollen` possuem conector GitHub nativo; eventos `ci_failed` (`CI falhou — Site`) e vigílias temporárias (`orca_bridge.py watch-pr <owner/repo#N> --for 2h`) entram por `Fio` em modo read-only via `gh` e escalam para `Virtus`/Tier 1; demais bots leem PRs/repos via `gh` no worktree.
-- **Repos & worktrees:** `Site` ancora `worktreeBaseRef = origin/master` e `.gemini` ancora `worktreeBaseRef = origin/main`, pareados com `orca_worktree_bootstrap.py`.
+- **Transporte `chat-send` zero-PTY:** para acionar qualquer bot Orca em chat (`Virtus`..`Fio`), preferir `python scripts/ops/orca_bridge.py chat-send` (`orca agent send` + `wait` + `read`, `--now` para direcionar turno ativo e `--retry-request` para replay idempotente) em vez de abrir PTY efêmero; respeitar teto **`chat_fanout <= 2`** por RAM (`7.56 GB` medidos no Orca `1.4.309`), waits calibrados (`Sentinela 60s`, `Argus/Virtus/Artifex/Kunstwollen/Aeris/Fio 120s`, `Ars 240s`) e invocação de `.ps1` locais via `& <caminho.ps1>` (sem `-ExecutionPolicy Bypass`). Manter `dispatch` (`orchestration send`) para agentes em terminal PTY (`claude`/`codex`/`devin`).
+- **Matriz GitHub & Watch de PRs:** `Fio`, `Virtus` e `Kunstwollen` possuem conector GitHub nativo; eventos `ci_failed` (`CI falhou — Site`) e vigílias temporárias (`orca_bridge.py watch-pr <owner/repo#N> --for 2h`) entram por `Fio` em modo read-only via `gh` e escalam para `Virtus`/Tier 1; demais bots leem PRs/repos via `gh` no worktree. Evitar relay `Fio` desnecessário em `L1` direto (`H-KW-03`).
+- **Repos, worktrees & Suites CI:** `Site` ancora `worktreeBaseRef = origin/master` e `.gemini` ancora `worktreeBaseRef = origin/main`, pareados com `orca_worktree_bootstrap.py`. Na validação de código Python (`Sentinela`/`Artifex`), distinguir **Suite Verde** (`-m "not suite_amarela"` no `pre-commit`) da **Suite Amarela** serial (`scripts/ops/suite_verde.py amarela` pós `check-head` no `.husky/pre-push`).
 
 ## 7. Guardrails (valem em todos os saltos)
 
@@ -219,7 +220,7 @@ futuro, é memória — não skill.
   conta própria — síntese da Virtus é mapa, não substituto da prova.
 - Se a fonte não responde à pergunta, o salto declara **NÃO VERIFICADO** (ou
   bloqueia, no gate) — inferência lógica não vira evidência.
-- Índice de links canônicos para a equipe: `Site/docs/orca-team-links.md`.
+- **Índice de links & Arcabouço Oficial sob Demanda:** `Site/docs/orca-team-links.md` e **`Site/docs/orca-arcabouco-registros.md`** (`python scripts/ops/orca_bridge.py registry-query --keyword <termo>`). É proibido carregar o arcabouço inteiro no início de sessão — ele é invocado exclusivamente sob **arbitragem, demanda, palavra-chave ou pesquisa**.
 
 ## 11. Paralelismo pós-despacho: ETA, timer de mailbox e anomalia
 
@@ -343,48 +344,23 @@ de denominadores/cobertura no backtest do estimador. Título sem deveres é
 figurativo e não passa na higiene das 23:30. Blueprint da equipe:
 `reports/orca-team-test-2026-12-08/blueprint-equipe-orca-predicao-2026-12-12.md`.
 
-## 13. Aprendizagem por reforço calibrada (não agressiva)
+## 13. Aprendizagem por reforço persistente, Devolutório e Arcabouço (agnóstico ao Tier 1)
 
-O loop não pune — **reforça o padrão medido e corrige o desvio nomeado**:
+O loop não pune — **reforça o padrão medido e corrige o desvio nomeado** de forma persistente e personalizada por papel (`scripts/ops/orca_rl.py` → `data/orca_rl_ledger.jsonl` → `memory/rl-profile.md`), independente de qual condutor Tier 1 esteja no comando:
 
-- Cada salto gera um sinal pequeno e específico (ETA real × estimado, veredito
-  do Ars, classe de erro evitada/repetida) registrado nos logs do Aeris. Acerto
-  vira padrão registrado ("o que funcionou", para repetir); desvio vira correção
-  curta e concreta ("body-file desde a primeira tentativa"), nunca julgamento
-  genérico da célula.
-- Dose calibrada: imediata, proporcional e no nó que errou/acertou — o feedback
-  sobe junto do substrato, não desce como sermão. Repetição do mesmo desvio três
-  vezes sobe um nível (Virtus trata; persistindo, o Tier 1 trata a causa nas
-  23:30, não o sintoma).
-- **Vale para a equipe inteira, Kunstwollen incluído:** os sinais por hop de
-  todos os membros (Virtus, Ars, executores, Aeris e Kunstwollen) entram no
-  mesmo registro longitudinal do Aeris; as hipóteses preditivas do Kunstwollen
-  são backtestadas como o estimador (acerto vira padrão no substrato dele,
-  desvio vira correção curta no nó, repetição 3× sobe um nível) — calibrar o nó,
-  nunca punir a célula.
-- **Previsão é hipótese a calibrar, nunca estimativa de entrega:** item
-  preditivo (ETA, cenário, H-KW) só vira compromisso com denominadores vivos
-  (n≥5/célula) e cobertura medida no backtest; antes disso é hipótese com log
-  (camada 0/ensemble/auditor da skill `montecarlo-integrado`) — o desvio vira
-  sinal de calibração, não retrabalho silencioso nem cobrança de prazo.
-- **Responsabilidade Tier 1 pela equipe:** por natureza fractal e autopoiética,
-  os agentes Tier 1 são responsáveis pela otimização e manutenabilidade SOTA da
-  equipe Orca inteira — substrato, rituais e calibração — não só pelas próprias
-  entregas. É do Tier 1, na higienização e no retorno, auditar o backtest
-  separando profecia autorrealizável de confirmação limpa: só conta hipótese
-  registrada _antes_ do dispatch, com fator declarado; contrafactual pós-hoc é
-  ilustrativo e nunca entra na métrica.
-- **Autopoiesis aplicada:** muitos residuais são permanentes por desenho (ruído
-  de scanner, latência de turno, deriva de inventário) e serão absorvidos pela
-  rotina — watchdog, resolver, checkpoints, rituais — não por heroísmo. Esperar
-  resolvê-los é o erro; medir, registrar e deixar o loop absorvê-los é o
-  mecanismo. Surpreender-se é parte do protocolo: a célula que se autocorrige
-  antes do gate é a evidência de que o reforço está na dose certa.
+- **Devolutório obrigatório (subida e descida):** toda resposta de membro ou consolidado da `Virtus` carrega o bloco `devolutorio` em `schemas/orca_handoff_contract.schema.json` (`aprendizado`, `ajuste_sugerido`, `propagacao_memoria`, `gatilhos_arcabouco`). O `Ars` verifica o preenchimento no gate; o Tier 1 consolida os aprendizados e propaga novas calibrações de volta aos homes dos bots.
+- **RL proporcional personalizado (`orca_rl.py`):** cada salto gera recompensa contínua em `[-1.0, +1.0]` ponderando `verdict_quality`, `contract_integrity`, `evidence_rigor`, `eta_calibration` e `devolutorio_compliance` conforme os pesos exclusivos do papel (`Ars` prioriza rigor probatório; `Aeris` prioriza ETA; `Sentinela` qualidade/rigor; `Artifex` entrega limpa; `Virtus` devolutório/coordenação; `Fio` contrato cross-CLI). Acerto vira padrão em `top_positive_patterns`; desvio gera `correction_note` curta em `memory/rl-profile.md`.
+- **Escalonamento determinístico (3× / 6×) + EMA:** repetição da mesma classe de desvio **`3x`** escala à `Virtus` e **`6x`** escala ao Tier 1 na higienização das `23:30`. Execute `python scripts/ops/orca_bridge.py rl-record ... --sync` após cada missão e `rl-status`/`rl-sync` na rotina das `23:30`.
+- **Arcabouço Oficial sob Demanda:** registros, contratos, suites e hipóteses ficam indexados em `Site/docs/orca-arcabouco-registros.md` e em `memory/arcabouco-orca.md` nas 8 casas — consultados **apenas sob arbitragem, demanda, palavra-chave ou pesquisa** (`orca_bridge.py registry-query --keyword <termo>`).
+- **Previsão é hipótese a calibrar, nunca estimativa de entrega:** item preditivo (ETA, cenário, `H-KW-01..03`) só vira compromisso com denominadores vivos (`n>=5`/célula) e cobertura medida no backtest (`montecarlo-integrado`), registrado antes do dispatch.
+- **Responsabilidade autopoietica do Tier 1:** por natureza fractal (ascende e descende sempre), todo Tier 1 em comando preserva a integridade, calibração RL e memória (`memory-audit --json`, teto 240 chars e proteção de linhas `· from:`) da Equipe Orca inteira.
 
 ## 14. Referências medidas
 
 - Operação Espelho + Correção 4: `reports/orca-team-test-2026-12-08/` (report.md
   e fractal-run.md) no Site.
-- Protocolo na casa da líder: `~/.orca/bots/virtus/memory/substrato-minimo.md` e
-  `memory/mailbox-protocol.md`.
+- Arcabouço Oficial sob Demanda & Links: `docs/orca-arcabouco-registros.md` e `docs/orca-team-links.md`.
+- Motor RL & Ledger Persistente: `scripts/ops/orca_rl.py` e `data/orca_rl_ledger.jsonl`.
+- Dossiê Cross-Harness & Telemetria: `reports/agent-calibration/dossie-calibracao-pos-seq107-2026-12-13.md`.
+- Protocolo na casa da líder: `~/.orca/bots/virtus/memory/substrato-minimo.md`, `memory/rl-profile.md`, `memory/arcabouco-orca.md` e `memory/mailbox-protocol.md`.
 - Matriz de MCPs por papel: `~/.orca/bots/virtus/memory/mcp-architecture.md`.

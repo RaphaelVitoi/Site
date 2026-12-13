@@ -115,6 +115,14 @@ entidade morta: não gera ROI para ela nem para o ecossistema.
 - **Grupo de bots** (“Equipe Orca”): sessões de grupo aceitam peer requests **só
   de membros** — o Tier 1 externo não posta direto; grupo é canal visível ao
   dono (responde via `replyMode`), tasks seguem diretas por bot.
+- **Transporte `chat-send`, Fan-out e Arcabouço sob Demanda (`2026-12-13`):** em
+  destraves e alertas pontuais, preferir `orca_bridge.py chat-send` (zero-PTY,
+  `chat_fanout <= 2` devido ao footprint medido de `7.56 GB` RAM do harness) e
+  invocar `.ps1` via `& <caminho>` sem `-ExecutionPolicy Bypass`. Consultas ao
+  arcabouço oficial ocorrem somente sob arbitragem/demanda via
+  `orca_bridge.py registry-query --keyword <termo>`. Em verificações do `Site`,
+  distinguir **Suite Verde** (`-m "not suite_amarela"` no `pre-commit`) da
+  **Suite Amarela** serial (`suite_verde.py amarela` pós `check-head`).
 
 ## 5. Guardrails inegociáveis
 
@@ -142,10 +150,16 @@ entidade morta: não gera ROI para ela nem para o ecossistema.
    de mailbox (contagens, latências, perda facial) — arquivo
    `sprint2-t10-comparison.md` é o molde. Tempos de relógios distintos não se
    fundem.
-2. Ars emite veredito **slot a slot** (libera/bloqueia cada item + a fronteira)
-   e o **plano da seguinte** (objetivo, ordem/deps, donos, aceite, evidências),
+2. Ars emite veredito **slot a slot** (libera/bloqueia cada item + a fronteira),
+   confere o **`devolutorio` obrigatório** de cada retorno (`aprendizado`,
+   `ajuste_sugerido`, `propagacao_memoria`, `gatilhos_arcabouco`) e emite o
+   **plano da seguinte** (objetivo, ordem/deps, donos, aceite, evidências),
    incorporando a curadoria da Sentinela e os números do Aeris.
-3. Migração de protocolo nunca se presume aprovada pelo piloto: veredito de
+3. Fechamento T10 grava o aprendizado por reforço agnóstico ao Tier 1
+   (`python scripts/ops/orca_bridge.py rl-record ... --sync`) em
+   `Site/data/orca_rl_ledger.jsonl`, propagando `memory/rl-profile.md` para todas
+   as casas Orca antes da sprint seguinte.
+4. Migração de protocolo nunca se presume aprovada pelo piloto: veredito de
    sprint libera a próxima **oleada do piloto**; migrar é decisão separada.
 
 ## 7. Roteiro mínimo (processo longo)

@@ -172,6 +172,36 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 6
+        },
+        "devolutorio": {
+          "$ref": "#/$defs/devolutorio"
+        }
+      }
+    },
+    "devolutorio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "aprendizado",
+        "ajuste_sugerido",
+        "propagacao_memoria",
+        "gatilhos_arcabouco"
+      ],
+      "properties": {
+        "aprendizado": {
+          "type": "string"
+        },
+        "ajuste_sugerido": {
+          "type": "string"
+        },
+        "propagacao_memoria": {
+          "type": "string"
+        },
+        "gatilhos_arcabouco": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     }
