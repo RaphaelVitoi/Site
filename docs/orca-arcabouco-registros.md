@@ -54,6 +54,7 @@ caminhos:
 | espelho, vigia, fractal-run, operacoes_orca | historico | Site/reports/orca-team-test-2026-12-08/report.md | Evidencia fundadora da Equipe Orca (2026-12-08) | Virtus / Argus |
 | memoria_virtus, substrato_minimo, mcp_architecture, mailbox_protocol | casas_bots | C:/Users/rapha/.orca/bots/virtus/memory/substrato-minimo.md | Substrato minimo fractal e topologia de MCPs compartilhados | Virtus |
 | portao_registro, record_gate, ancoras, revisoes_de_ancora, cwv_gate | portoes | Site/scripts/ops/record_gate.py | Portoes obrigatorios de registro e ancoras vigentes | Ars / Sentinela |
+| trilogia-sessao, preludio, antevisao, interludio, zoom-out, metacognicao, checkpoint, handoff, analise-recursiva, pattern-recognition, compact | protocolo | nucleo/rules_ssot/modules/session-trilogy-protocol.md | Trilogia 33/33/33% (W_eff), reativacao /compact e janelas Tier 1 | Todos Tiers / Tier 0 |
 
 ## 3. Regra de Higienização Longitudinal (`23:30`)
 

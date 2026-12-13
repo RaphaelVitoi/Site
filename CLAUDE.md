@@ -223,7 +223,10 @@ Unidade é a **sessão** (do início ao fim do trabalho; compactação não ence
 
 #### Os três momentos de uma sessão — prelúdio, interlúdio, handoff
 
-**Prelúdio** (início/lastro antes de compactação; não é ausência definitiva de nota), **Interlúdio** (desvio autorizado ou emergencial separado para não contaminar o eixo) e **Handoff** (**único** momento que recebe nota). Os três compartilham o mesmo `session_id`.
+Estrutura obrigatória para **todos** os agentes e sessões (`33% / 33% / 33%` da janela efetiva $W_{\text{eff}} = \min(W_{\text{modelo}}, W_{\text{compact}})$, com reativação imediata pós-`/compact` e invocação por palavras-chave em [`../nucleo/rules_ssot/modules/session-trilogy-protocol.md`](../nucleo/rules_ssot/modules/session-trilogy-protocol.md)):
+- **Prelúdio ($0\text{--}33\%$, pós-1º input e pré-1º output):** antevisão sobre insumos recursivos + análise preditiva com desvio padrão ($\sigma$) e média ponderada ($\bar{x}_w$) adaptada à arquitetura/$W_{\text{eff}}$ do modelo (não é ausência definitiva de nota).
+- **Interlúdio ($33\text{--}66\%$, marca em $\lfloor 0.33 \cdot W_{\text{eff}} \rfloor$):** zoom-out integral com análise sistêmica precursiva (onde estava + nós disponíveis $\rightarrow$ nós tomados $\rightarrow$ onde trouxeram $\rightarrow$ onde levarão $\rightarrow$ pré-flight sobre nós iniciais descartados para tomada do nó de maior probabilidade) $\rightarrow$ **Checkpoint** semântico. (No ledger, também isola desvios pontuais para não contaminar o eixo principal.)
+- **Handoff ($66\text{--}100\%$, marca em $\lfloor 0.66 \cdot W_{\text{eff}} \rfloor$ e pré-relatório; único momento que recebe nota):** pattern recognition semântico e por token bruto $\rightarrow$ parada/reencontro no Checkpoint $\rightarrow$ retorno aos nós iniciais, 1º output e 1º input (Análise Recursiva Completa). Os três compartilham o mesmo `session_id`.
 
 #### Veículo e modelo valem igualmente, e por isso são dois campos
 
