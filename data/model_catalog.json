@@ -184,16 +184,18 @@
           "nome": "Devin (SWE-2 Flash)",
           "tipo": "condutor",
           "modelo": "swe-2-flash",
+          "subtier": "1b",
           "status": "vigente",
-          "preferencia": "Devin Next SWE 2.0 Flash Medium — codificacao e execucao agentica pontual e concreta; 'faz-tudo' de especialidade pontual e estruturada (Tier 0, 2026-11-28); IDs de API vigentes: swe-2-medium/high/max(-lightning), swe-1-7(-medium)",
+          "preferencia": "Devin Next SWE 2.0 Flash Medium — Tier 1b (subdivisao operacional do Tier 1 determinada pelo Tier 0 em 2026-12-13); codificacao e execucao agentica pontual e concreta, 'faz-tudo' de especialidade pontual e estruturada; IDs de API vigentes: swe-2-medium/high/max(-lightning), swe-1-7(-medium)",
           "fonte": "data/agent_identities.json"
         },
         {
           "nome": "Devin (SWE-1.7 Slow)",
           "tipo": "condutor",
           "modelo": "swe-1.7-slow",
+          "subtier": "1b",
           "status": "vigente",
-          "preferencia": "Devin Next SWE 1.7 Slow — codificacao e execucao agentica pontual e concreta; 'faz-tudo' de especialidade pontual e estruturada (Tier 0, 2026-11-28); API swe-1-7(-medium)",
+          "preferencia": "Devin Next SWE 1.7 Slow — Tier 1b (subdivisao operacional do Tier 1 determinada pelo Tier 0 em 2026-12-13); codificacao e execucao agentica pontual e concreta, 'faz-tudo' de especialidade pontual e estruturada; API swe-1-7(-medium)",
           "fonte": "data/agent_identities.json"
         },
         {
@@ -201,8 +203,9 @@
           "tipo": "cloud-agent",
           "modelo": "indeterminado",
           "identidade": "Devin Cloud",
+          "subtier": "1b",
           "status": "vigente",
-          "preferencia": "Sessoes managed devin-... (app.devin.ai / API v3) — codificacao e execucao agentica pontual e concreta; 'faz-tudo' de especialidade pontual e estruturada; modelo interno roteado pela Cognition, medido por sessao via devin-session-insights",
+          "preferencia": "Sessoes managed devin-... (app.devin.ai / API v3) — Tier 1b (subdivisao operacional do Tier 1 determinada pelo Tier 0 em 2026-12-13); codificacao e execucao agentica pontual e concreta, 'faz-tudo' de especialidade pontual e estruturada; modelo interno roteado pela Cognition, medido por sessao via devin-session-insights",
           "fonte": "data/agent_identities.json"
         },
         {
