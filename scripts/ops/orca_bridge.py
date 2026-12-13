@@ -32,6 +32,9 @@ _FENCED_JSON_RE = re.compile(r"```json\s*(\{.*?\})\s*```", re.DOTALL | re.IGNORE
 _FROM_MARKER = "· from:"
 _BULLET_DATE_RE = re.compile(r"^-\s+(\d{4}-\d{2}-\d{2})\b")
 _MIN_ENFORCED_DATE = "2026-12-13"
+_GH_PR_REF_RE = re.compile(
+    r"^(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#\d+|https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/\d+)$"
+)
 EXPECTED_RUNNING_PLUGINS_MAX = 7
 MAX_OWN_MCPS_PER_BOT = 4
 
@@ -87,7 +90,7 @@ def _run_orca(
         errors="replace",
         timeout=timeout,
     )
-    raw = proc.stdout.strip()
+    raw = proc.stdout.lstrip("\ufeff").strip()
     if raw:
         try:
             payload = json.loads(raw)
@@ -737,8 +740,11 @@ def _audit_opencode_config(cfg_path: Path) -> tuple[dict[str, Any], list[str]]:
 
 
 def _audit_live_orca_surface() -> tuple[dict[str, Any], list[str]]:
-    """Audita plugins ativos, MCPs por bot e snapshot de memoria no runtime Orca."""
+    """Audita plugins ativos, MCPs por bot, hooks, repos e snapshot de memoria no runtime Orca."""
     warnings: list[str] = []
+    status_res = _run_orca(["status", "--json"]).get("result", {})
+    app_version = (status_res.get("runtime") or {}).get("appVersion")
+
     plugins_payload = _run_orca(["plugin", "list", "--json"]).get("result", {})
     plugins = plugins_payload.get("plugins", [])
     running_plugins = sorted(str(p.get("pluginKey")) for p in plugins if p.get("status") == "running")
@@ -755,12 +761,44 @@ def _audit_live_orca_surface() -> tuple[dict[str, Any], list[str]]:
         if len(own_names) > MAX_OWN_MCPS_PER_BOT:
             warnings.append(f"{bot} com {len(own_names)} MCPs proprios (teto {MAX_OWN_MCPS_PER_BOT})")
 
+    hooks_res = _run_orca(["agent", "hooks", "status", "--json"]).get("result", {})
+    hook_notes = [
+        f"{item.get('agent')}: {item.get('detail')}" for item in hooks_res.get("statuses", []) if item.get("detail")
+    ]
+
+    repos_raw = _run_orca(["repo", "list", "--json"]).get("result", {}).get("repos", [])
+    repos_info: list[dict[str, Any]] = []
+    repo_notes: list[str] = []
+    for repo in repos_raw:
+        display = str(repo.get("displayName") or "")
+        repo_path_str = str(repo.get("path") or "")
+        setup_cmd = ((repo.get("hookSettings") or {}).get("scripts") or {}).get("setup") or ""
+        base_ref = repo.get("worktreeBaseRef")
+        gh_key = (repo.get("gitRemoteIdentity") or {}).get("canonicalKey")
+        repos_info.append(
+            {
+                "displayName": display,
+                "path": repo_path_str,
+                "worktreeBaseRef": base_ref,
+                "setup_script": setup_cmd,
+                "github_remote": gh_key,
+            }
+        )
+        if setup_cmd and repo_path_str and (Path(repo_path_str) / "orca.yaml").is_file():
+            repo_notes.append(
+                f"repo '{display}' possui hookSettings.scripts.setup='{setup_cmd}' coexistindo com orca.yaml"
+            )
+
     mem_res = _run_orca(["diagnostics", "memory", "--json"]).get("result", {})
     host_mem = mem_res.get("host") or {}
     live_summary = {
+        "app_version": app_version,
         "running_plugins": running_plugins,
         "running_plugins_count": len(running_plugins),
         "bot_own_mcps": bot_mcps,
+        "hook_notes": hook_notes,
+        "repos": repos_info,
+        "repo_notes": repo_notes,
         "memory_mb": round((mem_res.get("totalMemory") or 0) / 1048576, 2),
         "private_memory_mb": round((mem_res.get("totalPrivateMemory") or 0) / 1048576, 2),
         "cpu_pct": round(float(mem_res.get("totalCpu") or 0.0), 2),
@@ -895,6 +933,186 @@ def dispatch_via_fio_mailbox(
     )
 
 
+def resolve_bot_session_id(bot_name: str) -> str:
+    """Resolve `orca_session_id:<id>` ativo de chat para o bot informado via `orca agent list --json`."""
+    clean_name = bot_name.removeprefix("bot:").strip()
+    payload = _run_orca(["agent", "list", "--json"]).get("result", {})
+    for entry in payload.get("agents", []):
+        if entry.get("kind") == "chat" and str(entry.get("workspace") or "").lower() == clean_name.lower():
+            sid = str(entry.get("orcaSessionId") or "")
+            if sid:
+                return sid if sid.startswith("orca_session_id:") else f"orca_session_id:{sid}"
+    raise RuntimeError(f"Sessao de chat ativa nao encontrada para '{clean_name}' em `orca agent list --json`")
+
+
+def _extract_agent_read_text(read_payload: dict[str, Any]) -> str | None:
+    result = read_payload.get("result", {})
+    entries = result.get("messages") or result.get("entries") or result.get("turns") or []
+    for entry in reversed(entries):
+        if isinstance(entry, str) and entry.strip():
+            return entry
+        if isinstance(entry, dict):
+            role = str(entry.get("role") or entry.get("sender") or "").lower()
+            if role in {"user", "human"}:
+                continue
+            text = entry.get("text") or entry.get("body") or entry.get("content")
+            if isinstance(text, str) and text.strip():
+                return text
+    return None
+
+
+def chat_send_to_bot(
+    recipient: str,
+    tier: str,
+    subject: str,
+    task: str,
+    *,
+    origin_conductor: str = "antigravity",
+    hop_count: int = 0,
+    max_hops: int | None = None,
+    worktree_path: Path | None = None,
+    write_owner: str | None = None,
+    wait_seconds: int = 0,
+    steer_now: bool = False,
+    retry_request_id: str | None = None,
+    tier0_window: str = "active-session",
+    constraints: list[str] | None = None,
+    session_id: str | None = None,
+    dry_run: bool = False,
+    leases_path: Path = DEFAULT_LEASES_PATH,
+) -> dict[str, Any]:
+    """Envia despacho estruturado diretamente para o chat do bot (zero-PTY, `orca agent send/wait/read`)."""
+    wt_resolved = (worktree_path or REPO_ROOT).resolve()
+    resolved_owner = write_owner or f"{origin_conductor}:{recipient}"
+    envelope = build_dispatch_envelope(
+        recipient,
+        tier,
+        subject,
+        task,
+        sender=f"conductor:{origin_conductor}",
+        tier0_window=tier0_window,
+        constraints=constraints,
+        origin_conductor=origin_conductor,
+        hop_count=hop_count,
+        max_hops=max_hops,
+        worktree_path=wt_resolved.as_posix(),
+        write_owner=None if tier == "L1" else resolved_owner,
+    )
+    lock = check_worktree_write_lock(
+        wt_resolved, resolved_owner, read_only=envelope["read_only"], leases_path=leases_path
+    )
+    if not lock["allowed"]:
+        raise RuntimeError(lock["reason"])
+
+    resolved_sid = session_id or resolve_bot_session_id(recipient)
+    body = render_dispatch_body(envelope)
+    if dry_run:
+        return {
+            "ok": True,
+            "dry_run": True,
+            "transport": "agent-chat",
+            "session_id": resolved_sid,
+            "envelope": envelope,
+            "lease_check": lock,
+            "body": body,
+        }
+
+    send_args = ["agent", "send", resolved_sid, body]
+    if steer_now:
+        send_args.append("--now")
+    if retry_request_id:
+        send_args.extend(["--retry-request", retry_request_id])
+    send_args.append("--json")
+    send_res = _run_orca(send_args)
+    send_result = send_res.get("result", {})
+    send_request_id = send_result.get("requestId") or send_res.get("id")
+
+    wait_result: dict[str, Any] | None = None
+    reply_text: str | None = None
+    parsed_response: dict[str, Any] | None = None
+    validation_errors: list[str] = []
+    if wait_seconds > 0 and send_request_id:
+        wait_res = _run_orca(
+            ["agent", "wait", str(send_request_id), "--timeout", str(int(wait_seconds)), "--json"],
+            timeout=int(wait_seconds) + 30,
+        )
+        wait_result = wait_res.get("result", wait_res)
+        read_res = _run_orca(["agent", "read", resolved_sid, "--limit", "5", "--json"])
+        reply_text = _extract_agent_read_text(read_res)
+        if reply_text is not None:
+            _, validation_errors, parsed_response = validate_handoff_response(
+                reply_text, expected_request_id=envelope["request_id"]
+            )
+
+    return {
+        "ok": bool(send_request_id) and (reply_text is None or not validation_errors),
+        "transport": "agent-chat",
+        "request_id": envelope["request_id"],
+        "send_request_id": send_request_id,
+        "session_id": resolved_sid,
+        "wait_result": wait_result,
+        "reply_text": reply_text,
+        "parsed_response": parsed_response,
+        "validation_errors": validation_errors,
+    }
+
+
+def watch_github_pr(
+    pr_ref: str,
+    *,
+    bot: str = "Fio",
+    duration: str = "2h",
+    prompt: str | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Cria automacao efemera `orca automations watch-pr` em modo read-only com contrato JSON."""
+    clean_ref = pr_ref.strip()
+    if not _GH_PR_REF_RE.match(clean_ref):
+        raise ValueError(
+            f"pr_ref invalido {pr_ref!r}; esperado 'owner/repo#N' ou 'https://github.com/owner/repo/pull/N'"
+        )
+    resolved_prompt = (
+        prompt.strip()
+        if prompt and prompt.strip()
+        else (
+            f"Monitorar {clean_ref} em modo read-only via gh (checks, conflitos e reviews). "
+            "Diagnosticar falhas com evidencias no contrato schemas/orca_handoff_contract.schema.json; "
+            "nunca executar merge ou escrita em PR/codigo sem ordem expressa do Tier 0."
+        )
+    )
+    cmd_args = [
+        "automations",
+        "watch-pr",
+        clean_ref,
+        "--bot",
+        bot,
+        "--for",
+        duration,
+        "--prompt",
+        resolved_prompt,
+        "--json",
+    ]
+    if dry_run:
+        return {
+            "ok": True,
+            "dry_run": True,
+            "pr_ref": clean_ref,
+            "bot": bot,
+            "duration": duration,
+            "prompt": resolved_prompt,
+            "command": ["orca", *cmd_args],
+        }
+    res = _run_orca(cmd_args)
+    return {
+        "ok": True,
+        "dry_run": False,
+        "pr_ref": clean_ref,
+        "bot": bot,
+        "duration": duration,
+        "result": res.get("result", res),
+    }
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Ponte programatica Tier 1 <-> Equipe Orca")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -957,6 +1175,33 @@ def _build_parser() -> argparse.ArgumentParser:
     p_fm.add_argument("--profile", required=True, choices=sorted(FLEET_MODEL_PROFILES))
     p_fm.add_argument("--dry-run", action="store_true")
     p_fm.add_argument("--json", action="store_true")
+
+    p_cs = sub.add_parser("chat-send", help="Envia despacho zero-PTY direto ao chat via orca agent send")
+    p_cs.add_argument("--to", required=True, help="Destinatario bot:<Nome>")
+    p_cs.add_argument("--tier", required=True, choices=sorted(VALID_TIERS))
+    p_cs.add_argument("--subject", required=True)
+    p_cs.add_argument("--task", required=True)
+    p_cs.add_argument("--origin", default="antigravity", choices=sorted(VALID_CONDUCTORS))
+    p_cs.add_argument("--hop", type=int, default=0)
+    p_cs.add_argument("--max-hops", type=int)
+    p_cs.add_argument("--worktree", type=Path, default=REPO_ROOT)
+    p_cs.add_argument("--write-owner")
+    p_cs.add_argument("--wait", type=int, default=0)
+    p_cs.add_argument("--now", action="store_true")
+    p_cs.add_argument("--retry-request")
+    p_cs.add_argument("--session-id")
+    p_cs.add_argument("--window", default="active-session")
+    p_cs.add_argument("--constraint", action="append", default=[])
+    p_cs.add_argument("--dry-run", action="store_true")
+    p_cs.add_argument("--json", action="store_true")
+
+    p_wp = sub.add_parser("watch-pr", help="Monitora PR GitHub via orca automations watch-pr")
+    p_wp.add_argument("--pr", required=True, help="owner/repo#N ou URL do PR")
+    p_wp.add_argument("--bot", default="Fio")
+    p_wp.add_argument("--for", dest="duration", default="2h")
+    p_wp.add_argument("--prompt")
+    p_wp.add_argument("--dry-run", action="store_true")
+    p_wp.add_argument("--json", action="store_true")
 
     p_val = sub.add_parser("validate-response", help="Valida resposta JSON vinda via stdin")
     p_val.add_argument("--request-id")
@@ -1025,6 +1270,37 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if result["status"] == "ok" else 1
     if args.command == "apply-fleet-models":
         result = apply_fleet_models(args.profile, dry_run=args.dry_run)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["ok"] else 1
+    if args.command == "chat-send":
+        result = chat_send_to_bot(
+            args.to,
+            args.tier,
+            args.subject,
+            args.task,
+            origin_conductor=args.origin,
+            hop_count=args.hop,
+            max_hops=args.max_hops,
+            worktree_path=args.worktree,
+            write_owner=args.write_owner,
+            wait_seconds=args.wait,
+            steer_now=args.now,
+            retry_request_id=args.retry_request,
+            tier0_window=args.window,
+            constraints=args.constraint,
+            session_id=args.session_id,
+            dry_run=args.dry_run,
+        )
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["ok"] else 1
+    if args.command == "watch-pr":
+        result = watch_github_pr(
+            args.pr,
+            bot=args.bot,
+            duration=args.duration,
+            prompt=args.prompt,
+            dry_run=args.dry_run,
+        )
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if result["ok"] else 1
 

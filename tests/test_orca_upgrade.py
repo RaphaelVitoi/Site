@@ -355,3 +355,121 @@ def test_dispatch_via_fio_mailbox_dry_run_e_bloqueio_escrita(tmp_path: Path) -> 
             dry_run=True,
             leases_path=leases,
         )
+
+
+def test_run_orca_remove_utf8_bom(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(orca_bridge, "orca_exe", lambda: "orca")
+    monkeypatch.setattr(
+        orca_bridge.subprocess,
+        "run",
+        lambda *a, **kw: subprocess.CompletedProcess(
+            a[0], 0, stdout='\ufeff{"ok": true, "result": {"n": 1}}', stderr=""
+        ),
+    )
+    res = orca_bridge._run_orca(["status", "--json"])
+    assert res["ok"] is True
+    assert res["result"]["n"] == 1
+
+
+def test_chat_send_zero_pty_dry_run_e_fluxo_completo(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    leases = tmp_path / "leases.json"
+    wt = tmp_path / "wt-chat"
+    wt.mkdir()
+
+    dry = orca_bridge.chat_send_to_bot(
+        "bot:Argus",
+        "L1",
+        "Checar gateway",
+        "Medir 8933",
+        session_id="orca_session_id:sess-argus-1",
+        worktree_path=wt,
+        dry_run=True,
+        leases_path=leases,
+    )
+    assert dry["ok"] is True
+    assert dry["transport"] == "agent-chat"
+    assert dry["session_id"] == "orca_session_id:sess-argus-1"
+    rid = dry["envelope"]["request_id"]
+
+    calls: list[list[str]] = []
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls.append(cmd)
+        sub = cmd[1:3]
+        if sub == ["agent", "list"]:
+            out = json.dumps(
+                {
+                    "ok": True,
+                    "result": {
+                        "agents": [
+                            {"kind": "chat", "workspace": "Argus", "orcaSessionId": "sess-argus-live"},
+                        ]
+                    },
+                }
+            )
+            return subprocess.CompletedProcess(cmd, 0, stdout="\ufeff" + out, stderr="")
+        if sub == ["agent", "send"]:
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=json.dumps({"ok": True, "result": {"requestId": "req-wait-99"}}), stderr=""
+            )
+        if sub == ["agent", "wait"]:
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=json.dumps({"ok": True, "result": {"status": "done"}}), stderr=""
+            )
+        if sub == ["agent", "read"]:
+            sent_body = next((c[4] for c in calls if c[1:3] == ["agent", "send"]), "")
+            sent_rid = rid
+            for line in sent_body.splitlines():
+                if "request_id=" in line:
+                    sent_rid = line.split("request_id=")[1].split()[0]
+                    break
+            reply_json = json.dumps(
+                {
+                    "schema_version": "1.0",
+                    "request_id": sent_rid,
+                    "tier": "L1",
+                    "bot": "Argus",
+                    "verdict": "pass",
+                    "evidence": [":8933 OK"],
+                    "not_verified": [],
+                }
+            )
+            out = json.dumps(
+                {"ok": True, "result": {"messages": [{"role": "assistant", "text": f"```json\n{reply_json}\n```"}]}}
+            )
+            return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout='{"ok": true}', stderr="")
+
+    monkeypatch.setattr(orca_bridge, "orca_exe", lambda: "orca")
+    monkeypatch.setattr(orca_bridge.subprocess, "run", fake_run)
+
+    live = orca_bridge.chat_send_to_bot(
+        "bot:Argus",
+        "L1",
+        "Checar gateway",
+        "Medir 8933",
+        worktree_path=wt,
+        wait_seconds=30,
+        steer_now=True,
+        leases_path=leases,
+    )
+    assert live["ok"] is True, live["validation_errors"]
+    assert live["session_id"] == "orca_session_id:sess-argus-live"
+    assert live["parsed_response"] is not None
+    assert live["parsed_response"]["verdict"] == "pass"
+    assert any(c[1:3] == ["agent", "send"] and "--now" in c for c in calls)
+    assert any(c[1:3] == ["agent", "wait"] and "req-wait-99" in c for c in calls)
+
+
+def test_watch_github_pr_valida_ref_e_dry_run() -> None:
+    short = orca_bridge.watch_github_pr("RaphaelVitoi/Site#145", dry_run=True)
+    assert short["ok"] is True
+    assert short["bot"] == "Fio"
+    assert "watch-pr" in short["command"]
+
+    full = orca_bridge.watch_github_pr("https://github.com/RaphaelVitoi/Site/pull/145", bot="Virtus", dry_run=True)
+    assert full["ok"] is True
+    assert full["bot"] == "Virtus"
+
+    with pytest.raises(ValueError, match="pr_ref invalido"):
+        orca_bridge.watch_github_pr("not-a-valid-pr", dry_run=True)

@@ -160,6 +160,12 @@ Todo despacho programático usa a ponte [`scripts/ops/orca_bridge.py`](../../../
   3. **Contrato único de retorno:** toda resposta cross-CLI devolve o mesmo bloco `orca_handoff_contract.schema.json` (`verdict`, `evidence`, `not_verified`, `conductor`, `hop_count`).
 - **Dois regimes & pool `:free`:** `fractal-delegation` conduz o cotidiano enxuto (`L1`/`L2`/`L3`), e `marionetista` assume orquestração ativa *no-idle* sob ordem explícita ou stall medido; modelos `:free` do OpenRouter/APIs externas funcionam como segunda camada cognitiva (advisory/fallback contra erros correlacionados), jamais como caminho único bloqueante sujeito a `429`.
 
+### 6.5 Primitivas Orca `1.4.309` (Chat Zero-PTY e Integração GitHub/Repos)
+
+- **Transporte `chat-send` zero-PTY:** para acionar qualquer bot Orca em chat (`Virtus`..`Fio`), preferir `python scripts/ops/orca_bridge.py chat-send` (`orca agent send` + `wait` + `read`, `--now` para direcionar turno ativo e `--retry-request` para replay idempotente) em vez de abrir PTY efêmero; manter `dispatch` (`orchestration send`) para agentes em terminal PTY (`claude`/`codex`/`devin`).
+- **Matriz GitHub & Watch de PRs:** `Fio`, `Virtus` e `Kunstwollen` possuem conector GitHub nativo; eventos `ci_failed` (`CI falhou — Site`) e vigílias temporárias (`orca_bridge.py watch-pr <owner/repo#N> --for 2h`) entram por `Fio` em modo read-only via `gh` e escalam para `Virtus`/Tier 1; demais bots leem PRs/repos via `gh` no worktree.
+- **Repos & worktrees:** `Site` ancora `worktreeBaseRef = origin/master` e `.gemini` ancora `worktreeBaseRef = origin/main`, pareados com `orca_worktree_bootstrap.py`.
+
 ## 7. Guardrails (valem em todos os saltos)
 
 - Sem commit/push sem ordem expressa do Tier 0 — ou decisão Tier 1 formalmente
