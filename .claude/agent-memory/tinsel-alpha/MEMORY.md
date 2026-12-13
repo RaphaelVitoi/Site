@@ -714,4 +714,38 @@ ociosidade), aprovada e executada na mesma sessao
   confirmada pela pendencia vscode existente) — feudo do Codex, zero edicao
   nele. Corrida 23:59 de hoje: as 23:45 ainda armada (ultimo rc=0 em 11/12,
   proxima hoje 23:59); resultado nao verificado nesta sessao.
-- `#fato` **Bridge perdia reply tardio de bot — corrigido + pendencia virtus (2026-12-13, ordem "analise, faca o tratamento, sincronize e coloque em stage").** dispatch_to_bot fechava o terminal efemero no finally mesmo sem reply na janela (`--wait 90`): Virtus respondeu em 7m32s, reply virou `terminal_not_found` (entrega msg_dfb3599401af, req_3397ebb96682). Correcao em scripts/ops/orca_bridge.py: com wait>0 e sem reply, terminal fica aberto (`reply_pending=true`, coleta via inbox do handle); erro de send segue fechando no finally. Teste novo test_dispatch_to_bot_mantem_terminal_aberto_com_reply_pendente (RED->GREEN, suite orca 20 passed). Discrepancia medida: a lição que a Virtus afirmou ter gravado em memory/bridge-dispatch.md nao existe no disco dela (busca recursiva vazia; agent-memory/virtus/MEMORY.md mtime 08:57 sem mencao) — registrado em ~/.gemini/pendencias/virtus/2026-12-13-bridge-dispatch-ausente.md (§8.7, zero edicao no feudo dela).
+- `#fato` **Bridge perdia reply tardio de bot — corrigido + pendencia virtus
+  (2026-12-13, ordem "analise, faca o tratamento, sincronize e coloque em
+  stage").** dispatch_to_bot fechava o terminal efemero no finally mesmo sem
+  reply na janela (`--wait 90`): Virtus respondeu em 7m32s, reply virou
+  `terminal_not_found` (entrega msg_dfb3599401af, req_3397ebb96682). Correcao em
+  scripts/ops/orca_bridge.py: com wait>0 e sem reply, terminal fica aberto
+  (`reply_pending=true`, coleta via inbox do handle); erro de send segue
+  fechando no finally. Teste novo
+  test_dispatch_to_bot_mantem_terminal_aberto_com_reply_pendente (RED->GREEN,
+  suite orca 20 passed). Discrepancia medida: a lição que a Virtus afirmou ter
+  gravado em memory/bridge-dispatch.md nao existe no disco dela (busca recursiva
+  vazia; agent-memory/virtus/MEMORY.md mtime 08:57 sem mencao) — registrado em
+  ~/.gemini/pendencias/virtus/2026-12-13-bridge-dispatch-ausente.md (§8.7, zero
+  edicao no feudo dela).
+
+## 2026-12-13 — Encerramento Argus HM2 + devolutoria (ordem Tier 0)
+
+- `#fato` **Argus encerrado no HM2 L1 `req_ee77e47219a6` (ordem "pode o
+  encerramento e devolutoria pro Argus; esta ativo sem necessidade, monitorando
+  tarefa ja finalizada").** Medido: transcript `done` (envelope validado
+  `--require-devolutorio` ok:true/exit 0, item HM2 Done, propagacao MEMORY.md
+  162/240) mas `agent show` seguia `working` com updatedAt congelado —
+  divergencia hook transcript/show. Tier 1 registrou o RL pendente declarado em
+  `not_verified` do envelope (ledger `data/orca_rl_ledger.jsonl` sequence=5,
+  reward=0.8, idempotente por request_id) e enviou encerramento via
+  `chat-send --now` (`req_2703f0623d11`, send
+  `908d2688-44a4-45ad-ae18-3be010f9d99b`, sessao `905afca9...`): parar
+  monitoramento/poll, residuais nomeados nao sao vigilancia ativa, standby ate
+  novo despacho. Devolutoria dele na thread: "Encerrado req_ee77e47219a6
+  (confirmacao req_2703f0623d11, RL sequence=5 reward=0.8) — standby/idle ate
+  novo despacho expresso" + envelope JSON; read state `done`. Residual
+  declarado: badge `agent show` segue `working` (updatedAt parado na
+  confirmacao, rechecagem +8s identica) — sem primitiva de stop para chat nativo
+  (`orchestration worker-stop` e para Dispatch PTY supervisionado, nao usado).
+  Sem commit (sem ordem expressa); ledger e esta memoria unstaged.
