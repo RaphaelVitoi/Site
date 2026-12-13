@@ -65,8 +65,13 @@
   },
   "read_config_from": {
     "agents_standard": true,
-    "cursor": true,
-    "windsurf": true,
-    "claude": true
+    "cursor": false,
+    "windsurf": false,
+    "claude": true,
+    "copilot": false,
+    "codex": false,
+    "kiro": false,
+    "opencode": false,
+    "zed": false
   }
 }
