@@ -115,6 +115,31 @@ missão pedir a métrica — não virar cerimônia.
 6. **Tier 1 → Tier 0:** “resolvido” + pormenores que importam (decisão,
    números-chave, residuais, dependências nomeadas do dono). Nada além.
 
+### 6.1 Fast-paths por classe de risco (`L1` / `L2` / `L3`)
+
+Pela Navalha de Occam, não rode 7 saltos em tarefa simples — escolha a profundidade pelo risco:
+
+| Classe | Quando usar | Cadeia | Propagação / Gate |
+| :--- | :--- | :--- | :--- |
+| **`L1`** (fast-path) | Auditoria read-only, triagem de CI/PR, re-medição pontual (`0` escrita) | `Tier 1 → Argus\|Sentinela\|Aeris\|Fio\|Kunstwollen → Tier 1` | Sem `Virtus`, sem `Ars`, sem propagação 6/6 (`read_only: true`) |
+| **`L2`** (execução focada) | Tarefa bem especificada de arquivo/escopo restrito | `Tier 1 → Virtus → (Artifex + Sentinela/Ars) → Virtus → Tier 1` | Propagação apenas nos nós atuantes |
+| **`L3`** (pirâmide completa) | Release, mudança multi-camada, arquitetura ou alto risco | Cadeia integral + pre-mortem `Kunstwollen` + gate `Ars` + propagação 6/6 | Obrigatório gate bloqueante + `revisoes_de_ancora` |
+
+### 6.2 Fronteira única (`RACI` sem sobreposição) e contrato tipado
+
+Cada bot tem uma responsabilidade primária exclusiva para evitar retrabalho entre pares:
+
+- **`Virtus`**: orquestração, decomposição de missões `L2`/`L3`, hub de remotos de escrita sob ordem.
+- **`Ars`**: gate bloqueante de evidência e consistência, fila de re-medição, substituto da `Virtus`.
+- **`Sentinela`**: execução e reprodução de gates técnicos (`pytest`, `tsc`, `lint`, Playwright/CWV/a11y).
+- **`Argus`**: inventário, censo bruto read-only de logs, portas, worktrees e estado de repo.
+- **`Artifex`**: implementação cirúrgica de código/scripts em worktree isolado (`orca_worktree_bootstrap.py`).
+- **`Aeris`**: telemetria longitudinal recursiva (passado, ETAs, anomalias, coleta `23:30`).
+- **`Kunstwollen`**: análise preditiva sistêmica (cenários futuros, pre-mortem) + criação conceitual.
+- **`Fio`**: auditoria Tier 1b, segunda opinião e triagem GitHub/Linear/Slack sob demanda.
+
+Todo despacho programático usa a ponte [`scripts/ops/orca_bridge.py`](../../../scripts/ops/orca_bridge.py) e retorna bloco JSON validado pelo contrato [`schemas/orca_handoff_contract.schema.json`](../../../schemas/orca_handoff_contract.schema.json).
+
 ## 7. Guardrails (valem em todos os saltos)
 
 - Sem commit/push sem ordem expressa do Tier 0 — ou decisão Tier 1 formalmente
@@ -212,6 +237,12 @@ Ordem do ritual: Aeris coleta (23:30) → digest com marcos/anomalias →
 Kunstwollen converte os padrões recursivos em cenários preditivos registrados
 para backtest → Tier 1 higieniza memórias e trata as nomeações → ledger de
 calibração das 23:59 lê o dia já tratado.
+
+### Invariante de memória Orca 1.4.308 (`union-merge`) e teto de 240 chars
+
+- **Nunca deletar/reescrever linhas `· from:` externamente:** o daemon do Orca `1.4.308` sincroniza `MEMORY.md` por union-merge linha a linha — remoções feitas fora do chat do bot são re-injetadas e duplicam entradas anteriores.
+- **Teto estrito de 240 caracteres:** toda nova entrada adicionada em `MEMORY.md` tem no máximo 240 caracteres (marco + ponteiro); detalhes episódicos e históricos vão para `memory/YYYY-MM.md` ou `memory/<topico>.md`.
+- **Compactação nativa e auditoria:** compactação de linhas `· from:` antigas ocorre apenas dentro do chat próprio do bot; a higiene automatizada é verificada por `python scripts/ops/orca_bridge.py memory-audit --json`.
 
 **Governança das frases-essência (Tier 1):** cada membro carrega no índice
 pré-sessão (MEMORY.md) a frase-símbolo do próprio nome — o menor substrato

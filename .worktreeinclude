@@ -1,4 +1,5 @@
 # Arquivos ignorados copiados para novos worktrees (segredos ficam aqui, nunca no git)
+# Nota (Upgrade 5): frontend/prisma/dev.db e clonado via SQLite backup() WAL-safe em scripts/ops/orca_worktree_bootstrap.py
 .env.local
 frontend/.env.local
 frontend/.env

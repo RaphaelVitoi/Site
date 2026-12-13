@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://site.local/schemas/orca_handoff_contract.schema.json",
+  "title": "Orca Handoff Contract",
+  "description": "Contrato estruturado de despacho (Tier 1 -> Equipe Orca) e retorno verificavel por bot.",
+  "$ref": "#/$defs/handoffResponse",
+  "$defs": {
+    "tier": {
+      "type": "string",
+      "enum": ["L1", "L2", "L3"]
+    },
+    "dispatchEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "request_id",
+        "tier",
+        "sender",
+        "recipient",
+        "subject",
+        "task",
+        "read_only"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^req_[a-f0-9]{12}$"
+        },
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "sender": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recipient": {
+          "type": "string",
+          "pattern": "^bot:[A-Za-z0-9_-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "task": {
+          "type": "string",
+          "minLength": 1
+        },
+        "read_only": {
+          "type": "boolean"
+        },
+        "tier0_window": {
+          "type": "string",
+          "minLength": 1
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "handoffResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "request_id",
+        "tier",
+        "bot",
+        "verdict",
+        "evidence",
+        "not_verified"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^req_[a-f0-9]{12}$"
+        },
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "bot": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["pass", "fail", "blocked", "info"]
+        },
+        "changed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not_verified": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "residuals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "next_action": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

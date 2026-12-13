@@ -3,8 +3,7 @@
 # referenciados pelo .worktreeinclude (nunca neste arquivo).
 scripts:
   setup: |
-    npm install
-    uv sync --all-groups --all-extras
+    python scripts/ops/orca_worktree_bootstrap.py --install --json
 setupAgentStartupPolicy: wait-for-setup
 defaultTabs:
   - title: Agent
