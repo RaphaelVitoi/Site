@@ -221,9 +221,137 @@ def test_apply_fleet_models_perfis_e_dry_run() -> None:
     for name, mapping in orca_bridge.FLEET_MODEL_PROFILES.items():
         assert set(mapping.keys()) == set(orca_bridge.TEAM_BOTS), name
 
+    opt = orca_bridge.FLEET_MODEL_PROFILES["optimized"]
+    assert opt["Virtus"][1] == "max"
+    assert opt["Aeris"][1] == "max"
+    assert opt["Sentinela"][1] == "xhigh"
+    assert opt["Argus"][1] == "high"
+
     dry = orca_bridge.apply_fleet_models("fallback-no-promo", dry_run=True)
     assert dry["ok"] is True
     assert dry["dry_run"] is True
     assert len(dry["changes"]) == 8
     by_bot = {c["bot"]: c for c in dry["changes"]}
     assert "muse-ember" not in by_bot["Virtus"]["model"]
+
+
+def test_anti_loop_rejeita_hop_excedido_e_valida_conductor() -> None:
+    with pytest.raises(ValueError, match="anti-loop"):
+        orca_bridge.build_dispatch_envelope(
+            "bot:Argus",
+            "L1",
+            "Checar loop",
+            "Nao deve passar",
+            origin_conductor="devin",
+            hop_count=3,
+            max_hops=3,
+        )
+
+    ok_resp, errs, data = orca_bridge.validate_handoff_response(
+        {
+            "schema_version": "1.0",
+            "request_id": "req_0123456789ab",
+            "tier": "L1",
+            "bot": "Fio",
+            "verdict": "pass",
+            "evidence": ["gh pr checks 0 fails"],
+            "not_verified": [],
+            "conductor": "claude-code",
+            "hop_count": 1,
+        }
+    )
+    assert ok_resp is True, errs
+    assert data is not None
+    assert data["conductor"] == "claude-code"
+
+    bad_resp, bad_errs, _ = orca_bridge.validate_handoff_response(
+        {
+            "schema_version": "1.0",
+            "request_id": "req_0123456789ab",
+            "tier": "L1",
+            "bot": "Fio",
+            "verdict": "pass",
+            "evidence": ["x"],
+            "not_verified": [],
+            "conductor": "desconhecido",
+            "hop_count": 9,
+        }
+    )
+    assert bad_resp is False
+    assert any("conductor" in e for e in bad_errs)
+    assert any("hop_count" in e for e in bad_errs)
+
+
+def test_worktree_lease_trava_escrita_concorrente_e_libera_apos_ttl(tmp_path: Path) -> None:
+    leases = tmp_path / "worktree-leases.json"
+    wt = tmp_path / "wt-alpha"
+    wt.mkdir()
+
+    acq = orca_bridge.acquire_worktree_lease(
+        wt, "devin:bot:Artifex", ttl_seconds=60, request_id="req_111111111111", leases_path=leases, now=1000.0
+    )
+    assert acq["ok"] is True
+
+    # Leitores em paralelo nao bloqueiam (Lei Zero-Interferencia).
+    ro_check = orca_bridge.check_worktree_write_lock(
+        wt, "claude-code:bot:Argus", read_only=True, leases_path=leases, now=1010.0
+    )
+    assert ro_check["allowed"] is True
+
+    # Segundo escritor diferente no mesmo worktree e bloqueado antes do TTL.
+    wr_check = orca_bridge.check_worktree_write_lock(
+        wt, "codex:bot:Fio", read_only=False, leases_path=leases, now=1010.0
+    )
+    assert wr_check["allowed"] is False
+    assert "orca worktree create" in wr_check["reason"]
+
+    # Mesmo dono segue liberado; apos TTL expirar, outro escritor passa.
+    same_owner = orca_bridge.check_worktree_write_lock(
+        wt, "devin:bot:Artifex", read_only=False, leases_path=leases, now=1010.0
+    )
+    assert same_owner["allowed"] is True
+    expired = orca_bridge.check_worktree_write_lock(
+        wt, "codex:bot:Fio", read_only=False, leases_path=leases, now=1070.0
+    )
+    assert expired["allowed"] is True
+
+    rel = orca_bridge.release_worktree_lease(wt, owner="devin:bot:Artifex", leases_path=leases, now=1010.0)
+    assert rel["released"] is True
+
+
+def test_dispatch_via_fio_mailbox_dry_run_e_bloqueio_escrita(tmp_path: Path) -> None:
+    leases = tmp_path / "worktree-leases.json"
+    wt = tmp_path / "wt-beta"
+    wt.mkdir()
+
+    dry = orca_bridge.dispatch_via_fio_mailbox(
+        "bot:Sentinela",
+        "L1",
+        "Auditar build",
+        "Rodar lint e smoke",
+        origin_conductor="copilot",
+        hop_count=1,
+        worktree_path=wt,
+        dry_run=True,
+        leases_path=leases,
+    )
+    assert dry["ok"] is True
+    assert dry["via_mailbox"] == "bot:Fio"
+    assert dry["envelope"]["origin_conductor"] == "copilot"
+    assert dry["envelope"]["hop_count"] == 1
+    assert dry["envelope"]["max_hops"] == 3
+    assert "Mailbox=bot:Fio -> Alvo=bot:Sentinela" in dry["body"]
+
+    orca_bridge.acquire_worktree_lease(wt, "antigravity:tier1", leases_path=leases)
+    with pytest.raises(RuntimeError, match="bloqueado para escrita"):
+        orca_bridge.dispatch_via_fio_mailbox(
+            "bot:Artifex",
+            "L2",
+            "Editar rota",
+            "Aplicar patch",
+            origin_conductor="devin",
+            worktree_path=wt,
+            write_owner="devin:bot:Artifex",
+            dry_run=True,
+            leases_path=leases,
+        )

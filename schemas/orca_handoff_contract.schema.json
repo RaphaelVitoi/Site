@@ -9,6 +9,19 @@
       "type": "string",
       "enum": ["L1", "L2", "L3"]
     },
+    "conductor": {
+      "type": "string",
+      "enum": [
+        "antigravity",
+        "claude-code",
+        "codex",
+        "devin",
+        "copilot",
+        "opencode",
+        "hermes",
+        "orca-bot"
+      ]
+    },
     "dispatchEnvelope": {
       "type": "object",
       "additionalProperties": false,
@@ -63,6 +76,31 @@
           "items": {
             "type": "string"
           }
+        },
+        "origin_conductor": {
+          "$ref": "#/$defs/conductor"
+        },
+        "hop_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "max_hops": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "via_mailbox": {
+          "type": "string",
+          "pattern": "^bot:[A-Za-z0-9_-]+$"
+        },
+        "worktree_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "write_owner": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
@@ -126,6 +164,14 @@
         },
         "next_action": {
           "type": "string"
+        },
+        "conductor": {
+          "$ref": "#/$defs/conductor"
+        },
+        "hop_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
         }
       }
     }

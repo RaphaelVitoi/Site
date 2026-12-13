@@ -151,6 +151,15 @@ Todo despacho programático usa a ponte [`scripts/ops/orca_bridge.py`](../../../
 - **Teto de frota (32 GB RAM / 16 cores):** no máximo **`2` bots em fan-out simultâneo** (`<= 8` subagentes ativos concorrentes); proibido fan-out disparado a partir de broadcast na sala `Equipe Orca`.
 - **Profundidade vs. largura:** `subagent_depth = 1` no OpenCode trava recursão dentro da sessão do bot (`pai -> até 4 subagentes folha`, sem netos), enquanto `nestedWorkerMaxDepth` no Orca controla saltos entre sessões/bots (recomendado `2–3` na UI em vez de `4`).
 
+### 6.4 Barramento Cross-CLI via `Fio`, Lei Zero-Interferência e Pool OpenRouter
+
+- **Interoperabilidade via `ORCA_TERMINAL_HANDLE` e `Fio` Mailbox:** sessões `agy`, `claude`, `devin`, `copilot`, `codex` e `hermes` executadas no terminal Orca interoperam com os 8 bots via `python scripts/ops/orca_bridge.py mailbox --to bot:<Alvo> --origin <condutor>`, compartilhando conectores (GitHub/Linear/Slack/Composio), plugins e worktrees sem silos.
+- **Três travas obrigatórias no barramento:**
+  1. **Anti-loop (`request_id`, `origin_conductor`, `hop_count < max_hops`):** `L1`/`L2` permitem até `3` saltos e `L3` até `5`; sala `Equipe Orca` deve operar com `replyMode: mentions`.
+  2. **Um executor por worktree (`lease-check` / `lease-release`):** leitores paralelos (`read_only: true`) nunca bloqueiam; escrita concorrente por outro dono exige worktree filho isolado (`orca worktree create` + `orca_worktree_bootstrap.py`).
+  3. **Contrato único de retorno:** toda resposta cross-CLI devolve o mesmo bloco `orca_handoff_contract.schema.json` (`verdict`, `evidence`, `not_verified`, `conductor`, `hop_count`).
+- **Dois regimes & pool `:free`:** `fractal-delegation` conduz o cotidiano enxuto (`L1`/`L2`/`L3`), e `marionetista` assume orquestração ativa *no-idle* sob ordem explícita ou stall medido; modelos `:free` do OpenRouter/APIs externas funcionam como segunda camada cognitiva (advisory/fallback contra erros correlacionados), jamais como caminho único bloqueante sujeito a `429`.
+
 ## 7. Guardrails (valem em todos os saltos)
 
 - Sem commit/push sem ordem expressa do Tier 0 — ou decisão Tier 1 formalmente

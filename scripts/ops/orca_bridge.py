@@ -21,6 +21,11 @@ DEFAULT_OPENCODE_CONFIG = Path.home() / ".config" / "opencode" / "opencode.json"
 TEAM_BOTS = ("Virtus", "Ars", "Artifex", "Argus", "Sentinela", "Aeris", "Kunstwollen", "Fio")
 VALID_TIERS = frozenset({"L1", "L2", "L3"})
 VALID_VERDICTS = frozenset({"pass", "fail", "blocked", "info"})
+VALID_CONDUCTORS = frozenset(
+    {"antigravity", "claude-code", "codex", "devin", "copilot", "opencode", "hermes", "orca-bot"}
+)
+DEFAULT_LEASES_PATH = Path.home() / ".orca" / "worktree-leases.json"
+DEFAULT_LEASE_TTL_SECONDS = 1800
 _REQUEST_ID_RE = re.compile(r"^req_[a-f0-9]{12}$")
 _RECIPIENT_RE = re.compile(r"^bot:[A-Za-z0-9_-]+$")
 _FENCED_JSON_RE = re.compile(r"```json\s*(\{.*?\})\s*```", re.DOTALL | re.IGNORECASE)
@@ -32,24 +37,24 @@ MAX_OWN_MCPS_PER_BOT = 4
 
 FLEET_MODEL_PROFILES: dict[str, dict[str, tuple[str, str]]] = {
     "optimized": {
-        "Virtus": ("opencode/muse-ember-1.1-free", "high"),
-        "Ars": ("opencode/deepseek-v4.1-flash-free", "high"),
-        "Artifex": ("opencode/muse-ember-1.1-free", "high"),
-        "Sentinela": ("opencode/nemotron-3.5-super-vl-free", "medium"),
-        "Argus": ("opencode/hy4-flash-free", "low"),
-        "Aeris": ("opencode/nemotron-3.5-lightning-free", "medium"),
-        "Kunstwollen": ("opencode/muse-ember-1.1-free", "high"),
-        "Fio": ("opencode/deepseek-v4.1-flash-free", "high"),
+        "Virtus": ("opencode/muse-ember-1.1-free", "max"),
+        "Ars": ("opencode/deepseek-v4.1-flash-free", "max"),
+        "Artifex": ("opencode/muse-ember-1.1-free", "max"),
+        "Sentinela": ("opencode/nemotron-3.5-super-vl-free", "xhigh"),
+        "Argus": ("opencode/hy4-flash-free", "high"),
+        "Aeris": ("opencode/deepseek-v4.1-flash-free", "max"),
+        "Kunstwollen": ("opencode/muse-ember-1.1-free", "max"),
+        "Fio": ("opencode/deepseek-v4.1-flash-free", "max"),
     },
     "fallback-no-promo": {
-        "Virtus": ("opencode/deepseek-v4.1-flash-free", "high"),
-        "Ars": ("opencode/deepseek-v4.1-flash-free", "high"),
-        "Artifex": ("opencode/deepseek-v4.1-flash-free", "high"),
-        "Sentinela": ("opencode/nemotron-3.5-super-vl-free", "medium"),
-        "Argus": ("opencode/hy4-flash-free", "low"),
-        "Aeris": ("opencode/nemotron-3.5-lightning-free", "medium"),
-        "Kunstwollen": ("opencode/nemotron-3.5-super-vl-free", "high"),
-        "Fio": ("opencode/deepseek-v4.1-flash-free", "high"),
+        "Virtus": ("opencode/deepseek-v4.1-flash-free", "max"),
+        "Ars": ("opencode/deepseek-v4.1-flash-free", "max"),
+        "Artifex": ("opencode/deepseek-v4.1-flash-free", "max"),
+        "Sentinela": ("opencode/nemotron-3.5-super-vl-free", "xhigh"),
+        "Argus": ("opencode/hy4-flash-free", "high"),
+        "Aeris": ("opencode/deepseek-v4.1-flash-free", "max"),
+        "Kunstwollen": ("opencode/nemotron-3.5-super-vl-free", "xhigh"),
+        "Fio": ("opencode/deepseek-v4.1-flash-free", "max"),
     },
 }
 
@@ -106,12 +111,28 @@ def build_dispatch_envelope(
     tier0_window: str = "active-session",
     constraints: list[str] | None = None,
     request_id: str | None = None,
+    origin_conductor: str = "antigravity",
+    hop_count: int = 0,
+    max_hops: int | None = None,
+    via_mailbox: str | None = None,
+    worktree_path: str | None = None,
+    write_owner: str | None = None,
 ) -> dict[str, Any]:
     """Constroi envelope tipado de despacho conforme `orca_handoff_contract.schema.json`."""
     if tier not in VALID_TIERS:
         raise ValueError(f"Tier invalido {tier!r}; esperado um de {sorted(VALID_TIERS)}")
     if not _RECIPIENT_RE.match(recipient):
         raise ValueError(f"Destinatario invalido {recipient!r}; esperado formato bot:<Nome>")
+    if origin_conductor not in VALID_CONDUCTORS:
+        raise ValueError(f"origin_conductor invalido {origin_conductor!r}; validos: {sorted(VALID_CONDUCTORS)}")
+    resolved_max_hops = max_hops if max_hops is not None else (5 if tier == "L3" else 3)
+    if not (1 <= resolved_max_hops <= 6):
+        raise ValueError(f"max_hops fora da faixa [1, 6]: {resolved_max_hops}")
+    if hop_count < 0 or hop_count >= resolved_max_hops:
+        raise ValueError(f"Trava anti-loop: hop_count={hop_count} atingiu ou excedeu max_hops={resolved_max_hops}")
+    if via_mailbox is not None and not _RECIPIENT_RE.match(via_mailbox):
+        raise ValueError(f"via_mailbox invalido {via_mailbox!r}; esperado formato bot:<Nome>")
+
     clean_subject = subject.strip()
     if not clean_subject or len(clean_subject) > 160:
         raise ValueError("Subject deve ter entre 1 e 160 caracteres")
@@ -127,7 +148,7 @@ def build_dispatch_envelope(
     merged_constraints = list(constraints or [])
     if read_only:
         merged_constraints.insert(0, "L1 fast-path: somente leitura, zero escrita em codigo/git/remotos.")
-    return {
+    envelope: dict[str, Any] = {
         "schema_version": "1.0",
         "request_id": rid,
         "tier": tier,
@@ -138,12 +159,22 @@ def build_dispatch_envelope(
         "read_only": read_only,
         "tier0_window": tier0_window,
         "constraints": merged_constraints,
+        "origin_conductor": origin_conductor,
+        "hop_count": hop_count,
+        "max_hops": resolved_max_hops,
     }
+    if via_mailbox is not None:
+        envelope["via_mailbox"] = via_mailbox
+    if worktree_path is not None:
+        envelope["worktree_path"] = worktree_path
+    if write_owner is not None:
+        envelope["write_owner"] = write_owner
+    return envelope
 
 
 def render_dispatch_body(envelope: dict[str, Any]) -> str:
     """Renderiza o corpo enviado via `--body-file -` pedindo retorno em bloco JSON estruturado."""
-    response_template = {
+    response_template: dict[str, Any] = {
         "schema_version": "1.0",
         "request_id": envelope["request_id"],
         "tier": envelope["tier"],
@@ -154,10 +185,25 @@ def render_dispatch_body(envelope: dict[str, Any]) -> str:
         "not_verified": ["<declarar tudo que nao foi executado>"],
         "residuals": [],
         "next_action": "",
+        "conductor": "orca-bot",
+        "hop_count": int(envelope.get("hop_count", 0)) + 1,
     }
-    lines = [
+    header_parts = [
         f"TIER1 DISPATCH [{envelope['tier']}] request_id={envelope['request_id']} read_only={envelope['read_only']}",
-        f"Janela Tier 0: {envelope.get('tier0_window', 'active-session')}",
+        (
+            f"Condutor={envelope.get('origin_conductor', 'antigravity')} "
+            f"hop={envelope.get('hop_count', 0)}/{envelope.get('max_hops', 3)} "
+            f"Janela Tier 0={envelope.get('tier0_window', 'active-session')}"
+        ),
+    ]
+    if envelope.get("via_mailbox"):
+        header_parts.append(f"Mailbox={envelope['via_mailbox']} -> Alvo={envelope['recipient']}")
+    if envelope.get("worktree_path"):
+        header_parts.append(
+            f"Worktree={envelope['worktree_path']} write_owner={envelope.get('write_owner') or 'read-only'}"
+        )
+    lines = [
+        *header_parts,
         "",
         "Missao:",
         envelope["task"],
@@ -220,6 +266,8 @@ def validate_handoff_response(
         "not_verified",
         "residuals",
         "next_action",
+        "conductor",
+        "hop_count",
     }
     extra = sorted(set(data) - allowed_keys)
     if extra:
@@ -251,6 +299,12 @@ def validate_handoff_response(
                 errors.append(f"{list_field} deve ser lista de strings")
     if "next_action" in data and not isinstance(data["next_action"], str):
         errors.append("next_action deve ser string")
+    if "conductor" in data and data["conductor"] not in VALID_CONDUCTORS:
+        errors.append(f"conductor invalido: {data['conductor']!r}")
+    if "hop_count" in data:
+        hc = data["hop_count"]
+        if isinstance(hc, bool) or not isinstance(hc, int) or not (0 <= hc <= 6):
+            errors.append(f"hop_count invalido: {hc!r}")
 
     return not errors, errors, data
 
@@ -282,6 +336,103 @@ def _poll_inbox(handle: str, wait_seconds: float) -> tuple[bool, str | None]:
     return False, None
 
 
+def _normalize_worktree_key(worktree_path: Path | str) -> str:
+    return Path(worktree_path).resolve().as_posix().lower()
+
+
+def _load_active_leases(leases_path: Path, *, now: float | None = None) -> dict[str, dict[str, Any]]:
+    current = time.time() if now is None else now
+    if not leases_path.is_file():
+        return {}
+    try:
+        raw = json.loads(leases_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    return {k: v for k, v in raw.items() if isinstance(v, dict) and float(v.get("expires_at", 0.0)) > current}
+
+
+def check_worktree_write_lock(
+    worktree_path: Path | str,
+    owner: str,
+    *,
+    read_only: bool = False,
+    leases_path: Path = DEFAULT_LEASES_PATH,
+    now: float | None = None,
+) -> dict[str, Any]:
+    """Trava de 1 escritor por worktree (Lei Zero-Interferencia); leitores nunca bloqueiam."""
+    wt_key = _normalize_worktree_key(worktree_path)
+    if read_only:
+        return {"allowed": True, "read_only": True, "worktree_key": wt_key, "holder": None}
+    active = _load_active_leases(leases_path, now=now)
+    holder = active.get(wt_key)
+    if holder and holder.get("owner") != owner:
+        return {
+            "allowed": False,
+            "read_only": False,
+            "worktree_key": wt_key,
+            "holder": holder,
+            "reason": (
+                f"Worktree '{wt_key}' bloqueado para escrita por '{holder.get('owner')}' "
+                "(request_id="
+                f"{holder.get('request_id')}); crie um worktree filho via `orca worktree create` + "
+                "`orca_worktree_bootstrap.py`."
+            ),
+        }
+    return {"allowed": True, "read_only": False, "worktree_key": wt_key, "holder": holder}
+
+
+def acquire_worktree_lease(
+    worktree_path: Path | str,
+    owner: str,
+    *,
+    ttl_seconds: int = DEFAULT_LEASE_TTL_SECONDS,
+    request_id: str | None = None,
+    leases_path: Path = DEFAULT_LEASES_PATH,
+    now: float | None = None,
+) -> dict[str, Any]:
+    """Adquire lease exclusivo de escrita em um worktree apos checar colisao."""
+    current = time.time() if now is None else now
+    lock = check_worktree_write_lock(worktree_path, owner, read_only=False, leases_path=leases_path, now=current)
+    if not lock["allowed"]:
+        raise RuntimeError(lock["reason"])
+    active = _load_active_leases(leases_path, now=current)
+    wt_key = lock["worktree_key"]
+    entry = {
+        "owner": owner,
+        "request_id": request_id or "",
+        "acquired_at": round(current, 3),
+        "expires_at": round(current + max(1, ttl_seconds), 3),
+    }
+    active[wt_key] = entry
+    leases_path.parent.mkdir(parents=True, exist_ok=True)
+    leases_path.write_text(json.dumps(active, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"ok": True, "worktree_key": wt_key, "lease": entry}
+
+
+def release_worktree_lease(
+    worktree_path: Path | str,
+    *,
+    owner: str | None = None,
+    force: bool = False,
+    leases_path: Path = DEFAULT_LEASES_PATH,
+    now: float | None = None,
+) -> dict[str, Any]:
+    """Libera o lease de escrita de um worktree (somente pelo dono, salvo `--force`)."""
+    wt_key = _normalize_worktree_key(worktree_path)
+    active = _load_active_leases(leases_path, now=now)
+    holder = active.get(wt_key)
+    if not holder:
+        return {"ok": True, "released": False, "worktree_key": wt_key}
+    if not force and owner and holder.get("owner") != owner:
+        raise RuntimeError(f"Lease pertence a '{holder.get('owner')}', nao a '{owner}'.")
+    del active[wt_key]
+    leases_path.parent.mkdir(parents=True, exist_ok=True)
+    leases_path.write_text(json.dumps(active, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"ok": True, "released": True, "worktree_key": wt_key}
+
+
 def dispatch_to_bot(
     recipient: str,
     tier: str,
@@ -293,9 +444,18 @@ def dispatch_to_bot(
     wait_seconds: float = 0.0,
     tier0_window: str = "active-session",
     constraints: list[str] | None = None,
+    origin_conductor: str = "antigravity",
+    hop_count: int = 0,
+    max_hops: int | None = None,
+    via_mailbox: str | None = None,
+    write_owner: str | None = None,
+    leases_path: Path = DEFAULT_LEASES_PATH,
 ) -> dict[str, Any]:
     """Despacha tarefa estruturada usando terminal efemero proprio com cleanup garantido em `finally`."""
     t0 = time.monotonic()
+    wt_resolved = (worktree_path or REPO_ROOT).resolve()
+    wt = wt_resolved.as_posix()
+    resolved_owner = write_owner or f"{origin_conductor}:{recipient}"
     envelope = build_dispatch_envelope(
         recipient,
         tier,
@@ -303,10 +463,20 @@ def dispatch_to_bot(
         task,
         tier0_window=tier0_window,
         constraints=constraints,
+        origin_conductor=origin_conductor,
+        hop_count=hop_count,
+        max_hops=max_hops,
+        via_mailbox=via_mailbox,
+        worktree_path=wt,
+        write_owner=None if tier == "L1" else resolved_owner,
     )
+    if not envelope["read_only"]:
+        lock = check_worktree_write_lock(wt_resolved, resolved_owner, read_only=False, leases_path=leases_path)
+        if not lock["allowed"]:
+            raise RuntimeError(lock["reason"])
     resolved_msg_type = msg_type or ("question" if wait_seconds > 0 or tier == "L1" else "handoff")
-    wt = (worktree_path or REPO_ROOT).resolve().as_posix()
     title = f"TIER1-BRIDGE-{envelope['request_id'][-6:]}"
+    send_recipient = via_mailbox or recipient
 
     created = _run_orca(["terminal", "create", "--worktree", f"path:{wt}", "--title", title, "--keep-open", "--json"])
     handle = _extract_terminal_handle(created)
@@ -327,7 +497,7 @@ def dispatch_to_bot(
                 "--from",
                 handle,
                 "--to",
-                recipient,
+                send_recipient,
                 "--type",
                 resolved_msg_type,
                 "--subject",
@@ -650,7 +820,79 @@ def apply_fleet_models(profile: str, *, dry_run: bool = False) -> dict[str, Any]
             applied_effort = None
         changes.append({"bot": bot, "model": model, "effort": applied_effort, "applied": True})
 
-    return {"ok": True, "profile": profile, "dry_run": dry_run, "changes": changes}
+    return {
+        "ok": True,
+        "profile": profile,
+        "dry_run": dry_run,
+        "changes": changes,
+    }
+
+
+def dispatch_via_fio_mailbox(
+    target: str,
+    tier: str,
+    subject: str,
+    task: str,
+    *,
+    origin_conductor: str = "antigravity",
+    hop_count: int = 0,
+    max_hops: int | None = None,
+    worktree_path: Path | None = None,
+    write_owner: str | None = None,
+    wait_seconds: float = 0.0,
+    tier0_window: str = "active-session",
+    constraints: list[str] | None = None,
+    dry_run: bool = False,
+    leases_path: Path = DEFAULT_LEASES_PATH,
+) -> dict[str, Any]:
+    """Roteia despacho cross-CLI via `bot:Fio` impondo anti-loop, trava de escrita e contrato unico."""
+    wt_resolved = (worktree_path or REPO_ROOT).resolve()
+    resolved_owner = write_owner or f"{origin_conductor}:{target}"
+    envelope = build_dispatch_envelope(
+        target,
+        tier,
+        subject,
+        task,
+        sender=f"conductor:{origin_conductor}",
+        tier0_window=tier0_window,
+        constraints=constraints,
+        origin_conductor=origin_conductor,
+        hop_count=hop_count,
+        max_hops=max_hops,
+        via_mailbox="bot:Fio",
+        worktree_path=wt_resolved.as_posix(),
+        write_owner=None if tier == "L1" else resolved_owner,
+    )
+    lock = check_worktree_write_lock(
+        wt_resolved, resolved_owner, read_only=envelope["read_only"], leases_path=leases_path
+    )
+    if not lock["allowed"]:
+        raise RuntimeError(lock["reason"])
+    if dry_run:
+        return {
+            "ok": True,
+            "dry_run": True,
+            "via_mailbox": "bot:Fio",
+            "envelope": envelope,
+            "lease_check": lock,
+            "body": render_dispatch_body(envelope),
+        }
+    return dispatch_to_bot(
+        target,
+        tier,
+        subject,
+        task,
+        worktree_path=wt_resolved,
+        wait_seconds=wait_seconds,
+        tier0_window=tier0_window,
+        constraints=constraints,
+        origin_conductor=origin_conductor,
+        hop_count=hop_count,
+        max_hops=max_hops,
+        via_mailbox="bot:Fio",
+        write_owner=resolved_owner,
+        leases_path=leases_path,
+    )
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -668,6 +910,34 @@ def _build_parser() -> argparse.ArgumentParser:
     p_disp.add_argument("--window", default="active-session")
     p_disp.add_argument("--constraint", action="append", default=[])
     p_disp.add_argument("--json", action="store_true")
+
+    p_mb = sub.add_parser("mailbox", help="Roteia despacho cross-CLI pelo mailbox bot:Fio")
+    p_mb.add_argument("--to", required=True, help="Alvo final bot:<Nome>")
+    p_mb.add_argument("--tier", required=True, choices=sorted(VALID_TIERS))
+    p_mb.add_argument("--subject", required=True)
+    p_mb.add_argument("--task", required=True)
+    p_mb.add_argument("--origin", default="antigravity", choices=sorted(VALID_CONDUCTORS))
+    p_mb.add_argument("--hop", type=int, default=0)
+    p_mb.add_argument("--max-hops", type=int)
+    p_mb.add_argument("--worktree", type=Path, default=REPO_ROOT)
+    p_mb.add_argument("--write-owner")
+    p_mb.add_argument("--wait", type=float, default=0.0)
+    p_mb.add_argument("--window", default="active-session")
+    p_mb.add_argument("--constraint", action="append", default=[])
+    p_mb.add_argument("--dry-run", action="store_true")
+    p_mb.add_argument("--json", action="store_true")
+
+    p_lc = sub.add_parser("lease-check", help="Verifica trava de 1 escritor por worktree")
+    p_lc.add_argument("--worktree", type=Path, default=REPO_ROOT)
+    p_lc.add_argument("--owner", required=True)
+    p_lc.add_argument("--read-only", action="store_true")
+    p_lc.add_argument("--json", action="store_true")
+
+    p_lr = sub.add_parser("lease-release", help="Libera lease de escrita de um worktree")
+    p_lr.add_argument("--worktree", type=Path, default=REPO_ROOT)
+    p_lr.add_argument("--owner")
+    p_lr.add_argument("--force", action="store_true")
+    p_lr.add_argument("--json", action="store_true")
 
     p_st = sub.add_parser("status", help="Snapshot JSON unico da frota Orca")
     p_st.add_argument("--json", action="store_true")
@@ -709,6 +979,32 @@ def main(argv: list[str] | None = None) -> int:
             tier0_window=args.window,
             constraints=args.constraint,
         )
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["ok"] else 1
+    if args.command == "mailbox":
+        result = dispatch_via_fio_mailbox(
+            args.to,
+            args.tier,
+            args.subject,
+            args.task,
+            origin_conductor=args.origin,
+            hop_count=args.hop,
+            max_hops=args.max_hops,
+            worktree_path=args.worktree,
+            write_owner=args.write_owner,
+            wait_seconds=args.wait,
+            tier0_window=args.window,
+            constraints=args.constraint,
+            dry_run=args.dry_run,
+        )
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["ok"] else 1
+    if args.command == "lease-check":
+        result = check_worktree_write_lock(args.worktree, args.owner, read_only=args.read_only)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["allowed"] else 1
+    if args.command == "lease-release":
+        result = release_worktree_lease(args.worktree, owner=args.owner, force=args.force)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if result["ok"] else 1
     if args.command == "status":
