@@ -165,6 +165,10 @@ pmev = [
     "scipy>=1.18.1",
 ]
 
+pmev-data = [
+    "duckdb>=2.0.1",
+]
+
 # Dependencias extras para observabilidade, exportacao OTLP e telemetria da malha Nexus
 monitoring = [
     "opentelemetry-sdk>=1.46.1",
