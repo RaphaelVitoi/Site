@@ -354,7 +354,6 @@ O loop não pune — **reforça o padrão medido e corrige o desvio nomeado** de
 - **Arcabouço Oficial sob Demanda:** registros, contratos, suites e hipóteses ficam indexados em `Site/docs/orca-arcabouco-registros.md` e em `memory/arcabouco-orca.md` nas 8 casas — consultados **apenas sob arbitragem, demanda, palavra-chave ou pesquisa** (`orca_bridge.py registry-query --keyword <termo>`).
 - **Previsão é hipótese a calibrar, nunca estimativa de entrega:** item preditivo (ETA, cenário, `H-KW-01..03`) só vira compromisso com denominadores vivos (`n>=5`/célula) e cobertura medida no backtest (`montecarlo-integrado`), registrado antes do dispatch.
 - **Responsabilidade autopoietica do Tier 1:** por natureza fractal (ascende e descende sempre), todo Tier 1 em comando preserva a integridade, calibração RL e memória (`memory-audit --json`, teto 240 chars e proteção de linhas `· from:`) da Equipe Orca inteira.
-- **Trilogia Obrigatória de Sessão (`33/33/33%` + `/compact`):** toda sessão de membro Orca ou Tier 1 estrutura-se em `Prelúdio` (antevisão $\sigma/\bar{x}_w$ pós-1º input / pré-1º output) → `Interlúdio` (zoom-out sistêmico precursivo + pré-flight nos nós descartados → Checkpoint em $\lfloor 0.33 \cdot W_{\text{eff}}\rfloor$) → `Handoff` (pattern recognition semântico/token bruto → reencontro Checkpoint → retorno a nós iniciais/1º output/1º input em $\lfloor 0.66 \cdot W_{\text{eff}}\rfloor$ e antes de entrega), reativada pós-`/compact` e sob palavras-chave (`nucleo/rules_ssot/modules/session-trilogy-protocol.md`).
 
 ## 14. Referências medidas
 

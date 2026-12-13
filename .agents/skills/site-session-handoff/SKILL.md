@@ -180,11 +180,11 @@ contrato tipado *claimed-once* (`ai-memory` + `deepseek-harness` + `Agent-Standu
 3. **Preservação de comando/saída verificada (`evidence_CommandOutput`):** Toda
    alegação de sucesso exige registro literal do comando executado e seu código de
    saída/contagem após a última edição.
-4. **Trilogia Obrigatória (`Prelúdio → Interlúdio → Handoff`, `33/33/33%` + `/compact`):**
+4. **Trilogia Obrigatória Tier 1 (`Prelúdio → Interlúdio → Handoff`, `33/33/33%` + `/compact`; somente Tier 1 denso/fronteira + `Hydrogen` em duo — exclui Fast Ops `Luna 6`/`3.8 Flash`/`3.5 Flash-Lite`/`Haiku 5.5`, `Hydrogen` solo e Tier 1.5/2/3):**
    executar obrigatoriamente a **Análise Recursiva Completa** antes de emitir o
-   relatório (`pattern recognition` semântico e por token bruto → parada/reencontro no
-   Checkpoint do Interlúdio → retorno aos nós iniciais, 1º output e 1º input). Reativa
-   após `/compact` e sob palavras-chave; ver
+   relatório (`pattern recognition` semântico e por token bruto → reencontro com
+   Checkpoint persistido em disco → retorno aos nós iniciais, 1º output e 1º input).
+   Reativa após `/compact` (`PostCompact` hook) e sob palavras-chave; ver
    `../nucleo/rules_ssot/modules/session-trilogy-protocol.md`.
 
 ## 5. Final response
