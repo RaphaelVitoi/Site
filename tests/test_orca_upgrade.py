@@ -166,3 +166,64 @@ def test_worktree_bootstrap_sanitiza_git_env_e_clona_sqlite_wal(tmp_path: Path) 
 def test_orca_yaml_usa_bootstrap_script() -> None:
     orca_yaml = (SITE_ROOT / "orca.yaml").read_text(encoding="utf-8")
     assert "orca_worktree_bootstrap.py --install --json" in orca_yaml
+
+
+def test_audit_harness_offline_limpo_e_anomalias(tmp_path: Path) -> None:
+    bots_root = tmp_path / "bots"
+    virtus = bots_root / "virtus"
+    virtus.mkdir(parents=True)
+
+    clean_cfg = tmp_path / "opencode_clean.json"
+    clean_cfg.write_text(
+        json.dumps(
+            {
+                "tool_output": {"max_lines": 600, "max_bytes": 24576},
+                "compaction": {"auto": True, "keep": {"tokens": 12000}},
+                "experimental": {"subagent_depth": 1, "location_idle_timeout": "15 minutes"},
+                "agents": {
+                    "explore": {"model": "opencode/hy4-flash-free", "steps": 12},
+                    "general": {"model": "opencode/deepseek-v4.1-flash-free", "steps": 20},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    ok_res = orca_bridge.audit_harness(clean_cfg, bots_root, include_live=False)
+    assert ok_res["status"] == "ok", ok_res["warnings"]
+    assert ok_res["warnings"] == []
+    assert ok_res["residual_hermes_md"] == []
+
+    (virtus / ".hermes.md").write_text("stale", encoding="utf-8")
+    bad_cfg = tmp_path / "opencode_bad.json"
+    bad_cfg.write_text(
+        json.dumps(
+            {
+                "instructions": ["C:/Users/rapha/.gemini/TINSEL.md"],
+                "tool_output": {"max_lines": 2000, "max_bytes": 51200},
+                "experimental": {"subagent_depth": 2},
+                "agents": {},
+            }
+        ),
+        encoding="utf-8",
+    )
+    bad_res = orca_bridge.audit_harness(bad_cfg, bots_root, include_live=False)
+    assert bad_res["status"] == "warn"
+    joined = " | ".join(bad_res["warnings"])
+    assert "TINSEL.md" in joined
+    assert "max_bytes" in joined
+    assert "subagent_depth" in joined
+    assert ".hermes.md" in joined
+    assert "explore" in joined
+
+
+def test_apply_fleet_models_perfis_e_dry_run() -> None:
+    assert set(orca_bridge.FLEET_MODEL_PROFILES) == {"optimized", "fallback-no-promo"}
+    for name, mapping in orca_bridge.FLEET_MODEL_PROFILES.items():
+        assert set(mapping.keys()) == set(orca_bridge.TEAM_BOTS), name
+
+    dry = orca_bridge.apply_fleet_models("fallback-no-promo", dry_run=True)
+    assert dry["ok"] is True
+    assert dry["dry_run"] is True
+    assert len(dry["changes"]) == 8
+    by_bot = {c["bot"]: c for c in dry["changes"]}
+    assert "muse-ember" not in by_bot["Virtus"]["model"]

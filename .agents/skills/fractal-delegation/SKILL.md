@@ -140,6 +140,17 @@ Cada bot tem uma responsabilidade primária exclusiva para evitar retrabalho ent
 
 Todo despacho programático usa a ponte [`scripts/ops/orca_bridge.py`](../../../scripts/ops/orca_bridge.py) e retorna bloco JSON validado pelo contrato [`schemas/orca_handoff_contract.schema.json`](../../../schemas/orca_handoff_contract.schema.json).
 
+### 6.3 Orçamento e Disciplina de Subagentes (Teto 4/bot, Profundidade 1)
+
+| Classe | Subagentes por bot | Regra de paralelismo e escrita | Modelo padrão OpenCode (`opencode.json`) |
+| :--- | :--- | :--- | :--- |
+| **`L1`** | `<= 2` (`Explore` / coleta) | Somente leitura; `Aeris` coleta diária usa `0–1` subagente (`<= 2` apenas em auditoria longitudinal explícita) | `opencode/hy4-flash-free` (`steps: 12`) |
+| **`L2`** | `<= 3` (`Explore` / `General`) | Partição disjunta de leitura; zero escrita concorrente no mesmo arquivo | `Explore` (`hy4`, 12 steps) + `General` (`deepseek-v4.1-flash-free`, 20 steps) |
+| **`L3`** | `<= 4` (teto do harness) | Fatias estritamente disjuntas por path; consolidação obrigatória em envelope JSON único antes da subida | `General` + `Explore` tipados |
+
+- **Teto de frota (32 GB RAM / 16 cores):** no máximo **`2` bots em fan-out simultâneo** (`<= 8` subagentes ativos concorrentes); proibido fan-out disparado a partir de broadcast na sala `Equipe Orca`.
+- **Profundidade vs. largura:** `subagent_depth = 1` no OpenCode trava recursão dentro da sessão do bot (`pai -> até 4 subagentes folha`, sem netos), enquanto `nestedWorkerMaxDepth` no Orca controla saltos entre sessões/bots (recomendado `2–3` na UI em vez de `4`).
+
 ## 7. Guardrails (valem em todos os saltos)
 
 - Sem commit/push sem ordem expressa do Tier 0 — ou decisão Tier 1 formalmente

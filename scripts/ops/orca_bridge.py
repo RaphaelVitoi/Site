@@ -17,6 +17,7 @@ import uuid
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = REPO_ROOT / "schemas" / "orca_handoff_contract.schema.json"
 DEFAULT_BOTS_ROOT = Path.home() / ".orca" / "bots"
+DEFAULT_OPENCODE_CONFIG = Path.home() / ".config" / "opencode" / "opencode.json"
 TEAM_BOTS = ("Virtus", "Ars", "Artifex", "Argus", "Sentinela", "Aeris", "Kunstwollen", "Fio")
 VALID_TIERS = frozenset({"L1", "L2", "L3"})
 VALID_VERDICTS = frozenset({"pass", "fail", "blocked", "info"})
@@ -26,6 +27,31 @@ _FENCED_JSON_RE = re.compile(r"```json\s*(\{.*?\})\s*```", re.DOTALL | re.IGNORE
 _FROM_MARKER = "· from:"
 _BULLET_DATE_RE = re.compile(r"^-\s+(\d{4}-\d{2}-\d{2})\b")
 _MIN_ENFORCED_DATE = "2026-12-13"
+EXPECTED_RUNNING_PLUGINS_MAX = 7
+MAX_OWN_MCPS_PER_BOT = 4
+
+FLEET_MODEL_PROFILES: dict[str, dict[str, tuple[str, str]]] = {
+    "optimized": {
+        "Virtus": ("opencode/muse-ember-1.1-free", "high"),
+        "Ars": ("opencode/deepseek-v4.1-flash-free", "high"),
+        "Artifex": ("opencode/muse-ember-1.1-free", "high"),
+        "Sentinela": ("opencode/nemotron-3.5-super-vl-free", "medium"),
+        "Argus": ("opencode/hy4-flash-free", "low"),
+        "Aeris": ("opencode/nemotron-3.5-lightning-free", "medium"),
+        "Kunstwollen": ("opencode/muse-ember-1.1-free", "high"),
+        "Fio": ("opencode/deepseek-v4.1-flash-free", "high"),
+    },
+    "fallback-no-promo": {
+        "Virtus": ("opencode/deepseek-v4.1-flash-free", "high"),
+        "Ars": ("opencode/deepseek-v4.1-flash-free", "high"),
+        "Artifex": ("opencode/deepseek-v4.1-flash-free", "high"),
+        "Sentinela": ("opencode/nemotron-3.5-super-vl-free", "medium"),
+        "Argus": ("opencode/hy4-flash-free", "low"),
+        "Aeris": ("opencode/nemotron-3.5-lightning-free", "medium"),
+        "Kunstwollen": ("opencode/nemotron-3.5-super-vl-free", "high"),
+        "Fio": ("opencode/deepseek-v4.1-flash-free", "high"),
+    },
+}
 
 
 def orca_exe() -> str:
@@ -493,6 +519,140 @@ def audit_bot_memories(bots_root: Path | None = None, *, max_line_chars: int = 2
     }
 
 
+def _audit_opencode_config(cfg_path: Path) -> tuple[dict[str, Any], list[str]]:
+    """Audita regras globais de subagentes, compaction, tool_output e vazamento TINSEL.md."""
+    warnings: list[str] = []
+    if not cfg_path.is_file():
+        return {"exists": False, "path": str(cfg_path)}, [f"opencode.json ausente: {cfg_path}"]
+
+    data = json.loads(cfg_path.read_text(encoding="utf-8"))
+    instructions = data.get("instructions") or []
+    leaked_tinsel = [str(item) for item in instructions if "tinsel.md" in str(item).lower()]
+    if leaked_tinsel:
+        warnings.append(f"TINSEL.md global vazado em instructions: {leaked_tinsel}")
+
+    exp = data.get("experimental") or {}
+    subagent_depth = exp.get("subagent_depth")
+    if not isinstance(subagent_depth, int) or subagent_depth > 1:
+        warnings.append(f"subagent_depth fora do teto <=1: {subagent_depth!r}")
+
+    tool_output = data.get("tool_output") or {}
+    max_bytes = tool_output.get("max_bytes")
+    if not isinstance(max_bytes, int) or max_bytes > 32768:
+        warnings.append(f"tool_output.max_bytes acima de 32768: {max_bytes!r}")
+
+    agents_raw = data.get("agents") or {}
+    agents_ci = {str(k).lower(): v for k, v in agents_raw.items() if isinstance(v, dict)}
+    for required_agent in ("explore", "general"):
+        cfg = agents_ci.get(required_agent)
+        if not cfg or not cfg.get("model") or not cfg.get("steps"):
+            warnings.append(f"subagente OpenCode '{required_agent}' sem model/steps configurados")
+    explore_steps = (agents_ci.get("explore") or {}).get("steps")
+    if isinstance(explore_steps, int) and explore_steps > 24:
+        warnings.append(f"subagente 'explore' com steps excessivos: {explore_steps}")
+
+    summary = {
+        "exists": True,
+        "path": str(cfg_path),
+        "global_instructions_count": len(instructions),
+        "leaked_tinsel": leaked_tinsel,
+        "subagent_depth": subagent_depth,
+        "location_idle_timeout": exp.get("location_idle_timeout"),
+        "tool_output_max_lines": tool_output.get("max_lines"),
+        "tool_output_max_bytes": max_bytes,
+        "compaction_keep_tokens": ((data.get("compaction") or {}).get("keep") or {}).get("tokens"),
+        "configured_agents": sorted(agents_ci.keys()),
+    }
+    return summary, warnings
+
+
+def _audit_live_orca_surface() -> tuple[dict[str, Any], list[str]]:
+    """Audita plugins ativos, MCPs por bot e snapshot de memoria no runtime Orca."""
+    warnings: list[str] = []
+    plugins_payload = _run_orca(["plugin", "list", "--json"]).get("result", {})
+    plugins = plugins_payload.get("plugins", [])
+    running_plugins = sorted(str(p.get("pluginKey")) for p in plugins if p.get("status") == "running")
+    if len(running_plugins) > EXPECTED_RUNNING_PLUGINS_MAX:
+        warnings.append(f"plugins running ({len(running_plugins)}) acima do teto {EXPECTED_RUNNING_PLUGINS_MAX}")
+
+    bot_mcps: dict[str, list[str]] = {}
+    for bot in TEAM_BOTS:
+        tools_res = _run_orca(["bot", "tools", "--bot", bot, "--json"]).get("result", {})
+        own_names = [str(item.get("name")) for item in tools_res.get("own", [])]
+        bot_mcps[bot] = own_names
+        if "context7" in own_names:
+            warnings.append(f"context7 duplicado nos MCPs proprios de {bot}")
+        if len(own_names) > MAX_OWN_MCPS_PER_BOT:
+            warnings.append(f"{bot} com {len(own_names)} MCPs proprios (teto {MAX_OWN_MCPS_PER_BOT})")
+
+    mem_res = _run_orca(["diagnostics", "memory", "--json"]).get("result", {})
+    host_mem = mem_res.get("host") or {}
+    live_summary = {
+        "running_plugins": running_plugins,
+        "running_plugins_count": len(running_plugins),
+        "bot_own_mcps": bot_mcps,
+        "memory_mb": round((mem_res.get("totalMemory") or 0) / 1048576, 2),
+        "private_memory_mb": round((mem_res.get("totalPrivateMemory") or 0) / 1048576, 2),
+        "cpu_pct": round(float(mem_res.get("totalCpu") or 0.0), 2),
+        "host_memory_pct": round(float(host_mem.get("memoryUsagePercent") or 0.0), 2),
+    }
+    return live_summary, warnings
+
+
+def audit_harness(
+    opencode_config_path: Path = DEFAULT_OPENCODE_CONFIG,
+    bots_root: Path = DEFAULT_BOTS_ROOT,
+    *,
+    include_live: bool = True,
+) -> dict[str, Any]:
+    """Audita integridade enxuta do harness OpenCode + Orca (configs, residuos e runtime)."""
+    opencode_summary, warnings = _audit_opencode_config(Path(opencode_config_path))
+
+    residual_hermes: list[str] = []
+    root = Path(bots_root)
+    if root.is_dir():
+        for d in sorted(root.iterdir()):
+            if d.is_dir() and not d.name.startswith("group-") and (d / ".hermes.md").exists():
+                residual_hermes.append(d.name)
+    if residual_hermes:
+        warnings.append(f".hermes.md residual encontrado em: {residual_hermes}")
+
+    live_summary: dict[str, Any] | None = None
+    if include_live:
+        live_summary, live_warnings = _audit_live_orca_surface()
+        warnings.extend(live_warnings)
+
+    return {
+        "status": "ok" if not warnings else "warn",
+        "warnings": warnings,
+        "opencode": opencode_summary,
+        "residual_hermes_md": residual_hermes,
+        "live": live_summary,
+    }
+
+
+def apply_fleet_models(profile: str, *, dry_run: bool = False) -> dict[str, Any]:
+    """Aplica via `orca bot set` o perfil de modelos free para os 8 bots da Equipe Orca."""
+    if profile not in FLEET_MODEL_PROFILES:
+        raise ValueError(f"Perfil desconhecido: {profile!r}. Validos: {sorted(FLEET_MODEL_PROFILES)}")
+
+    mapping = FLEET_MODEL_PROFILES[profile]
+    changes: list[dict[str, Any]] = []
+    for bot, (model, effort) in mapping.items():
+        if dry_run:
+            changes.append({"bot": bot, "model": model, "effort": effort, "applied": False})
+            continue
+        try:
+            _run_orca(["bot", "set", "--bot", bot, "--model", model, "--effort", effort, "--json"])
+            applied_effort: str | None = effort
+        except RuntimeError:
+            _run_orca(["bot", "set", "--bot", bot, "--model", model, "--json"])
+            applied_effort = None
+        changes.append({"bot": bot, "model": model, "effort": applied_effort, "applied": True})
+
+    return {"ok": True, "profile": profile, "dry_run": dry_run, "changes": changes}
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Ponte programatica Tier 1 <-> Equipe Orca")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -516,6 +676,17 @@ def _build_parser() -> argparse.ArgumentParser:
     p_ma.add_argument("--bots-root", type=Path, default=DEFAULT_BOTS_ROOT)
     p_ma.add_argument("--max-chars", type=int, default=240)
     p_ma.add_argument("--json", action="store_true")
+
+    p_ha = sub.add_parser("harness-audit", help="Audita higiene do harness OpenCode e Orca")
+    p_ha.add_argument("--opencode-config", type=Path, default=DEFAULT_OPENCODE_CONFIG)
+    p_ha.add_argument("--bots-root", type=Path, default=DEFAULT_BOTS_ROOT)
+    p_ha.add_argument("--offline", action="store_true", help="Pula consultas vivas no runtime Orca")
+    p_ha.add_argument("--json", action="store_true")
+
+    p_fm = sub.add_parser("apply-fleet-models", help="Aplica perfil de modelos free nos 8 bots")
+    p_fm.add_argument("--profile", required=True, choices=sorted(FLEET_MODEL_PROFILES))
+    p_fm.add_argument("--dry-run", action="store_true")
+    p_fm.add_argument("--json", action="store_true")
 
     p_val = sub.add_parser("validate-response", help="Valida resposta JSON vinda via stdin")
     p_val.add_argument("--request-id")
@@ -548,6 +719,18 @@ def main(argv: list[str] | None = None) -> int:
         result = audit_bot_memories(args.bots_root, max_line_chars=args.max_chars)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if result["status"] == "ok" else 1
+    if args.command == "harness-audit":
+        result = audit_harness(
+            args.opencode_config,
+            args.bots_root,
+            include_live=not args.offline,
+        )
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["status"] == "ok" else 1
+    if args.command == "apply-fleet-models":
+        result = apply_fleet_models(args.profile, dry_run=args.dry_run)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["ok"] else 1
 
     raw_stdin = sys.stdin.read()
     ok, errors, parsed = validate_handoff_response(raw_stdin, expected_request_id=args.request_id)
