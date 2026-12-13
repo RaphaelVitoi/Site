@@ -473,3 +473,177 @@ def test_watch_github_pr_valida_ref_e_dry_run() -> None:
 
     with pytest.raises(ValueError, match="pr_ref invalido"):
         orca_bridge.watch_github_pr("not-a-valid-pr", dry_run=True)
+
+
+def test_chat_send_body_sem_orchestration_reply_e_ignora_tool_entry() -> None:
+    dry = orca_bridge.chat_send_to_bot(
+        "bot:Ars",
+        "L1",
+        "Auditar contrato",
+        "Conferir numeros",
+        session_id="orca_session_id:sess-ars",
+        dry_run=True,
+    )
+    assert "NAO use `orca orchestration reply`" in dry["body"]
+
+    extracted = orca_bridge._extract_agent_read_text(
+        {
+            "result": {
+                "entries": [
+                    {"kind": "message", "role": "assistant", "text": '{"partial": true}'},
+                    {"kind": "tool", "name": "shell", "text": "nao deve ser lido"},
+                    {"kind": "message", "role": "assistant", "text": 'Resumo final\n```json\n{"ok": 1}\n```'},
+                ]
+            }
+        }
+    )
+    assert extracted is not None
+    assert "Resumo final" in extracted
+
+
+def test_chat_fanout_respeita_teto_e_executa_lote(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="teto §6.3"):
+        orca_bridge.chat_fanout([], max_parallel=3)
+
+    leases = tmp_path / "leases.json"
+    wt = tmp_path / "wt-fan"
+    wt.mkdir()
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        sub = cmd[1:3]
+        if sub == ["agent", "send"]:
+            sid = cmd[3]
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=json.dumps({"ok": True, "result": {"requestId": f"wait-{sid}"}}), stderr=""
+            )
+        if sub == ["agent", "wait"]:
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=json.dumps({"ok": True, "result": {"status": "done"}}), stderr=""
+            )
+        if sub == ["agent", "read"]:
+            # Deve devolver JSON valido
+            body_text = json.dumps(
+                {
+                    "schema_version": "1.0",
+                    "request_id": "req_0123456789ab",
+                    "tier": "L1",
+                    "bot": "Argus",
+                    "verdict": "pass",
+                    "evidence": ["ok"],
+                    "not_verified": [],
+                }
+            )
+            return subprocess.CompletedProcess(
+                cmd,
+                0,
+                stdout=json.dumps(
+                    {"ok": True, "result": {"entries": [{"kind": "message", "role": "assistant", "text": body_text}]}}
+                ),
+                stderr="",
+            )
+        return subprocess.CompletedProcess(cmd, 0, stdout='{"ok": true}', stderr="")
+
+    monkeypatch.setattr(orca_bridge, "orca_exe", lambda: "orca")
+    monkeypatch.setattr(orca_bridge.subprocess, "run", fake_run)
+    # Fixa build_dispatch_envelope request_id deterministico para bater no read
+    orig_build = orca_bridge.build_dispatch_envelope
+    monkeypatch.setattr(
+        orca_bridge,
+        "build_dispatch_envelope",
+        lambda *a, **kw: orig_build(*a, **{**kw, "request_id": "req_0123456789ab"}),
+    )
+
+    out = orca_bridge.chat_fanout(
+        [
+            {
+                "recipient": "bot:Argus",
+                "tier": "L1",
+                "subject": "S1",
+                "task": "T1",
+                "session_id": "orca_session_id:s1",
+                "worktree_path": wt,
+            },
+            {
+                "recipient": "bot:Kunstwollen",
+                "tier": "L1",
+                "subject": "S2",
+                "task": "T2",
+                "session_id": "orca_session_id:s2",
+                "worktree_path": wt,
+            },
+        ],
+        max_parallel=2,
+        wait_seconds=10,
+        leases_path=leases,
+    )
+    assert len(out) == 2
+    assert all(r["ok"] for r in out)
+    assert all(r["elapsed_s"] >= 0 for r in out)
+
+
+def test_wait_and_read_chat_fallback_quando_wait_retorna_unproven(monkeypatch: pytest.MonkeyPatch) -> None:
+    read_calls = 0
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        nonlocal read_calls
+        sub = cmd[1:3]
+        if sub == ["agent", "wait"]:
+            return subprocess.CompletedProcess(
+                cmd,
+                1,
+                stdout="",
+                stderr="Run status is unproven after timeout",
+            )
+        if sub == ["agent", "read"]:
+            read_calls += 1
+            if read_calls == 1:
+                return subprocess.CompletedProcess(
+                    cmd,
+                    0,
+                    stdout=json.dumps({"ok": True, "result": {"state": "working", "entries": []}}),
+                    stderr="",
+                )
+            body_text = json.dumps(
+                {
+                    "schema_version": "1.0",
+                    "request_id": "req_deadbeef1234",
+                    "tier": "L1",
+                    "bot": "Sentinela",
+                    "verdict": "pass",
+                    "evidence": ["ok"],
+                    "not_verified": [],
+                }
+            )
+            return subprocess.CompletedProcess(
+                cmd,
+                0,
+                stdout=json.dumps(
+                    {
+                        "ok": True,
+                        "result": {
+                            "state": "idle",
+                            "entries": [{"kind": "message", "role": "assistant", "text": body_text}],
+                        },
+                    }
+                ),
+                stderr="",
+            )
+        return subprocess.CompletedProcess(cmd, 0, stdout='{"ok": true}', stderr="")
+
+    monkeypatch.setattr(orca_bridge, "orca_exe", lambda: "orca")
+    monkeypatch.setattr(orca_bridge.subprocess, "run", fake_run)
+    monkeypatch.setattr(orca_bridge.time, "sleep", lambda _: None)
+
+    wait_result, reply_text, parsed, errors = orca_bridge._wait_and_read_chat(
+        "orca_session_id:s1",
+        "req_wait_1",
+        "req_deadbeef1234",
+        30,
+    )
+    assert wait_result["status"] == "wait_fallback"
+    assert "unproven" in wait_result["detail"]
+    assert read_calls == 2
+    assert reply_text is not None
+    assert parsed is not None
+    assert parsed["bot"] == "Sentinela"
+    assert errors == []

@@ -175,8 +175,8 @@ def build_dispatch_envelope(
     return envelope
 
 
-def render_dispatch_body(envelope: dict[str, Any]) -> str:
-    """Renderiza o corpo enviado via `--body-file -` pedindo retorno em bloco JSON estruturado."""
+def render_dispatch_body(envelope: dict[str, Any], *, reply_mode: str = "orchestration") -> str:
+    """Renderiza o corpo enviado via `--body-file -` ou chat pedindo bloco JSON estruturado."""
     response_template: dict[str, Any] = {
         "schema_version": "1.0",
         "request_id": envelope["request_id"],
@@ -214,10 +214,15 @@ def render_dispatch_body(envelope: dict[str, Any]) -> str:
     if envelope.get("constraints"):
         lines.extend(["", "Restricoes:"])
         lines.extend(f"- {c}" for c in envelope["constraints"])
+    reply_instruction = (
+        "Responda DIRETAMENTE neste chat (NAO use `orca orchestration reply`) incluindo exatamente um bloco ```json neste formato:"
+        if reply_mode == "chat"
+        else "Responda via `orca orchestration reply` incluindo exatamente um bloco ```json neste formato:"
+    )
     lines.extend(
         [
             "",
-            "Responda via `orca orchestration reply` incluindo exatamente um bloco ```json neste formato:",
+            reply_instruction,
             "```json",
             json.dumps(response_template, ensure_ascii=False, indent=2),
             "```",
@@ -945,20 +950,84 @@ def resolve_bot_session_id(bot_name: str) -> str:
     raise RuntimeError(f"Sessao de chat ativa nao encontrada para '{clean_name}' em `orca agent list --json`")
 
 
-def _extract_agent_read_text(read_payload: dict[str, Any]) -> str | None:
+def _extract_agent_read_text(
+    read_payload: dict[str, Any],
+    *,
+    expected_request_id: str | None = None,
+) -> str | None:
     result = read_payload.get("result", {})
     entries = result.get("messages") or result.get("entries") or result.get("turns") or []
+    candidates: list[str] = []
     for entry in reversed(entries):
         if isinstance(entry, str) and entry.strip():
-            return entry
+            candidates.append(entry)
+            continue
         if isinstance(entry, dict):
+            kind = entry.get("kind")
+            if kind is not None and kind != "message":
+                continue
             role = str(entry.get("role") or entry.get("sender") or "").lower()
             if role in {"user", "human"}:
                 continue
             text = entry.get("text") or entry.get("body") or entry.get("content")
             if isinstance(text, str) and text.strip():
+                candidates.append(text)
+    if expected_request_id:
+        for text in candidates:
+            parsed = extract_json_block(text)
+            if (parsed and parsed.get("request_id") == expected_request_id) or (expected_request_id in text):
                 return text
-    return None
+        return None
+    for text in candidates:
+        if extract_json_block(text) is not None:
+            return text
+    return candidates[0] if candidates else None
+
+
+def _wait_and_read_chat(
+    session_id: str,
+    send_request_id: str,
+    expected_request_id: str,
+    wait_seconds: int,
+    *,
+    read_limit: int = 8,
+) -> tuple[dict[str, Any], str | None, dict[str, Any] | None, list[str]]:
+    """Aguarda turno de chat (tolerando `unproven` com polling limitado ate `expected_request_id`)."""
+    deadline = time.monotonic() + max(1, int(wait_seconds))
+    wait_result: dict[str, Any]
+    try:
+        wait_res = _run_orca(
+            ["agent", "wait", str(send_request_id), "--timeout", str(int(wait_seconds)), "--json"],
+            timeout=int(wait_seconds) + 30,
+        )
+        wait_result = wait_res.get("result", wait_res)
+    except RuntimeError as exc:
+        wait_result = {"status": "wait_fallback", "detail": str(exc)}
+
+    reply_text: str | None = None
+    delays = (5.0, 10.0, 15.0)
+    attempt = 0
+    while True:
+        read_res = _run_orca(["agent", "read", session_id, "--limit", str(read_limit), "--json"])
+        reply_text = _extract_agent_read_text(read_res, expected_request_id=expected_request_id)
+        if reply_text is not None:
+            break
+        state = str((read_res.get("result") or {}).get("state") or "").lower()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or (wait_result.get("status") == "done" and state and state != "working"):
+            reply_text = _extract_agent_read_text(read_res)
+            break
+        pause = min(delays[min(attempt, len(delays) - 1)], max(0.5, remaining))
+        time.sleep(pause)
+        attempt += 1
+
+    validation_errors: list[str] = []
+    parsed_response: dict[str, Any] | None = None
+    if reply_text is not None:
+        _, validation_errors, parsed_response = validate_handoff_response(
+            reply_text, expected_request_id=expected_request_id
+        )
+    return wait_result, reply_text, parsed_response, validation_errors
 
 
 def chat_send_to_bot(
@@ -1005,7 +1074,7 @@ def chat_send_to_bot(
         raise RuntimeError(lock["reason"])
 
     resolved_sid = session_id or resolve_bot_session_id(recipient)
-    body = render_dispatch_body(envelope)
+    body = render_dispatch_body(envelope, reply_mode="chat")
     if dry_run:
         return {
             "ok": True,
@@ -1032,17 +1101,13 @@ def chat_send_to_bot(
     parsed_response: dict[str, Any] | None = None
     validation_errors: list[str] = []
     if wait_seconds > 0 and send_request_id:
-        wait_res = _run_orca(
-            ["agent", "wait", str(send_request_id), "--timeout", str(int(wait_seconds)), "--json"],
-            timeout=int(wait_seconds) + 30,
+        wait_result, reply_text, parsed_response, validation_errors = _wait_and_read_chat(
+            resolved_sid,
+            str(send_request_id),
+            envelope["request_id"],
+            int(wait_seconds),
+            read_limit=5,
         )
-        wait_result = wait_res.get("result", wait_res)
-        read_res = _run_orca(["agent", "read", resolved_sid, "--limit", "5", "--json"])
-        reply_text = _extract_agent_read_text(read_res)
-        if reply_text is not None:
-            _, validation_errors, parsed_response = validate_handoff_response(
-                reply_text, expected_request_id=envelope["request_id"]
-            )
 
     return {
         "ok": bool(send_request_id) and (reply_text is None or not validation_errors),
@@ -1055,6 +1120,77 @@ def chat_send_to_bot(
         "parsed_response": parsed_response,
         "validation_errors": validation_errors,
     }
+
+
+def chat_fanout(
+    dispatches: list[dict[str, Any]],
+    *,
+    max_parallel: int = 2,
+    wait_seconds: int = 240,
+    leases_path: Path = DEFAULT_LEASES_PATH,
+) -> list[dict[str, Any]]:
+    """Executa fan-out paralelo via chat em lotes de no maximo 2 bots (§6.3), medindo `elapsed_s`."""
+    if max_parallel < 1 or max_parallel > 2:
+        raise ValueError(f"max_parallel={max_parallel} viola o teto §6.3 [1, 2]")
+    results: list[dict[str, Any]] = []
+    for offset in range(0, len(dispatches), max_parallel):
+        batch = dispatches[offset : offset + max_parallel]
+        in_flight: list[tuple[dict[str, Any], float, dict[str, Any]]] = []
+        for item in batch:
+            t_start = time.monotonic()
+            sent = chat_send_to_bot(
+                item["recipient"],
+                item["tier"],
+                item["subject"],
+                item["task"],
+                origin_conductor=item.get("origin_conductor", "antigravity"),
+                hop_count=int(item.get("hop_count", 0)),
+                max_hops=item.get("max_hops"),
+                worktree_path=item.get("worktree_path"),
+                write_owner=item.get("write_owner"),
+                wait_seconds=0,
+                steer_now=bool(item.get("steer_now", False)),
+                tier0_window=item.get("tier0_window", "active-session"),
+                constraints=item.get("constraints"),
+                session_id=item.get("session_id"),
+                leases_path=leases_path,
+            )
+            in_flight.append((item, t_start, sent))
+
+        deadline = time.monotonic() + wait_seconds
+        for item, t_start, sent in in_flight:
+            sid = sent["session_id"]
+            send_req_id = sent.get("send_request_id")
+            req_id = sent["request_id"]
+            wait_result: dict[str, Any] | None = None
+            reply_text: str | None = None
+            parsed_response: dict[str, Any] | None = None
+            validation_errors: list[str] = []
+            if wait_seconds > 0 and send_req_id:
+                rem = max(1, int(deadline - time.monotonic()))
+                wait_result, reply_text, parsed_response, validation_errors = _wait_and_read_chat(
+                    sid,
+                    str(send_req_id),
+                    req_id,
+                    rem,
+                    read_limit=6,
+                )
+            results.append(
+                {
+                    "ok": bool(send_req_id) and (reply_text is not None) and not validation_errors,
+                    "recipient": item["recipient"],
+                    "tier": item["tier"],
+                    "request_id": req_id,
+                    "send_request_id": send_req_id,
+                    "session_id": sid,
+                    "wait_result": wait_result,
+                    "reply_text": reply_text,
+                    "parsed_response": parsed_response,
+                    "validation_errors": validation_errors,
+                    "elapsed_s": round(time.monotonic() - t_start, 2),
+                }
+            )
+    return results
 
 
 def watch_github_pr(

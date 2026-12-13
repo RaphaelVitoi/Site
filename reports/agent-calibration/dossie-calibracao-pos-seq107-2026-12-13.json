@@ -1,0 +1,391 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-13T08:11:10-03:00",
+  "calibration": {
+    "exists": true,
+    "path": "C:\\Users\\rapha\\.gemini\\Site\\reports\\agent-calibration\\feedback-ledger.jsonl",
+    "total_records": 113,
+    "last_sequence": 112,
+    "last_calibration_seq": 107,
+    "last_calibration_id": "03c803a1-2153-4a08-a915-dd2f26b08710",
+    "last_calibration_at": "2026-12-01T14:14:37.8160962-03:00",
+    "last_calibration_pattern": "Execucao reativa sem explicitacao previa de Metacognicao (C1..C8), Antevisao de Custo de Oportunidade segura e escalacao transparente de opcoes ao Tier 0 (seq 104, seq 105, seq 106).",
+    "eligible_feedback_count": 5,
+    "distinct_sessions_count": 4,
+    "distinct_sessions": [
+      "62d9a6c0-e374-4b05-a3ef-6db4a56cc5e6",
+      "6791a276-8337-4f3d-8db0-08e75f6b0367",
+      "ae6618d1-e62b-429c-a269-525af740fca8",
+      "ses_da42b4b1bffeqin5Tn9L9kxVNF"
+    ],
+    "session_threshold": 3,
+    "gate_open": true,
+    "score_mean": 9.76,
+    "score_min": 9.3,
+    "score_max": 10.0,
+    "signals": [
+      {
+        "sequence": 108,
+        "recorded_at": "2026-12-01T15:55:07.4868630-03:00",
+        "session_id": "62d9a6c0-e374-4b05-a3ef-6db4a56cc5e6",
+        "score": 9.8,
+        "conductor_model": "orchestrator:gemini-4-neon+gemini-4-hydrogen",
+        "conductor_vehicle": "antigravity",
+        "feedback": "Demora a perceber freeze da suíte 3x."
+      },
+      {
+        "sequence": 109,
+        "recorded_at": "2026-12-02T04:04:45.4029358-03:00",
+        "session_id": "6791a276-8337-4f3d-8db0-08e75f6b0367",
+        "score": 10.0,
+        "conductor_model": "orchestrator:gemini-4-neon+gemini-4-hydrogen",
+        "conductor_vehicle": "antigravity",
+        "feedback": "Feedback 10/10. Nada a criticar neste instante."
+      },
+      {
+        "sequence": 110,
+        "recorded_at": "2026-12-06T05:50:26.5573777-03:00",
+        "session_id": "ae6618d1-e62b-429c-a269-525af740fca8",
+        "score": 9.9,
+        "conductor_model": "orchestrator:gemini-4-neon+gemini-4-hydrogen",
+        "conductor_vehicle": "antigravity",
+        "feedback": "9.9/10 = motivo. output de entrega pouco didatico, informativo e sem metricas qualitativas profissionais."
+      },
+      {
+        "sequence": 111,
+        "recorded_at": "2026-12-06T14:48:44.3706778-03:00",
+        "session_id": "ae6618d1-e62b-429c-a269-525af740fca8",
+        "score": 9.8,
+        "conductor_model": "orchestrator:gemini-4-neon+gemini-4-hydrogen",
+        "conductor_vehicle": "antigravity",
+        "feedback": "9.8/10 = aprovado; melhor momento foi o gatilho de metacognicao e zoom out (erros reais cairam de 4.29/100 steps [50/1165, 11 falhas de teste] antes para 3.12/100 steps [16/513, 1 falha de teste] nas Fases 3-5; 0 rejeicoes de hooks na Fase 4; friccao residual de hooks na Fase 3 e tipagem pyright NDArray)."
+      },
+      {
+        "sequence": 112,
+        "recorded_at": "2026-12-09T17:23:59.7957962-03:00",
+        "session_id": "ses_da42b4b1bffeqin5Tn9L9kxVNF",
+        "score": 9.3,
+        "conductor_model": "tinsel-alpha-free",
+        "conductor_vehicle": "opencode",
+        "feedback": "aparentemente, a automação de ontem de 23:30 não saiu, e se saiu, não foi mencionada. E vc é o responsavel por ela."
+      }
+    ]
+  },
+  "aeris": {
+    "exists": true,
+    "path": "C:\\Users\\rapha\\.orca\\bots\\aeris\\memory",
+    "files_scanned": 4,
+    "latest_file": "benchmarks-2026-12-12.jsonl",
+    "consolidated_hops_count": 11,
+    "median_real_s": 102.0,
+    "p95_real_s": 1846.0,
+    "median_err_abs_rel": 0.392,
+    "in_band_rate": 0.6364,
+    "accepted_rate": 0.7273,
+    "collection_gaps": [
+      {
+        "date_missing": "2026-12-11",
+        "cause": "nao_medida",
+        "file": "benchmarks-2026-12-12.jsonl"
+      }
+    ],
+    "source_anomalies": [
+      {
+        "severity": "grave",
+        "note": "reply à Virtus na thread da coleta; run-list mostra 8 runs sem o instruído",
+        "file": "benchmarks-2026-12-12.jsonl"
+      }
+    ]
+  },
+  "orchestration": {
+    "exists": true,
+    "path": "C:\\Users\\rapha\\AppData\\Roaming\\Orca\\orchestration.db",
+    "runs_total": 16,
+    "tasks_total": 78,
+    "tasks_by_status": {
+      "completed": 73,
+      "failed": 4,
+      "ready": 1
+    },
+    "messages_total": 1283,
+    "bot_requests_total": 449,
+    "bot_request_outcomes_total": 430,
+    "delivery_samples": 840,
+    "median_delivery_s": 0.0,
+    "p95_delivery_s": 1.0
+  },
+  "model_diversity": {
+    "total_bots": 8,
+    "distinct_families": 4,
+    "families": {
+      "DeepSeek": 3,
+      "Hy4": 1,
+      "Muse": 3,
+      "Nemotron": 1
+    },
+    "efforts": {
+      "high": 1,
+      "max": 6,
+      "xhigh": 1
+    },
+    "shannon_entropy_bits": 1.8113,
+    "normalized_entropy": 0.6038
+  },
+  "usage": {
+    "claude": {
+      "exists": true,
+      "sessions_count": 10,
+      "daily_entries_count": 35,
+      "day_range": [
+        "2026-08-20",
+        "2026-09-18"
+      ],
+      "models": [
+        "claude-opus-5",
+        "claude-sonnet-5"
+      ]
+    },
+    "codex": {
+      "exists": true,
+      "sessions_count": 2,
+      "daily_entries_count": 26,
+      "day_range": [
+        "2026-08-28",
+        "2026-11-29"
+      ],
+      "models": [
+        "gpt-5.6-luna",
+        "gpt-5.6-terra",
+        "gpt-6-astra",
+        "gpt-6-luna"
+      ]
+    },
+    "opencode": {
+      "exists": true,
+      "sessions_count": 106,
+      "daily_entries_count": 54,
+      "day_range": [
+        "2026-12-01",
+        "2026-12-13"
+      ],
+      "models": [
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/hy4-flash-free",
+        "opencode/muse-ember-1.1-free",
+        "opencode/nemotron-3.5-super-vl-free",
+        "opencode/seaglass-alpha-free",
+        "opencode/subq-savant-1.4-free",
+        "opencode/tinsel-alpha-free"
+      ]
+    }
+  },
+  "harness": {
+    "status": "ok",
+    "warnings": [],
+    "opencode": {
+      "exists": true,
+      "path": "C:\\Users\\rapha\\.config\\opencode\\opencode.json",
+      "global_instructions_count": 0,
+      "leaked_tinsel": [],
+      "subagent_depth": 1,
+      "location_idle_timeout": "15 minutes",
+      "tool_output_max_lines": 600,
+      "tool_output_max_bytes": 24576,
+      "compaction_keep_tokens": 12000,
+      "configured_agents": [
+        "compaction",
+        "explore",
+        "general",
+        "summary",
+        "title"
+      ]
+    },
+    "residual_hermes_md": [],
+    "live": {
+      "app_version": "1.4.309",
+      "running_plugins": [
+        "0xskars.agent-monitor-mimamori",
+        "0xskars.umlando",
+        "ablause.bot-inbox",
+        "ablause.github-pull-requests",
+        "aeldi.agent-advisor",
+        "brodesigns.skill-usage",
+        "mrksoftware.pod"
+      ],
+      "running_plugins_count": 7,
+      "bot_own_mcps": {
+        "Virtus": [
+          "icm-skills-router",
+          "grepai",
+          "exa",
+          "mcp-toolbox-for-databases"
+        ],
+        "Ars": [
+          "icm-skills-router",
+          "grepai",
+          "exa"
+        ],
+        "Artifex": [
+          "icm-skills-router",
+          "grepai",
+          "playwright",
+          "sentry"
+        ],
+        "Argus": [
+          "icm-skills-router",
+          "grepai",
+          "exa",
+          "mcp-toolbox-for-databases"
+        ],
+        "Sentinela": [
+          "icm-skills-router",
+          "playwright",
+          "chrome-devtools",
+          "sentry"
+        ],
+        "Aeris": [
+          "grepai",
+          "icm-skills-router",
+          "mcp-toolbox-for-databases"
+        ],
+        "Kunstwollen": [
+          "composio",
+          "grepai",
+          "exa",
+          "playwright"
+        ],
+        "Fio": [
+          "composio"
+        ]
+      },
+      "hook_notes": [
+        "codex: Approved by Orca; not yet confirmed by Codex (Orca could not find Codex at codex)",
+        "kiro: No custom Kiro agents in C:\\Users\\rapha\\.kiro\\agents. On Kiro's V2 engine the built-in default agent cannot carry hooks; create one with `kiro-cli agent create` and make it the default so Orca can track Kiro's status"
+      ],
+      "repos": [
+        {
+          "displayName": ".gemini",
+          "path": "C:/Users/rapha/.gemini",
+          "worktreeBaseRef": "origin/main",
+          "setup_script": "pnpm install",
+          "github_remote": "github.com/RaphaelVitoi/raiz-multiprojeto"
+        },
+        {
+          "displayName": "Site",
+          "path": "C:/Users/rapha/.gemini/Site",
+          "worktreeBaseRef": "origin/master",
+          "setup_script": "",
+          "github_remote": "github.com/RaphaelVitoi/Site"
+        }
+      ],
+      "repo_notes": [
+        "repo '.gemini' possui hookSettings.scripts.setup='pnpm install' coexistindo com orca.yaml"
+      ],
+      "memory_mb": 2413.03,
+      "private_memory_mb": 7563.85,
+      "cpu_pct": 3.2,
+      "host_memory_pct": 46.73
+    }
+  },
+  "bot_memories": {
+    "status": "ok",
+    "bots_root": "C:\\Users\\rapha\\.orca\\bots",
+    "max_line_chars": 240,
+    "bots": {
+      "aeris": {
+        "soul_bytes": 2092,
+        "memory_bytes": 12227,
+        "bullets": 24,
+        "tracked_from_lines": 20,
+        "exact_duplicates": 0,
+        "oversized_untracked_lines": [],
+        "memory_archive_files": 12,
+        "caches": [],
+        "warnings": []
+      },
+      "argus": {
+        "soul_bytes": 1455,
+        "memory_bytes": 5320,
+        "bullets": 14,
+        "tracked_from_lines": 13,
+        "exact_duplicates": 0,
+        "oversized_untracked_lines": [],
+        "memory_archive_files": 0,
+        "caches": [],
+        "warnings": []
+      },
+      "ars": {
+        "soul_bytes": 2929,
+        "memory_bytes": 5782,
+        "bullets": 17,
+        "tracked_from_lines": 15,
+        "exact_duplicates": 0,
+        "oversized_untracked_lines": [],
+        "memory_archive_files": 1,
+        "caches": [],
+        "warnings": []
+      },
+      "artifex": {
+        "soul_bytes": 1495,
+        "memory_bytes": 4145,
+        "bullets": 12,
+        "tracked_from_lines": 11,
+        "exact_duplicates": 0,
+        "oversized_untracked_lines": [],
+        "memory_archive_files": 0,
+        "caches": [],
+        "warnings": []
+      },
+      "kunstwollen": {
+        "soul_bytes": 2910,
+        "memory_bytes": 5723,
+        "bullets": 15,
+        "tracked_from_lines": 14,
+        "exact_duplicates": 0,
+        "oversized_untracked_lines": [],
+        "memory_archive_files": 1,
+        "caches": [],
+        "warnings": []
+      },
+      "sentinela": {
+        "soul_bytes": 1430,
+        "memory_bytes": 5181,
+        "bullets": 15,
+        "tracked_from_lines": 13,
+        "exact_duplicates": 0,
+        "oversized_untracked_lines": [],
+        "memory_archive_files": 0,
+        "caches": [],
+        "warnings": []
+      },
+      "tinsel": {
+        "soul_bytes": 3904,
+        "memory_bytes": 17364,
+        "bullets": 40,
+        "tracked_from_lines": 31,
+        "exact_duplicates": 0,
+        "oversized_untracked_lines": [],
+        "memory_archive_files": 23,
+        "caches": [],
+        "warnings": []
+      },
+      "virtus": {
+        "soul_bytes": 3629,
+        "memory_bytes": 32548,
+        "bullets": 52,
+        "tracked_from_lines": 41,
+        "exact_duplicates": 0,
+        "oversized_untracked_lines": [],
+        "memory_archive_files": 9,
+        "caches": [],
+        "warnings": []
+      }
+    },
+    "totals": {
+      "bots_audited": 8,
+      "warnings": 0,
+      "total_memory_bytes": 88290,
+      "total_soul_bytes": 19844
+    }
+  }
+}
