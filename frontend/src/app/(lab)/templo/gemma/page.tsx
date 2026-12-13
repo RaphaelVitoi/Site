@@ -38,8 +38,8 @@ export interface ChatAttachment {
   name: string;
   size: string;
   type: 'image' | 'video' | 'audio' | 'doc';
-  previewUrl?: string | undefined;
-  base64?: string | undefined;
+  previewUrl?: string;
+  base64?: string;
   textContent?: string;
   keyframes?: VideoKeyframe[];
 }
@@ -50,7 +50,7 @@ export interface Message {
   content: string;
   snapshot?: PhysicsSnapshot;
   attachments?: ChatAttachment[];
-  sources?: WebSearchSource[] | undefined;
+  sources?: WebSearchSource[];
   telemetry?: StreamTelemetry;
   modelUsed?: string;
 }
@@ -549,6 +549,7 @@ export default function GemmaPortal() {
 
         video.onloadeddata = async () => {
           const keyframes = await extractVideoKeyframes(video);
+          const firstKeyframe = keyframes[0];
 
           setAttachments((prev) => [
             ...prev,
@@ -557,8 +558,7 @@ export default function GemmaPortal() {
               name,
               size: sizeStr,
               type: 'video',
-              previewUrl: keyframes[0]?.previewUrl,
-              base64: keyframes[0]?.base64,
+              ...(firstKeyframe ? { previewUrl: firstKeyframe.previewUrl, base64: firstKeyframe.base64 } : {}),
               keyframes,
             },
           ]);
@@ -686,7 +686,7 @@ export default function GemmaPortal() {
           id: crypto.randomUUID(),
           role: 'assistant',
           content: finalResponse,
-          sources: searchSources.length > 0 ? searchSources : undefined,
+          ...(searchSources.length > 0 ? { sources: searchSources } : {}),
           telemetry: { ...telemetry },
           modelUsed: selectedModel,
         },

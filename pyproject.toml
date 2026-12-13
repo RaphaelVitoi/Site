@@ -80,7 +80,7 @@ dependencies = [
     "tqdm>=4.70.1,<5.0.0",
     "rich>=15.0.0,<16.0.0",
     "python-dateutil>=4.0.0,<5.0.0",
-    "tenacity>=9.1.4",  # teto <9.2.0 permanece upstream no google-genai 3.9.0 (Requires-Dist tenacity<9.2.0,>=8.2.3; latest PyPI re-medido 2026-12-11) — piso mantido de proposito: >=9.2.1 torna a resolucao insoluvel; diagnostico uv-pypi "outdated" e esperado ate o upstream afrouxar
+    "tenacity>=9.1.4",  # teto <9.2.0 permanece upstream no google-genai 3.9.0 (Requires-Dist tenacity<9.2.0,>=8.2.3; latest PyPI re-medido 2026-12-13) — piso mantido de proposito: >=9.2.1 torna a resolucao insoluvel; diagnostico uv-pypi "outdated" e esperado ate o upstream afrouxar
     "orjson>=3.13.0",
     "defusedxml>=0.7.1",
     # ── FILESYSTEM & CLOUD ────────────────────────────────────────────
@@ -103,7 +103,7 @@ dependencies = [
     # accelerate enables the cuda/multi-gpu device path via transformers.
     "laya>=0.6.0",
     "vegaml>=0.20.8",
-    "vl-convert-python>=1.9.0",
+    "vl-convert-python>=1.9.0.post1",
     "accelerate>=1.16.0",
     "timesfm[torch]==3.0.2",
     # Computer-use, OLAP e embeddings alternativos foram movidos para

@@ -111,6 +111,7 @@ def main() -> int:
     print(f"\ncandidatos: {len(candidates)} (min-age-days={args.min_age_days}, apply={args.apply})")
     if not args.apply:
         return 0
+    failures = 0
     for wt in candidates:
         selector = f"id:{wt['id']}"
         proc = subprocess.run(
@@ -119,8 +120,10 @@ def main() -> int:
             text=True,
             timeout=600,
         )
+        if proc.returncode != 0:
+            failures += 1
         print(f"rm {wt.get('path')}: exit={proc.returncode} {proc.stdout[:220]}")
-    return 0
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

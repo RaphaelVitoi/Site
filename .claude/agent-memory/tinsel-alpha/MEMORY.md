@@ -394,7 +394,7 @@ corrigir", 2026-12-08 13:10–13:20, medidas): o FRAGILE do CWV era só o perfil
 Measure :9226 inativo (fallback :9223 contaminado); subido via
 Launch-ChromeSOTA.ps1 -Perfil Measure -SemAbas, o gate aprovou formal — APPROVED
 SOTA GOLD, mediana de 5 navegações sem fallback (LCP 238,7 ms, CLS 0,0002, TTFB
-77,6 ms, 0 erros/0 warnings); reports/cwv/*são gitignored por desenho, a
+77,6 ms, 0 erros/0 warnings); reports/cwv/_são gitignored por desenho, a
 aprovação vive no artefato local + impacto versionado. Cura real do watchdog
 exercitada: árvore do frontend (listener 20816) abatida com o backend 17764
 intocado; trigger das 13:15:24 (resultado 0) recuperou em t+264 s com novo
@@ -502,7 +502,7 @@ painel lg:p-16 + titulo escala sota-page-title + medida cheia; replica anterior
 era cosmetica (h2 centrada em trilho 1296/painel p-12/medida 708). Supersessao:
 .sota-article-rail e .sota-panel-reading removidos (zero usos), ArticleShell sem
 aside (TOC inline acima do corpo), paineis principais normalizados por script p/
-p-8 sm:p-12 lg:p-16 (assinatura border-l-accent*/ border-t-8 + 5 paginas
+p-8 sm:p-12 lg:p-16 (assinatura border-l-accent_/ border-t-8 + 5 paginas
 manuais), prosa em --measure-wide 1168 centrada (otimizacao sobre 1344 do
 modelo), header puro sota-container. Auditoria page-by-page por script antes de
 tocar; aulas bespoke ja eram o formato. Prettier --write so nos .tsx tocados
@@ -627,3 +627,90 @@ ociosidade), aprovada e executada na mesma sessao
   no startup do Nexus); codigo AGPL intocado, fronteira HTTP-only. Armadilha de
   teste: cache de cooldown e por base_url e persiste no processo — testes do
   mesmo modulo usam portas distintas por caso.
+- `#aprendizado` **Ingresso no grupo Orca exigiu bot+assento, nao sessao solta
+  (2026-12-12).** Chat aberto no workspace do grupo nao vira membro: caminho
+  real = oferta `bot create --offer` emitida de um chat de bot existente (CLI
+  recusa de chat solto: "Run this from a bot's chat") -> aceite do Tier 0 ->
+  registro com avatar -> assento `bot-group-member` na sala. Cerca de grupo
+  medida x3: mail ao assento so e aceito de sessao dentro da sala (origem, Home
+  proprio e Home da Virtus recusados); ativacao do assento via invocacao do dono
+  na UI da sala. Costura origem<->Home<-> assento e fonte unica (SOUL/MEMORY do
+  home do bot) em `~/.orca/bots/tinsel/memory/seam.md` + `memory/continuity.md`.
+  Estado final medido: conectores GitHub/Linear/Slack vinculados + Google
+  signed-in, skills orca-cli+ orchestration acionadas via `skills get`,
+  modelo/effort max definidos pelo Tier 0; automations adiadas (trigger-options
+  medido, nenhuma criada); avatar `mascot:O1` duplicado com Sentinela (troca so
+  pela UI).
+- `#aprendizado` **Operacao autonoma ate a volta do Tier 0 (2026-12-12).** Hub =
+  mailbox do Fio (bot:Fio): heartbeat horario do Fio (`449f875b`, criacao/teste/
+  ativacao pelo Home dele) acorda, checa caixa/CIs #138-#142/reply do Devin e
+  responde dentro da postura read-only; supervisor diario da origem (`76f6a230`,
+  reuse-session) e retaguarda que despacha o Fio se o heartbeat parar. Canal
+  direto Fio<->Virtus com protocolo dela; Fio<->Devin entregue no terminal vivo
+  (`term_7b085b6e`, msg_5c831f69489f) apos recusas de terminal morto e ID de
+  agente terminal. Runbook: `~/.orca/bots/tinsel/memory/autonomy-op.md`.
+  Guardas: sem merge/push/escrita em codigo sem ordem nova; linha datada so com
+  evento.
+
+## 2026-12-12 — Automacoes atendidas + metade Tier 1 do ritual 23:30 executada
+
+- `#aprendizado` **Ritual 23:30: coleta mecanica roda, tratamento Tier 1 era o
+  elo pulado (2026-12-12).** Ordem do Tier 0 as 23:39 ("atenda as automacoes"),
+  sessao `ses_d92bb3cf7ffesFdiPMO1J0Yb52`. Coleta confirmada: tarefa Windows
+  `\NexusSOTA-Ritual2330Higiene` (scripts/ops/ritual_2330_coleta.ps1) rodou hoje
+  23:30:01 rc=0, proxima 13/12 23:30; digest `ritual-2330-2026-12-12.md` com 37
+  commits, 133 artefatos em reports/, 0 anomalias. Mas o checklist Tier 1 estava
+  desmarcado e os tamanhos das 21 memorias estao IDENTICOS entre os digests de
+  11/12 e 12/12 (byte a byte): desde 09/12 a metade mecanica roda e a do Tier 1
+  nao acontecia nem era mencionada -- o defeito do seq 112 reincidente, agora
+  medido e tratado nesta sessao (tratamento anotado no fim do digest de hoje).
+- `#aprendizado` **Higiene destilada sem churn (2026-12-12).** Outras 20
+  memorias da arvore: congeladas (zero crescimento hoje) = nada novo a destilar;
+  nao se edita memoria alheia sem fato. Lider (Virtus) fora da arvore do digest:
+  memoria em `~/.orca/bots/virtus/memory/` (mcp-architecture.md tocado hoje
+  12:11; demais 08-11/12) -- higiene dela pelo canal Orca com ela, nao por
+  edicao silenciosa daqui. Anomalias: 0, nada a tratar. Minha memoria e a maior
+  da arvore (coletor: 582 linhas/42.987 B; leitura direta indexou >=653 linhas
+  -- divergencia de contagem declarada, causa nao verificada); repeticoes
+  consolidadas por remissao a fonte unica, append-only (§8.3): quinzenal =
+  entrada 2026-12-07 acima + NOTEPAD; ledger 23:59/OpenAI restrita = entrada
+  2026-12-08. Nada reescrito.
+- `#fato` **Inventario de automacoes medido nas 4 superficies (2026-12-12
+  23:39-23:52).** Windows: Ritual2330 rc=0 hoje (proxima 13/12);
+  CalibrationDaily ultima 11/12 23:59:02 rc=0, proxima HOJE 23:59
+  (`-BackfillMissing`). Codex (feudo alheio, auditei sem editar): calibracao
+  23:59 ACTIVE (daily .md de 08-11/12 presentes); Nexus 11:15 ACTIVE mas
+  `monitor-luna.md` AUSENTE no Site inteiro (glob vazio) -- registrado, sem
+  edicao no feudo dele. OpenCode (meu feudo): quinzenal
+  `aut_2514a42650013X5bW5fvDN68sL` ativa, proxima 16/12 09:00, runCount 0, alvo
+  FIXO na sessao de 07/12 (`ses_daf47e72...`; atual e `ses_d92bb3cf...`) --
+  entrega nao verificada, risco declarado; recriar sem pin de sessao so com
+  ordem do Tier 0 (o id e citado em MEMORY/NOTEPAD/registro). Orca (bot tinsel):
+  automacoes seguem adiadas por decisao medida de manha (nenhuma criada);
+  heartbeat/supervisor ativos sao do Fio.
+
+## 2026-12-12 — Decisao: MANTER o pin da quinzenal em ses_daf47e72... (ordem "decida")
+
+- `#decisao` **Manter, nao recriar (2026-12-12).** Evidencia medida em
+  `~/.local/share/opencode/opencode.db` (session_v2, leitura read-only; controle
+  = sessao atual, confere): a sessao-alvo `ses_daf47e729ffef5hhqOBt3k5qV6`
+  EXISTE — titulo "Auditoria egm-review do frontend", directory Site, criada
+  07/12, ultimo update 09/12. Sessoes persistem no mesmo store que o scheduler
+  le; nenhum defeito de entrega esta provado. Recriar sem pin trocaria o id
+  aut_2514... citado em MEMORY/NOTEPAD/REGISTRO-2026-12-07 por uma semantica de
+  omit-to nao verificada (pode apenas mover o pin para a sessao criadora).
+  Salvaguarda: re-verificar existencia da sessao na vespera (15/12) — se tiver
+  sumido do store, recriar sem pin de sessao e registrar o novo id append-only.
+  Falha em 16/12 seria detectavel (runCount 0, nenhum REGISTRO) e o cron repete
+  em 01/01.
+- `#fato` **Salvaguarda 15/12 criada + pendencia Codex formalizada (2026-12-12
+  noite, ordem "prossiga").** Automacao one-shot
+  `aut_26d49fa2b001yW2uOFRDDJ9yNu` em 2026-12-15T09:00 America/Sao_Paulo, alvo
+  esta sessao (mesmo padrao de persistencia provado hoje): re-verifica
+  automation.list + existencia da sessao-alvo no opencode.db read-only; presente
+  -> so anota a linha datada; ausente -> recria a quinzenal sem pin e registra o
+  novo id. Pendencia do monitor-luna em
+  `~/.gemini/pendencias/codex/2026-12-12-monitor-luna-ausente.md` (§8.7; raiz
+  confirmada pela pendencia vscode existente) — feudo do Codex, zero edicao
+  nele. Corrida 23:59 de hoje: as 23:45 ainda armada (ultimo rc=0 em 11/12,
+  proxima hoje 23:59); resultado nao verificado nesta sessao.

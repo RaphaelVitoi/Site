@@ -8,14 +8,13 @@ logger = logging.getLogger("RAG_INGESTION")
 def _load_chromadb():
     try:
         import chromadb  # pyright: ignore[reportMissingImports]
-        from chromadb.api.types import Metadata  # pyright: ignore[reportMissingImports]
     except ImportError as exc:
         raise RuntimeError("[ENTROPIA] chromadb nao instalado. Execute: pip install chromadb") from exc
-    return chromadb, Metadata
+    return chromadb
 
 
 def ingest_research_docs():
-    chromadb, Metadata = _load_chromadb()
+    chromadb = _load_chromadb()
     base_dir = Path(__file__).parent.parent.parent.resolve()
     research_dir = base_dir / "research"
     db_path = base_dir / "data" / "chroma_db"
@@ -32,8 +31,7 @@ def ingest_research_docs():
 
     documents = []
     ids = []
-    # `list` e invariante: list[dict[str, str]] nao e atribuivel ao parametro
-    # `metadatas` do upsert. Metadata e o alias que o proprio chromadb exporta.
+    # `list` sem parametro generico evita conflito de invariancia com list[dict[str, str]] no upsert.
     metadatas: list = []
 
     for file_path in research_dir.glob("**/*"):

@@ -68,3 +68,16 @@ edição retroativa.
   `reports/REGISTRO-2026-12-07-auditoria-quinzenal-integral.md`.
 - Permissão de shell: config local liberada pelo Tier 0 em 2026-12-07 (git
   add/commit/push = allow) — ver `MEMORY.md` 2026-12-07.
+- Ritual 23:30 de 2026-12-12 ATENDIDO nesta sessão (ordem 23:39): coleta rc=0 às
+  23:30:01; tratamento Tier 1 anotado no digest do dia e fato do dia no
+  MEMORY.md (metade Tier 1 estava pulada desde 09/12). Inventário medido:
+  quinzenal com alvo em sessão de 07/12 (risco de entrega, decisão do Tier 0);
+  monitor-luna do Codex ausente no Site (feudo dele, só registro).
+- Decisão (ordem "decida", 2026-12-12): MANTER pin da quinzenal em
+  `ses_daf47e72…` — sessão existe em `session_v2`/`opencode.db` (verificado
+  read-only); re-verificar existência em 15/12. Ver MEMORY.md 2026-12-12.
+- Salvaguarda 15/12 CRIADA como automação one-shot
+  `aut_26d49fa2b001yW2uOFRDDJ9yNu` (2026-12-15T09:00, alvo esta sessão) —
+  re-verifica o pin antes do disparo de 16/12. Pendência Codex/monitor-luna
+  formalizada em
+  `~/.gemini/pendencias/codex/2026-12-12-monitor-luna-ausente.md`.
