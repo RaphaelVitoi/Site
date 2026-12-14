@@ -58,7 +58,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
       <article className="animate-fade-up">
         <LessonHeader title={lesson.title} category={lesson.category} date={lesson.date} author={lesson.author} />
 
-        <div className="glass-panel animate-fade-up animation-delay-200 border border-white/10 p-8 shadow-2xl shadow-emerald-500/10 sm:p-12 lg:p-16">
+        <div className="glass-panel animate-fade-up animation-delay-200 border border-white/10 p-8 shadow-2xl sm:p-12 lg:p-16">
           {lesson.toc && lesson.toc.length > 0 && <TableOfContents toc={lesson.toc} />}
 
           <div className="prose prose-invert prose-emerald max-w-none">

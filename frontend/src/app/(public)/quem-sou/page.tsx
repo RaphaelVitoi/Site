@@ -306,7 +306,7 @@ export default function QuemSouPage() {
           ].map((p) => (
             <div
               key={p.roman}
-              className="cursor-default rounded border border-[#DED9D2] bg-[#FAFAF7] px-8 py-7 transition-all duration-400 ease-in-out hover:border-[#B09460]/40 hover:shadow-[0_4px_32px_rgba(176,148,96,0.08)]"
+              className="cursor-default rounded border border-[#DED9D2] bg-[#FAFAF7] px-8 py-7 transition-all duration-400 ease-in-out hover:border-[#B09460]/40"
             >
               <p className="font-display mb-3.5 text-[0.85rem] font-black tracking-widest text-[#DED9D2]">{p.roman}</p>
               <h3 className="mb-3 text-[0.88rem] font-bold tracking-[0.04em] text-[#0D0C0A] uppercase">{p.title}</h3>
@@ -403,7 +403,7 @@ function ClassicalSigil() {
           stroke="#B09460"
           strokeWidth="0.7"
           strokeOpacity="0.5"
-          className="origin-[80px_80px] animate-[spin_14s_linear_infinite]"
+          className="origin-[80px_80px] motion-safe:animate-[spin_14s_linear_infinite]"
         />
         {/* Cardinal nodes */}
         <circle cx="80" cy="8" r="1.8" fill="#B09460" opacity="0.55" />
@@ -433,7 +433,7 @@ function ClassicalSigil() {
 
       {/* Status */}
       <div className="absolute bottom-4 flex items-center gap-1.5 font-mono text-xs tracking-[0.14em] text-[#625F5A] uppercase">
-        <span className="inline-block h-1.25 w-1.25 animate-[pulse_2.5s_ease-in-out_infinite] rounded-full bg-[#7DC3A0]" />{' '}
+        <span className="inline-block h-1.25 w-1.25 motion-safe:animate-[pulse_2.5s_ease-in-out_infinite] rounded-full bg-[#7DC3A0]" />{' '}
         Ativo · Head Coach
       </div>
     </div>

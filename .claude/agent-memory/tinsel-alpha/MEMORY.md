@@ -819,3 +819,33 @@ ociosidade), aprovada e executada na mesma sessao
   run 49260386106 SUCCESS nos 5 jobs no sha d5644a08. Fio/Virtus notificados do fecho; RL da
   cadeia registrado (ledger unstaged de novo apos os registros). Worktree
   site-frontend-refinamento-2026 segue como artefato do staged aprovado.
+
+## 2026-12-14 — Sprint harmonizacao estetica SOTA (req_a1fed47df0a2, L3 Orca 1.4.310)
+
+- `#fato` **Cadeia completa ate o gate do Ars, sem commit (aguarda ordem expressa do Tier0):**
+  despacho Tier1b->Virtus req_a1fed47df0a2; Aeris pre req_9d45f6f5852c, KW pre-mortem
+  req_f5d74ef6f63e, Argus censo req_98b39bc81f15 (35+ itens, overflow 390 0/11), Fio
+  req_71bdf52cb547 (twins CSV/Sair), Virtus aprovou KW-N01..N11, Artifex req_1a69fdf622e8
+  (22 arq frontend/src, npm ci/typecheck/build exit0) + KW criadora req_519471dbeaff
+  (reports/design-harmonization-2026-12-14/direcao-criativa-kw.md 98 linhas staged por ela),
+  Sentinela req_085b0bc6c2ca BLOCKED so no EN 38.4px -> rework Artifex req_0dc9d3a6fd26
+  (min-w-11 so no EN) -> re-gate req_f9f359808e0f PASS 44x44, Ars req_d325d5ad8228 PASS
+  slot-a-slot (N07/N08/N10 divergencias de mecanismo nomeadas; N06 residual), Aeris final
+  req_186bbb6c234d append-only, consolidado Virtus PASS. Staged exato: 23 arquivos 140+/62-
+  no worktree TEMP/opencode/site-frontend-harmonization-2026-12-14 (branch
+  frontend-harmonization-2026-12-14 sobre 8727937c), (public)/page.tsx fora (N06 nao
+  aplicado: tokens px-5.5/py-2.5 do censo = 0 no fonte; re-censo por seletor literal antes
+  de qualquer patch). Baselines Tier1 na arvore principal: typecheck exit0, lint exit0,
+  Jest 902/902, knip exit0, record_index 54, cwv_truthfulness 28, governanca 25 (todos verdes).
+- `#decisao` **Arbitragens de escrita do Tier0 formalizadas apos o piloto medido:** KW em
+  modo criador = escritora da fatia criativa; Virtus lider = escrita de coordenacao; Ars
+  vice = escrita estreita (veredito/plano/memoria, nao implementa o que gateia); Aeris =
+  escritor dos proprios logs/pattern recognitions/relatorios/handoffs/auditorias
+  telemetricas. Gravado em fractal-delegation SKILL.md sec.6.2 (paragrafo Escrita por papel)
+  e lavrado no item 28 da Virtus; RL da cadeia: 12 eventos registrados+sincronizados (ledger
+  23->35). Licoes caras: alvo 44px exige min-h E min-w por dimensao (EN 38.4x44 reprovou);
+  censo por altura DOM sem o seletor literal do fonte faz o item expirar (N06); wait/poll
+  de bot com marker/limit8 segurou turno da Virtus apos o Fio done (destrave Tier1 --now
+  medido). Mail externo Fio (CI PR #144 flaky porta efemera) chegou a sessao da Virtus no
+  meio do fecho — fila dela, nao misturado a esta sprint.
+

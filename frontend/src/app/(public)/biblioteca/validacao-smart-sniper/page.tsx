@@ -131,7 +131,7 @@ export default function ValidacaoSmartSniperPage() {
               ao tamanho do field:
             </p>
 
-            <div className="my-10 overflow-x-auto">
+            <div className="sota-scroll-inner my-10 overflow-x-auto">
               <table className="bg-bg-elevated/20 w-full border-collapse overflow-hidden rounded-xl text-left">
                 <thead>
                   <tr className="text-text-bright border-b border-white/5 bg-white/5 font-mono text-[0.65rem] tracking-[0.15em] uppercase">

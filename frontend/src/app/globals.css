@@ -608,30 +608,6 @@
     @apply mt-auto flex items-center text-xs font-black tracking-widest uppercase opacity-80 transition group-hover:translate-x-1 group-hover:opacity-100;
   }
 
-  /* Mobile Nav Styles */
-  .mobile-nav {
-    @apply fixed inset-0 z-40 flex translate-x-full flex-col overflow-y-auto px-6 pt-24 transition-transform duration-500 ease-in-out lg:hidden;
-  }
-
-  .mobile-nav.open {
-    @apply translate-x-0;
-  }
-
-  .mobile-nav-close {
-    @apply text-text-muted hover:text-text-bright absolute top-6 right-6 flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 transition-colors;
-  }
-
-  .mobile-nav-section-title {
-    @apply text-text-dim mt-8 mb-4 border-b border-white/5 pb-2 text-[0.65rem] font-black tracking-[0.2em] uppercase first:mt-2;
-  }
-
-  .mobile-nav a {
-    @apply text-text-main hover:text-text-bright flex items-center gap-4 border-b border-white/5 py-3 text-lg font-bold last:border-0;
-  }
-
-  .mobile-nav a i {
-    @apply text-accent-indigo w-6 text-center opacity-80;
-  }
 }
 
 /* Animações de Entrada Quantum */
@@ -680,6 +656,10 @@
   }
   .pulse-glow,
   html body .pulse-glow {
+    animation: none;
+  }
+  .animate-pulse,
+  .animate-spin {
     animation: none;
   }
   html.scroll-smooth {

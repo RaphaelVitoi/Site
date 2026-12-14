@@ -124,7 +124,7 @@ export default function BibliotecaIndexPage() {
             </p>
             <Link
               href={ROUTES.ENCICLOPEDIA}
-              className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-[0.65rem] font-black tracking-widest text-white uppercase transition-colors"
+              className="border-accent-indigo/40 bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex shrink-0 items-center gap-2 min-h-11 rounded-full border px-4 py-2 text-[0.65rem] font-black tracking-widest text-white uppercase transition-colors"
             >
               <i className="fa-solid fa-book-journal-whills text-xs" aria-hidden="true" />
               <span>Abrir Atlas da Enciclopédia</span>
@@ -327,7 +327,7 @@ function CategoryTab({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`flex items-center gap-2 rounded-2xl border px-4 py-2 text-xs font-bold tracking-wider uppercase transition-all ${
+      className={`flex items-center gap-2 min-h-11 rounded-2xl border px-4 py-2 text-xs font-bold tracking-wider uppercase transition-all ${
         active
           ? 'border-[#4F46E5] bg-[#3730A3] text-white shadow-[0_0_15px_rgba(99,102,241,0.3)]'
           : 'text-text-muted border-white/5 bg-white/5 hover:border-white/10 hover:text-white'

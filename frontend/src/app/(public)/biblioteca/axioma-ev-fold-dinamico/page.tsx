@@ -68,7 +68,7 @@ export default function AxiomaEvFoldPage() {
         next: { title: 'Insolvência das Pot Odds', href: '/biblioteca/insolvencia-das-pot-odds' },
       }}
     >
-      <GlassPanel className="border-l-accent-amber group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+      <GlassPanel className="border-l-accent-amber group border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
         <SotaMarkdown content={content} demoteHeadings />
       </GlassPanel>
 

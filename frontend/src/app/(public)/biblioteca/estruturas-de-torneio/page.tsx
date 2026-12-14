@@ -93,7 +93,7 @@ export default function EstruturasDeTorneioPage() {
       toc={extractMarkdownToc(content)}
       prevNext={{ prev: { title: 'Teto Equidade River ICM', href: '/biblioteca/teto-equidade-river-icm' } }}
     >
-      <GlassPanel className="border-l-accent-indigo group hover:border-l-accent-cyan border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+      <GlassPanel className="border-l-accent-indigo group border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
         <SotaMarkdown content={content} demoteHeadings />
       </GlassPanel>
 

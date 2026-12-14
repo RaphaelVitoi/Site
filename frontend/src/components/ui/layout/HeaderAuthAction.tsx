@@ -14,7 +14,7 @@ export function HeaderAuthAction({ isLightPage }: Readonly<{ isLightPage: boolea
 	const { data: session, status } = useSession();
 	if (status === 'loading') return null;
 
-	const classe = `hidden text-[0.65rem] font-black tracking-[0.2em] uppercase transition-colors sm:inline ${
+	const classe = `hidden text-[0.65rem] font-black tracking-[0.2em] uppercase transition-colors sm:inline-flex items-center min-h-11 ${
 		isLightPage ? 'text-light-text-muted hover:text-light-text-main' : 'text-text-muted hover:text-white'
 	}`;
 

@@ -70,7 +70,7 @@ export default function AulasIndexPage() {
 							<Link
 								key={aula.href}
 								href={aula.href}
-								className="group block focus:outline-none"
+								className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base focus-visible:rounded-3xl"
 							>
 								<GlassPanel className="px-6 py-8 sm:p-10 h-full flex flex-col justify-between border-white/10 hover:border-accent-indigo/40 hover:bg-slate-900/60 transition-all duration-500 rounded-3xl group-hover:-translate-y-1">
 									<div>

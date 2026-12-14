@@ -124,7 +124,7 @@ export default function EstadoDaArtePage() {
 
         <GlassPanel className="mt-12 p-8 sm:p-12 lg:p-16">
           <div className="prose prose-invert prose-lg text-text-muted font-body mx-auto max-w-(--measure-wide)">
-            <div className="my-10 overflow-x-auto">
+            <div className="sota-scroll-inner my-10 overflow-x-auto">
               <table className="bg-bg-elevated/20 w-full border-collapse overflow-hidden rounded-2xl text-left">
                 <thead>
                   <tr className="text-text-bright border-b border-white/5 bg-white/5 font-mono text-[0.65rem] tracking-[0.15em] uppercase">

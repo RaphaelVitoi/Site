@@ -57,7 +57,7 @@ export default function HermeneuticaBlefePage() {
         next: { title: 'Psicologia High Stakes', href: '/biblioteca/psicologia-high-stakes' },
       }}
     >
-      <GlassPanel className="border-l-accent-rose group hover:border-l-accent-indigo border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
+      <GlassPanel className="border-l-accent-rose group border-l-4 p-8 shadow-2xl transition-colors sm:p-12 lg:p-16">
         <SotaMarkdown content={content} demoteHeadings />
       </GlassPanel>
 

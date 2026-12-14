@@ -313,7 +313,7 @@ export function BenchmarkPmevContent({
                 type="button"
                 aria-pressed={locale === 'pt'}
                 onClick={() => setLocale('pt')}
-                className={`rounded-full px-3 py-1 font-mono text-xs font-bold uppercase transition-colors ${
+                className={`inline-flex min-h-11 items-center justify-center rounded-full px-3 py-1 font-mono text-xs font-bold uppercase transition-colors ${
                   locale === 'pt' ? 'bg-accent-indigo-surface text-white' : 'text-text-muted hover:text-white'
                 }`}
               >
@@ -323,7 +323,7 @@ export function BenchmarkPmevContent({
                 type="button"
                 aria-pressed={locale === 'en'}
                 onClick={() => setLocale('en')}
-                className={`rounded-full px-3 py-1 font-mono text-xs font-bold uppercase transition-colors ${
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 py-1 font-mono text-xs font-bold uppercase transition-colors ${
                   locale === 'en' ? 'bg-accent-indigo-surface text-white' : 'text-text-muted hover:text-white'
                 }`}
               >
@@ -334,7 +334,7 @@ export function BenchmarkPmevContent({
             <button
               type="button"
               onClick={handleExportJson}
-              className="bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 font-mono text-xs font-bold text-white uppercase transition-colors"
+              className="bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex items-center gap-2 min-h-11 rounded-full border border-white/15 px-4 py-2 font-mono text-xs font-bold text-white uppercase transition-colors"
             >
               <i className="fa-solid fa-download text-[11px]" aria-hidden="true" />
               <span>{t.exportJson}</span>
@@ -342,7 +342,7 @@ export function BenchmarkPmevContent({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 font-mono text-xs font-bold text-white uppercase transition-colors hover:bg-white/10"
+              className="inline-flex items-center gap-2 min-h-11 rounded-full border border-white/15 bg-white/5 px-4 py-2 font-mono text-xs font-bold text-white uppercase transition-colors hover:bg-white/10"
             >
               <i className="fa-solid fa-download text-[11px]" aria-hidden="true" />
               <span>{t.exportCsv}</span>
@@ -391,7 +391,7 @@ export function BenchmarkPmevContent({
               <select
                 value={stackFilter}
                 onChange={(e) => setStackFilter(e.target.value)}
-                className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-1.5 text-white"
+                className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-1.5 min-h-11 text-white"
               >
                 <option value="all">{t.allLabel}</option>
                 {uniqueStacks.map((s) => (
@@ -407,7 +407,7 @@ export function BenchmarkPmevContent({
               <select
                 value={posFilter}
                 onChange={(e) => setPosFilter(e.target.value)}
-                className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-1.5 text-white"
+                className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-1.5 min-h-11 text-white"
               >
                 <option value="all">{t.allLabel}</option>
                 {uniquePositions.map((p) => (
@@ -423,7 +423,7 @@ export function BenchmarkPmevContent({
               <select
                 value={regimeFilter}
                 onChange={(e) => setRegimeFilter(e.target.value)}
-                className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-1.5 text-white"
+                className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-1.5 min-h-11 text-white"
               >
                 <option value="all">{t.allLabel}</option>
                 {uniqueRegimes.map((reg) => (
@@ -437,7 +437,7 @@ export function BenchmarkPmevContent({
         </div>
 
         <GlassPanel className="border-white/10 p-5">
-          <div className="overflow-x-auto">
+          <div className="sota-scroll-inner overflow-x-auto">
             <table className="w-full border-collapse text-left font-mono text-xs">
               <thead>
                 <tr className="text-text-muted border-b border-white/10 text-[10px] uppercase">
@@ -500,7 +500,7 @@ export function BenchmarkPmevContent({
                 type="button"
                 aria-pressed={hypFilter === opt.id}
                 onClick={() => setHypFilter(opt.id)}
-                className={`rounded-full border px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase transition-colors ${
+                className={`min-h-11 rounded-full border px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase transition-colors ${
                   hypFilter === opt.id
                     ? 'border-accent-indigo/50 bg-accent-indigo-surface text-white'
                     : 'text-text-muted border-white/10 bg-white/5 hover:text-white'
@@ -765,7 +765,7 @@ export function BenchmarkPmevContent({
           ))}
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+        <div className="sota-scroll-inner overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/60 p-4">
           <h3 className="m-0 mb-3 font-mono text-xs font-black text-white uppercase">
             Mean-Field 1D (HJB + Fokker-Planck) por Regime de Velocidade
           </h3>

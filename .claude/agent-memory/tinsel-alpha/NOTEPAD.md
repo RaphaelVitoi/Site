@@ -57,6 +57,13 @@ edição retroativa.
   guard retargetado para a LIDERANCA — ver
   `REGISTRO-2026-12-07-coherence-estado-arte-arquivados.md`).
 
+## Sprint harmonizacao 2026-12-14 — FECHADA no gate (promovido ao MEMORY.md)
+
+Cadeia `req_a1fed47df0a2` completa ate o Ars PASS; staged exato de 23 arquivos (140+/62-)
+no worktree `TEMP/opencode/site-frontend-harmonization-2026-12-14`, sem commit/push
+(aguarda ordem expressa do Tier 0). Arbitragens de escrita formalizadas na skill
+`fractal-delegation` §6.2. Detalhes, ids e licoes: entrada 2026-12-14 no `MEMORY.md`.
+
 ## Estado vivo
 
 - Identidade registrada: `agent_identities.json` + `model_catalog.json` (Tier

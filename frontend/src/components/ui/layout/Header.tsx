@@ -618,7 +618,7 @@ function MobileNavItemRow({
           href={item.href}
           aria-current={pathname === item.href ? 'page' : undefined}
           onClick={onClose}
-          className={`flex items-center gap-4 py-1 pl-2 text-sm font-bold transition-colors ${getMobileDirectLinkClass(
+          className={`flex items-center gap-4 py-1 pl-2 min-h-11 text-sm font-bold transition-colors ${getMobileDirectLinkClass(
             pathname === item.href,
             isLightPage,
           )}`}
@@ -739,7 +739,7 @@ const HeaderMobileDrawer: React.FC<{
                 onClose();
                 void signOut({ redirectTo: ROUTES.HOME });
               }}
-              className={`flex items-center gap-4 text-xs font-black tracking-widest uppercase transition-colors ${
+              className={`flex items-center gap-4 min-h-11 text-xs font-black tracking-widest uppercase transition-colors ${
                 isLightPage ? 'text-light-text-muted hover:text-light-text-main' : 'text-text-muted hover:text-white'
               }`}
             >
@@ -753,7 +753,7 @@ const HeaderMobileDrawer: React.FC<{
             <Link
               href={ROUTES.AUTH.LOGIN}
               onClick={onClose}
-              className={`flex items-center gap-4 text-xs font-black tracking-widest uppercase transition-colors ${
+              className={`flex items-center gap-4 min-h-11 text-xs font-black tracking-widest uppercase transition-colors ${
                 isLightPage ? 'text-light-text-muted hover:text-light-text-main' : 'text-text-muted hover:text-white'
               }`}
             >
@@ -790,8 +790,8 @@ const Header: React.FC = () => {
     : getHeaderBgClass(scrolled, isLightPage);
 
   const actionButtonClass = isLightPage
-    ? 'hidden sm:flex relative group px-4 xl:px-7 py-2.5 xl:py-3 rounded-full overflow-hidden bg-light-text-main border border-light-text-main transition-all duration-700 hover:bg-[#2A2825] hover:shadow-[0_4px_20px_rgba(0,0,0,0.15)] active:scale-95'
-    : 'hidden sm:flex relative group px-4 xl:px-7 py-2.5 xl:py-3 rounded-full overflow-hidden bg-accent-indigo/10 border border-accent-indigo/30 transition-all duration-700 hover:border-amber-500/40 hover:bg-accent-indigo/20 hover:shadow-[0_0_40px_rgba(99,102,241,0.4),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-95';
+    ? 'hidden sm:flex min-h-11 relative group px-4 xl:px-7 py-2.5 xl:py-3 rounded-full overflow-hidden bg-light-text-main border border-light-text-main transition-all duration-700 hover:bg-[#2A2825] hover:shadow-[0_4px_20px_rgba(0,0,0,0.15)] active:scale-95'
+    : 'hidden sm:flex min-h-11 relative group px-4 xl:px-7 py-2.5 xl:py-3 rounded-full overflow-hidden bg-accent-indigo/10 border border-accent-indigo/30 transition-all duration-700 hover:border-amber-500/40 hover:bg-accent-indigo/20 hover:shadow-[0_0_40px_rgba(99,102,241,0.4),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-95';
 
   return (
     <>

@@ -150,7 +150,7 @@ function FooterBranding({ isLightPage }: Readonly<{ isLightPage: boolean }>) {
 
   return (
     <div className="mb-12 flex flex-col items-center sm:mb-14">
-      <Link href={ROUTES.HOME} className="group relative mb-7 flex flex-col items-center gap-5 focus:outline-none">
+      <Link href={ROUTES.HOME} className="group relative mb-7 flex flex-col items-center gap-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base focus-visible:rounded-2xl">
         <div className={markContainerClass}>
           <BrandMark size={34} className="transition-transform duration-500 group-hover:scale-105" />
         </div>
@@ -194,7 +194,7 @@ function FooterNav({ isLightPage }: Readonly<{ isLightPage: boolean }>) {
         <Link
           key={link.href}
           href={link.href}
-          className={`transition-all duration-300 ${isLightPage ? link.lightClass : link.darkClass}`}
+          className={`flex items-center min-h-11 transition-all duration-300 ${isLightPage ? link.lightClass : link.darkClass}`}
         >
           {link.label}
         </Link>
