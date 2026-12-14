@@ -849,3 +849,33 @@ ociosidade), aprovada e executada na mesma sessao
   medido). Mail externo Fio (CI PR #144 flaky porta efemera) chegou a sessao da Virtus no
   meio do fecho — fila dela, nao misturado a esta sprint.
 
+## 2026-12-14 — Residuais da harmonizacao fechados + fix flaky PR144 (req_9811ed7a4e0e)
+
+- `#fato` **Fix flaky PR144 commitado direto pelo Tier1 (99422e96, pushado):** causa-raiz
+  reproduzida por construcao (porta efemera liberada reutilizavel no bind seguinte);
+  teste test_probe_unified_bus_detects_open_and_closed_ports reestruturado com o socket
+  da porta fechada aberto durante bind+probe e assert de portas distintas; 200/200 em
+  loop direto + arquivo 11 passed; comentario no PR #144 com atribuicao. CI da master no
+  99422e96 verde nos 2 runs (49319945096/49319945551).
+- `#fato` **Residuais R1-R6 pela cadeia L3 ate o Ars PASS (staged 18 arquivos 142+/40-):**
+  home assentado (chips ModuleExplorer:154, links-tool:443, CTAs:537/:650, slider
+  DownwardDriftWidget wrapper h-11 + progress h-1 re-centrado, footer QUIZ min-w-11);
+  tipografia O2 promovida (@theme --font-display/--font-serif com fallback aninhado +
+  DESIGN.md no mesmo patch; nao-headings display agora Playfair computado, prosa longa
+  intacta, dark zero-delta); ritmo 24/24 normalizado (computed 24px@390 assentado);
+  HOME-FLAG reamarrado no MESMO staged apos bloqueio da Sentinela (baseline
+  4c7ca686..., 18 alvos intactos, arquivo CWV inteiro verde no worktree + re-execucao
+  do Ars); Sair autenticado PASS via harness mockado 148.2x44 sem credenciais; thumb
+  HEADED pintado visivel; baseline CWV por rota medido (mediana de 5 via CDP :9223,
+  LCP 0.278-0.477s, CLS 0-0.007, TTFB 6-10ms) e versionado em
+  reports/residuais-harmonizacao-2026-12-14/baseline-cwv-2026-12-14.md (medicao, nao
+  gate integrado; INP nao medido). RL: 11 eventos registrados+sincronizados (35->46).
+- `#aprendizado` **Token @theme com var(--font-*) sem fallback computa vazio na raiz**
+  (vars next/font vivem so no wrapper contents do layout (public)); fallback aninhado
+  var(--font-playfair, 'Playfair Display') resolve no elemento. E: baseline hash-bound
+  deve ser reamarrado no mesmo patch que toca a pagina, senao o gate reprova por
+  desenho. Contencao medida: pytest Tier1 concorrente com gates dos bots gerou 16
+  errors transitorios em test_record_index (verde isolado depois) — nao rodar suites
+  pesadas em paralelo com a Sentinela.
+
+

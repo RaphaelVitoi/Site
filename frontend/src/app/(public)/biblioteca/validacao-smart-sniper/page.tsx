@@ -102,7 +102,7 @@ export default function ValidacaoSmartSniperPage() {
               o torneio avança, a equidade do prize pool é redistribuída passivamente entre as stacks ainda ativas.
             </p>
 
-            <div className="bg-accent-emerald/10 border-accent-emerald my-10 rounded-r-2xl border-l-4 p-8">
+            <div className="bg-accent-emerald/10 border-accent-emerald my-10 rounded-r-2xl border-l-4 px-6 py-8 sm:p-12 lg:p-16">
               <h4 className="text-accent-emerald font-heading mt-0 mb-4 text-lg font-bold">Evidência Quantificada</h4>
               <p className="text-text-main leading-relaxed">
                 Simulações computacionais comprovam que uma stack inserida no momento de fechamento do registro possui
@@ -167,7 +167,7 @@ export default function ValidacaoSmartSniperPage() {
       />
       <div className="sota-container pb-12">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <GlassPanel className="p-8">
+          <GlassPanel className="px-6 py-8 sm:p-12 lg:p-16">
             <h3 className="text-text-bright font-heading mb-6 text-lg font-bold">Vetor Semanal (Renda Fixa)</h3>
             <ul className="list-none space-y-4 pl-0">
               <li className="flex justify-between border-b border-white/5 pb-2 text-sm">
@@ -186,7 +186,7 @@ export default function ValidacaoSmartSniperPage() {
               </li>
             </ul>
           </GlassPanel>
-          <GlassPanel className="p-8">
+          <GlassPanel className="px-6 py-8 sm:p-12 lg:p-16">
             <h3 className="text-text-bright font-heading mb-6 text-lg font-bold">Vetor Domingo (Venture Capital)</h3>
             <ul className="list-none space-y-4 pl-0">
               <li className="flex justify-between border-b border-white/5 pb-2 text-sm">
@@ -223,7 +223,7 @@ export default function ValidacaoSmartSniperPage() {
               poker:
             </p>
 
-            <div className="bg-bg-elevated/50 border-accent-emerald/20 my-10 rounded-2xl border p-8">
+            <div className="bg-bg-elevated/50 border-accent-emerald/20 my-10 rounded-2xl border px-6 py-8 sm:p-12 lg:p-16">
               <p className="text-accent-emerald mb-4 font-mono text-[0.7rem] tracking-[0.2em] uppercase">
                 Q.E.D. — Quod Erat Demonstrandum
               </p>

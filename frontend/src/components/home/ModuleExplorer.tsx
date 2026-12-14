@@ -151,7 +151,7 @@ export function ModuleExplorer() {
                   <Link
                     key={cta.href}
                     href={cta.href}
-                    className="flex items-center gap-2 rounded border border-light-border px-5.5 py-2.5 font-mono text-xs tracking-[0.14em] text-light-text-main uppercase transition-all duration-300 hover:border-[var(--color-light-text-main)] hover:text-light-text-main"
+                    className="flex items-center min-h-11 gap-2 rounded border border-light-border px-5.5 py-2.5 font-mono text-xs tracking-[0.14em] text-light-text-main uppercase transition-all duration-300 hover:border-[var(--color-light-text-main)] hover:text-light-text-main"
                   >
                     <i className={`fa-solid ${cta.icon} text-light-text-accent`} /> {cta.label}
                   </Link>

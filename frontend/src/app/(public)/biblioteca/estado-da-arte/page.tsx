@@ -75,7 +75,7 @@ export default function EstadoDaArtePage() {
               <strong className="text-text-bright">Donk Bets de 10% a 20% do pote</strong>.
             </p>
 
-            <div className="bg-accent-emerald/10 border-accent-emerald my-10 rounded-r-2xl border-l-4 p-8">
+            <div className="bg-accent-emerald/10 border-accent-emerald my-10 rounded-r-2xl border-l-4 px-6 py-8 sm:p-12 lg:p-16">
               <h3 className="text-accent-emerald font-heading mt-0 mb-4 text-lg font-bold italic">A Falha na Matriz</h3>
               <p className="text-text-main m-0 text-sm leading-relaxed">
                 Em ChipEV, a resposta padrão seria o raise. No ICMev, crescer o pote para punir uma aposta pequena é um{' '}

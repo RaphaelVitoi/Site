@@ -233,7 +233,7 @@ function PillarCard({
   }[color as 'emerald' | 'indigo' | 'violet'];
 
   return (
-    <div className="group/pillar flex flex-col gap-5 rounded-3xl border border-white/5 bg-black/40 p-8 shadow-inner transition-all duration-500 hover:-translate-y-1 hover:border-white/10">
+    <div className="group/pillar flex flex-col gap-5 rounded-3xl border border-white/5 bg-black/40 px-6 py-8 sm:p-12 lg:p-16 shadow-inner transition-all duration-500 hover:-translate-y-1 hover:border-white/10">
       <div
         className={`flex h-10 w-10 items-center justify-center rounded-xl border text-sm font-black ${colorClasses}`}
       >

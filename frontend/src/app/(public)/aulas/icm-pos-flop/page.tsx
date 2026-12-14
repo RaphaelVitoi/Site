@@ -112,7 +112,7 @@ export default function IcmPosFlopPage() {
 
       <div className="sota-container mb-24 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {D6_CONCEPTS.map((c) => (
-          <GlassPanel key={c.num} className="hover:border-accent-indigo/20 group border-white/5 p-8 transition-all">
+          <GlassPanel key={c.num} className="hover:border-accent-indigo/20 group border-white/5 px-6 py-8 sm:p-12 lg:p-16 transition-all">
             <div className="mb-6 flex items-start justify-between">
               <span
                 className={`rounded-lg bg-white/5 px-3 py-1 text-[0.6rem] font-black tracking-[0.3em] uppercase text-${c.color}`}
@@ -145,7 +145,7 @@ export default function IcmPosFlopPage() {
         ))}
 
         {/* POT ENTRAPMENT RATIO */}
-        <GlassPanel className="border-accent-rose/20 bg-accent-rose/5 p-8 lg:col-span-2">
+        <GlassPanel className="border-accent-rose/20 bg-accent-rose/5 px-6 py-8 sm:p-12 lg:p-16 lg:col-span-2">
           <div className="mb-6 flex items-center gap-4">
             <div className="bg-accent-rose/10 text-accent-rose flex h-12 w-12 items-center justify-center rounded-2xl">
               <i className="fa-solid fa-skull-crossbones text-xl" />

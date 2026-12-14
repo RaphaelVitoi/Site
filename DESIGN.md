@@ -204,12 +204,12 @@ e EB Garamond na leitura longa.
 **Caráter:** O par operacional prioriza leitura rápida e comparação numérica; o
 editorial favorece leitura sustentada sem trocar a identidade cromática.
 
-**Estado tipográfico editorial (medido 2026-12-07):** não existem tokens
-`@theme` `--font-display`/`--font-serif`; a serifada editorial renderiza via
-`.light-page h*` com `var(--font-playfair)`/`var(--font-garamond)` (fontes
-next/font do grupo `(public)`). As classes `font-display`/`font-serif` hoje não
-entregam Playfair/EB Garamond por si — a promoção a tokens `@theme` é a Onda O2
-do plano Goldfish.
+**Estado tipográfico editorial (promovido):** existem tokens `@theme`
+`--font-display`/`--font-serif` em `globals.css` apontando para
+`var(--font-playfair)`/`var(--font-garamond)` (fontes next/font do grupo
+`(public)`); as classes `font-display`/`font-serif` entregam Playfair Display/
+EB Garamond por si. A renderização via `.light-page h*` com
+`var(--font-playfair)`/`var(--font-garamond)` permanece.
 
 ### Hierarchy
 

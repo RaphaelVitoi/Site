@@ -57,12 +57,12 @@ edição retroativa.
   guard retargetado para a LIDERANCA — ver
   `REGISTRO-2026-12-07-coherence-estado-arte-arquivados.md`).
 
-## Sprint harmonizacao 2026-12-14 — FECHADA no gate (promovido ao MEMORY.md)
+## Sprints 2026-12-14 — FECHADAS (promovido ao MEMORY.md)
 
-Cadeia `req_a1fed47df0a2` completa ate o Ars PASS; staged exato de 23 arquivos (140+/62-)
-no worktree `TEMP/opencode/site-frontend-harmonization-2026-12-14`, sem commit/push
-(aguarda ordem expressa do Tier 0). Arbitragens de escrita formalizadas na skill
-`fractal-delegation` §6.2. Detalhes, ids e licoes: entrada 2026-12-14 no `MEMORY.md`.
+Harmonizacao `req_a1fed47df0a2` integrada no commit `f792de08` (push + CI verde) e
+residuais `req_9811ed7a4e0e` (R-N01..R-N07 + HOME-FLAG + baseline CWV) aprovados pelo
+Ars e integrados na sequencia; fix flaky PR144 em `99422e96`. Arbitragens de escrita
+na skill `fractal-delegation` §6.2. Detalhes: entradas 2026-12-14 no `MEMORY.md`.
 
 ## Estado vivo
 

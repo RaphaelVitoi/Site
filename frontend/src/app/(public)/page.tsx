@@ -425,7 +425,7 @@ export default function Home() {
             ].map((tool) => (
               <div
                 key={tool.title}
-                className="group border-light-border bg-light-surface flex flex-col justify-between rounded-xl border p-8 shadow-[0_4px_20px_rgba(13,12,10,0.02)] transition-all duration-500 hover:border-[var(--color-light-text-accent)]/60 hover:shadow-[0_8px_32px_rgba(176,148,96,0.08)]"
+                className="group border-light-border bg-light-surface flex flex-col justify-between rounded-xl border px-6 py-8 sm:p-12 lg:p-16 shadow-[0_4px_20px_rgba(13,12,10,0.02)] transition-all duration-500 hover:border-[var(--color-light-text-accent)]/60 hover:shadow-[0_8px_32px_rgba(176,148,96,0.08)]"
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -442,7 +442,7 @@ export default function Home() {
                 <div className="border-light-canvas mt-6 border-t pt-6">
                   <Link
                     href={tool.href}
-                    className="text-light-text-main inline-flex items-center gap-2 font-mono text-xs font-bold tracking-[0.12em] uppercase transition-colors group-hover:text-[var(--color-light-text-accent)]"
+                    className="text-light-text-main inline-flex items-center gap-2 min-h-11 font-mono text-xs font-bold tracking-[0.12em] uppercase transition-colors group-hover:text-[var(--color-light-text-accent)]"
                   >
                     <span>{tool.btnText}</span>
                     <i className="fa-solid fa-arrow-right text-[10px] transition-transform group-hover:translate-x-1" />
@@ -536,7 +536,7 @@ export default function Home() {
             </Link>
             <Link
               href={ROUTES.BIBLIOTECA}
-              className="border-light-border text-light-text-main hover:text-light-text-main flex items-center justify-center gap-3 rounded-md border bg-white px-8 py-3 font-mono text-xs tracking-[0.14em] whitespace-nowrap uppercase transition-all duration-300 hover:border-[var(--color-light-text-main)]"
+              className="border-light-border text-light-text-main hover:text-light-text-main flex items-center justify-center min-h-11 gap-3 rounded-md border bg-white px-8 py-3 font-mono text-xs tracking-[0.14em] whitespace-nowrap uppercase transition-all duration-300 hover:border-[var(--color-light-text-main)]"
             >
               <i className="fa-solid fa-book-open text-light-text-accent" aria-hidden="true" />
               <span>Explorar Toda a Biblioteca</span>
@@ -649,7 +649,7 @@ export default function Home() {
             <div className="relative z-10 flex flex-wrap gap-4 pt-3">
               <Link
                 href="/quem-sou"
-                className="bg-light-text-main text-light-canvas flex items-center gap-2 rounded-md px-7 py-3.25 font-mono text-xs tracking-[0.14em] uppercase transition-all duration-300 hover:bg-[var(--color-light-text-main)]"
+                className="bg-light-text-main text-light-canvas flex items-center min-h-11 gap-2 rounded-md px-7 py-3.25 font-mono text-xs tracking-[0.14em] uppercase transition-all duration-300 hover:bg-[var(--color-light-text-main)]"
               >
                 Ver a trilha completa
               </Link>

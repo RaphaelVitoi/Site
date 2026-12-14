@@ -61,7 +61,7 @@ export default function ConceitosICM() {
 
 			{/* ==================== ÍNDICE CIBERNÉTICO ==================== */}
 			<div className="sota-container py-12">
-				<GlassPanel className="p-8">
+				<GlassPanel className="px-6 py-8 sm:p-12 lg:p-16">
 					<div className="flex items-center gap-4 mb-8">
 						<span className="flex-1 h-px bg-linear-to-r from-transparent via-accent-indigo/20 to-transparent" />
 						<span className="text-[0.6rem] font-black text-text-muted uppercase tracking-[0.3em]">
@@ -123,7 +123,7 @@ export default function ConceitosICM() {
 								precisa ter para justificar um call de all-in sob a pressão do ICM.
 							</p>
 
-							<div className="bg-accent-emerald/10 border-l-4 border-accent-emerald p-8 my-10 rounded-r-2xl">
+							<div className="bg-accent-emerald/10 border-l-4 border-accent-emerald px-6 py-8 sm:p-12 lg:p-16 my-10 rounded-r-2xl">
 								<h3 className="mt-0 text-accent-emerald font-bold text-lg mb-4 font-heading italic">
 									Relação Matemática
 								</h3>
@@ -162,7 +162,7 @@ export default function ConceitosICM() {
 								torneio.
 							</p>
 
-							<div className="bg-bg-elevated/50 border border-white/5 p-8 my-10 rounded-2xl">
+							<div className="bg-bg-elevated/50 border border-white/5 px-6 py-8 sm:p-12 lg:p-16 my-10 rounded-2xl">
 								<h3 className="mt-0 text-accent-indigo font-bold text-lg mb-4 font-heading">
 									Equação de Decisão
 								</h3>
@@ -232,7 +232,7 @@ export default function ConceitosICM() {
 								uma única medida fechada, sem abstração residual.
 							</p>
 
-							<div className="bg-bg-elevated/50 border border-accent-indigo/20 p-8 my-10 rounded-2xl">
+							<div className="bg-bg-elevated/50 border border-accent-indigo/20 px-6 py-8 sm:p-12 lg:p-16 my-10 rounded-2xl">
 								<h3 className="mt-0 text-accent-indigo font-bold text-lg mb-4 font-heading">
 									Equação Formal
 								</h3>

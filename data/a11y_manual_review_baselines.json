@@ -12,7 +12,7 @@
    "target_url": "http://localhost:3000/",
    "source": {
     "path": "frontend/src/app/(public)/page.tsx",
-    "sha256": "b802099e046b480225ce99b061795bb40caf01648d809a986b625892378c059d"
+    "sha256": "4c7ca686665676d9005dc026dff7b8bd7c93713ea23542b486530751c58e7f10"
    },
    "targets": [
     "text[x=\"15\"]",
@@ -48,7 +48,8 @@
      "re-vinculacao 2026-11-19 apos 3 edicoes nao-alvo em page.tsx (melhoria contraste GTO Wizard Data #B2B0AB->#625f5a, fix typo 'mais de', classe sota-deferred-section); 18 alvos e overlay bg-grain identicos; axe-core medido em 2026-11-19 com 0 violacoes",
      "re-vinculacao 2026-11-24 apos fix WCAG AA em page.tsx (bg-[#F5F3EE] no CTA TrueICM.com) e normalizacao canonica LF no SHA-256",
      "re-vinculacao 2026-12-06 apos edicoes nao-alvo em page.tsx (metadata, faixa de 4 pilares e vitrine da Enciclopedia PMev); 18 alvos e overlay bg-grain identicos; axe-core medido em 2026-12-06 (cwv_report_20261206_045140.md) com 0 violacoes",
-     "re-vinculacao 2026-12-14 apos refinamento visual KW-04 em page.tsx (sociais h-11 w-11, missao req_e6b70836e91f aprovada pelo Ars); 18 alvos e overlay bg-grain identicos; axe-core medido pela Sentinela em 2026-12-13 (fatia 6 @1280) sem violacoes nos alvos tocados"
+     "re-vinculacao 2026-12-14 apos refinamento visual KW-04 em page.tsx (sociais h-11 w-11, missao req_e6b70836e91f aprovada pelo Ars); 18 alvos e overlay bg-grain identicos; axe-core medido pela Sentinela em 2026-12-13 (fatia 6 @1280) sem violacoes nos alvos tocados",
+      "re-vinculacao 2026-12-14 apos harmonizacao em page.tsx (R-N02 links-tool min-h-11, R-N03 CTAs Explorar Toda a Biblioteca/Ver a trilha completa min-h-11, R-N07 ritmo home px-6 py-8 sm:p-12 lg:p-16; missao req_9811ed7a4e0e, HOME-FLAG); sha256 LF-normalizado de page.tsx reamarrado para 4c7ca686665676d9005dc026dff7b8bd7c93713ea23542b486530751c58e7f10; 18 alvos e overlay bg-grain identicos"
     ]
    },
    "invalidated_by": [
@@ -60,5 +61,5 @@
    ]
   }
  ],
- "atualizado_em": "2026-12-14T06:49:01-03:00"
+ "atualizado_em": "2026-12-14T12:49:53-03:00"
 }

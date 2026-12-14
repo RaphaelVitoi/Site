@@ -124,7 +124,7 @@ export default function GenealogiaSolversPage() {
       </GlassPanel>
 
       {/* Call to Action Integrado ao Simulador Multiway */}
-      <div className="from-accent-indigo/20 via-accent-violet/10 border-accent-indigo/30 flex flex-col items-center justify-between gap-6 rounded-3xl border bg-linear-to-r to-transparent p-8 sm:flex-row">
+      <div className="from-accent-indigo/20 via-accent-violet/10 border-accent-indigo/30 flex flex-col items-center justify-between gap-6 rounded-3xl border bg-linear-to-r to-transparent px-6 py-8 sm:p-12 lg:p-16 sm:flex-row">
         <div className="space-y-2 text-center sm:text-left">
           <span className="text-accent-indigo-light font-mono text-[0.65rem] font-bold tracking-widest uppercase">
             Laboratório Interativo Vivo

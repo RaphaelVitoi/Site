@@ -117,11 +117,11 @@ export function DownwardDriftWidget() {
           <span>Risk Premium da Mesa</span>
           <span className="font-bold text-[#0D0C0A]">{rp}%</span>
         </div>
-        <div className="relative h-1 overflow-hidden rounded-full bg-[#EDE8E1]">
+        <div className="relative flex h-11 items-center overflow-hidden rounded-full">
           <progress
             value={rp}
             max="35"
-            className="absolute inset-0 h-full w-full appearance-none bg-transparent [&::-moz-progress-bar]:bg-[#B09460] [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-[#B09460]"
+            className="absolute left-0 right-0 top-1/2 h-1 w-full -translate-y-1/2 appearance-none rounded-full bg-[#EDE8E1] [&::-moz-progress-bar]:bg-[#B09460] [&::-webkit-progress-bar]:bg-[#EDE8E1] [&::-webkit-progress-value]:bg-[#B09460]"
             aria-hidden="true"
           />
           <input

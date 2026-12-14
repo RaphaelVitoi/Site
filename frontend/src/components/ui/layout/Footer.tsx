@@ -194,7 +194,7 @@ function FooterNav({ isLightPage }: Readonly<{ isLightPage: boolean }>) {
         <Link
           key={link.href}
           href={link.href}
-          className={`flex items-center min-h-11 transition-all duration-300 ${isLightPage ? link.lightClass : link.darkClass}`}
+          className={`inline-flex min-w-11 items-center justify-center min-h-11 transition-all duration-300 ${isLightPage ? link.lightClass : link.darkClass}`}
         >
           {link.label}
         </Link>

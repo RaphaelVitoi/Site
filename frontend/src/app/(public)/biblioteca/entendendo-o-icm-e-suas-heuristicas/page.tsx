@@ -426,7 +426,7 @@ export default function EntendendoIcmPage() {
               highlight={true}
             />
 
-            <div className="space-y-4 rounded-3xl border border-slate-800 bg-slate-950 p-8">
+            <div className="space-y-4 rounded-3xl border border-slate-800 bg-slate-950 px-6 py-8 sm:p-12 lg:p-16">
               <h3 className="mb-2 text-lg font-black text-amber-400">Conclusões Epistemológicas Centrais</h3>
               <ul className="text-text-main list-disc space-y-3 pl-5 text-sm">
                 <li>

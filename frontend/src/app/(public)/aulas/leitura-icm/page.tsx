@@ -69,7 +69,7 @@ export default function TeoriaICMPage() {
 							</li>
 						</ul>
 
-						<div className="bg-accent-emerald/10 border-l-4 border-accent-emerald p-8 my-8 rounded-r-2xl">
+						<div className="bg-accent-emerald/10 border-l-4 border-accent-emerald px-6 py-8 sm:p-12 lg:p-16 my-8 rounded-r-2xl">
 							<h3 className="mt-0 text-accent-emerald font-bold font-heading">
 								Relação Matemática
 							</h3>
@@ -147,7 +147,7 @@ export default function TeoriaICMPage() {
 							ganhos?&rdquo; Não é o que o jogador quer — é o que a matemática
 							sustenta como expectativa realizável de melhora de posição.
 						</p>
-						<div className="bg-bg-elevated/50 border border-accent-indigo/20 p-8 my-8 rounded-2xl">
+						<div className="bg-bg-elevated/50 border border-accent-indigo/20 px-6 py-8 sm:p-12 lg:p-16 my-8 rounded-2xl">
 							<p className="font-mono text-[0.85rem] text-text-main leading-relaxed mb-2">
 								Esperança(ação) = P(win) &times;{' '}
 								<span className="whitespace-nowrap">

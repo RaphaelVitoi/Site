@@ -133,7 +133,7 @@ export default function AulaICMPage() {
 							GTO&rdquo; — é jogar um jogo diferente do que está acontecendo.
 						</p>
 
-						<div className="bg-accent-amber/10 border-l-4 border-accent-amber p-8 my-10 rounded-r-2xl">
+						<div className="bg-accent-amber/10 border-l-4 border-accent-amber px-6 py-8 sm:p-12 lg:p-16 my-10 rounded-r-2xl">
 							<h2 className="mt-0 text-accent-amber font-bold text-lg mb-4 font-heading italic [text-shadow:0_0_14px_rgba(245,159,10,0.5)]">
 								Heads-Up: O Pote vs. O Final
 							</h2>
@@ -170,7 +170,7 @@ export default function AulaICMPage() {
 			<div className="sota-container pb-12">
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 					{/* Arquétipo I */}
-					<div className="p-8 rounded-3xl bg-white/2 border border-white/5 border-t-4 border-t-accent-emerald hover:border-accent-emerald/30 hover:bg-white/4 transition-all group flex flex-col">
+					<div className="px-6 py-8 sm:p-12 lg:p-16 rounded-3xl bg-white/2 border border-white/5 border-t-4 border-t-accent-emerald hover:border-accent-emerald/30 hover:bg-white/4 transition-all group flex flex-col">
 						<div className="flex items-center gap-4 mb-6">
 							<div className="w-12 h-12 shrink-0 rounded-full bg-accent-emerald-surface/10 flex items-center justify-center text-accent-emerald text-xl group-hover:scale-110 transition-transform duration-500">
 								<i className="fa-solid fa-handshake" />
@@ -209,7 +209,7 @@ export default function AulaICMPage() {
 					</div>
 
 					{/* Arquétipo II */}
-					<div className="p-8 rounded-3xl bg-white/2 border border-white/5 border-t-4 border-t-accent-rose hover:border-accent-rose/30 hover:bg-white/4 transition-all group flex flex-col">
+					<div className="px-6 py-8 sm:p-12 lg:p-16 rounded-3xl bg-white/2 border border-white/5 border-t-4 border-t-accent-rose hover:border-accent-rose/30 hover:bg-white/4 transition-all group flex flex-col">
 						<div className="flex items-center gap-4 mb-6">
 							<div className="w-12 h-12 shrink-0 rounded-full bg-accent-rose-surface/10 flex items-center justify-center text-accent-rose text-xl group-hover:scale-110 transition-transform duration-500">
 								<i className="fa-solid fa-scale-unbalanced" />
@@ -249,7 +249,7 @@ export default function AulaICMPage() {
 					</div>
 
 					{/* Arquétipo III */}
-					<div className="p-8 rounded-3xl bg-white/2 border border-white/5 border-t-4 border-t-accent-amber hover:border-accent-amber/30 hover:bg-white/4 transition-all group flex flex-col">
+					<div className="px-6 py-8 sm:p-12 lg:p-16 rounded-3xl bg-white/2 border border-white/5 border-t-4 border-t-accent-amber hover:border-accent-amber/30 hover:bg-white/4 transition-all group flex flex-col">
 						<div className="flex items-center gap-4 mb-6">
 							<div className="w-12 h-12 shrink-0 rounded-full bg-accent-amber-surface/10 flex items-center justify-center text-accent-amber text-xl group-hover:scale-110 transition-transform duration-500">
 								<i className="fa-solid fa-person-falling-burst" />
@@ -287,7 +287,7 @@ export default function AulaICMPage() {
 					</div>
 
 					{/* Arquétipo IV */}
-					<div className="p-8 rounded-3xl bg-white/2 border border-white/5 border-t-4 border-t-accent-indigo hover:border-accent-indigo/30 hover:bg-white/4 transition-all group flex flex-col">
+					<div className="px-6 py-8 sm:p-12 lg:p-16 rounded-3xl bg-white/2 border border-white/5 border-t-4 border-t-accent-indigo hover:border-accent-indigo/30 hover:bg-white/4 transition-all group flex flex-col">
 						<div className="flex items-center gap-4 mb-6">
 							<div className="w-12 h-12 shrink-0 rounded-full bg-accent-indigo-surface/10 flex items-center justify-center text-accent-indigo text-xl group-hover:scale-110 transition-transform duration-500">
 								<i className="fa-solid fa-chess-king" />
@@ -326,7 +326,7 @@ export default function AulaICMPage() {
 					</div>
 
 					{/* Arquétipo V (Span Completo) */}
-					<div className="p-8 rounded-3xl bg-linear-to-br from-white/5 to-transparent border border-white/5 border-t-4 border-t-accent-violet hover:border-accent-violet/30 hover:from-white/10 transition-all md:col-span-2 group flex flex-col sm:flex-row items-center sm:items-start gap-8">
+					<div className="px-6 py-8 sm:p-12 lg:p-16 rounded-3xl bg-linear-to-br from-white/5 to-transparent border border-white/5 border-t-4 border-t-accent-violet hover:border-accent-violet/30 hover:from-white/10 transition-all md:col-span-2 group flex flex-col sm:flex-row items-center sm:items-start gap-8">
 						<div className="w-16 h-16 shrink-0 rounded-full bg-accent-violet-surface/10 flex items-center justify-center text-accent-violet text-2xl group-hover:scale-110 transition-transform duration-500">
 							<i className="fa-solid fa-fire-flame-curved" />
 						</div>
@@ -398,7 +398,7 @@ export default function AulaICMPage() {
 							apresentam um crônico défice de agressão no Turn e no River.
 						</p>
 
-						<div className="bg-bg-elevated/50 border border-white/5 p-8 my-10 rounded-2xl">
+						<div className="bg-bg-elevated/50 border border-white/5 px-6 py-8 sm:p-12 lg:p-16 my-10 rounded-2xl">
 							<h3 className="mt-0 text-accent-indigo-light font-bold text-lg mb-4 font-heading italic">
 								Node-Locking Empírico
 							</h3>
