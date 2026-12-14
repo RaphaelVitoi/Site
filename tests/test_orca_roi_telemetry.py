@@ -138,8 +138,12 @@ def test_compute_model_diversity_monocultura_vs_diversificada() -> None:
 
     d_opt = orca_roi_telemetry.compute_model_diversity(orca_bridge.FLEET_MODEL_PROFILES["optimized"])
     assert d_opt["total_bots"] == 8
-    assert d_opt["distinct_families"] == 4
-    assert d_opt["normalized_entropy"] > 0.6
+    # Perfil alinhado as sessoes corrigidas (2026-12-14): Sentinela e Fio em
+    # muse-ember apos as correcoes de quota de 2026-12-13 -> 3 familias
+    # (Muse 5, DeepSeek 2, Hy4 1; entropia 1.2988 bits / 3 = 0.4329).
+    # Diversidade via modelo de quota morta nao conta como hedge real.
+    assert d_opt["distinct_families"] == 3
+    assert abs(d_opt["normalized_entropy"] - 0.4329) < 0.001
 
 
 def test_collect_snapshot_offline_e_render_dossier(tmp_path: Path) -> None:
