@@ -432,7 +432,9 @@ def _resolve_windows_command(cmd: str) -> str:
     if not token:
         return cmd
     limpo = token.strip("\"'")
-    if limpo.lower() in _PYTHON_COMMAND_ALIASES or Path(limpo).stem.lower() in _PYTHON_COMMAND_ALIASES:
+    base = re.split(r"[\\/]+", limpo)[-1].lower()
+    stem = base[:-4] if base.endswith(".exe") else base
+    if base in _PYTHON_COMMAND_ALIASES or stem in _PYTHON_COMMAND_ALIASES:
         resolvido = f'& "{sys.executable}"'
         return f"{resolvido} {resto}" if resto else resolvido
     if Path(limpo).stem.lower() == "uv" and resto:
