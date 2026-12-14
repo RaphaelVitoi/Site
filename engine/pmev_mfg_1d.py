@@ -44,7 +44,12 @@ MFG_LIMITATIONS: tuple[str, ...] = (
 
 @dataclass(frozen=True, slots=True)
 class Mfg1DConfig:
-    """Parametros numericos e economicos para o sistema acoplado HJB + FPK 1D."""
+    """Parametros numericos e economicos para o sistema acoplado HJB + FPK 1D.
+
+    prior_kappa (opcional): dominio (0, 1]; fonte unica do dominio e o clamp
+    [0.05, 1] do feeder (engine/pmev_empirical_feeder.py _recompute_kappa).
+    prior_theta (opcional): global 2d apenas proveniencia, sem efeito numerico.
+    """
 
     grid_size: int = 64
     time_steps: int = 40
@@ -63,6 +68,8 @@ class Mfg1DConfig:
     max_mfg_iters: int = 80
     tol: float = 1e-6
     damping: float = 0.5
+    prior_kappa: float | None = None
+    prior_theta: tuple[float, float] | None = None
 
     def __post_init__(self) -> None:
         if self.grid_size < 16 or self.grid_size > 512:
@@ -91,6 +98,16 @@ class Mfg1DConfig:
         )
         if not all(isfinite(v) for v in numeric_fields):
             raise ValueError("Mfg1DConfig parameters must contain only finite numbers")
+        if self.prior_kappa is not None and (
+            isinstance(self.prior_kappa, bool)
+            or not isinstance(self.prior_kappa, (int, float))
+            or not isfinite(float(self.prior_kappa))
+        ):
+            raise ValueError("prior_kappa must be a finite number when provided")
+        if self.prior_theta is not None and (
+            len(self.prior_theta) != 2 or not all(isfinite(v) for v in self.prior_theta)
+        ):
+            raise ValueError("prior_theta must be a finite 2-tuple when provided")
 
     def _validate_bounds(self) -> None:
         if self.s_max <= 0.0 or self.horizon <= 0.0 or self.sigma <= 0.0:
@@ -111,6 +128,12 @@ class Mfg1DConfig:
             raise ValueError("tol must be positive")
         if not (0.0 < self.damping <= 1.0):
             raise ValueError("damping must be in (0, 1]")
+        if self.prior_kappa is not None and not (0.0 < float(self.prior_kappa) <= 1.0):
+            raise ValueError(
+                "prior_kappa must be in (0, 1] when provided "
+                "(single source: feeder kappa domain clamp [0.05, 1], "
+                "engine/pmev_empirical_feeder.py _recompute_kappa)"
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,6 +154,10 @@ class Mfg1DResult:
     provenance: Provenance
     assumptions: tuple[str, ...]
     limitations: tuple[str, ...]
+    prior_applied: bool = False
+    prior_kappa: float | None = None
+    prior_theta_source: str | None = None
+    prior_theta_effect: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -192,7 +219,8 @@ def _validate_initial_density(
 def terminal_payoff(s: NDArray[np.float64], mu_terminal: NDArray[np.float64], cfg: Mfg1DConfig) -> NDArray[np.float64]:
     """Payoff terminal concavo acoplado a densidade sobrevivente mu_terminal."""
     ds = float(s[1] - s[0])
-    interior_utility = np.power(s[1:], cfg.concavity_beta)
+    beta_eff = cfg.concavity_beta if cfg.prior_kappa is None else min(max(cfg.prior_kappa, 1e-9), 1.0)
+    interior_utility = np.power(s[1:], beta_eff)
     denom = max(1e-12, float(np.sum(interior_utility * mu_terminal[1:]) * ds))
     g = np.empty_like(s)
     g[0] = cfg.bust_payout
@@ -228,10 +256,11 @@ def _solve_hjb_backward(
         du_ds[1 : m - 1] = (u_next[2:m] - u_next[1 : m - 1]) * inv_ds
         du_ds[m - 1] = 0.0
 
-        alpha = np.clip((cfg.edge_drift / cfg.control_cost) * du_ds, cfg.alpha_min, cfg.alpha_max)
+        drift_eff = cfg.edge_drift if cfg.prior_kappa is None else cfg.edge_drift * cfg.prior_kappa
+        alpha = np.clip((drift_eff / cfg.control_cost) * du_ds, cfg.alpha_min, cfg.alpha_max)
         alpha_surface[n] = alpha
 
-        v = cfg.edge_drift * alpha - cfg.blind_drift
+        v = drift_eff * alpha - cfg.blind_drift
         v_pos = np.maximum(v, 0.0)
         v_neg = np.minimum(v, 0.0)
 
@@ -246,7 +275,8 @@ def _solve_hjb_backward(
             ab[0, 1:] = -sup[:-1]
             ab[2, :-1] = -sub[1:]
 
-        r_surv = cfg.survival_reward * float(bust_curve[n])
+        survival_eff = cfg.survival_reward if cfg.prior_kappa is None else cfg.survival_reward * cfg.prior_kappa
+        r_surv = survival_eff * float(bust_curve[n])
         running = r_surv - 0.5 * cfg.control_cost * (alpha[1:m] * alpha[1:m])
         rhs = u_next[1:m] + dt * running
         rhs[0] += sub[0] * cfg.bust_payout
@@ -385,6 +415,10 @@ def solve_pmev_mfg_1d(
         ),
         assumptions=MFG_ASSUMPTIONS,
         limitations=MFG_LIMITATIONS,
+        prior_applied=cfg.prior_kappa is not None,
+        prior_kappa=cfg.prior_kappa,
+        prior_theta_source="global_h6_offline_kkt_oos" if cfg.prior_theta is not None else None,
+        prior_theta_effect="none_provenance_only" if cfg.prior_theta is not None else None,
     )
 
 

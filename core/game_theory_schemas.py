@@ -319,11 +319,26 @@ class Mfg1DRequest(BaseModel):
     max_mfg_iters: int = Field(80, ge=1, le=500)
     tol: float = Field(1e-6, gt=0.0, le=1.0)
     damping: float = Field(0.5, gt=0.0, le=1.0)
+    regime_speed: str | None = None
+    regime_format: str | None = None
+    regime_field: str | None = None
+    prior_theta: list[float] | None = Field(
+        None,
+        description="theta global 2d (offline KKT H6) apenas proveniencia, sem ponto numerico no solver; nunca por-regime (bundle nao tem chave theta por-regime)",
+    )
+    effective_spr: float | None = Field(
+        None,
+        ge=0.0,
+        description="SPR river efetivo pre-prior; exigido para aplicacao do prior (omitido com pedido => river_spr_unknown; <=1.5 => river_spr_locked_h4)",
+    )
 
     @model_validator(mode="after")
     def _validate_control_bounds(self) -> Mfg1DRequest:
         if self.alpha_max < self.alpha_min:
             msg = "alpha_max must be >= alpha_min"
+            raise ValueError(msg)
+        if self.prior_theta is not None and len(self.prior_theta) != 2:
+            msg = "prior_theta must have exactly 2 components"
             raise ValueError(msg)
         return self
 
@@ -344,6 +359,25 @@ class Mfg1DResponse(BaseModel):
     optimal_control_t0: list[float]
     assumptions: list[str]
     limitations: list[str]
+    prior_applied: bool = False
+    prior_reason: Literal[
+        "applied",
+        "not_requested",
+        "insufficient_cell_mass",
+        "insufficient_regime_actions",
+        "river_spr_locked_h4",
+        "bundle_unavailable",
+        "regime_kappa_unavailable",
+        "river_spr_unknown",
+    ] = "not_requested"
+    regime: str | None = None
+    cell: str | None = None
+    mass_tourneys: int | None = None
+    regime_actions: int | None = None
+    bundle_sha256: str | None = None
+    bundle_fingerprint_raw: str | None = None
+    theta_source: str | None = None
+    theta_effect: Literal["none_provenance_only"] | None = None
     error: str | None = None
 
 

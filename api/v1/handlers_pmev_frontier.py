@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -46,6 +47,7 @@ from engine.pmev_falsification import (
     evaluate_spr_optionality,
 )
 from engine.pmev_hypotheses import EXPECTED_IDS, load_registry
+from engine.pmev_hypothesis_solver_bridge import MIN_TOURNEYS_CELL
 from engine.pmev_kkt_implicit import (
     OfflineEquilibriumObservation,
     calibrate_pmev_theta_offline,
@@ -114,6 +116,112 @@ async def handle_matrix_free_solve(request: web.Request) -> web.Response:
         return _internal_error(exc, "handle_matrix_free_solve", status="ERROR")
 
 
+MIN_REGIME_ACTIONS_PRIOR: int = 1000
+_BUNDLE_EXCLUDED_KEYS = ("bundle_sha256", "generated_at", "runtime_seconds")
+
+
+def _canonical_bundle_sha256(bundle: dict[str, Any]) -> str:
+    payload = {k: v for k, v in bundle.items() if k not in _BUNDLE_EXCLUDED_KEYS}
+    encoded = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _load_bundle_for_prior(path: Path) -> tuple[dict[str, Any] | None, str | None, str | None]:
+    """Leitura por-request do bundle (sem cache de modulo): (bundle, fingerprint bruto, sha interno)."""
+    if not path.is_file():
+        return None, None, None
+    raw = path.read_bytes()
+    fingerprint = hashlib.sha256(raw).hexdigest()
+    try:
+        bundle = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None, fingerprint, None
+    if not isinstance(bundle, dict):
+        return None, fingerprint, None
+    return bundle, fingerprint, _canonical_bundle_sha256(bundle)
+
+
+def _resolve_prior_provenance(
+    bundle: dict[str, Any] | None,
+    *,
+    speed: str | None,
+    format: str | None,
+    field: str | None,
+    theta_explicit: bool,
+    effective_spr: float | None,
+    bundle_sha256: str | None,
+    bundle_fingerprint_raw: str | None,
+) -> tuple[dict[str, Any], float | None]:
+    """Resolve o prior regime-aware (Fase 7, ONDA 4 R1/R4).
+
+    Dominio do kappa: (0, 1] finito nao-bool; fonte unica do dominio e o
+    clamp [0.05, 1] do feeder (engine/pmev_empirical_feeder.py:548).
+    Precedencia de motivos: bundle_unavailable (bundle None com pedido) ->
+    not_requested (sem pedido) -> river_spr_unknown (pedido sem SPR) ->
+    river_spr_locked_h4 (SPR <= 1.5) -> insufficient_cell_mass ->
+    insufficient_regime_actions -> regime_kappa_unavailable -> applied.
+    Fail-closed: omitir effective_spr com pedido nunca injeta o prior.
+    """
+    prov: dict[str, Any] = {
+        "prior_applied": False,
+        "prior_reason": "not_requested",
+        "regime": None,
+        "cell": None,
+        "mass_tourneys": None,
+        "regime_actions": None,
+        "bundle_sha256": bundle_sha256,
+        "bundle_fingerprint_raw": bundle_fingerprint_raw,
+        "theta_source": "global_h6_offline_kkt_oos" if theta_explicit else None,
+        "theta_effect": "none_provenance_only" if theta_explicit else None,
+    }
+    if bundle is None:
+        if speed and format:
+            prov["prior_reason"] = "bundle_unavailable"
+        return prov, None
+    if not speed or not format:
+        return prov, None
+    regime_key = f"{speed}|{format}"
+    cell_key = f"{speed}|{format}|{field}" if field is not None else None
+    kappa_map = bundle.get("kappa_by_regime") or {}
+    regime_entry = kappa_map.get(regime_key) if isinstance(kappa_map, dict) else None
+    buckets = bundle.get("buckets_summary") or {}
+    cells_map = buckets.get("cells") or {} if isinstance(buckets, dict) else {}
+    cell_entry = cells_map.get(cell_key) if cell_key is not None and isinstance(cells_map, dict) else None
+    if isinstance(regime_entry, dict):
+        prov["regime"] = regime_key
+        prov["regime_actions"] = (
+            int(regime_entry.get("raises", 0)) + int(regime_entry.get("calls", 0)) + int(regime_entry.get("folds", 0))
+        )
+    if isinstance(cell_entry, dict):
+        prov["cell"] = cell_key
+        prov["mass_tourneys"] = int(cell_entry.get("total_tourneys", 0))
+    if effective_spr is None:
+        prov["prior_reason"] = "river_spr_unknown"
+        return prov, None
+    if effective_spr <= 1.5:
+        prov["prior_reason"] = "river_spr_locked_h4"
+        return prov, None
+    if cell_entry is None or prov["mass_tourneys"] is None or prov["mass_tourneys"] < MIN_TOURNEYS_CELL:
+        prov["prior_reason"] = "insufficient_cell_mass"
+        return prov, None
+    if regime_entry is None or prov["regime_actions"] is None or prov["regime_actions"] < MIN_REGIME_ACTIONS_PRIOR:
+        prov["prior_reason"] = "insufficient_regime_actions"
+        return prov, None
+    kappa_raw = regime_entry.get("kappa")
+    if (
+        isinstance(kappa_raw, bool)
+        or not isinstance(kappa_raw, (int, float))
+        or not np.isfinite(kappa_raw)
+        or not (0.0 < float(kappa_raw) <= 1.0)
+    ):
+        prov["prior_reason"] = "regime_kappa_unavailable"
+        return prov, None
+    kappa_value = float(kappa_raw)
+    prov["prior_applied"] = True
+    prov["prior_reason"] = "applied"
+    return prov, kappa_value
+
+
 async def handle_pmev_mfg_1d_solve(request: web.Request) -> web.Response:
     """Resolve o sistema acoplado HJB + Fokker-Planck 1D PMev v2."""
     data, err_resp = await read_json_object(request, error_envelope=True)
@@ -126,6 +234,17 @@ async def handle_pmev_mfg_1d_solve(request: web.Request) -> web.Response:
         return web.json_response({"status": "ERROR", "error": str(ve)}, status=400)
 
     def _run() -> Mfg1DResponse:
+        bundle, fingerprint_raw, internal_sha = _load_bundle_for_prior(_EVIDENCE_BUNDLE_PATH)
+        prov, kappa = _resolve_prior_provenance(
+            bundle,
+            speed=req.regime_speed,
+            format=req.regime_format,
+            field=req.regime_field,
+            theta_explicit=req.prior_theta is not None,
+            effective_spr=req.effective_spr,
+            bundle_sha256=internal_sha,
+            bundle_fingerprint_raw=fingerprint_raw,
+        )
         cfg = Mfg1DConfig(
             grid_size=req.grid_size,
             time_steps=req.time_steps,
@@ -144,6 +263,8 @@ async def handle_pmev_mfg_1d_solve(request: web.Request) -> web.Response:
             max_mfg_iters=req.max_mfg_iters,
             tol=req.tol,
             damping=req.damping,
+            prior_kappa=kappa,
+            prior_theta=tuple(req.prior_theta) if req.prior_theta is not None else None,
         )
         res = solve_pmev_mfg_1d(cfg)
         return Mfg1DResponse(
@@ -157,7 +278,24 @@ async def handle_pmev_mfg_1d_solve(request: web.Request) -> web.Response:
             value_t0=[float(v) for v in res.value_surface[0]],
             optimal_control_t0=[float(v) for v in res.optimal_control_t0],
             assumptions=list(res.assumptions),
-            limitations=list(res.limitations),
+            limitations=(
+                [
+                    *res.limitations,
+                    "theta global H6 (offline_kkt_oos) registrado apenas como proveniencia, sem efeito numerico no solver",
+                ]
+                if req.prior_theta is not None
+                else list(res.limitations)
+            ),
+            prior_applied=bool(prov["prior_applied"]),
+            prior_reason=prov["prior_reason"],
+            regime=prov["regime"],
+            cell=prov["cell"],
+            mass_tourneys=prov["mass_tourneys"],
+            regime_actions=prov["regime_actions"],
+            bundle_sha256=prov["bundle_sha256"],
+            bundle_fingerprint_raw=prov["bundle_fingerprint_raw"],
+            theta_source=prov["theta_source"],
+            theta_effect=prov["theta_effect"],
         )
 
     try:
