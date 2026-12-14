@@ -51,7 +51,7 @@ function getButtonSizeClass(size: string) {
     case 'lg':
       return 'px-12 py-5 text-sm';
     default:
-      return 'px-8 py-3.5 text-xs';
+      return 'px-8 py-3.5 min-h-11 text-xs';
   }
 }
 

@@ -40,7 +40,7 @@ export default function TeoriaICMPage() {
 				description="Duas réguas de medição da pressão ICM. Definições, relação matemática e por que RP é o padrão do motor."
 			/>
 			<div className="sota-container pb-12">
-				<GlassPanel className="p-8 sm:p-12 lg:p-16">
+				<GlassPanel className="px-6 py-8 sm:p-12 lg:p-16">
 					<div className="prose prose-invert prose-lg max-w-none text-text-muted">
 						<p>
 							Antes de mergulhar na Perspectiva, é essencial distinguir a régua ICM
@@ -97,7 +97,7 @@ export default function TeoriaICMPage() {
 				description="Quatro camadas: ICM EV, Esperança, Expectativa e Perspectiva. Do snapshot financeiro à síntese definitiva."
 			/>
 			<div className="sota-container pb-12">
-				<GlassPanel className="p-8 sm:p-12 lg:p-16">
+				<GlassPanel className="px-6 py-8 sm:p-12 lg:p-16">
 					<div className="prose prose-invert prose-lg max-w-none text-text-muted">
 						<h3 className="text-text-bright font-heading">
 							Camada 1: O Axioma do EV do Fold e o ICM<sub>ev</sub> Estático
@@ -197,7 +197,7 @@ export default function TeoriaICMPage() {
 				description="Fenômenos que o ICM clássico não justifica: paradoxo do CL, Fator Psi e o veneno das RIO."
 			/>
 			<div className="sota-container pb-12">
-				<GlassPanel className="p-8 sm:p-12 lg:p-16">
+				<GlassPanel className="px-6 py-8 sm:p-12 lg:p-16">
 					<div className="prose prose-invert prose-lg max-w-none text-text-muted">
 						<h3 className="text-text-bright font-heading">
 							1. O Paradoxo do Chip Leader
@@ -239,7 +239,7 @@ export default function TeoriaICMPage() {
 				description="Os axiomas que compõem a física do motor Framework ICM. Cada conceito opera como uma grandeza calculável."
 			/>
 			<div className="sota-container pb-12">
-				<GlassPanel className="p-8 sm:p-12 lg:p-16">
+				<GlassPanel className="px-6 py-8 sm:p-12 lg:p-16">
 					<div className="prose prose-invert prose-lg max-w-none text-text-muted">
 						<ul className="ml-6 text-text-main leading-relaxed list-disc">
 							<li>

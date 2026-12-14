@@ -185,7 +185,7 @@ export default function IcmPosFlopPage() {
       <div className="sota-container mb-24">
         <DownwardDriftSimulator />
 
-        <GlassPanel className="mt-12 p-8 sm:p-12 lg:p-16">
+        <GlassPanel className="mt-12 px-6 py-8 sm:p-12 lg:p-16">
           <div className="prose prose-invert prose-lg text-text-muted max-w-none">
             <h2 className="text-text-bright font-heading">A Compressão da Ação</h2>
             <p>

@@ -122,7 +122,7 @@ export default function AulaICMPage() {
 			/>
 
 			<div className="sota-container pb-12">
-				<GlassPanel className="p-8 sm:p-12 lg:p-16">
+				<GlassPanel className="px-6 py-8 sm:p-12 lg:p-16">
 					<div className="prose prose-invert prose-lg max-w-none text-text-muted">
 						<p>
 							Solvers maximizam ChipEV — assumem que cada ficha vale o mesmo. Em cash
@@ -369,7 +369,7 @@ export default function AulaICMPage() {
 			/>
 
 			<div className="sota-container pb-12">
-				<GlassPanel className="p-8 sm:p-12 lg:p-16">
+				<GlassPanel className="px-6 py-8 sm:p-12 lg:p-16">
 					<div className="prose prose-invert prose-lg max-w-none text-text-muted">
 						<h2 className="text-text-bright font-heading">O Colapso do Bluffcatcher</h2>
 						<p>
@@ -425,7 +425,7 @@ export default function AulaICMPage() {
 			/>
 
 			<div className="sota-container pb-12">
-				<GlassPanel className="p-8 sm:p-12 lg:p-16">
+				<GlassPanel className="px-6 py-8 sm:p-12 lg:p-16">
 					<div className="prose prose-invert prose-lg max-w-none text-text-muted">
 						<p>
 							Os Solvers assumem uma simetria de perfeição e falham em calcular a

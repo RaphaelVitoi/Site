@@ -169,7 +169,7 @@ export default function BibliotecaIndexPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar por conceito ou artigo..."
-                className="placeholder:text-text-dim focus:border-accent-indigo focus:ring-accent-indigo/40 font-body w-full rounded-2xl border border-white/10 bg-slate-950/60 py-3 pr-11 pl-11 text-base text-white transition-all focus:ring-1 focus:outline-none sm:text-xs"
+                className="placeholder:text-text-dim focus:border-accent-indigo focus:ring-accent-indigo/40 font-body w-full rounded-2xl border border-white/10 bg-slate-950/60 py-3 pr-14 pl-11 text-base text-white transition-all focus:ring-1 focus:outline-none sm:text-xs"
               />
               {searchQuery && (
                 <button
@@ -177,7 +177,7 @@ export default function BibliotecaIndexPage() {
                   onClick={() => setSearchQuery('')}
                   aria-label="Limpar busca"
                   title="Limpar busca"
-                  className="text-text-dim absolute top-1/2 right-1.5 flex min-h-8 min-w-8 -translate-y-1/2 items-center justify-center rounded-lg text-xs transition-colors hover:text-white"
+                  className="text-text-dim absolute top-1/2 right-1.5 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-lg text-xs transition-colors hover:text-white"
                 >
                   <i className="fa-solid fa-xmark" aria-hidden="true" />
                 </button>
@@ -202,7 +202,7 @@ export default function BibliotecaIndexPage() {
                 setSearchQuery('');
                 setSelectedCategory('all');
               }}
-              className="text-accent-indigo-light mt-5 rounded-2xl border border-white/10 bg-white/5 px-5 py-2.5 text-xs font-black tracking-widest uppercase transition-colors hover:text-white"
+              className="text-accent-indigo-light mt-5 rounded-2xl border border-white/10 bg-white/5 px-5 py-2.5 min-h-11 text-xs font-black tracking-widest uppercase transition-colors hover:text-white"
             >
               Limpar busca e filtro
             </button>

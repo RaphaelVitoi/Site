@@ -310,7 +310,7 @@ const HeaderBrand: React.FC<{ isLightPage: boolean; gemmaOnline: boolean }> = ({
   return (
     <Link
       href={ROUTES.HOME}
-      className="group focus-visible:ring-accent-indigo relative flex items-center gap-2 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 xl:gap-3"
+      className="group focus-visible:ring-accent-indigo relative flex min-h-11 items-center gap-2 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 xl:gap-3"
     >
       <div className={logoContainerClass}>
         <div
@@ -700,7 +700,7 @@ const HeaderMobileDrawer: React.FC<{
       }}
       onClose={onClose}
       {...({ closedby: 'any' } as Record<string, string>)}
-      className={`sota-drawer-panel fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[85vw] max-w-sm flex-col overflow-y-auto border-l px-8 pt-24 pb-8 shadow-2xl transition-colors duration-300 open:flex lg:open:hidden ${
+      className={`sota-scroll-inner sota-drawer-panel fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[85vw] max-w-sm flex-col overflow-y-auto border-l px-8 pt-24 pb-8 shadow-2xl transition-colors duration-300 open:flex lg:open:hidden ${
         isLightPage ? 'border-light-border bg-light-surface' : 'bg-bg-deep border-white/10'
       }`}
     >

@@ -32,7 +32,7 @@ export default function QuemSouPage() {
         {/* Fibonacci watermark — near invisible */}
         <FibonacciMark />
 
-        <div className="mx-auto max-w-260 px-10">
+        <div className="mx-auto max-w-260 px-6 sm:px-10">
           {/* Breadcrumb */}
           <nav
             aria-label="Caminho de navegação"
@@ -71,7 +71,7 @@ export default function QuemSouPage() {
       {/* ════════════════════════════════════════════════════════════
           II. IDENTITY — φ grid with stat orchestra
       ════════════════════════════════════════════════════════════ */}
-      <section className="mx-auto max-w-260 px-10 py-16 lg:py-24">
+      <section className="mx-auto max-w-260 px-6 sm:px-10 py-16 lg:py-24">
         <div className="grid grid-cols-1 items-start gap-0 lg:grid-cols-[38.2%_61.8%]">
           {/* ── Left column ── */}
           <div className="space-y-8 pb-16 lg:pr-20 lg:pb-0">
@@ -120,7 +120,7 @@ export default function QuemSouPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   title={s.label}
-                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#DED9D2] bg-[#FAFAF7] text-[#625F5A] no-underline transition-all duration-300 hover:border-[#0D0C0A] hover:text-[#0D0C0A]"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#DED9D2] bg-[#FAFAF7] text-[#625F5A] no-underline transition-all duration-300 hover:border-[#0D0C0A] hover:text-[#0D0C0A]"
                 >
                   <i className={`fa-brands ${s.icon} text-[13px]`} />
                 </Link>
@@ -323,14 +323,14 @@ export default function QuemSouPage() {
 
 function GoldenRule() {
   return (
-    <div className="mx-auto max-w-260 px-10">
+    <div className="mx-auto max-w-260 px-6 sm:px-10">
       <div className="h-px bg-[#DED9D2]" />
     </div>
   );
 }
 
 function ClassicalSection({ children, bottom }: { readonly children: React.ReactNode; readonly bottom?: boolean }) {
-  return <section className={`mx-auto max-w-260 px-10 ${bottom ? 'pt-24 pb-32' : 'py-24'}`}>{children}</section>;
+  return <section className={`mx-auto max-w-260 px-6 sm:px-10 ${bottom ? 'pt-24 pb-32' : 'py-24'}`}>{children}</section>;
 }
 
 function SectionLabel({ children, left }: { readonly children: React.ReactNode; readonly left?: boolean }) {

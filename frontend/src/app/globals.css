@@ -1397,3 +1397,42 @@ mark.vf-current {
 .files-hub ::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* sota-scroll-inner — scrollers internos (drawer, codigo, tabela, mermaid);
+   valores copiados do .files-hub acima, sem tocar na supressao global. */
+.sota-scroll-inner,
+.sota-scroll-inner * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.sota-scroll-inner::-webkit-scrollbar,
+.sota-scroll-inner ::-webkit-scrollbar {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+
+.sota-scroll-inner::-webkit-scrollbar-track,
+.sota-scroll-inner ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sota-scroll-inner::-webkit-scrollbar-thumb,
+.sota-scroll-inner ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.sota-scroll-inner::-webkit-scrollbar-thumb:hover,
+.sota-scroll-inner ::-webkit-scrollbar-thumb:hover {
+  background: rgba(165, 180, 252, 0.55);
+  background-clip: padding-box;
+}
+
+.sota-scroll-inner::-webkit-scrollbar-corner,
+.sota-scroll-inner ::-webkit-scrollbar-corner {
+  background: transparent;
+}

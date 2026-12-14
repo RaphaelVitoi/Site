@@ -610,7 +610,7 @@ export default function Home() {
                   target="_blank"
                   rel="noopener noreferrer"
                   title={s.label}
-                  className="border-light-border bg-light-surface text-light-text-muted hover:text-light-text-main flex h-10.5 w-10.5 items-center justify-center rounded-md border transition-all duration-300 hover:border-[var(--color-light-text-main)]"
+                  className="border-light-border bg-light-surface text-light-text-muted hover:text-light-text-main flex h-11 w-11 items-center justify-center rounded-md border transition-all duration-300 hover:border-[var(--color-light-text-main)]"
                 >
                   <i className={`fa-brands ${s.icon} text-[14px]`} />
                 </Link>

@@ -18,14 +18,14 @@ export default function NotFound() {
             <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
               <Link
                 href="/"
-                className="bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-all"
+                className="bg-accent-indigo-surface hover:bg-accent-indigo-surface-active inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 min-h-11 text-sm font-semibold text-white shadow-lg transition-all"
               >
                 <i className="fa-solid fa-house" aria-hidden="true" />
                 <span>Página Principal</span>
               </Link>
               <Link
                 href="/simulador"
-                className="text-text-main hover:bg-bg-elevated hover:text-text-bright inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 px-5 py-2.5 text-sm font-medium transition-colors"
+                className="text-text-main hover:bg-bg-elevated hover:text-text-bright inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 px-5 py-2.5 min-h-11 text-sm font-medium transition-colors"
               >
                 <i className="fa-solid fa-microchip" aria-hidden="true" />
                 <span>Abrir o simulador</span>

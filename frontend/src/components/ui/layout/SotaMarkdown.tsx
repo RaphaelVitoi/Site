@@ -75,7 +75,7 @@ const MermaidChart = ({ code }: { code: string }) => {
   }, [code, id]);
 
   const classe =
-    'mermaid my-8 flex justify-center overflow-x-auto rounded-3xl border border-white/5 bg-black/40 p-6 shadow-inner [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full';
+    'sota-scroll-inner mermaid my-8 flex justify-center overflow-x-auto rounded-3xl border border-white/5 bg-black/40 p-6 shadow-inner [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full';
   if (svg) {
     // Saída de mermaid.render sob securityLevel 'strict' (sanitizada por DOMPurify).
     return <section tabIndex={0} aria-label="Diagrama" className={classe} dangerouslySetInnerHTML={{ __html: svg }} />; // NOSONAR: regiao rolavel focavel por teclado e o padrao axe (scrollable-region-focusable)
@@ -91,7 +91,7 @@ const MermaidChart = ({ code }: { code: string }) => {
       <section
         tabIndex={0} // NOSONAR: regiao rolavel focavel por teclado e o padrao axe (scrollable-region-focusable); remover quebraria o acesso por teclado
         aria-label="Diagrama em modo código"
-        className="text-text-muted overflow-x-auto font-mono text-xs whitespace-pre"
+        className="sota-scroll-inner text-text-muted overflow-x-auto font-mono text-xs whitespace-pre"
         aria-busy={!falhou}
       >
         {code}
@@ -236,7 +236,7 @@ const markdownComponents: Components = {
         {children}
       </code>
     ) : (
-      <code className="text-text-bright shadow-3xl my-12 block overflow-x-auto rounded-3xl border border-white/5 bg-[#020617]/80 p-8 font-mono text-[0.9rem] leading-loose tabular-nums backdrop-blur-xl">
+      <code className="sota-scroll-inner text-text-bright shadow-3xl my-12 block overflow-x-auto rounded-3xl border border-white/5 bg-[#020617]/80 p-8 font-mono text-[0.9rem] leading-loose tabular-nums backdrop-blur-xl">
         {children}
       </code>
     );
@@ -246,7 +246,7 @@ const markdownComponents: Components = {
     <section
       tabIndex={0} // NOSONAR: regiao rolavel focavel por teclado e o padrao axe (scrollable-region-focusable); remover quebraria o acesso por teclado
       aria-label="Tabela rolável"
-      className="focus-visible:ring-accent-indigo/60 relative my-10 w-full overflow-x-auto rounded-3xl border border-white/10 bg-black/40 shadow-2xl backdrop-blur-md focus-visible:ring-2 focus-visible:outline-none"
+      className="sota-scroll-inner focus-visible:ring-accent-indigo/60 relative my-10 w-full overflow-x-auto rounded-3xl border border-white/10 bg-black/40 shadow-2xl backdrop-blur-md focus-visible:ring-2 focus-visible:outline-none"
     >
       <table className="w-full border-collapse text-left text-[0.9rem]">{children}</table>
     </section>

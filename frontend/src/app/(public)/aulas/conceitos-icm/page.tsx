@@ -106,7 +106,7 @@ export default function ConceitosICM() {
 					description="Dois lados da mesma assimetria. Definições, relação matemática e por que RP é o padrão do framework."
 				/>
 				<div className="sota-container pb-12">
-					<GlassPanel className="p-8 sm:p-12 lg:p-16">
+					<GlassPanel className="px-6 py-8 sm:p-12 lg:p-16">
 						<div className="prose prose-invert prose-lg max-w-none text-text-muted">
 							<p>
 								ICM impõe assimetria ao valor das fichas: cada chip perdido vale
@@ -150,7 +150,7 @@ export default function ConceitosICM() {
 					description="A métrica de decisão correta: ganho esperado em posição de torneio de uma ação específica."
 				/>
 				<div className="sota-container pb-12">
-					<GlassPanel className="p-8 sm:p-12 lg:p-16">
+					<GlassPanel className="px-6 py-8 sm:p-12 lg:p-16">
 						<div className="prose prose-invert prose-lg max-w-none text-text-muted">
 							<p>
 								Responde:{' '}
@@ -194,7 +194,7 @@ export default function ConceitosICM() {
 					description="SE isso acontecer, o que muda no meu FGS e na minha Esperança futura?"
 				/>
 				<div className="sota-container pb-12">
-					<GlassPanel className="p-8 sm:p-12 lg:p-16">
+					<GlassPanel className="px-6 py-8 sm:p-12 lg:p-16">
 						<div className="prose prose-invert prose-lg max-w-none text-text-muted">
 							<p>
 								A Expectativa Matemática é a camada preditiva. Ela captura a{' '}
@@ -225,7 +225,7 @@ export default function ConceitosICM() {
 					description="Síntese definitiva e fechada. Substitui o ICM EV como refinamento superior."
 				/>
 				<div className="sota-container pb-12">
-					<GlassPanel className="p-8 sm:p-12 lg:p-16">
+					<GlassPanel className="px-6 py-8 sm:p-12 lg:p-16">
 						<div className="prose prose-invert prose-lg max-w-none text-text-muted">
 							<p>
 								A Perspectiva Matemática encapsula todas as camadas anteriores em
