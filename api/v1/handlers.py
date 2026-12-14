@@ -108,6 +108,7 @@ from api.v1.handlers_pmev_frontier import (
 )
 from api.v1.http_metrics import HTTP_METRICS_KEY
 from api.v1.keys import AUDIT_ENGINE_KEY, BG_TASKS_KEY, LAB_MANAGER_KEY, MANAGER_KEY, START_TIME_KEY
+from core.mesh_integrations import get_mesh_capability_snapshot
 from core.perspective_schemas import (
     PerspectivaResult,
     PerspectiveCalculationRequest,
@@ -1162,6 +1163,11 @@ async def handle_get_system_status(_request: web.Request) -> web.Response:  # NO
         # SOTA: Agrega as metricas de todos os baldes do sistema Multi-Bucket
         bucket_metrics = {name: limiter.get_metrics() for name, limiter in _RATE_LIMITERS.items()}
 
+        try:
+            mesh_snapshot = get_mesh_capability_snapshot()
+        except Exception:  # noqa: BLE001
+            mesh_snapshot = {}
+
         # Preserva contrato de retrocompatibilidade com o nexus-status do CLI
         status_data = {
             "rate_limiter": {
@@ -1169,7 +1175,8 @@ async def handle_get_system_status(_request: web.Request) -> web.Response:  # NO
                 "current_tokens": round(sum(limiter.tokens for limiter in _RATE_LIMITERS.values()), 2),
                 "starvation_events": sum(limiter.starvation_events for limiter in _RATE_LIMITERS.values()),
                 "buckets": bucket_metrics,
-            }
+            },
+            "mesh_integrations": mesh_snapshot,
         }
         return web.json_response(status_data, status=200)
     except Exception as e:  # noqa: BLE001

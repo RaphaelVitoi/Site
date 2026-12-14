@@ -717,25 +717,34 @@ class SubagentMeshController:
         """Despacha o evento de missao concluida para o n8n quando configurado."""
         from core.mesh_integrations import N8NBridge  # noqa: PLC0415
 
-        if not N8NBridge.is_configured() or not (request.n8n_webhook_path or request.n8n_workflow_id):
+        if not N8NBridge.is_configured():
             return
-        n8n_res = await N8NBridge.dispatch_event(
-            {
-                "event_type": "subagent_mission_completed",
-                "mission_id": request.mission_id,
-                "tier": request.tier.value,
-                "assigned_model": assigned_model,
-                "files_modified": request.target_files,
-                "ragflow_citations": ragflow_citations_count,
-                "neo4j_graph_rows": neo4j_graph_rows,
-                "summary": report[:800],
-            },
-            webhook_path=request.n8n_webhook_path,
-            workflow_id=request.n8n_workflow_id,
-        )
-        metadata["n8n_dispatched"] = n8n_res.dispatched
-        if n8n_res.status_code:
-            metadata["n8n_status_code"] = n8n_res.status_code
+        resolved_webhook = request.n8n_webhook_path or N8NBridge.default_webhook_path() or None
+        if not (resolved_webhook or request.n8n_workflow_id):
+            return
+        try:
+            n8n_res = await N8NBridge.dispatch_event(
+                {
+                    "event_type": "subagent_mission_completed",
+                    "severity": "info",
+                    "task_id": request.mission_id,
+                    "mission_id": request.mission_id,
+                    "tier": request.tier.value,
+                    "assigned_model": assigned_model,
+                    "files_modified": request.target_files,
+                    "ragflow_citations": ragflow_citations_count,
+                    "neo4j_graph_rows": neo4j_graph_rows,
+                    "summary": report[:800],
+                },
+                webhook_path=resolved_webhook,
+                workflow_id=request.n8n_workflow_id,
+            )
+            metadata["n8n_dispatched"] = n8n_res.dispatched
+            if n8n_res.status_code:
+                metadata["n8n_status_code"] = n8n_res.status_code
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("[SUBAGENTS MESH] Falha silenciosa no dispatch n8n: %s", exc)
+            metadata["n8n_dispatched"] = False
 
     @staticmethod
     def _blocked_mission_result(

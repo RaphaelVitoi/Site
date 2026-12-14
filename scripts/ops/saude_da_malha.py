@@ -26,12 +26,16 @@ E a mesma regra do contrato de evidencia: "nao lido" nunca e "lido como zero".
 
 from __future__ import annotations
 
+import argparse
+import asyncio
 from dataclasses import dataclass
 from datetime import date
 import json
 import os
 from pathlib import Path
 import subprocess
+import sys
+from typing import Any
 
 RAIZ = Path(__file__).resolve().parents[2]
 DIARIO = RAIZ / "reports" / "agent-calibration" / "daily"
@@ -283,5 +287,57 @@ def imprimir(hoje: date | None = None) -> None:
     print("   ALERTA = fato grave medido -- exige acao. Todo sinal reincide ate ser respondido.\n")
 
 
+def notificar_n8n(
+    sinais: list[Sinal],
+    *,
+    hoje: date | None = None,
+    webhook_path: str | None = None,
+) -> dict[str, Any]:
+    """Envia alertas graves de saude_da_malha para o webhook n8n quando configurado."""
+    graves = [s for s in sinais if s.grave]
+    if not graves:
+        return {"dispatched": False, "reason": "no_grave_signals"}
+
+    try:
+        from core.mesh_integrations import N8NBridge
+    except ImportError:
+        if str(RAIZ) not in sys.path:
+            sys.path.insert(0, str(RAIZ))
+        from core.mesh_integrations import N8NBridge
+
+    if not N8NBridge.is_configured():
+        return {"dispatched": False, "reason": "n8n_not_configured"}
+
+    target_path = (
+        webhook_path or os.environ.get("N8N_ALERTS_WEBHOOK_PATH", "").strip() or N8NBridge.default_webhook_path()
+    ).lstrip("/")
+    if not target_path:
+        return {"dispatched": False, "reason": "no_webhook_path"}
+
+    payload = {
+        "event_type": "mesh_health_alert",
+        "severity": "critical",
+        "task_id": f"SAUDE-{(hoje or date.today()).isoformat()}",
+        "agent": "saude_da_malha",
+        "summary": f"{len(graves)} alerta(s) grave(s) em saude_da_malha",
+        "alerts": [{"titulo": s.titulo, "detalhe": s.detalhe, "acao": s.acao} for s in graves],
+    }
+    try:
+        res = asyncio.run(N8NBridge.dispatch_event(payload, webhook_path=target_path))
+        return {
+            "dispatched": res.dispatched,
+            "status_code": res.status_code,
+            "target": res.target,
+            "grave_count": len(graves),
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {"dispatched": False, "reason": type(exc).__name__}
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Sinais de saude da malha SOTA.")
+    parser.add_argument("--notify-n8n", action="store_true", help="Despacha alertas graves para o webhook n8n.")
+    args = parser.parse_args()
     imprimir()
+    if args.notify_n8n:
+        notificar_n8n(coletar())

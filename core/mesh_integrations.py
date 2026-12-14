@@ -399,6 +399,7 @@ async def _post_n8n_with_key_rotation(
     target_url: str,
     payload: dict[str, Any],
     keys_to_try: list[str],
+    webhook_secret: str = "",
 ) -> N8NDispatchResult:
     """POST com rotacao de X-N8N-API-KEY; para no primeiro 2xx ou erro irrecuperavel."""
     last_status = 0
@@ -406,6 +407,8 @@ async def _post_n8n_with_key_rotation(
         headers: dict[str, str] = {"Content-Type": _JSON_CONTENT_TYPE}
         if key_cand:
             headers["X-N8N-API-KEY"] = key_cand
+        if webhook_secret:
+            headers["X-Chico-Webhook-Secret"] = webhook_secret
         async with session.post(target_url, json=payload, headers=headers) as resp:
             last_status = resp.status
             if 200 <= resp.status < 300:
@@ -453,11 +456,110 @@ class N8NBridge:
     def api_key() -> str:
         return _N8N_RING.primary_key()
 
+    @staticmethod
+    def default_webhook_path() -> str:
+        return _env_or_reg("N8N_DEFAULT_WEBHOOK_PATH").lstrip("/")
+
+    @staticmethod
+    def mcp_url() -> str:
+        return _env_or_reg("N8N_MCP_URL").rstrip("/")
+
+    @staticmethod
+    def webhook_secret() -> str:
+        return _env_or_reg("N8N_WEBHOOK_SECRET")
+
+    @classmethod
+    def health_base(cls) -> str:
+        if _env_or_reg("N8N_API_BASE"):
+            return cls.api_base()
+        wb = cls.webhook_base()
+        if wb:
+            parsed = urlsplit(wb)
+            if parsed.scheme and parsed.netloc:
+                return f"{parsed.scheme}://{parsed.netloc}"
+        return ""
+
     @classmethod
     def is_configured(cls) -> bool:
         has_webhook = bool(cls.webhook_base() and _is_safe_service_url(cls.webhook_base()))
         has_api = bool(_env_or_reg("N8N_API_BASE") and cls.api_key() and _is_safe_service_url(cls.api_base()))
         return has_webhook or has_api
+
+    @classmethod
+    async def check_health(cls, *, timeout_seconds: float = 5.0) -> dict[str, Any]:
+        """Verifica disponibilidade da instancia n8n via GET /healthz."""
+        base = cls.health_base()
+        if not base or not _is_safe_service_url(base):
+            return {"configured": False, "ok": False}
+
+        timeout = aiohttp.ClientTimeout(total=max(0.5, float(timeout_seconds)), sock_connect=1.5)
+        try:
+            async with aiohttp.ClientSession(timeout=timeout) as session, session.get(f"{base}/healthz") as resp:
+                return {
+                    "configured": True,
+                    "ok": resp.status == 200,
+                    "status_code": resp.status,
+                    "base_url": base,
+                }
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("[N8N BRIDGE] Falha no healthcheck '%s': %s", base, exc)
+            return {"configured": True, "ok": False, "error": type(exc).__name__, "base_url": base}
+
+    @classmethod
+    async def list_workflows(cls, *, limit: int = 50, timeout_seconds: float = 5.0) -> dict[str, Any]:
+        """Lista workflows da instancia n8n via REST /api/v1/workflows com rotacao de chave."""
+        base = cls.api_base() if _env_or_reg("N8N_API_BASE") else (cls.health_base() or cls.api_base())
+        keys = _N8N_RING.active_keys()
+        if not _is_safe_service_url(base):
+            return {"configured": False, "ok": False, "error": "unsafe_n8n_base_url"}
+        if not keys:
+            return {"configured": bool(cls.health_base()), "ok": False, "error": "missing_n8n_api_key"}
+
+        timeout = aiohttp.ClientTimeout(total=max(0.5, float(timeout_seconds)), sock_connect=1.5)
+        last_status = 0
+        try:
+            async with aiohttp.ClientSession(timeout=timeout) as session:
+                for token in keys:
+                    headers = {"X-N8N-API-KEY": token, "Accept": _JSON_CONTENT_TYPE}
+                    async with session.get(
+                        f"{base}/api/v1/workflows?limit={max(1, int(limit))}", headers=headers
+                    ) as resp:
+                        last_status = resp.status
+                        if resp.status == 200:
+                            _N8N_RING.mark_success(token)
+                            body = await resp.json()
+                            raw_items = body.get("data") if isinstance(body, Mapping) else []
+                            items = raw_items if isinstance(raw_items, list) else []
+                            workflows = [
+                                {
+                                    "id": str(w.get("id", "")),
+                                    "name": str(w.get("name", "")),
+                                    "active": bool(w.get("active")),
+                                }
+                                for w in items
+                                if isinstance(w, Mapping)
+                            ]
+                            active_count = sum(1 for w in workflows if w["active"])
+                            return {
+                                "configured": True,
+                                "ok": True,
+                                "total": len(workflows),
+                                "active": active_count,
+                                "inactive": len(workflows) - active_count,
+                                "workflows": workflows,
+                                "key_sha8": _key_sha8(token),
+                            }
+                        if resp.status in (401, 403):
+                            _N8N_RING.mark_unauthorized(token)
+                            continue
+                        if resp.status == 429:
+                            _N8N_RING.mark_rate_limited(token)
+                            continue
+                        _N8N_RING.mark_transient_error(token)
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("[N8N BRIDGE] Falha ao listar workflows em '%s': %s", base, exc)
+            return {"configured": True, "ok": False, "error": type(exc).__name__}
+        return {"configured": True, "ok": False, "status_code": last_status}
 
     @classmethod
     async def dispatch_event(
@@ -482,10 +584,17 @@ class N8NBridge:
             **dict(payload),
         }
         keys_to_try = _N8N_RING.active_keys() or [""]
+        webhook_secret = cls.webhook_secret()
         timeout = aiohttp.ClientTimeout(total=max(0.5, float(timeout_seconds)), sock_connect=1.5)
         try:
             async with aiohttp.ClientSession(timeout=timeout) as session:
-                return await _post_n8n_with_key_rotation(session, target_url, enriched_payload, keys_to_try)
+                return await _post_n8n_with_key_rotation(
+                    session,
+                    target_url,
+                    enriched_payload,
+                    keys_to_try,
+                    webhook_secret=webhook_secret,
+                )
         except Exception as exc:  # noqa: BLE001
             logger.debug("[N8N BRIDGE] Falha no disparo para '%s': %s", target_url, exc)
             return N8NDispatchResult(
@@ -816,6 +925,9 @@ def get_mesh_capability_snapshot() -> dict[str, Any]:
         "hermes_cli": bool(shutil.which("hermes")),
         "ragflow": RAGFlowBridge.is_configured(),
         "n8n": N8NBridge.is_configured(),
+        "n8n_default_webhook": bool(N8NBridge.default_webhook_path()),
+        "n8n_mcp": bool(N8NBridge.mcp_url()),
+        "n8n_base": N8NBridge.health_base() if N8NBridge.is_configured() else "",
         "neo4j_aura": Neo4jAuraBridge.is_configured(),
         "neo4j_mcp": bool(Neo4jAuraBridge.mcp_url()),
         "devin": DevinBridge.is_configured(),

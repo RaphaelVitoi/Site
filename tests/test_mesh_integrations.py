@@ -641,3 +641,148 @@ async def test_service_keyring_rotation_devin_vercel_and_ragflow_plan_exception(
     _DEVIN_RING.reset()
     _VERCEL_RING.reset()
     _RAGFLOW_RING.reset()
+
+
+@pytest.mark.asyncio
+async def test_n8n_cloud_health_list_workflows_and_webhook_secret(monkeypatch):
+    from core.mesh_integrations import _N8N_RING  # noqa: PLC0415
+
+    _N8N_RING.reset()
+    empty_health = await N8NBridge.check_health()
+    assert empty_health == {"configured": False, "ok": False}
+
+    monkeypatch.setenv("N8N_WEBHOOK_BASE", "https://trueicm.app.n8n.cloud/webhook")
+    monkeypatch.setenv("N8N_WEBHOOK_SECRET", "sec-test-123")
+    monkeypatch.setenv("N8N_DEFAULT_WEBHOOK_PATH", "chico-mesh-events")
+    monkeypatch.setenv("N8N_MCP_URL", "https://trueicm.app.n8n.cloud/mcp-server/http")
+    monkeypatch.setenv("N8N_API_KEY", "bad-n8n-key")
+    monkeypatch.setenv("N8N_API_KEY_1", "good-n8n-key")
+
+    assert N8NBridge.health_base() == "https://trueicm.app.n8n.cloud"
+    snap = get_mesh_capability_snapshot()
+    assert snap["n8n"] is True
+    assert snap["n8n_default_webhook"] is True
+    assert snap["n8n_mcp"] is True
+    assert snap["n8n_base"] == "https://trueicm.app.n8n.cloud"
+
+    seen_post_headers: list[dict[str, str]] = []
+    get_statuses = iter([200, 503, 401, 200])
+
+    def fake_get(url: str, headers: dict | None = None, **kwargs):
+        status = next(get_statuses)
+        resp = MagicMock()
+        resp.status = status
+        if "/api/v1/workflows" in url and status == 200:
+            resp.json = AsyncMock(
+                return_value={
+                    "data": [
+                        {"id": "wf-1", "name": "Telemetry Hub", "active": True},
+                        {"id": "wf-2", "name": "Draft Flow", "active": False},
+                    ]
+                }
+            )
+        else:
+            resp.json = AsyncMock(return_value={"status": "ok"})
+        resp.__aenter__ = AsyncMock(return_value=resp)
+        resp.__aexit__ = AsyncMock(return_value=False)
+        return resp
+
+    def fake_post(url: str, json: dict, headers: dict, **kwargs):
+        seen_post_headers.append(dict(headers))
+        resp = MagicMock()
+        resp.status = 200
+        resp.json = AsyncMock(return_value={"ok": True})
+        resp.__aenter__ = AsyncMock(return_value=resp)
+        resp.__aexit__ = AsyncMock(return_value=False)
+        return resp
+
+    session = MagicMock()
+    session.get = MagicMock(side_effect=fake_get)
+    session.post = MagicMock(side_effect=fake_post)
+    session.__aenter__ = AsyncMock(return_value=session)
+    session.__aexit__ = AsyncMock(return_value=False)
+
+    with patch("core.mesh_integrations.aiohttp.ClientSession", return_value=session):
+        health_ok = await N8NBridge.check_health()
+        health_503 = await N8NBridge.check_health()
+        wf_res = await N8NBridge.list_workflows()
+        disp_res = await N8NBridge.dispatch_event({"event_type": "probe"})
+
+    assert health_ok == {
+        "configured": True,
+        "ok": True,
+        "status_code": 200,
+        "base_url": "https://trueicm.app.n8n.cloud",
+    }
+    assert health_503["ok"] is False
+    assert health_503["status_code"] == 503
+    assert wf_res["ok"] is True
+    assert wf_res["total"] == 2
+    assert wf_res["active"] == 1
+    assert wf_res["inactive"] == 1
+    assert disp_res.dispatched is True
+    assert disp_res.target == "https://trueicm.app.n8n.cloud/webhook/chico-mesh-events"
+    assert seen_post_headers[0]["X-Chico-Webhook-Secret"] == "sec-test-123"
+
+    with patch("core.mesh_integrations.aiohttp.ClientSession", side_effect=TimeoutError("timed out")):
+        health_err = await N8NBridge.check_health()
+    assert health_err["configured"] is True
+    assert health_err["ok"] is False
+    assert health_err["error"] == "TimeoutError"
+    _N8N_RING.reset()
+
+
+@pytest.mark.asyncio
+async def test_execution_and_subagents_use_default_webhook_and_dispatch_failures(monkeypatch):
+    from agents.execution import _dispatch_task_completed_event, _dispatch_task_lifecycle_event  # noqa: PLC0415
+
+    monkeypatch.setenv("N8N_WEBHOOK_BASE", "https://trueicm.app.n8n.cloud/webhook")
+    monkeypatch.setenv("N8N_DEFAULT_WEBHOOK_PATH", "chico-mesh-events")
+
+    task = Task(
+        id="EXEC-1",
+        description="Executar diagnostico automatizado da malha",
+        agent="@implementor",
+        timestamp=datetime.now(UTC).isoformat(),
+        metadata={},
+    )
+    dispatched_calls: list[tuple[dict, str | None]] = []
+
+    async def fake_dispatch(payload, *, webhook_path=None, workflow_id=None, timeout_seconds=5.0):
+        dispatched_calls.append((dict(payload), webhook_path))
+        return MagicMock(dispatched=True, status_code=200)
+
+    with patch.object(N8NBridge, "dispatch_event", side_effect=fake_dispatch):
+        final_meta: dict = {"workflow_duration_ms": 120}
+        await _dispatch_task_completed_event(task, ["core/mesh_integrations.py"], final_meta)
+
+        fail_meta: dict = {"workflow_duration_ms": 45}
+        await _dispatch_task_lifecycle_event(
+            task,
+            event_type="custom_agent_task_failed",
+            severity="critical",
+            extra_payload={"error_class": "RuntimeError", "error_message": "boom"},
+            target_metadata=fail_meta,
+        )
+
+        sub_meta: dict = {}
+        req = SubagentMissionRequest(
+            mission_id="M_DEF_01",
+            tier=SubagentTier.NANO_ROUTER,
+            prompt="Disparar evento com fallback padrao n8n",
+        )
+        await SubagentMeshController._dispatch_n8n_event(req, "qwen3", "concluido", 0, 0, sub_meta)
+
+    assert len(dispatched_calls) == 3
+    assert dispatched_calls[0][0]["event_type"] == "custom_agent_task_completed"
+    assert dispatched_calls[0][1] == "chico-mesh-events"
+    assert final_meta["n8n_dispatched"] is True
+
+    assert dispatched_calls[1][0]["event_type"] == "custom_agent_task_failed"
+    assert dispatched_calls[1][0]["severity"] == "critical"
+    assert dispatched_calls[1][1] == "chico-mesh-events"
+    assert fail_meta["n8n_dispatched"] is True
+
+    assert dispatched_calls[2][0]["event_type"] == "subagent_mission_completed"
+    assert dispatched_calls[2][1] == "chico-mesh-events"
+    assert sub_meta["n8n_dispatched"] is True

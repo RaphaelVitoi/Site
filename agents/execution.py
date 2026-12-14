@@ -6,6 +6,7 @@ Execution -- Orquestracao central de execucao de tarefas e workflow completo.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 import contextlib
 from datetime import UTC, datetime, timedelta
 import gc
@@ -371,6 +372,18 @@ async def _handle_task_failure(
         "last_error_message": safe_err_msg[:400],
     }
     fail_metadata.update(timing_metrics)
+    await _dispatch_task_lifecycle_event(
+        task,
+        event_type="custom_agent_task_failed",
+        severity="critical",
+        extra_payload={
+            "workflow_duration_ms": fail_metadata["workflow_duration_ms"],
+            "error_class": fail_metadata["last_error_class"],
+            "error_message": fail_metadata["last_error_message"],
+            "summary": f"Falha {fail_metadata['last_error_class']}: {safe_err_msg[:240]}",
+        },
+        target_metadata=cast(dict[str, Any], fail_metadata),
+    )
     await manager.update_task_metadata(task.id, fail_metadata, merge=True)
 
     duration = time.monotonic() - start_time
@@ -509,35 +522,61 @@ def _maybe_sync_consciousness(task: Task, modified_files: list) -> None:
     sync_bg_task.add_done_callback(_BACKGROUND_TASKS.discard)
 
 
+async def _dispatch_task_lifecycle_event(
+    task: Task,
+    *,
+    event_type: str,
+    severity: str,
+    extra_payload: Mapping[str, Any],
+    target_metadata: dict[str, Any],
+) -> None:
+    """Despacha evento de ciclo de vida da tarefa para o n8n quando configurado."""
+    from core.mesh_integrations import N8NBridge  # noqa: PLC0415
+
+    if not N8NBridge.is_configured():
+        return
+    meta = task.metadata if isinstance(task.metadata, dict) else {}
+    n8n_webhook = str(meta.get("n8n_webhook_path") or "").strip() or N8NBridge.default_webhook_path() or None
+    n8n_workflow = str(meta.get("n8n_workflow_id") or "").strip() or None
+    if not (n8n_webhook or n8n_workflow):
+        return
+    try:
+        n8n_res = await N8NBridge.dispatch_event(
+            {
+                "event_type": event_type,
+                "severity": severity,
+                "task_id": task.id,
+                "agent": task.agent,
+                **dict(extra_payload),
+            },
+            webhook_path=n8n_webhook,
+            workflow_id=n8n_workflow,
+        )
+        target_metadata["n8n_dispatched"] = n8n_res.dispatched
+        if n8n_res.status_code:
+            target_metadata["n8n_status_code"] = n8n_res.status_code
+    except Exception as exc:  # noqa: BLE001 -- telemetria n8n nao pode derrubar a tarefa
+        logger.debug("[N8N] Falha silenciosa ao despachar '%s' para %s: %s", event_type, task.id, exc)
+        target_metadata["n8n_dispatched"] = False
+
+
 async def _dispatch_task_completed_event(
     task: Task,
     modified_files: list,
     final_metadata: TaskMetadata,
 ) -> None:
     """Despacha o evento n8n de tarefa concluida quando configurado."""
-    meta = task.metadata if isinstance(task.metadata, dict) else {}
-    n8n_webhook = str(meta.get("n8n_webhook_path") or "").strip() or None
-    n8n_workflow = str(meta.get("n8n_workflow_id") or "").strip() or None
-    if not (n8n_webhook or n8n_workflow):
-        return
-    from core.mesh_integrations import N8NBridge  # noqa: PLC0415
-
-    if not N8NBridge.is_configured():
-        return
-    n8n_res = await N8NBridge.dispatch_event(
-        {
-            "event_type": "custom_agent_task_completed",
-            "task_id": task.id,
-            "agent": task.agent,
+    await _dispatch_task_lifecycle_event(
+        task,
+        event_type="custom_agent_task_completed",
+        severity="info",
+        extra_payload={
             "files_changed": modified_files,
             "workflow_duration_ms": final_metadata["workflow_duration_ms"],
+            "summary": (task.description or "")[:300],
         },
-        webhook_path=n8n_webhook,
-        workflow_id=n8n_workflow,
+        target_metadata=cast(dict[str, Any], final_metadata),
     )
-    final_metadata["n8n_dispatched"] = n8n_res.dispatched
-    if n8n_res.status_code:
-        final_metadata["n8n_status_code"] = n8n_res.status_code
 
 
 def _notify_task_completed_toast(task: Task) -> None:

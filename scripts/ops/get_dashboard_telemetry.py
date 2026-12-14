@@ -281,7 +281,21 @@ def collect_telemetry() -> dict:
         "running_now": running_tasks,
         "last_5_tasks": last_5_tasks,
         "forecast_tasks": forecast_tasks,
+        "mesh_integrations": _collect_mesh_integrations_safe(),
     }
+
+
+def _collect_mesh_integrations_safe() -> dict[str, Any]:
+    import sys  # noqa: PLC0415
+
+    if str(BASE_DIR) not in sys.path:
+        sys.path.insert(0, str(BASE_DIR))
+    try:
+        from core.mesh_integrations import get_mesh_capability_snapshot  # noqa: PLC0415
+
+        return get_mesh_capability_snapshot()
+    except Exception:
+        return {}
 
 
 def main() -> None:

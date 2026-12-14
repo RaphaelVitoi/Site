@@ -129,7 +129,7 @@ def execute_autopoietic_cycle() -> dict[str, Any]:
     elapsed = time.monotonic() - start_time
     success = jules_ok and stitch_ok and tests_ok
 
-    summary = {
+    summary: dict[str, Any] = {
         "timestamp": now_utc,
         "success": success,
         "duration_seconds": round(elapsed, 2),
@@ -157,9 +157,47 @@ def execute_autopoietic_cycle() -> dict[str, Any]:
             "governance_integrity": "Zero-error green homeostasis",
         },
     }
+    summary["n8n_dispatch"] = _dispatch_cycle_to_n8n(summary)
 
     logger.info("=== CICLO CONCLUIDO EM %.2fs | STATUS GERAL: %s ===", elapsed, "SUCESSO" if success else "REVISAO")
     return summary
+
+
+def _dispatch_cycle_to_n8n(summary: dict[str, Any]) -> dict[str, Any]:
+    """Despacha o sumario do ciclo autopoietico para o n8n quando configurado."""
+    import asyncio
+    import os
+
+    if str(BASE_DIR) not in sys.path:
+        sys.path.insert(0, str(BASE_DIR))
+    try:
+        from core.mesh_integrations import N8NBridge
+
+        if not N8NBridge.is_configured():
+            return {"dispatched": False, "reason": "n8n_not_configured"}
+        webhook_path = os.environ.get("N8N_CYCLE_WEBHOOK_PATH", "").strip() or N8NBridge.default_webhook_path()
+        if not webhook_path:
+            return {"dispatched": False, "reason": "no_webhook_path"}
+        payload = {
+            "event_type": "autopoietic_daily_cycle",
+            "severity": "info" if summary.get("success") else "warning",
+            "task_id": f"CYCLE-{summary.get('timestamp', '')}",
+            "agent": "autopoietic_daily_cycle",
+            "duration_ms": int(float(summary.get("duration_seconds", 0.0)) * 1000),
+            "summary": (
+                f"Ciclo autopoietico {'OK' if summary.get('success') else 'REVISAO'} "
+                f"em {summary.get('duration_seconds', 0)}s"
+            ),
+            "jules": summary.get("jules"),
+            "stitch": summary.get("stitch"),
+            "homeostasis": summary.get("homeostasis"),
+            "control_plane": summary.get("control_plane"),
+        }
+        res = asyncio.run(N8NBridge.dispatch_event(payload, webhook_path=webhook_path))
+        return {"dispatched": res.dispatched, "status_code": res.status_code, "target": res.target}
+    except Exception as exc:  # noqa: BLE001
+        logger.debug("Falha silenciosa ao enviar ciclo autopoietico para n8n: %s", exc)
+        return {"dispatched": False, "reason": type(exc).__name__}
 
 
 def main() -> None:

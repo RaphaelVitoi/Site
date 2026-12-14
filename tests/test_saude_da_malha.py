@@ -227,3 +227,40 @@ def test_malha_saudavel_nao_inventa_sinal(diario: Path) -> None:
     gravar(diario, "2026-09-17", calibration_planning_permitted=False)
     auditar(diario, "2026-09-17")
     assert saude_da_malha.coletar(date(2026, 9, 17)) == []
+
+
+def test_notificar_n8n_sem_graves_nao_dispara(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Sinais apenas informativos nao devem acionar webhook critico."""
+    monkeypatch.setenv("N8N_WEBHOOK_BASE", "https://trueicm.app.n8n.cloud/webhook")
+    monkeypatch.setenv("N8N_DEFAULT_WEBHOOK_PATH", "chico-mesh-events")
+    sinais = [saude_da_malha.Sinal(grave=False, titulo="Info", detalhe="Apenas observacao")]
+    res = saude_da_malha.notificar_n8n(sinais, hoje=date(2026, 12, 14))
+    assert res == {"dispatched": False, "reason": "no_grave_signals"}
+
+
+def test_notificar_n8n_dispara_alerta_grave(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Sinal grave com n8n configurado envia mesh_health_alert para o webhook."""
+    from unittest.mock import MagicMock, patch
+
+    from core.mesh_integrations import N8NBridge
+
+    monkeypatch.setenv("N8N_WEBHOOK_BASE", "https://trueicm.app.n8n.cloud/webhook")
+    monkeypatch.setenv("N8N_DEFAULT_WEBHOOK_PATH", "chico-mesh-events")
+    captured: list[tuple[dict, str | None]] = []
+
+    async def fake_dispatch(payload, *, webhook_path=None, workflow_id=None, timeout_seconds=5.0):
+        _ = (workflow_id, timeout_seconds)
+        captured.append((dict(payload), webhook_path))
+        return MagicMock(
+            dispatched=True, status_code=200, target=f"https://trueicm.app.n8n.cloud/webhook/{webhook_path}"
+        )
+
+    sinais = [saude_da_malha.Sinal(grave=True, titulo="Auditoria parada", detalhe="3 dias", acao="Assumir")]
+    with patch.object(N8NBridge, "dispatch_event", side_effect=fake_dispatch):
+        res = saude_da_malha.notificar_n8n(sinais, hoje=date(2026, 12, 14))
+
+    assert res["dispatched"] is True
+    assert res["grave_count"] == 1
+    assert captured[0][1] == "chico-mesh-events"
+    assert captured[0][0]["event_type"] == "mesh_health_alert"
+    assert captured[0][0]["severity"] == "critical"
