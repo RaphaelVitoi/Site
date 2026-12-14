@@ -97,22 +97,29 @@ async def test_routines_db_audit_purge_vacuum_and_stats(tmp_path: Path) -> None:
 
 
 def test_probe_unified_bus_detects_open_and_closed_ports() -> None:
+    # `unused` fica aberto durante todo o teste: fechar o socket antes do bind
+    # do servidor liberava a porta efêmera, e o SO podia reutilizá-la como
+    # open_port (closed == open), tornando o probe "fechado" vivo — flaky
+    # observado no CI (run 49302579666, job Python 3.13). Com `unused` aberto
+    # (bound, sem listen), a porta segue ocupada, a conexão é recusada e a
+    # distinção open != closed é garantida pelo próprio bind.
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as unused:
         unused.bind(("127.0.0.1", 0))
         closed_port = unused.getsockname()[1]
 
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as srv:
-        srv.bind(("127.0.0.1", 0))
-        srv.listen(5)
-        open_port = srv.getsockname()[1]
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as srv:
+            srv.bind(("127.0.0.1", 0))
+            srv.listen(5)
+            open_port = srv.getsockname()[1]
+            assert open_port != closed_port
 
-        res_partial = probe_unified_bus(worker_port=open_port, mcp_gateway_port=closed_port, timeout_s=0.25)
-        assert res_partial["worker_api"]["alive"] is True
-        assert res_partial["mcp_gateway"]["alive"] is False
-        assert res_partial["unified_ok"] is False
+            res_partial = probe_unified_bus(worker_port=open_port, mcp_gateway_port=closed_port, timeout_s=0.25)
+            assert res_partial["worker_api"]["alive"] is True
+            assert res_partial["mcp_gateway"]["alive"] is False
+            assert res_partial["unified_ok"] is False
 
-        res_ok = probe_unified_bus(worker_port=open_port, mcp_gateway_port=open_port, timeout_s=0.25)
-        assert res_ok["unified_ok"] is True
+            res_ok = probe_unified_bus(worker_port=open_port, mcp_gateway_port=open_port, timeout_s=0.25)
+            assert res_ok["unified_ok"] is True
 
 
 @pytest.mark.asyncio
