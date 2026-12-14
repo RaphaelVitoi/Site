@@ -749,3 +749,59 @@ ociosidade), aprovada e executada na mesma sessao
   confirmacao, rechecagem +8s identica) — sem primitiva de stop para chat nativo
   (`orchestration worker-stop` e para Dispatch PTY supervisionado, nao usado).
   Sem commit (sem ordem expressa); ledger e esta memoria unstaged.
+
+
+## 2026-12-13 — Cadeia duckdb fechada (Fio #21 + Artifex/Ars/Sentinela) e automacoes do Fio v2
+
+- `#fato` **Fix CI duckdb completo e master verde (ordem Tier0 nesta sessao).** Cadeia: Tier1
+  inspecionou logs do run 49140215763 (assinatura duckdb identica); Virtus decompôs ao Artifex
+  (worktree site-fix-duckdb-pmev-data-req0026, diff 3 arquivos staged, validacao verde, commit
+  parado no hook de ancoras sem bypass); Ars gate PASS itens 1-5, BLOCKED item 6 (msg_d157c5c4f524);
+  Virtus devolutoria blocked honesta (req_002632866fc2). Integracao Tier1: registro central de
+  reconciliacao com 82 ancoras (60 worktree + 22 vigentes so no principal) no commit b7515680;
+  hook CWV do worktree isolado reprova por ambiente (sem node_modules/CDP), principal passa FRAGIL.
+  Selo da suite verde: marcador guarda tree de conteudo (com nao commitados); ledger .jsonl nao
+  commitado quebra a regra documental do check-head -- commit proprio 3eb98993 (ledger RL seq5 +
+  reconciliacao de 26 ancoras da memoria) restaurou a igualdade. Push dos 2 commits apos Sentinela
+  PASS pre-push (req_273f4bb6a9e2) e amarela verde com TEMP exclusivo (WinError5 do basetemp
+  compartilhado). SOTA CI run 49149019095 SUCCESS nos 5 jobs no sha 3eb98993. Fio comentou e fechou
+  o item #21 dele (e498/e499, --force fundamentado pelo wake link); Virtus fechou o item 23 apos
+  re-medir log/ls-remote/CI (req_0929a210da9f). RL registrado: Artifex pass, Virtus blocked->fechado,
+  Sentinela pass, Fio pass (ledger unstaged de novo apos os registros).
+- `#fato` **Sentinela corrigida antes da integracao (ordem Tier0).** Sessao Home 69d94f0b morreu
+  por quota free do nemotron e depois todo turno falhou em 0-1s com name regex (transcript lido);
+  trocar o modelo do bot via bot set NAO curou a sessao antiga. Correcao: bot set muse-ember-1.1-free
+  + effort xhigh (max recusado no launch) e sessao nova 3bcfadff no workspace dela, turno verde e
+  resolve_bot_session_id apontando para ela. Sessao antiga morta segue no Orca para fechamento manual.
+  Fio tinha o mesmo padrao de quota (deepseek): heartbeat run 11 dispatch_failed, run 12 completed
+  apos troca do modelo SO da automacao para muse-ember.
+- `#fato` **Heartbeat+supervisor do Fio reconstruidos v2 (nao o desenho de 12/12).** Heartbeat:
+  */30 -> a cada 2h (0 */2 * * *, America/Sao_Paulo), escopo unico caixa Home + itens waiting do Fio
+  com mudanca de assinatura; sem polling de PRs #138-142 (obsoleto), sem canal Devin antigo, silencio
+  sem evento. Supervisor: dead-man diario 09:00 olhando o STATUS do ultimo run do heartbeat (nao
+  lastRunAt, que atualiza em dispatch_failed), alerta uma vez ao TINSEL-CLI e NAO despacha o Fio
+  (sem loop), quem arbitra e o Tier1. Ambos enabled e verificados em list; supervisor live nao
+  testado (primeiro disparo agendado). Perfil legado de modelos da frota segue declarando nemotron
+  p/ Sentinela e deepseek p/ Fio -- reaplicar o perfil reverte as correcoes de quota (residual nomeado).
+
+
+## 2026-12-14 — Ritual 23:30 de 13/12 tratado antes da integracao do frontend
+
+- `#fato` **Coleta integra nas 2 superficies, tratamento Tier1 executado.**
+  Windows Ritual2330Higiene gerou o digest de 13/12 (16 commits, 72
+  artefatos, 0 anomalias mecanicas); automacao Orca do Aeris run 7
+  completed lavrou benchmarks-2026-12-13 com 7 anomalias nomeadas — o
+  numero do digest nao as enxerga, o longitudinal sim. Disposicao: n1
+  consolidacao Virtus resolvivel pelos carimbos do envelope (parede
+  1908,5s, montagem 16:39:28.957-03) com lavratura append-only do Aeris
+  despachada neste tratamento; n2 CI duckdb FECHADA pelo run verde
+  49149019095 medido nesta sessao; n3 duplicacao de Re: da rodada RL
+  nomeada como disciplina de canal (status so com fato novo); n4 logs dev
+  congelados 4a coleta sem causa inferida; n5 artefato slug500 ausente
+  herdado; n6 Aeris 0 eventos sanado com dispatch + RL; n7 lacuna 11/12 e
+  denominadores S5+S6 mantidos sem reescrita. Padroes de ETA (impl com
+  npm ci embutido, cauda Playwright nos gates) viraram cenarios de
+  backtest despachados a Kunstwollen. Destilacao: 20/22 memorias identicas
+  a 12/12; tinsel-alpha consolidada por remissao append-only; lider (Virtus)
+  higienizada so pelo canal, nunca por edicao externa. Tratamento lavrado
+  no fim do digest ritual-2330-2026-12-13.md.
