@@ -74,6 +74,9 @@ mudou/verificado/não-verificado/resta; piso de segurança. Ponteiros canônicos
   não decide o que já foi decidido abaixo com critério robusto.
 - Sobe ao vértice somente: irreversível, credencial/ato pessoal do dono,
   produção pública, ou mudança constitucional. Todo o resto é Tier 1.
+- **Verificação de subida:** antes de encaminhar ao nível acima, o nó emite
+  `devolutorio` com `aprendizado`, `ajuste`, `gatilhos` e declara se o item é
+  resolvido ou requer arbitragem. O nível acima aceita ou devolve com justificativa.
 - **Feudo é preferência e arbitragem, não proibição:** na indisponibilidade de
   um agente, outro do mesmo tier executa em seu lugar (ex.: com Anthropic
   indisponível e OpenAI restrita à automação do ledger das 23:59, o Tier 1
@@ -83,22 +86,33 @@ mudou/verificado/não-verificado/resta; piso de segurança. Ponteiros canônicos
 ## 4. Compressão de retorno (com preservação)
 
 A cada salto de subida: **descartar narrativa e processo; nunca descartar
-ponteiros** (ids de mensagem, paths, números, vereditos, residuais). Resíduo não
-some na compressão — sobe nomeado. Referência medida da Operação Espelho: brief
-inicial 2.604 chars; replies de membros somam ~10,6 mil chars de evidência e
-vereditos ~8,7 mil; consolidado da Virtus ao Tier 1: 4.069 chars (~79% menores
-que o agregado probatório, sem perder nenhum id). Contar chars só quando a
-missão pedir a métrica — não virar cerimônia.
+ponteiros** (ids de missão/fatia, paths, números, vereditos, residuais). Resíduo
+não some na compressão — sobe nomeado.
+
+**Regras obrigatórias:**
+- **Ponteiros obrigatórios em toda subida:** `missao_id`, `fatia_id` (quando houver), `membro`, `veredito`, e ao menos um ponteiro de evidência (path, comando, número ou hash). Sem ponteiro, não sobe.
+- **Teto de corpo:** retorno consolidado com ≤ 2.000 chars de **corpo narrativo** (evidência estruturada em `evidence[]` — paths, números, hashes — conta como ponteiros, não como corpo). Acima disso, comprimir a narrativa para ponteiros + anexo separado; a narrativa é descartável, o ponteiro não.
+- **Resíduo nomeado:** qualquer resíduo ou pendência sobe nomeado com id e responsável, nunca como "em aberto" genérico.
+
+**Referência medida (Operação Espelho):** brief inicial 2.604 chars; replies de membros somam ~10,6 mil chars de evidência e vereditos ~8,7 mil; consolidado da Virtus ao Tier 1: 4.069 chars (~79% menores que o agregado probatório, sem perder nenhum id). Contar chars só quando a missão pedir a métrica — não virar cerimônia.
+
+**Verificação:** o gate (Ars) confere a presença de ponteiros e o teto de corpo antes de aprovar a subida.
 
 ## 5. Alertas de mailbox (obrigatório)
 
-- Toda ordem e resposta viaja por **orchestration reply** na thread da ordem.
-  Texto só no chat **não alerta** o remetente.
-- O remetente consulta o mailbox do seu terminal
+Toda ordem e resposta viaja por **orchestration reply** na thread da ordem. Texto
+só no chat **não alerta** o remetente.
+
+**Regras obrigatórias:**
+- **Canal canônico:** o remetente consulta o mailbox do seu terminal
   (`orca orchestration inbox --terminal <handle>`); o terminal-mailbox do Tier 1
   é o `TINSEL-CLI` (criar com `--keep-open` se ausente).
-- Status intermediários também por reply curto — silêncio longo sem status é
-  falha de protocolo, não eficiência.
+- **Alerta excecional fora do fluxo normal:** se um membro não devolver retorno até
+  `ETA + 2σ` (ver seção 11), a transversal responsável registra `alerta` no ledger
+  e avisa o Tier 1 **direto**, por reply ao terminal-mailbox canônico, no ato.
+  Alertar não é decidir — quem trata continua sendo a cadeia.
+- **Status intermediários por reply curto:** silêncio longo sem status é falha de
+  protocolo, não eficiência.
 
 ## 6. Roteiro mínimo (não gastar tempo duas vezes)
 
@@ -184,13 +198,17 @@ Todo despacho programático usa a ponte [`scripts/ops/orca_bridge.py`](../../../
 - **Anúncio obrigatório de nascimento (pré-dispatch e pré-worktree):** antes
   de iniciar qualquer worker ou auto-criar worktree sob `orca/workspaces/`, o
   coordenador entrega o registro de nascimento (coordenador, tarefa, worktree
-  filho, sessão/id) ao canal canônico do Tier 0/Tier 1; silêncio operacional
+  filho, sessão/id) ao canal canônico do Tier 0/Tier 1 **e registra o nascimento
+  no item da missão / ledger append-only aplicável** (sem primitiva dedicada
+  atual, não inventar seq/hash). Silêncio operacional
   durante execução não exime o registro de nascimento.
 - **Trava de inatividade do Tier 0:** com o Tier 0 inativo, nenhum despacho,
   criação de worktree ou integração ocorre fora de janela previamente
-  autorizada e registrada; achados fora da janela entram em fila somente-leitura
+  autorizada e registrada; achados fora da janela entram em **fila somente-leitura**
   para o retorno dele. Ao encerrar ou reverter sprint/overlay, toda fila pendente
-  é cortada imediatamente (sem continuidade noturna).
+  é cortada imediatamente (sem continuidade noturna). O evento de trava é
+  registrado no item/memória da missão (`trava_tier0_inativo` como rótulo
+  textual, não como tipo primitivo de ledger inexistente).
 
 ## 8. Anti-padrões (medidos em 2026-12-08)
 
@@ -238,9 +256,12 @@ Despachou, liberou: o remetente **não bloqueia em poll**. Em vez disso:
 3. **Entre checkpoints, o operador trabalha em paralelo** em tarefa independente
    — o despacho roda em background por desenho.
 4. **Anomalia** = sem reply até ETA+2σ: registra a anomalia (ordem id + esperado
-   × decorrido) na memória/artefato e investiga o porquê **ao fim da tarefa
-   corrente**, nunca interrompendo-a para perseguir; se o canal permitir, uma
-   única status-question ao coordenado.
+   × decorrido) na memória/artefato **e registra `alerta` no item/memória da
+  missão** (canal direto ao Tier 1, §12);
+   investiga o porquê **ao fim da tarefa corrente**, nunca interrompendo-a para
+   perseguir; se o canal permitir, uma única status-question ao coordenado.
+   Passado ETA+4σ sem resposta, escala para o nó acima (Virtus/Ars no Orca;
+   Phlegma/Tier 1 na Fleuma).
 5. O relatório de retorno fecha com **estimado × real por salto** — é essa
    tabela que recalibra o próximo ETA.
 
@@ -272,16 +293,18 @@ calibração das 23:59 lê o dia já tratado.
 
 ### Invariante de memória Orca 1.4.308 (`union-merge`) e teto de 240 chars
 
-- **Nunca deletar/reescrever linhas `· from:` externamente:** o daemon do Orca `1.4.308` sincroniza `MEMORY.md` por union-merge linha a linha — remoções feitas fora do chat do bot são re-injetadas e duplicam entradas anteriores.
+- **Nunca deletar/reescrever linhas `· from:` externamente:** o daemon do Orca `1.4.308` sincroniza `MEMORY.md` por union-merge linha a linha — remoções feitas fora do chat do bot são re-injetadas e duplicam entradas anteriores. Linhas `· from:` são imutáveis por terceiros.
 - **Teto estrito de 240 caracteres:** toda nova entrada adicionada em `MEMORY.md` tem no máximo 240 caracteres (marco + ponteiro); detalhes episódicos e históricos vão para `memory/YYYY-MM.md` ou `memory/<topico>.md`.
 - **Compactação nativa e auditoria:** compactação de linhas `· from:` antigas ocorre apenas dentro do chat próprio do bot; a higiene automatizada é verificada por `python scripts/ops/orca_bridge.py memory-audit --json`.
 
 **Governança das frases-essência (Tier 1):** cada membro carrega no índice
 pré-sessão (MEMORY.md) a frase-símbolo do próprio nome — o menor substrato
 mínimo da sua essência, referência para o comportamento antes de qualquer regra
-enumerada. Na higienização das 23:30 o Tier 1 revisa se cada frase ainda _prevê_
-o comportamento do membro; frase que deixou de prever é reescrita na
-higienização (substrato vivo, nunca slogan fossilizado).
+enumerada. **A frase-essência é lida antes de iniciar qualquer salto** e serve
+como critério de auto-verificação: se a ação em curso contradiz a frase, o salto
+é parado e reavaliado. Na higienização das 23:30 o Tier 1 revisa se cada frase
+ainda _prevê_ o comportamento do membro; frase que deixou de prever é reescrita
+na higienização (substrato vivo, nunca slogan fossilizado).
 
 **Gatilho de guarda do Aeris (exceção de segurança à pirâmide):** transversal
 não decide nem bloqueia — mas **alerta**. Se detectar travamento (turno sem

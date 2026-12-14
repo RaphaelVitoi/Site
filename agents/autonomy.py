@@ -402,9 +402,60 @@ def _resolve_posix_command_parts(cmd: str) -> list[str]:
     return parts
 
 
+_PYTHON_COMMAND_ALIASES = frozenset({"python", "python3", "python.exe", "python3.exe"})
+
+
+def _split_leading_token(cmd: str) -> tuple[str, str]:
+    """Separa o primeiro token de um comando PowerShell, preservando o restante."""
+    texto = cmd.lstrip()
+    if not texto:
+        return "", ""
+    if texto[0] in "\"'":
+        aspa = texto[0]
+        fim = texto.find(aspa, 1)
+        if fim != -1:
+            return texto[: fim + 1], texto[fim + 1 :].lstrip()
+        return texto, ""
+    partes = texto.split(None, 1)
+    return partes[0], (partes[1].lstrip() if len(partes) > 1 else "")
+
+
+def _resolve_windows_command(cmd: str) -> str:
+    """Resolve `python` para o interpretador do worker e injeta `--no-sync` em `uv run` no Windows.
+
+    Sem isto, `python` no comando cai no interpretador do PATH (sem pytest-cov do
+    projeto) e `uv run` tenta ressincronizar o `.venv` em uso (`nexus.exe: Acesso
+    negado`). Como o comando roda via `powershell.exe -Command`, o interpretador
+    resolvido entra com o operador de chamada `&`.
+    """
+    token, resto = _split_leading_token(cmd)
+    if not token:
+        return cmd
+    limpo = token.strip("\"'")
+    if limpo.lower() in _PYTHON_COMMAND_ALIASES or Path(limpo).stem.lower() in _PYTHON_COMMAND_ALIASES:
+        resolvido = f'& "{sys.executable}"'
+        return f"{resolvido} {resto}" if resto else resolvido
+    if Path(limpo).stem.lower() == "uv" and resto:
+        subcomando, resto_sub = _split_leading_token(resto)
+        if subcomando.lower() == "run" and "--no-sync" not in resto:
+            partes = [token, "run", "--no-sync"]
+            if resto_sub:
+                partes.append(resto_sub)
+            return " ".join(partes)
+    return cmd
+
+
 def _build_native_command_parts(cmd: str) -> list[str]:
     if os.name == "nt":
-        return ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", cmd]
+        return [
+            "powershell.exe",
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-Command",
+            _resolve_windows_command(cmd),
+        ]
     return _resolve_posix_command_parts(cmd)
 
 

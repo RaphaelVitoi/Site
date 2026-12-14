@@ -341,6 +341,25 @@ async def _handle_api_keys_exhaustion(task: Task, manager: QueueManager):
     await manager.set_system_state("hibernation_until", resume_time.isoformat())
 
 
+# Falhas deterministicas de ambiente/ferramenta: repetir o comando no AUTOFIX
+# reproduz o mesmo erro (medido em 2026-12-07: 3 primarias geraram 6 derivadas
+# falhas). A cascata so faz sentido quando ha defeito de codigo a corrigir.
+_ENVIRONMENT_FAILURE_SIGNATURES = (
+    "no module named pytest",
+    "unrecognized arguments: --cov",
+    "acesso negado",
+    "access denied",
+    "permission denied",
+    "no such column:",
+)
+
+
+def _is_deterministic_environment_failure(error_message: str) -> bool:
+    """Reconhece falha de ambiente/ferramenta que a cascata AUTOFIX/RESONANCE nao cura."""
+    normalizado = error_message.lower()
+    return any(assinatura in normalizado for assinatura in _ENVIRONMENT_FAILURE_SIGNATURES)
+
+
 async def _handle_task_failure(
     e: Exception,
     task: Task,
@@ -380,6 +399,13 @@ async def _handle_task_failure(
 
     is_system_task = task.id.startswith(("AUTOFIX", "RESONANCE", "HANDOFF"))
     if not is_system_task:
+        if _is_deterministic_environment_failure(safe_err_msg):
+            logger.warning(
+                "[CASCATA] AUTOFIX/RESONANCE suprimidos para %s: falha ambiental deterministica (%s)",
+                task.id,
+                safe_err_msg[:160],
+            )
+            return
         safe_response = response_text[:1000].encode("ascii", "backslashreplace").decode("ascii")
         fix_id = f"AUTOFIX-{task.id}"
         fix_desc = f"[AUTO-CORRECAO SOTA | LEI ZERO]\nA tarefa '{task.id}' falhou. Diagnostico Bayesiano exigido.\nErro: {safe_err_msg}\nResposta original: {safe_response}"

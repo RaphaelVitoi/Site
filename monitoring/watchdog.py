@@ -110,7 +110,9 @@ async def _process_watchdog_triggers(
         f"- Falhas Recentes: {recent_failures}\n"
         f"- Taxa de Falha: {failure_rate:.2f}/min\n\n"
         f"Diretriz para @maverick: Inspecione a raiz desta entropia, corrija as inconsistencias "
-        f"e restaure a harmonia do fluxo para garantir operacao em capacidade maxima."
+        f"e restaure a harmonia do fluxo para garantir operacao em capacidade maxima.\n"
+        f"Schema real de queue/tasks.db -> tasks(id, description, status, timestamp, agent, "
+        f"priority, metadata, completedAt, claimed_by, claimed_at, model)."
     )
     await _create_watchdog_task(manager, alert_id, desc, "@maverick", "critical")
 
