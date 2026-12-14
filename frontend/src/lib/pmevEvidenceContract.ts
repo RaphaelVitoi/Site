@@ -213,7 +213,9 @@ export function parsePmevEvidenceBundle(raw: unknown): PmevEvidenceBundleV1 {
     };
   }
 
-  const hypotheses: PmevHypothesisVerdictEntry[] = (raw.hypotheses as unknown[]).map(parseHypothesisEntry);
+  const hypotheses: PmevHypothesisVerdictEntry[] = (raw.hypotheses as unknown[]).map((item, idx) =>
+    parseHypothesisEntry(item, idx),
+  );
 
   return {
     schema: PMEV_EVIDENCE_SCHEMA,
