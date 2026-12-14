@@ -805,3 +805,17 @@ ociosidade), aprovada e executada na mesma sessao
   a 12/12; tinsel-alpha consolidada por remissao append-only; lider (Virtus)
   higienizada so pelo canal, nunca por edicao externa. Tratamento lavrado
   no fim do digest ritual-2330-2026-12-13.md.
+
+
+## 2026-12-14 — Frontend integrado apos o ritual (knip antes, CI verde)
+
+- `#fato` **Integracao do pacote frontend aprovado (req_e6b70836e91f) em 3 commits pushados:**
+  b7adefc1 (ritual 23:30 de 13/12 tratado + ledger RL + reconciliacao de 26 ancoras da memoria),
+  d1bf4822 (pacote knip concorrente de 2026-12-13 16:15 arbitrado pelo Tier0 para commitar antes,
+  47 ancoras reconciliadas), d5644a08 (fix frontend: staged exato de 14 arquivos do Artifex +
+  registro central de 47 ancoras no contexto do principal + delta de baseline axe reamarrado ao
+  novo hash da home e re-aprovado pelo Ars req_5d5f87c16fd1 apos o teste de fronteira falhar no
+  pre-commit). Push com TEMP exclusivo (WinError5 do basetemp compartilhado na amarela) e SOTA CI
+  run 49260386106 SUCCESS nos 5 jobs no sha d5644a08. Fio/Virtus notificados do fecho; RL da
+  cadeia registrado (ledger unstaged de novo apos os registros). Worktree
+  site-frontend-refinamento-2026 segue como artefato do staged aprovado.
