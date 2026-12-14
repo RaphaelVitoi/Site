@@ -1,16 +1,9 @@
 export const PMEV_EVIDENCE_SCHEMA = 'pmev-evidence-bundle/v1' as const;
 
-export type EvidenceStateValue =
-  | 'sem_evidencia'
-  | 'evidencia_transcrita_nao_reproduzivel'
-  | 'evidencia_reproduzivel';
+export type EvidenceStateValue = 'sem_evidencia' | 'evidencia_transcrita_nao_reproduzivel' | 'evidencia_reproduzivel';
 
 export type HypothesisVerdictValue =
-  | 'corroborada'
-  | 'parcial_por_regime'
-  | 'falsificada'
-  | 'inconclusiva'
-  | 'sem_dados_externos';
+  'corroborada' | 'parcial_por_regime' | 'falsificada' | 'inconclusiva' | 'sem_dados_externos';
 
 export interface PmevEvidenceFunnel {
   readonly tourneydata_distinct: number;
@@ -76,7 +69,7 @@ function assertFiniteInt(value: unknown, label: string): number {
 
 function assertNumber(value: unknown, label: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new Error(`Invalid number field ${label}`);
+    throw new TypeError(`Invalid number field ${label}`);
   }
   return value;
 }
@@ -106,10 +99,26 @@ const VALID_VERDICTS: ReadonlySet<string> = new Set([
   'sem_dados_externos',
 ]);
 
-export function parsePmevEvidenceBundle(raw: unknown): PmevEvidenceBundleV1 {
-  if (!isRecord(raw)) {
-    throw new Error('Bundle payload must be an object');
+function asEvidenceString(value: unknown): string {
+  if (typeof value === 'string') {
+    return value;
   }
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value);
+  }
+  return '';
+}
+
+type BundleShape = Record<string, unknown> & {
+  funnel: Record<string, unknown>;
+  buckets_summary: Record<string, unknown>;
+  mfg_1d_by_speed_bucket: Record<string, unknown>;
+  hypotheses: unknown[];
+  bundle_sha256: string;
+  digest_amostra: string;
+};
+
+function assertBundleShape(raw: Record<string, unknown>): asserts raw is BundleShape {
   if (raw.schema !== PMEV_EVIDENCE_SCHEMA) {
     throw new Error(`Unexpected schema: ${String(raw.schema)}`);
   }
@@ -131,6 +140,41 @@ export function parsePmevEvidenceBundle(raw: unknown): PmevEvidenceBundleV1 {
   if (!Array.isArray(raw.hypotheses) || raw.hypotheses.length !== 12) {
     throw new Error('Expected exactly 12 hypotheses');
   }
+}
+
+function parseHypothesisEntry(item: unknown, idx: number): PmevHypothesisVerdictEntry {
+  if (!isRecord(item)) {
+    throw new Error(`Invalid hypothesis entry at index ${idx}`);
+  }
+  const id = asEvidenceString(item.id);
+  const estado = asEvidenceString(item.estado_evidencia);
+  const verdict = asEvidenceString(item.verdict);
+  if (!id.startsWith('H')) {
+    throw new Error(`Invalid hypothesis id at index ${idx}`);
+  }
+  if (!VALID_EVIDENCE_STATES.has(estado)) {
+    throw new Error(`Invalid estado_evidencia on ${id}: ${estado}`);
+  }
+  if (!VALID_VERDICTS.has(verdict)) {
+    throw new Error(`Invalid verdict on ${id}: ${verdict}`);
+  }
+  const solvers = Array.isArray(item.solvers) ? item.solvers.map(String) : [];
+  const missing = typeof item.missing_requirement === 'string' ? item.missing_requirement : undefined;
+  return {
+    id,
+    enunciado: asEvidenceString(item.enunciado),
+    estado_evidencia: estado as EvidenceStateValue,
+    verdict: verdict as HypothesisVerdictValue,
+    solvers,
+    ...(missing ? { missing_requirement: missing } : {}),
+  };
+}
+
+export function parsePmevEvidenceBundle(raw: unknown): PmevEvidenceBundleV1 {
+  if (!isRecord(raw)) {
+    throw new Error('Bundle payload must be an object');
+  }
+  assertBundleShape(raw);
 
   const funnel: PmevEvidenceFunnel = {
     tourneydata_distinct: assertFiniteInt(raw.funnel.tourneydata_distinct, 'funnel.tourneydata_distinct'),
@@ -169,33 +213,7 @@ export function parsePmevEvidenceBundle(raw: unknown): PmevEvidenceBundleV1 {
     };
   }
 
-  const hypotheses: PmevHypothesisVerdictEntry[] = raw.hypotheses.map((item, idx) => {
-    if (!isRecord(item)) {
-      throw new Error(`Invalid hypothesis entry at index ${idx}`);
-    }
-    const id = String(item.id ?? '');
-    const estado = String(item.estado_evidencia ?? '');
-    const verdict = String(item.verdict ?? '');
-    if (!id.startsWith('H')) {
-      throw new Error(`Invalid hypothesis id at index ${idx}`);
-    }
-    if (!VALID_EVIDENCE_STATES.has(estado)) {
-      throw new Error(`Invalid estado_evidencia on ${id}: ${estado}`);
-    }
-    if (!VALID_VERDICTS.has(verdict)) {
-      throw new Error(`Invalid verdict on ${id}: ${verdict}`);
-    }
-    const solvers = Array.isArray(item.solvers) ? item.solvers.map((s) => String(s)) : [];
-    const missing = typeof item.missing_requirement === 'string' ? item.missing_requirement : undefined;
-    return {
-      id,
-      enunciado: String(item.enunciado ?? ''),
-      estado_evidencia: estado as EvidenceStateValue,
-      verdict: verdict as HypothesisVerdictValue,
-      solvers,
-      ...(missing ? { missing_requirement: missing } : {}),
-    };
-  });
+  const hypotheses: PmevHypothesisVerdictEntry[] = (raw.hypotheses as unknown[]).map(parseHypothesisEntry);
 
   return {
     schema: PMEV_EVIDENCE_SCHEMA,

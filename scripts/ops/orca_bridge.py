@@ -35,7 +35,7 @@ DEFAULT_LEASES_PATH = Path.home() / ".orca" / "worktree-leases.json"
 DEFAULT_LEASE_TTL_SECONDS = 1800
 _REQUEST_ID_RE = re.compile(r"^req_[a-f0-9]{12}$")
 _RECIPIENT_RE = re.compile(r"^bot:[A-Za-z0-9_-]+$")
-_FENCED_JSON_RE = re.compile(r"```json\s*(\{.*?\})\s*```", re.DOTALL | re.IGNORECASE)
+_FENCED_JSON_START_RE = re.compile(r"```json[ \t]*\r?\n?", re.IGNORECASE)
 _FROM_MARKER = "· from:"
 _BULLET_DATE_RE = re.compile(r"^-\s+(\d{4}-\d{2}-\d{2})\b")
 _MIN_ENFORCED_DATE = "2026-12-13"
@@ -322,13 +322,20 @@ def extract_json_block(text: str) -> dict[str, Any] | None:
     stripped = text.strip()
     if not stripped:
         return None
-    for match in reversed(list(_FENCED_JSON_RE.finditer(stripped))):
+    decoder = json.JSONDecoder()
+    candidates: list[dict[str, Any]] = []
+    for match in _FENCED_JSON_START_RE.finditer(stripped):
+        payload = stripped[match.end() :].lstrip()
+        if not payload.startswith("{"):
+            continue
         try:
-            obj = json.loads(match.group(1))
+            obj, _end = decoder.raw_decode(payload)
         except json.JSONDecodeError:
             continue
         if isinstance(obj, dict):
-            return obj
+            candidates.append(obj)
+    if candidates:
+        return candidates[-1]
     if stripped.startswith("{") and stripped.endswith("}"):
         try:
             obj = json.loads(stripped)
@@ -384,21 +391,29 @@ def _check_response_identity_fields(data: dict[str, Any], expected_request_id: s
     return errors
 
 
-def _check_response_optional_fields(data: dict[str, Any]) -> list[str]:
-    errors: list[str] = []
+def _check_response_list_fields(data: dict[str, Any], errors: list[str]) -> None:
     for list_field in ("changed", "evidence", "not_verified", "residuals"):
         if list_field in data:
             val = data[list_field]
             if not isinstance(val, list) or not all(isinstance(x, str) for x in val):
                 errors.append(f"{list_field} deve ser lista de strings")
-    if "next_action" in data and not isinstance(data["next_action"], str):
-        errors.append("next_action deve ser string")
-    if "conductor" in data and data["conductor"] not in VALID_CONDUCTORS:
-        errors.append(f"conductor invalido: {data['conductor']!r}")
+
+
+def _check_response_hop_count(data: dict[str, Any], errors: list[str]) -> None:
     if "hop_count" in data:
         hc = data["hop_count"]
         if isinstance(hc, bool) or not isinstance(hc, int) or not (0 <= hc <= 6):
             errors.append(f"hop_count invalido: {hc!r}")
+
+
+def _check_response_optional_fields(data: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    _check_response_list_fields(data, errors)
+    if "next_action" in data and not isinstance(data["next_action"], str):
+        errors.append("next_action deve ser string")
+    if "conductor" in data and data["conductor"] not in VALID_CONDUCTORS:
+        errors.append(f"conductor invalido: {data['conductor']!r}")
+    _check_response_hop_count(data, errors)
     if "devolutorio" in data:
         errors.extend(_check_devolutorio_field(data["devolutorio"]))
     return errors
@@ -671,19 +686,16 @@ def _send_dispatch_and_poll(
     return message_id, reply_received, reply_text, parsed_response, validation_errors
 
 
-def dispatch_to_bot(
+def _prepare_dispatch_envelope(
     recipient: str,
     tier: str,
     subject: str,
     task: str,
-    request: DispatchRequest | None = None,
+    req: DispatchRequest,
+    wt_resolved: Path,
+    wt: str,
+    resolved_owner: str,
 ) -> dict[str, Any]:
-    """Despacha via terminal efemero proprio; fecha no `finally`, exceto com reply pendente apos `wait_seconds` (fica aberto p/ coleta via inbox do handle)."""
-    req = request or DispatchRequest()
-    t0 = time.monotonic()
-    wt_resolved = Path(req.worktree_path or REPO_ROOT).resolve()
-    wt = wt_resolved.as_posix()
-    resolved_owner = req.write_owner or f"{req.origin_conductor}:{recipient}"
     envelope = build_dispatch_envelope(
         recipient,
         tier,
@@ -704,6 +716,31 @@ def dispatch_to_bot(
         lock = check_worktree_write_lock(wt_resolved, resolved_owner, read_only=False, leases_path=req.leases_path)
         if not lock["allowed"]:
             raise RuntimeError(lock["reason"])
+    return envelope
+
+
+def _close_ephemeral_terminal(handle: str) -> tuple[bool, str | None]:
+    try:
+        _run_orca(["terminal", "close", "--terminal", handle, "--tab", "--json"])
+        return True, None
+    except Exception as exc:  # noqa: BLE001
+        return False, str(exc)
+
+
+def dispatch_to_bot(
+    recipient: str,
+    tier: str,
+    subject: str,
+    task: str,
+    request: DispatchRequest | None = None,
+) -> dict[str, Any]:
+    """Despacha via terminal efemero proprio; fecha no `finally`, exceto com reply pendente apos `wait_seconds` (fica aberto p/ coleta via inbox do handle)."""
+    req = request or DispatchRequest()
+    t0 = time.monotonic()
+    wt_resolved = Path(req.worktree_path or REPO_ROOT).resolve()
+    wt = wt_resolved.as_posix()
+    resolved_owner = req.write_owner or f"{req.origin_conductor}:{recipient}"
+    envelope = _prepare_dispatch_envelope(recipient, tier, subject, task, req, wt_resolved, wt, resolved_owner)
     resolved_msg_type = _resolve_msg_type(req, tier)
     title = f"TIER1-BRIDGE-{envelope['request_id'][-6:]}"
     send_recipient = req.via_mailbox or recipient
@@ -731,11 +768,7 @@ def dispatch_to_bot(
         reply_pending = bool(req.wait_seconds > 0 and message_id and not reply_received)
     finally:
         if not reply_pending:
-            try:
-                _run_orca(["terminal", "close", "--terminal", handle, "--tab", "--json"])
-                terminal_closed = True
-            except Exception as exc:  # noqa: BLE001
-                close_error = str(exc)
+            terminal_closed, close_error = _close_ephemeral_terminal(handle)
 
     return {
         "ok": bool(message_id)
@@ -1679,6 +1712,40 @@ def _emit(result: dict[str, Any], is_ok: bool) -> int:
     return 0 if is_ok else 1
 
 
+def _run_rl_family(args: argparse.Namespace) -> int | None:
+    if args.command == "rl-record":
+        recorded = orca_rl.record_rl_event(
+            orca_rl.RLSignalInput(
+                bot=args.bot,
+                request_id=args.request_id,
+                tier=args.tier,
+                verdict=args.verdict,
+                origin_conductor=args.origin,
+                eta_s=args.eta_s,
+                actual_s=args.actual_s,
+                evidence_count=args.evidence_count,
+                not_verified_declared=args.not_verified_declared,
+                contract_valid=args.contract_valid,
+                devolutorio_present=args.devolutorio_present,
+                deviation_class=args.deviation,
+                positive_pattern=args.positive,
+                correction_note=args.correction,
+                task_kind=args.task_kind,
+            ),
+            ledger_path=args.ledger,
+        )
+        sync_res = orca_rl.sync_bot_rl_profiles(ledger_path=args.ledger) if args.sync else None
+        out = {"ok": True, "recorded": recorded, **({"sync": sync_res} if sync_res else {})}
+        return _emit(out, True)
+    if args.command == "rl-status":
+        summary = orca_rl.summarize_rl_profiles(args.ledger)
+        return _emit({"ok": True, **summary}, True)
+    if args.command == "rl-sync":
+        res = orca_rl.sync_bot_rl_profiles(bots_root=args.bots_root, ledger_path=args.ledger)
+        return _emit({"ok": res["status"] == "ok", **res}, res["status"] == "ok")
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     """Ponto de entrada CLI."""
     args = _build_parser().parse_args(argv)
@@ -1770,36 +1837,9 @@ def main(argv: list[str] | None = None) -> int:
         )
         return _emit(result, bool(result["ok"]))
 
-    if args.command == "rl-record":
-        recorded = orca_rl.record_rl_event(
-            orca_rl.RLSignalInput(
-                bot=args.bot,
-                request_id=args.request_id,
-                tier=args.tier,
-                verdict=args.verdict,
-                origin_conductor=args.origin,
-                eta_s=args.eta_s,
-                actual_s=args.actual_s,
-                evidence_count=args.evidence_count,
-                not_verified_declared=args.not_verified_declared,
-                contract_valid=args.contract_valid,
-                devolutorio_present=args.devolutorio_present,
-                deviation_class=args.deviation,
-                positive_pattern=args.positive,
-                correction_note=args.correction,
-                task_kind=args.task_kind,
-            ),
-            ledger_path=args.ledger,
-        )
-        sync_res = orca_rl.sync_bot_rl_profiles(ledger_path=args.ledger) if args.sync else None
-        out = {"ok": True, "recorded": recorded, **({"sync": sync_res} if sync_res else {})}
-        return _emit(out, True)
-    if args.command == "rl-status":
-        summary = orca_rl.summarize_rl_profiles(args.ledger)
-        return _emit({"ok": True, **summary}, True)
-    if args.command == "rl-sync":
-        res = orca_rl.sync_bot_rl_profiles(bots_root=args.bots_root, ledger_path=args.ledger)
-        return _emit({"ok": res["status"] == "ok", **res}, res["status"] == "ok")
+    _rl_result = _run_rl_family(args)
+    if _rl_result is not None:
+        return _rl_result
     if args.command == "registry-query":
         res = query_orca_registry(keyword=args.keyword, category=args.category, registry_path=args.registry)
         return _emit(res, bool(res["ok"]))

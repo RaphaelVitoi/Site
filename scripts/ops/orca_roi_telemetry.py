@@ -140,6 +140,48 @@ def _percentile(values: list[float], pct: float) -> float:
     return ordered[idx]
 
 
+def _collect_aeris_benchmark_records(files: list[Path]) -> list[tuple[dict[str, Any], str]]:
+    records: list[tuple[dict[str, Any], str]] = []
+    for fpath in files:
+        for raw_line in fpath.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(obj, dict):
+                records.append((obj, fpath.name))
+    return records
+
+
+def _classify_aeris_record(
+    obj: dict[str, Any],
+    file_name: str,
+    consolidated_hops: list[dict[str, Any]],
+    gaps: list[dict[str, Any]],
+    anomalies: list[dict[str, Any]],
+) -> None:
+    rec_type = obj.get("type")
+    if rec_type == "hop_table_consolidated":
+        consolidated_hops.append(obj)
+    elif rec_type == "collection_gap":
+        gaps.append({"date_missing": obj.get("date_missing"), "cause": obj.get("cause"), "file": file_name})
+    elif rec_type == "source_anomaly":
+        anomalies.append({"severity": obj.get("severity"), "note": obj.get("note"), "file": file_name})
+
+
+def _hop_in_band(hop: dict[str, Any]) -> bool:
+    faixa = hop.get("faixa")
+    real = hop.get("real_s")
+    if not isinstance(faixa, list) or len(faixa) != 2:
+        return False
+    if not isinstance(real, (int, float)):
+        return False
+    return float(faixa[0]) <= float(real) <= float(faixa[1])
+
+
 def load_aeris_benchmarks(aeris_memory_dir: Path = DEFAULT_AERIS_MEMORY_DIR) -> dict[str, Any]:
     """Consolida metricas longitudinais dos JSONLs de benchmark do bot Aeris."""
     if not aeris_memory_dir.is_dir():
@@ -150,35 +192,12 @@ def load_aeris_benchmarks(aeris_memory_dir: Path = DEFAULT_AERIS_MEMORY_DIR) -> 
     gaps: list[dict[str, Any]] = []
     anomalies: list[dict[str, Any]] = []
 
-    for fpath in files:
-        for raw_line in fpath.read_text(encoding="utf-8", errors="replace").splitlines():
-            line = raw_line.strip()
-            if not line:
-                continue
-            try:
-                obj = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if not isinstance(obj, dict):
-                continue
-            rec_type = obj.get("type")
-            if rec_type == "hop_table_consolidated":
-                consolidated_hops.append(obj)
-            elif rec_type == "collection_gap":
-                gaps.append({"date_missing": obj.get("date_missing"), "cause": obj.get("cause"), "file": fpath.name})
-            elif rec_type == "source_anomaly":
-                anomalies.append({"severity": obj.get("severity"), "note": obj.get("note"), "file": fpath.name})
+    for obj, file_name in _collect_aeris_benchmark_records(files):
+        _classify_aeris_record(obj, file_name, consolidated_hops, gaps, anomalies)
 
     real_times = [float(h["real_s"]) for h in consolidated_hops if isinstance(h.get("real_s"), (int, float))]
     abs_errs = [float(h["err_abs_rel"]) for h in consolidated_hops if isinstance(h.get("err_abs_rel"), (int, float))]
-    in_band = sum(
-        1
-        for h in consolidated_hops
-        if isinstance(h.get("faixa"), list)
-        and len(h["faixa"]) == 2
-        and isinstance(h.get("real_s"), (int, float))
-        and float(h["faixa"][0]) <= float(h["real_s"]) <= float(h["faixa"][1])
-    )
+    in_band = sum(1 for h in consolidated_hops if _hop_in_band(h))
     accepted = sum(1 for h in consolidated_hops if h.get("comp") == "aceito")
 
     return {
@@ -319,6 +338,59 @@ def collect_roi_snapshot(
     }
 
 
+def _dossier_signals_lines(cal: dict[str, Any]) -> list[str]:
+    lines: list[str] = []
+    for sig in cal.get("signals") or []:
+        fb = str(sig.get("feedback") or "").replace("|", "/").replace("\n", " ").strip()
+        lines.append(
+            f"| `{sig['sequence']}` | `{sig['score']}` | `{sig.get('conductor_model')}` (`{sig.get('conductor_vehicle')}`) | {fb} |"
+        )
+    return lines
+
+
+def _dossier_hop_timings_lines(hop_timings: list[dict[str, Any]] | None) -> list[str]:
+    if not hop_timings:
+        return []
+    lines = [
+        "",
+        "## 4. Prova Viva Cross-Harness (`chat-send` Zero-PTY em 4 Famílias)",
+        "",
+        "| Bot | Família / Modelo | Papel na Operação | ETA (s) | Real (s) | Veredito | Contrato Válido |",
+        "| :--- | :--- | :--- | ---: | ---: | :--- | :--- |",
+    ]
+    for h in hop_timings:
+        lines.append(
+            f"| `{h.get('bot')}` | `{h.get('model')}` | {h.get('role')} | {h.get('eta_s')} | {h.get('real_s')} | `{h.get('verdict')}` | `{h.get('contract_valid')}` |"
+        )
+    return lines
+
+
+def _dossier_evidence_sections(
+    argus_evidence: dict[str, Any] | None,
+    kunstwollen_evidence: dict[str, Any] | None,
+    sentinela_evidence: dict[str, Any] | None,
+    ars_evidence: dict[str, Any] | None,
+) -> list[str]:
+    lines: list[str] = []
+    for title, payload in (
+        ("Argus — Verificação Criptográfica SHA-256, Portas e Git", argus_evidence),
+        ("Kunstwollen — Síntese Qualitativa e Hipóteses Preditivas `H-KW`", kunstwollen_evidence),
+        ("Sentinela — Validação Técnica Independente (`ruff`, `pytest`, CLI)", sentinela_evidence),
+        ("Ars — Gate Crítico em Fontes Primárias", ars_evidence),
+    ):
+        if not payload:
+            continue
+        lines.extend(["", f"### {title}", ""])
+        lines.append(f"- **Veredito:** `{payload.get('verdict')}` (`request_id={payload.get('request_id')}`)")
+        for ev in payload.get("evidence") or []:
+            lines.append(f"- Evidência: {ev}")
+        for nv in payload.get("not_verified") or []:
+            lines.append(f"- Não verificado: {nv}")
+        if payload.get("next_action"):
+            lines.append(f"- Síntese / Próxima ação: {payload['next_action']}")
+    return lines
+
+
 def render_calibration_dossier_md(
     snapshot: dict[str, Any],
     *,
@@ -396,11 +468,7 @@ def render_calibration_dossier_md(
         "| Seq | Nota | Condutor / Veículo | Sinal Registrado |",
         "| :--- | :--- | :--- | :--- |",
     ]
-    for sig in cal.get("signals") or []:
-        fb = str(sig.get("feedback") or "").replace("|", "/").replace("\n", " ").strip()
-        lines.append(
-            f"| `{sig['sequence']}` | `{sig['score']}` | `{sig.get('conductor_model')}` (`{sig.get('conductor_vehicle')}`) | {fb} |"
-        )
+    lines.extend(_dossier_signals_lines(cal))
 
     lines.extend(
         [
@@ -414,37 +482,8 @@ def render_calibration_dossier_md(
         ]
     )
 
-    if hop_timings:
-        lines.extend(
-            [
-                "",
-                "## 4. Prova Viva Cross-Harness (`chat-send` Zero-PTY em 4 Famílias)",
-                "",
-                "| Bot | Família / Modelo | Papel na Operação | ETA (s) | Real (s) | Veredito | Contrato Válido |",
-                "| :--- | :--- | :--- | ---: | ---: | :--- | :--- |",
-            ]
-        )
-        for h in hop_timings:
-            lines.append(
-                f"| `{h.get('bot')}` | `{h.get('model')}` | {h.get('role')} | {h.get('eta_s')} | {h.get('real_s')} | `{h.get('verdict')}` | `{h.get('contract_valid')}` |"
-            )
-
-    for title, payload in (
-        ("Argus — Verificação Criptográfica SHA-256, Portas e Git", argus_evidence),
-        ("Kunstwollen — Síntese Qualitativa e Hipóteses Preditivas `H-KW`", kunstwollen_evidence),
-        ("Sentinela — Validação Técnica Independente (`ruff`, `pytest`, CLI)", sentinela_evidence),
-        ("Ars — Gate Crítico em Fontes Primárias", ars_evidence),
-    ):
-        if not payload:
-            continue
-        lines.extend(["", f"### {title}", ""])
-        lines.append(f"- **Veredito:** `{payload.get('verdict')}` (`request_id={payload.get('request_id')}`)")
-        for ev in payload.get("evidence") or []:
-            lines.append(f"- Evidência: {ev}")
-        for nv in payload.get("not_verified") or []:
-            lines.append(f"- Não verificado: {nv}")
-        if payload.get("next_action"):
-            lines.append(f"- Síntese / Próxima ação: {payload['next_action']}")
+    lines.extend(_dossier_hop_timings_lines(hop_timings))
+    lines.extend(_dossier_evidence_sections(argus_evidence, kunstwollen_evidence, sentinela_evidence, ars_evidence))
 
     lines.extend(
         [

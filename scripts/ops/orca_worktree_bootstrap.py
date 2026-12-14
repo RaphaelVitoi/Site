@@ -12,6 +12,9 @@ import sqlite3
 import subprocess  # noqa: S404  # Record-Id: registro-2026-12-13-upgrade-equipe-orca-5-pontos
 from typing import Any
 
+VENV_DIRNAME = ".venv"
+DEV_DB_FILENAME = "dev.db"
+
 GIT_HOOK_VARS = (
     "GIT_DIR",
     "GIT_WORK_TREE",
@@ -30,7 +33,7 @@ def sanitized_env(worktree_root: Path, base_env: Mapping[str, str] | None = None
     env = dict(os.environ if base_env is None else base_env)
     for var in GIT_HOOK_VARS:
         env.pop(var, None)
-    env["UV_PROJECT_ENVIRONMENT"] = str(worktree_root.resolve() / ".venv")
+    env["UV_PROJECT_ENVIRONMENT"] = str(worktree_root.resolve() / VENV_DIRNAME)
     return env
 
 
@@ -109,12 +112,12 @@ def clone_sqlite_db(src: Path, dst: Path) -> dict[str, Any]:
 
 def ensure_dev_db(worktree_root: Path, main_root: Path | None = None) -> dict[str, Any]:
     """Garante `frontend/prisma/dev.db` integro e populado no worktree."""
-    dst = worktree_root / "frontend" / "prisma" / "dev.db"
+    dst = worktree_root / "frontend" / "prisma" / DEV_DB_FILENAME
     if _sqlite_has_content_table(dst):
         return {"action": "kept", "dst": str(dst), "bytes": dst.stat().st_size, "has_content_table": True}
 
     resolved_main = main_root or resolve_main_repo_root(worktree_root)
-    src = (resolved_main / "frontend" / "prisma" / "dev.db") if resolved_main else None
+    src = (resolved_main / "frontend" / "prisma" / DEV_DB_FILENAME) if resolved_main else None
     if src is None or not src.is_file() or src.stat().st_size == 0:
         return {
             "action": "missing_source",
@@ -129,12 +132,12 @@ def ensure_dev_db(worktree_root: Path, main_root: Path | None = None) -> dict[st
 def check_worktree(worktree_root: Path) -> dict[str, Any]:
     """Audita pre-condicoes deterministicas de um worktree (`Site`)."""
     wt = worktree_root.resolve()
-    venv_py = wt / ".venv" / "Scripts" / "python.exe"
+    venv_py = wt / VENV_DIRNAME / "Scripts" / "python.exe"
     if not venv_py.is_file():
-        venv_py = wt / ".venv" / "bin" / "python"
+        venv_py = wt / VENV_DIRNAME / "bin" / "python"
     root_nm = wt / "node_modules"
     fe_nm = wt / "frontend" / "node_modules"
-    db_path = wt / "frontend" / "prisma" / "dev.db"
+    db_path = wt / "frontend" / "prisma" / DEV_DB_FILENAME
 
     bare_proc = _git(wt, "config", "--get", "core.bare")
     core_bare = bare_proc.stdout.strip().lower() if bare_proc.returncode == 0 else "unknown"
@@ -197,7 +200,7 @@ def bootstrap_worktree(
     db_result = (
         {
             "action": "dry_run",
-            "would_keep": _sqlite_has_content_table(wt / "frontend" / "prisma" / "dev.db"),
+            "would_keep": _sqlite_has_content_table(wt / "frontend" / "prisma" / DEV_DB_FILENAME),
         }
         if dry_run
         else ensure_dev_db(wt, main_root=main_root)

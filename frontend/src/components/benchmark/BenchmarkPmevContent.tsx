@@ -705,7 +705,8 @@ export function BenchmarkPmevContent({
             </h2>
             <p className="text-text-muted m-0 mt-1 text-sm">
               Varredura completa do corpus HM2 (100% torneios NLHE elegíveis · split temporal estrito 70/30 por{' '}
-              <span className="font-mono text-white">tournament_id</span> · Zero-PII) cruzada contra os solvers Fases 3–5.
+              <span className="font-mono text-white">tournament_id</span> · Zero-PII) cruzada contra os solvers Fases
+              3–5.
             </p>
           </div>
           <span className="font-mono text-[11px] text-emerald-300">
@@ -796,14 +797,14 @@ export function BenchmarkPmevContent({
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {data.evidenceBundle.hypotheses.map((hv) => {
-            const verdictColor =
-              hv.verdict === 'corroborada'
-                ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200'
-                : hv.verdict === 'parcial_por_regime'
-                  ? 'border-amber-400/40 bg-amber-500/10 text-amber-200'
-                  : hv.verdict === 'falsificada'
-                    ? 'border-rose-400/40 bg-rose-500/10 text-rose-200'
-                    : 'border-white/15 bg-white/5 text-slate-300';
+            let verdictColor = 'border-white/15 bg-white/5 text-slate-300';
+            if (hv.verdict === 'corroborada') {
+              verdictColor = 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200';
+            } else if (hv.verdict === 'parcial_por_regime') {
+              verdictColor = 'border-amber-400/40 bg-amber-500/10 text-amber-200';
+            } else if (hv.verdict === 'falsificada') {
+              verdictColor = 'border-rose-400/40 bg-rose-500/10 text-rose-200';
+            }
             return (
               <GlassPanel key={hv.id} className="flex flex-col justify-between border-white/10 p-4">
                 <div className="space-y-2">

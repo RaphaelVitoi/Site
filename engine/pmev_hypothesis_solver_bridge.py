@@ -57,6 +57,8 @@ BRIDGE_SEED: Final[int] = 20261213
 MIN_TOURNEYS_CELL: Final[int] = 30
 CORROBORATION_TOURNEYS_CELL: Final[int] = 100
 MIN_EVENTS_CELL: Final[int] = 30
+_H12_ENUNCIADO: Final[str] = "Parcimonia Parametrica (BIC favorecendo PMev-D vs PMev-F)"
+_H12_BIC_SOLVER: Final[str] = "pmev_falsification.evaluate_bic_parsimony"
 
 # Configuracoes fisicas do MFG 1D por bucket de velocidade (blind drift crescente por velocidade)
 SPEED_MFG_PARAMS: Final[dict[str, dict[str, float]]] = {
@@ -431,10 +433,10 @@ def _build_h12_out(
         if float(np.max(y_tr) - np.min(y_tr)) < 1e-12:
             return {
                 "id": "H12",
-                "enunciado": "Parcimonia Parametrica (BIC favorecendo PMev-D vs PMev-F)",
+                "enunciado": _H12_ENUNCIADO,
                 "estado_evidencia": "sem_evidencia",
                 "verdict": "inconclusiva",
-                "solvers": ["pmev_falsification.evaluate_bic_parsimony"],
+                "solvers": [_H12_BIC_SOLVER],
                 "n_test_tournaments": n_test,
             }
         x_tr_d_s, x_te_d_s = _standardize_train_test(x_tr_d, x_te_d)
@@ -448,10 +450,10 @@ def _build_h12_out(
         bic_res = evaluate_bic_parsimony(log_lik_d=ll_d, log_lik_f=ll_f, k_d=3, k_f=6, n_samples=n_test)
         return {
             "id": "H12",
-            "enunciado": "Parcimonia Parametrica (BIC favorecendo PMev-D vs PMev-F)",
+            "enunciado": _H12_ENUNCIADO,
             "estado_evidencia": "evidencia_reproduzivel",
             "verdict": "falsificada" if bic_res.is_expansion_admissible else "corroborada",
-            "solvers": ["pmev_falsification.evaluate_bic_parsimony", "pmev_kkt_implicit"],
+            "solvers": [_H12_BIC_SOLVER, "pmev_kkt_implicit"],
             "n_train_tournaments": len(pooled_train_non_wta),
             "n_test_tournaments": n_test,
             "log_lik_dynamic_oos": round(ll_d, 4),
@@ -465,22 +467,18 @@ def _build_h12_out(
         }
     return {
         "id": "H12",
-        "enunciado": "Parcimonia Parametrica (BIC favorecendo PMev-D vs PMev-F)",
+        "enunciado": _H12_ENUNCIADO,
         "estado_evidencia": "sem_evidencia",
         "verdict": "inconclusiva",
-        "solvers": ["pmev_falsification.evaluate_bic_parsimony"],
+        "solvers": [_H12_BIC_SOLVER],
         "n_test_tournaments": n_test,
     }
 
 
-def _evaluate_h1_and_h12(
-    panels: dict[str, Any], mfg_by_speed: dict[str, dict[str, Any]]
-) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Avalia H1 (Superioridade OOS) e H12 (Parcimonia BIC) nos estados canonicos + HM2 por regime."""
-    canon = panels.get("canonical_benchmark_panel", {})
-    structures = canon.get("estruturas", [])
-
-    # 1. Controle negativo em spin_wta (canonical + HM2) e confronto OOS canonico ICM vs ChipEV
+def _canonical_h1_diffs(
+    structures: list[Any],
+) -> tuple[list[float], list[float], list[float], list[float], list[float]]:
+    """Acumula os diffs canonicos do H1 (nao-WTA, WTA e deltas MFG estratificados)."""
     non_wta_brier_diffs: list[float] = []
     non_wta_logloss_diffs: list[float] = []
     wta_prize_diffs: list[float] = []
@@ -501,6 +499,25 @@ def _evaluate_h1_and_h12(
 
         # Para as amostras estratificadas, checa paridade ChipEV vs ICM vs PMev-MFG rank
         sample_mfg_deltas.extend(_canonical_mfg_spearman(st))
+
+    return non_wta_brier_diffs, non_wta_logloss_diffs, wta_prize_diffs, wta_brier_diffs, sample_mfg_deltas
+
+
+def _evaluate_h1_and_h12(
+    panels: dict[str, Any], mfg_by_speed: dict[str, dict[str, Any]]
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Avalia H1 (Superioridade OOS) e H12 (Parcimonia BIC) nos estados canonicos + HM2 por regime."""
+    canon = panels.get("canonical_benchmark_panel", {})
+    structures = canon.get("estruturas", [])
+
+    # 1. Controle negativo em spin_wta (canonical + HM2) e confronto OOS canonico ICM vs ChipEV
+    (
+        non_wta_brier_diffs,
+        non_wta_logloss_diffs,
+        wta_prize_diffs,
+        wta_brier_diffs,
+        sample_mfg_deltas,
+    ) = _canonical_h1_diffs(structures)
 
     # 2. HM2 OOS finish panel por celula speed|format (apenas split == 'test')
     hm2_finish = panels.get("hm2_finish_panel", {})

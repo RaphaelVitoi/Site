@@ -549,32 +549,44 @@ class PmevFalsifyRequest(BaseModel):
     k_f: int | None = Field(default=None, ge=2)
     n_samples: int | None = Field(default=None, ge=2)
 
+    def _validate_river_mdf(self) -> None:
+        if self.pot is None or self.bet is None or self.delta_rp_def is None:
+            raise ValueError("river_mdf requires pot, bet, and delta_rp_def")
+
+    def _validate_spr_optionality(self) -> None:
+        if self.s_eff_bb is None:
+            raise ValueError("spr_optionality requires s_eff_bb")
+
+    def _validate_late_registration(self) -> None:
+        if self.stacks is None or self.payouts is None or self.entrant_stack is None or self.buy_in is None:
+            raise ValueError("late_registration requires stacks, payouts, entrant_stack, and buy_in")
+        if len(self.stacks) < 2 or any(s <= 0 for s in self.stacks):
+            raise ValueError("stacks must have at least 2 positive elements")
+        if not self.payouts or any(p < 0 for p in self.payouts) or sum(self.payouts) <= 0:
+            raise ValueError("payouts must be non-empty non-negative with positive sum")
+
+    def _validate_bic_parsimony(self) -> None:
+        if (
+            self.log_lik_d is None
+            or self.log_lik_f is None
+            or self.k_d is None
+            or self.k_f is None
+            or self.n_samples is None
+        ):
+            raise ValueError("bic_parsimony requires log_lik_d, log_lik_f, k_d, k_f, and n_samples")
+        if self.k_f <= self.k_d:
+            raise ValueError("k_f must be strictly greater than k_d")
+
     @model_validator(mode="after")
     def _validate_mode_fields(self) -> PmevFalsifyRequest:
         if self.mode == "river_mdf":
-            if self.pot is None or self.bet is None or self.delta_rp_def is None:
-                raise ValueError("river_mdf requires pot, bet, and delta_rp_def")
+            self._validate_river_mdf()
         elif self.mode == "spr_optionality":
-            if self.s_eff_bb is None:
-                raise ValueError("spr_optionality requires s_eff_bb")
+            self._validate_spr_optionality()
         elif self.mode == "late_registration":
-            if self.stacks is None or self.payouts is None or self.entrant_stack is None or self.buy_in is None:
-                raise ValueError("late_registration requires stacks, payouts, entrant_stack, and buy_in")
-            if len(self.stacks) < 2 or any(s <= 0 for s in self.stacks):
-                raise ValueError("stacks must have at least 2 positive elements")
-            if not self.payouts or any(p < 0 for p in self.payouts) or sum(self.payouts) <= 0:
-                raise ValueError("payouts must be non-empty non-negative with positive sum")
+            self._validate_late_registration()
         elif self.mode == "bic_parsimony":
-            if (
-                self.log_lik_d is None
-                or self.log_lik_f is None
-                or self.k_d is None
-                or self.k_f is None
-                or self.n_samples is None
-            ):
-                raise ValueError("bic_parsimony requires log_lik_d, log_lik_f, k_d, k_f, and n_samples")
-            if self.k_f <= self.k_d:
-                raise ValueError("k_f must be strictly greater than k_d")
+            self._validate_bic_parsimony()
         return self
 
 

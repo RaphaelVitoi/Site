@@ -151,7 +151,12 @@ def compute_rl_reward(signal: RLSignalInput) -> dict[str, Any]:
     verdict_score = _VERDICT_SCORES.get(signal.verdict, -0.5)
     contract_score = 1.0 if signal.contract_valid else -1.0
 
-    base_ev = 0.7 if signal.evidence_count >= 2 else (0.4 if signal.evidence_count == 1 else -0.6)
+    if signal.evidence_count >= 2:
+        base_ev = 0.7
+    elif signal.evidence_count == 1:
+        base_ev = 0.4
+    else:
+        base_ev = -0.6
     nv_bonus = 0.3 if signal.not_verified_declared else -0.3
     evidence_score = max(-1.0, min(1.0, base_ev + nv_bonus))
 
@@ -224,40 +229,34 @@ def _push_unique_recent(items: list[str], value: str, *, limit: int = 3) -> None
     del items[limit:]
 
 
-def _summarize_single_bot(bot: str, events: list[dict[str, Any]], *, alpha: float) -> dict[str, Any]:
-    ema_reward: float | None = None
-    ema_eta_ratio: float | None = None
-    clean_streak = 0
-    pass_count = 0
-    deviation_counts: dict[str, int] = {}
-    positives: list[str] = []
-    corrections: list[str] = []
-    conductors: set[str] = set()
+def _ema_update(current: float | None, value: float, alpha: float) -> float:
+    return value if current is None else alpha * value + (1.0 - alpha) * current
 
-    for ev in events:
-        reward = float(ev.get("reward", 0.0))
-        ema_reward = reward if ema_reward is None else (alpha * reward + (1.0 - alpha) * ema_reward)
 
-        eta_ratio = ev.get("eta_ratio")
-        if isinstance(eta_ratio, (int, float)):
-            r_val = float(eta_ratio)
-            ema_eta_ratio = r_val if ema_eta_ratio is None else (alpha * r_val + (1.0 - alpha) * ema_eta_ratio)
+def _accumulate_rl_event(ev: dict[str, Any], alpha: float, state: dict[str, Any]) -> None:
+    state["ema_reward"] = _ema_update(state["ema_reward"], float(ev.get("reward", 0.0)), alpha)
 
-        if ev.get("verdict") == "pass":
-            pass_count += 1
+    eta_ratio = ev.get("eta_ratio")
+    if isinstance(eta_ratio, (int, float)):
+        state["ema_eta_ratio"] = _ema_update(state["ema_eta_ratio"], float(eta_ratio), alpha)
 
-        dev = str(ev.get("deviation_class") or "").strip()
-        is_clean = not dev and bool(ev.get("contract_valid", True)) and ev.get("verdict") in {"pass", "info"}
-        clean_streak = clean_streak + 1 if is_clean else 0
-        if dev:
-            deviation_counts[dev] = deviation_counts.get(dev, 0) + 1
+    if ev.get("verdict") == "pass":
+        state["pass_count"] += 1
 
-        _push_unique_recent(positives, str(ev.get("positive_pattern") or ""))
-        _push_unique_recent(corrections, str(ev.get("correction_note") or ""))
-        cond = str(ev.get("origin_conductor") or "").strip()
-        if cond:
-            conductors.add(cond)
+    dev = str(ev.get("deviation_class") or "").strip()
+    is_clean = not dev and bool(ev.get("contract_valid", True)) and ev.get("verdict") in {"pass", "info"}
+    state["clean_streak"] = state["clean_streak"] + 1 if is_clean else 0
+    if dev:
+        state["deviation_counts"][dev] = state["deviation_counts"].get(dev, 0) + 1
 
+    _push_unique_recent(state["positives"], str(ev.get("positive_pattern") or ""))
+    _push_unique_recent(state["corrections"], str(ev.get("correction_note") or ""))
+    cond = str(ev.get("origin_conductor") or "").strip()
+    if cond:
+        state["conductors"].add(cond)
+
+
+def _escalation_summary(deviation_counts: dict[str, int]) -> tuple[str, list[dict[str, Any]]]:
     escalated: list[dict[str, Any]] = []
     highest_level = "none"
     for dev_name, count in sorted(deviation_counts.items()):
@@ -270,22 +269,41 @@ def _summarize_single_bot(bot: str, events: list[dict[str, Any]], *, alpha: floa
             if highest_level != "tier1_2330":
                 highest_level = "virtus"
             escalated.append({"deviation": dev_name, "count": count, "target": target})
+    return highest_level, escalated
+
+
+def _summarize_single_bot(bot: str, events: list[dict[str, Any]], *, alpha: float) -> dict[str, Any]:
+    state: dict[str, Any] = {
+        "ema_reward": None,
+        "ema_eta_ratio": None,
+        "clean_streak": 0,
+        "pass_count": 0,
+        "deviation_counts": {},
+        "positives": [],
+        "corrections": [],
+        "conductors": set(),
+    }
+
+    for ev in events:
+        _accumulate_rl_event(ev, alpha, state)
+
+    highest_level, escalated = _escalation_summary(state["deviation_counts"])
 
     return {
         "bot": bot,
         "role_folder": BOT_DIR_MAP[bot],
         "weights": dict(ROLE_RL_WEIGHTS[bot]),
         "events_count": len(events),
-        "pass_count": pass_count,
-        "clean_streak": clean_streak,
-        "ema_reward": round(ema_reward, 4) if ema_reward is not None else 0.0,
-        "ema_eta_ratio": round(ema_eta_ratio, 4) if ema_eta_ratio is not None else None,
-        "deviation_counts": deviation_counts,
+        "pass_count": state["pass_count"],
+        "clean_streak": state["clean_streak"],
+        "ema_reward": round(state["ema_reward"], 4) if state["ema_reward"] is not None else 0.0,
+        "ema_eta_ratio": round(state["ema_eta_ratio"], 4) if state["ema_eta_ratio"] is not None else None,
+        "deviation_counts": state["deviation_counts"],
         "escalation": highest_level,
         "escalated_deviations": escalated,
-        "top_positive_patterns": positives,
-        "active_corrections": corrections,
-        "conductors_observed": sorted(conductors),
+        "top_positive_patterns": state["positives"],
+        "active_corrections": state["corrections"],
+        "conductors_observed": sorted(state["conductors"]),
     }
 
 
