@@ -3,16 +3,15 @@
   "entry": [
     "src/app/**/{page,layout,route,template,default,loading,error,not-found}.{ts,tsx}",
     "src/**/__tests__/**/*.{ts,tsx}",
-    "src/**/*.test.{ts,tsx}"
+    "src/**/*.test.{ts,tsx}",
+    "prisma/schema.prisma"
   ],
-  "project": ["src/**/*.{ts,tsx}"],
+  "project": ["src/**/*.{ts,tsx,css}", "prisma/**/*.prisma"],
   "ignoreExportsUsedInFile": true,
   "ignoreDependencies": [
     "server-only",
     "eslint-config-next",
     "prettier-plugin-tailwindcss",
-    "tailwindcss",
-    "@tailwindcss/typography",
     "@fortawesome/fontawesome-free",
     "@next/bundle-analyzer"
   ]
