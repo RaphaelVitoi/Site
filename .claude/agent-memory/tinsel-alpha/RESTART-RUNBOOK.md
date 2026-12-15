@@ -2,6 +2,7 @@
 title: "Runbook — restart monitorado do SO (harness Orca+OpenCode+servicos)"
 type: runbook
 status: active
+executed_at: "2026-12-15"
 owner: tinsel-alpha
 updated_at: 2026-12-15
 ---
@@ -11,19 +12,25 @@ updated_at: 2026-12-15
 Preparado em 2026-12-15 (sessao Tinsel Alpha Free, ordem Tier0). Cobre o harness
 Orca+OpenCode e todos os servicos locais que precisam voltar apos um reboot
 completo do Windows. Ler ANTES de reiniciar; executar a sequencia pos-boot na
-ordem. Nada aqui foi executado ainda — o reboot e ato do Tier0.
+ordem.
+
+> **Instancia 2026-12-15 EXECUTADA e validada pos-boot** (ver MEMORY.md):
+> servicos restaurados no logon, Store pwsh removido apos probe verde. Este
+> documento permanece como procedimento para futuros restarts — revalidar o
+> estado atual antes de qualquer passo destrutivo; o passo 4 NAO deve ser
+> replayado cegamente.
 
 ## Estado deixado pronto (pre-restart, verificado 15/12)
 
-| Componente               | Estado                                                                                                                                   |
-| :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| pwsh canonico            | `AppData\Local\Programs\PowerShell\7\pwsh.exe` 7.7.1 (ZIP oficial, hash conferido), #1 do PATH de usuario                                |
-| pwsh Store               | ainda instalado (sombra) — remocao pos-boot no passo 4                                                                                   |
-| Tasks gateway/playwright | actions repointadas p/ pwsh canonico (elevado, exit 0) — independem do Store                                                             |
-| Ollama autostart         | religado (`Startup\Ollama.lnk`)                                                                                                          |
-| Orca terminal-host       | env `ORCA_TERMINAL_HOST_BIN` (usuario) + copias em `runtime\bun-aot\1.4.310\` — se o Orca atualizar de versao, a pasta muda: o env cobre |
-| Whisper                  | restaurado hash-verificado; engine ja era whisper no `profile-state.db`                                                                  |
-| Supervisor dead-man      | desabilitado (ROI: nao recriar bot agora — ver MEMORY.md)                                                                                |
+| Componente                    | Estado                                                                                                                                                                                                                                                                                                                                   |
+| :---------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pwsh canonico                 | `AppData\Local\Programs\PowerShell\7\pwsh.exe` 7.7.1 (ZIP oficial, hash conferido), #1 do PATH de usuario                                                                                                                                                                                                                                |
+| pwsh Store                    | REMOVIDO em 2026-12-15 apos probe verde (fonte unica: canonico)                                                                                                                                                                                                                                                                          |
+| Tasks (11, todas no canonico) | lote 1 pre-restart: SOTA_Shared_MCP_Gateway, SharedMcpGateway, SOTA_Shared_Playwright_MCP; lote 2 pos-boot: NexusSOTA-AgentCalibrationDailyEvaluation, NexusSOTA-Ritual2330Higiene, SOTA_Autopoietic_MCP_Sentinel, SOTA_Chrome_CDP_Watchdog, SOTA_Ecosystem_AutoStart, SOTA_Resource_Monitor, SOTA_Site_Watchdog, SOTA_WeeklyMaintenance |
+| Ollama autostart              | religado (`Startup\Ollama.lnk`)                                                                                                                                                                                                                                                                                                          |
+| Orca terminal-host            | env `ORCA_TERMINAL_HOST_BIN` (usuario) + copias em `runtime\bun-aot\1.4.310\` — se o Orca atualizar de versao, a pasta muda: o env cobre                                                                                                                                                                                                 |
+| Whisper                       | restaurado hash-verificado; engine ja era whisper no `profile-state.db`                                                                                                                                                                                                                                                                  |
+| Supervisor dead-man           | desabilitado (ROI: nao recriar bot agora — ver MEMORY.md)                                                                                                                                                                                                                                                                                |
 
 ## Pos-boot — sequencia obrigatoria
 
@@ -40,7 +47,10 @@ ordem. Nada aqui foi executado ainda — o reboot e ato do Tier0.
    `close`. Se falhar com "terminal-host binary is missing... standalone Bun":
    copiar `resources\bin\orca-terminal-host.exe` para
    `Roaming\orca\runtime\bun-aot\<versao>\` (e `\bin\`) — o env tambem resolve.
-4. **Remover pwsh Store (so apos o passo 3 verde)**:
+4. **Remover pwsh Store (so apos o passo 3 verde) — FEITO em 2026-12-15, nao
+   replayar sem re-medir**: antes de qualquer futura remocao de pacote pwsh,
+   re-medir o probe de terminal + `(Get-Command pwsh).Source` em shell NOVO no
+   mesmo procedimento (nota de timing sozinha nao basta).
    `Get-AppxPackage -Name Microsoft.PowerShell | Remove-AppxPackage` Conferir em
    shell NOVO: `(Get-Command pwsh).Source` deve ser
    `Programs\PowerShell\7\pwsh.exe`. NUNCA remover antes do passo 3:
@@ -67,4 +77,10 @@ ordem. Nada aqui foi executado ainda — o reboot e ato do Tier0.
 
 - Automacoes do Orca: herdam o estado do `profile-state.db` (Aeris, CI, Fio
   heartbeat ativas; supervisor desabilitada por decisao ROI registrada).
+- `supervisor-bot-prompt.txt` (neste diretorio) e snapshot datado de 2026-12-15
+  com 1 delta (caminho absoluto da memoria); fonte da verdade e a automacao viva
+  `76f6a230-6ec3-4c2f-b1ea-4b47f9343edc` — regenerar a partir dela, nao editar o
+  snapshot como canonico.
+- `Llama.lnk.bak-20261215-versioned` (neste diretorio) e untracked intencional:
+  artefato binario de rollback local do atalho, fora do git por design.
 - Hermes Gateway (`Startup\Hermes_Gateway.vbs`) e demais Run keys: intocados.

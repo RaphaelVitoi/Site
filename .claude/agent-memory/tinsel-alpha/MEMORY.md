@@ -1044,3 +1044,10 @@ ociosidade), aprovada e executada na mesma sessao
   consecutivas ou >=30% em 20 runs -> investigar DB isolado do bot; (3) upstream
   Orca: workaround terminal-host mantido ate release com #68045; no update,
   provar probe sem as copias e so entao limpar.
+- `#fato` **Anotacao pos-Advisor (15/12)**: o one-liner
+  `Get-AppxPackage -Name Microsoft.PowerShell | Remove-AppxPackage` registrado
+  acima como passo final foi EXECUTADO em 2026-12-15 pos-probe verde e esta
+  superseded pela entrada de restart validado — nao replayar sem probe novo em
+  shell novo confirmando canonical-first. RESTART-RUNBOOK.md marcado executado
+  (inventario real: 11 tasks migradas, lotes 1+2) atendendo aos 3
+  CHANGES_REQUESTED do Agent Advisor sobre o runbook.
