@@ -8,7 +8,7 @@ FROM base AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY frontend/package.json ./frontend/package.json
-RUN npm ci --workspace=frontend --include-workspace-root
+RUN npm ci --workspace=frontend --include-workspace-root --ignore-scripts
 
 # Stage 2: Compilacao (Build) e Purificacao Standalone
 FROM base AS builder
@@ -18,6 +18,7 @@ COPY package.json package-lock.json ./
 COPY data ./data
 COPY frontend ./frontend
 ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm --workspace=frontend exec prisma generate
 RUN npm --workspace=frontend run build
 
 # Stage 3: Runtime SOTA (Friccao Zero)
