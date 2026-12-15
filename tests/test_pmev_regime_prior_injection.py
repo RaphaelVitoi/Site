@@ -360,6 +360,30 @@ def test_r4_spr_fail_closed_precedencia() -> None:
     }
 
 
+def test_r4b_spr_nao_finito_nao_injeta_prior() -> None:
+    """SPR nao-finito (NaN/inf/-inf) com prior pedido => river_spr_unknown,
+    prior_applied=false, kappa None (defesa em profundidade do resolver; HTTP
+    ja barre via schema allow_inf_nan=False)."""
+    bundle = _fixture_bundle()
+    for spr in (float("nan"), float("inf"), float("-inf")):
+        prov, kappa = _resolve(bundle, speed="turbo", format="pko_bounty", field="mtt_181p", effective_spr=spr)
+        _assert_complete(prov)
+        assert prov["prior_reason"] == "river_spr_unknown", spr
+        assert prov["prior_applied"] is False, spr
+        assert kappa is None, spr
+        assert prov["mass_tourneys"] == 1000
+        assert prov["regime_actions"] == 300000
+    # sem pedido anterior + SPR nao-finito continua not_requested (nao invalida o prov base)
+    prov_sem, kappa_sem = _resolve(bundle, effective_spr=float("nan"))
+    assert prov_sem["prior_reason"] == "not_requested"
+    assert kappa_sem is None
+    # superficie bit-identica ao baseline quando SPR nao-finito com pedido
+    res_unknown = solve_pmev_mfg_1d(_cfg(prior_kappa=None))
+    res_off = solve_pmev_mfg_1d(_cfg())
+    assert res_unknown.value_surface == res_off.value_surface
+    assert res_unknown.density_surface == res_off.density_surface
+
+
 def test_pm3_h8_nao_saturado_probe_pinned() -> None:
     """Probe TEMP l9-probe.py (grid32/time_steps12, kappa=0.85 ON vs OFF):
     edge0.45 share_mid OFF=0.2000 ON=0.0667 max_d_alpha=0.327593;

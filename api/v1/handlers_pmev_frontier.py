@@ -157,10 +157,12 @@ def _resolve_prior_provenance(
     Dominio do kappa: (0, 1] finito nao-bool; fonte unica do dominio e o
     clamp [0.05, 1] do feeder (engine/pmev_empirical_feeder.py:548).
     Precedencia de motivos: bundle_unavailable (bundle None com pedido) ->
-    not_requested (sem pedido) -> river_spr_unknown (pedido sem SPR) ->
-    river_spr_locked_h4 (SPR <= 1.5) -> insufficient_cell_mass ->
-    insufficient_regime_actions -> regime_kappa_unavailable -> applied.
-    Fail-closed: omitir effective_spr com pedido nunca injeta o prior.
+    not_requested (sem pedido) -> river_spr_unknown (pedido sem SPR ou SPR
+    nao-finito: NaN/inf/-inf) -> river_spr_locked_h4 (SPR <= 1.5) ->
+    insufficient_cell_mass -> insufficient_regime_actions ->
+    regime_kappa_unavailable -> applied.
+    Fail-closed: omitir effective_spr com pedido nunca injeta o prior; SPR
+    nao-finito com pedido tambem nao injeta.
     """
     prov: dict[str, Any] = {
         "prior_applied": False,
@@ -196,6 +198,9 @@ def _resolve_prior_provenance(
         prov["cell"] = cell_key
         prov["mass_tourneys"] = int(cell_entry.get("total_tourneys", 0))
     if effective_spr is None:
+        prov["prior_reason"] = "river_spr_unknown"
+        return prov, None
+    if not np.isfinite(effective_spr):
         prov["prior_reason"] = "river_spr_unknown"
         return prov, None
     if effective_spr <= 1.5:

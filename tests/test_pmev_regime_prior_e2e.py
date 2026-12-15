@@ -121,3 +121,52 @@ async def test_pmev_regime_prior_http_e2e(tmp_path: Path, monkeypatch: pytest.Mo
         assert unknown_json["theta_effect"] is None
     finally:
         await client.close()
+
+
+@pytest.mark.asyncio
+async def test_pmev_regime_prior_http_kappa_zero_e2e(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Bundle com kappa=0.0 (fora do dominio (0,1]) => HTTP 200,
+    prior_reason=regime_kappa_unavailable, prior_applied=false."""
+    token = "test-regime-prior-kappa-zero-token-12345"
+    monkeypatch.setenv("API_SECRET_TOKEN", token)
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+    bundle = _fixture_bundle()
+    bundle["kappa_by_regime"]["turbo|pko_bounty"]["kappa"] = 0.0  # fora do domínio (0, 1]
+    bundle["bundle_sha256"] = _canonical(bundle)
+    bundle_path = tmp_path / "pmev_evidence_bundle_kappa_zero_fixture.json"
+    bundle_path.write_text(json.dumps(bundle), encoding="utf-8")
+    internal_expected = _canonical(bundle)
+    raw_expected = hashlib.sha256(bundle_path.read_bytes()).hexdigest()
+    monkeypatch.setattr(frontier, "_EVIDENCE_BUNDLE_PATH", bundle_path)
+
+    app = create_app(QueueManager(queue_path=str(tmp_path / "prior_kappa_zero_e2e.db")))
+    server = TestServer(app)
+    client: TestClient[Any, Any] = TestClient(server)
+    await client.start_server()
+    base = {
+        "grid_size": 24,
+        "time_steps": 12,
+        "max_mfg_iters": 40,
+        "regime_speed": "turbo",
+        "regime_format": "pko_bounty",
+        "regime_field": "mtt_181p",
+    }
+    try:
+        resp = await client.post(
+            "/api/v1/pmev/mfg-1d/solve",
+            headers=headers,
+            json={**base, "effective_spr": 2.0},
+        )
+        assert resp.status == 200
+        body = await resp.json()
+        assert body["status"] == "SUCCESS"
+        assert body["execution_provenance"]["engine_id"] == "pmev-mfg-1d-solver"
+        assert body["prior_reason"] in _ALLOWED_REASONS
+        assert body["prior_reason"] == "regime_kappa_unavailable"
+        assert body["prior_applied"] is False
+        assert body["theta_effect"] is None
+        assert body["bundle_sha256"] == internal_expected
+        assert body["bundle_fingerprint_raw"] == raw_expected
+    finally:
+        await client.close()

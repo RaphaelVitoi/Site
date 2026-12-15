@@ -76,7 +76,8 @@ mudou/verificado/não-verificado/resta; piso de segurança. Ponteiros canônicos
   produção pública, ou mudança constitucional. Todo o resto é Tier 1.
 - **Verificação de subida:** antes de encaminhar ao nível acima, o nó emite
   `devolutorio` com `aprendizado`, `ajuste`, `gatilhos` e declara se o item é
-  resolvido ou requer arbitragem. O nível acima aceita ou devolve com justificativa.
+  resolvido ou requer arbitragem. O nível acima aceita ou devolve com
+  justificativa.
 - **Feudo é preferência e arbitragem, não proibição:** na indisponibilidade de
   um agente, outro do mesmo tier executa em seu lugar (ex.: com Anthropic
   indisponível e OpenAI restrita à automação do ledger das 23:59, o Tier 1
@@ -90,29 +91,42 @@ ponteiros** (ids de missão/fatia, paths, números, vereditos, residuais). Resí
 não some na compressão — sobe nomeado.
 
 **Regras obrigatórias:**
-- **Ponteiros obrigatórios em toda subida:** `missao_id`, `fatia_id` (quando houver), `membro`, `veredito`, e ao menos um ponteiro de evidência (path, comando, número ou hash). Sem ponteiro, não sobe.
-- **Teto de corpo:** retorno consolidado com ≤ 2.000 chars de **corpo narrativo** (evidência estruturada em `evidence[]` — paths, números, hashes — conta como ponteiros, não como corpo). Acima disso, comprimir a narrativa para ponteiros + anexo separado; a narrativa é descartável, o ponteiro não.
-- **Resíduo nomeado:** qualquer resíduo ou pendência sobe nomeado com id e responsável, nunca como "em aberto" genérico.
 
-**Referência medida (Operação Espelho):** brief inicial 2.604 chars; replies de membros somam ~10,6 mil chars de evidência e vereditos ~8,7 mil; consolidado da Virtus ao Tier 1: 4.069 chars (~79% menores que o agregado probatório, sem perder nenhum id). Contar chars só quando a missão pedir a métrica — não virar cerimônia.
+- **Ponteiros obrigatórios em toda subida:** `missao_id`, `fatia_id` (quando
+  houver), `membro`, `veredito`, e ao menos um ponteiro de evidência (path,
+  comando, número ou hash). Sem ponteiro, não sobe.
+- **Teto de corpo:** retorno consolidado com ≤ 2.000 chars de **corpo
+  narrativo** (evidência estruturada em `evidence[]` — paths, números, hashes —
+  conta como ponteiros, não como corpo). Acima disso, comprimir a narrativa para
+  ponteiros + anexo separado; a narrativa é descartável, o ponteiro não.
+- **Resíduo nomeado:** qualquer resíduo ou pendência sobe nomeado com id e
+  responsável, nunca como "em aberto" genérico.
 
-**Verificação:** o gate (Ars) confere a presença de ponteiros e o teto de corpo antes de aprovar a subida.
+**Referência medida (Operação Espelho):** brief inicial 2.604 chars; replies de
+membros somam ~10,6 mil chars de evidência e vereditos ~8,7 mil; consolidado da
+Virtus ao Tier 1: 4.069 chars (~79% menores que o agregado probatório, sem
+perder nenhum id). Contar chars só quando a missão pedir a métrica — não virar
+cerimônia.
+
+**Verificação:** o gate (Ars) confere a presença de ponteiros e o teto de corpo
+antes de aprovar a subida.
 
 ## 5. Alertas de mailbox (obrigatório)
 
-Toda ordem e resposta viaja por **orchestration reply** na thread da ordem. Texto
-só no chat **não alerta** o remetente.
+Toda ordem e resposta viaja por **orchestration reply** na thread da ordem.
+Texto só no chat **não alerta** o remetente.
 
 **Regras obrigatórias:**
+
 - **Canal canônico:** o remetente consulta o mailbox do seu terminal
   (`orca orchestration inbox --terminal <handle>`); o terminal-mailbox do Tier 1
   é o `TINSEL-CLI` (criar com `--keep-open` se ausente).
-- **Alerta excecional fora do fluxo normal:** se um membro não devolver retorno até
-  `ETA + 2σ` (ver seção 11), a transversal responsável registra `alerta` no ledger
-  e avisa o Tier 1 **direto**, por reply ao terminal-mailbox canônico, no ato.
-  Alertar não é decidir — quem trata continua sendo a cadeia.
-- **Status intermediários por reply curto:** silêncio longo sem status é falha de
-  protocolo, não eficiência.
+- **Alerta excecional fora do fluxo normal:** se um membro não devolver retorno
+  até `ETA + 2σ` (ver seção 11), a transversal responsável registra `alerta` no
+  ledger e avisa o Tier 1 **direto**, por reply ao terminal-mailbox canônico, no
+  ato. Alertar não é decidir — quem trata continua sendo a cadeia.
+- **Status intermediários por reply curto:** silêncio longo sem status é falha
+  de protocolo, não eficiência.
 
 ## 6. Roteiro mínimo (não gastar tempo duas vezes)
 
@@ -132,56 +146,168 @@ só no chat **não alerta** o remetente.
 
 ### 6.1 Fast-paths por classe de risco (`L1` / `L2` / `L3`)
 
-Pela Navalha de Occam, não rode 7 saltos em tarefa simples — escolha a profundidade pelo risco:
+Pela Navalha de Occam, não rode 7 saltos em tarefa simples — escolha a
+profundidade pelo risco:
 
-| Classe | Quando usar | Cadeia | Propagação / Gate |
-| :--- | :--- | :--- | :--- |
-| **`L1`** (fast-path) | Auditoria read-only, triagem de CI/PR, re-medição pontual (`0` escrita) | `Tier 1 → Argus\|Sentinela\|Aeris\|Fio\|Kunstwollen → Tier 1` | Sem `Virtus`, sem `Ars`, sem propagação 6/6 (`read_only: true`) |
-| **`L2`** (execução focada) | Tarefa bem especificada de arquivo/escopo restrito | `Tier 1 → Virtus → (Artifex + Sentinela/Ars) → Virtus → Tier 1` | Propagação apenas nos nós atuantes |
-| **`L3`** (pirâmide completa) | Release, mudança multi-camada, arquitetura ou alto risco | Cadeia integral + pre-mortem `Kunstwollen` + gate `Ars` + propagação 6/6 | Obrigatório gate bloqueante + `revisoes_de_ancora` |
+| Classe                       | Quando usar                                                             | Cadeia                                                                   | Propagação / Gate                                               |
+| :--------------------------- | :---------------------------------------------------------------------- | :----------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| **`L1`** (fast-path)         | Auditoria read-only, triagem de CI/PR, re-medição pontual (`0` escrita) | `Tier 1 → Argus\|Sentinela\|Aeris\|Fio\|Kunstwollen → Tier 1`            | Sem `Virtus`, sem `Ars`, sem propagação 6/6 (`read_only: true`) |
+| **`L2`** (execução focada)   | Tarefa bem especificada de arquivo/escopo restrito                      | `Tier 1 → Virtus → (Artifex + Sentinela/Ars) → Virtus → Tier 1`          | Propagação apenas nos nós atuantes                              |
+| **`L3`** (pirâmide completa) | Release, mudança multi-camada, arquitetura ou alto risco                | Cadeia integral + pre-mortem `Kunstwollen` + gate `Ars` + propagação 6/6 | Obrigatório gate bloqueante + `revisoes_de_ancora`              |
 
 ### 6.2 Fronteira única (`RACI` sem sobreposição) e contrato tipado
 
-Cada bot tem uma responsabilidade primária exclusiva para evitar retrabalho entre pares:
+Cada bot tem uma responsabilidade primária exclusiva para evitar retrabalho
+entre pares:
 
-- **`Virtus`**: orquestração, decomposição de missões `L2`/`L3`, hub de remotos de escrita sob ordem.
-- **`Ars`**: gate bloqueante de evidência e consistência, fila de re-medição, substituto da `Virtus`.
-- **`Sentinela`**: execução e reprodução de gates técnicos (`pytest`, `tsc`, `lint`, Playwright/CWV/a11y).
-- **`Argus`**: inventário, censo bruto read-only de logs, portas, worktrees e estado de repo.
-- **`Artifex`**: implementação cirúrgica de código/scripts em worktree isolado (`orca_worktree_bootstrap.py`).
-- **`Aeris`**: telemetria longitudinal recursiva (passado, ETAs, anomalias, coleta `23:30`).
-- **`Kunstwollen`**: análise preditiva sistêmica (cenários futuros, pre-mortem) + criação conceitual.
-- **`Fio`**: auditoria Tier 1b, segunda opinião e triagem GitHub/Linear/Slack sob demanda.
+- **`Virtus`**: orquestração, decomposição de missões `L2`/`L3`, hub de remotos
+  de escrita sob ordem.
+- **`Ars`**: gate bloqueante de evidência e consistência, fila de re-medição,
+  substituto da `Virtus`.
+- **`Sentinela`**: execução e reprodução de gates técnicos (`pytest`, `tsc`,
+  `lint`, Playwright/CWV/a11y).
+- **`Argus`**: inventário, censo bruto read-only de logs, portas, worktrees e
+  estado de repo.
+- **`Artifex`**: implementação cirúrgica de código/scripts em worktree isolado
+  (`orca_worktree_bootstrap.py`).
+- **`Aeris`**: telemetria longitudinal recursiva (passado, ETAs, anomalias,
+  coleta `23:30`).
+- **`Kunstwollen`**: análise preditiva sistêmica (cenários futuros,
+  pre-mortem) + criação conceitual.
+- **`Fio`**: auditoria Tier 1b, segunda opinião e triagem GitHub/Linear/Slack
+  sob demanda.
 
-**Escrita por papel (arbitragem Tier 0 de 2026-12-14, medida no piloto `req_a1fed47df0a2`):** toda escrita é direito nomeado por fatia disjunta lavrada antes pela `Virtus`, declarada no `devolutorio` — nunca tolerância implícita. `Kunstwollen` em **modo criador** é escritor dos artefatos criativos dele (direção/design/conteúdo, ex. `reports/.../direcao-criativa-kw.md` staged por ela no piloto), não só consultor de chat; em modo suporte seguem as travas atuais. `Virtus` como líder é escritora de coordenação (enumeração aprovada, plano, consolidados, nascimentos, memória/substrato dela), sem competir com as fatias de código/criação. `Ars` como **vice** (substituto da `Virtus`) tem escrita estreita: veredito por slot, plano da sprint seguinte, curadoria e memória dele — e **não implementa o código que ele próprio gateia** (independência do gate; validação técnica continua da `Sentinela`). `Aeris` é escritor dos próprios artefatos longitudinais: logs append-only (`memory/benchmarks-*`), pattern recognitions, digests, relatórios de telemetria/backtest, handoffs de coleta e auditorias telemétricas — código de produto, gates e vereditos não são dele. Um escritor por fatia/worktree (`lease`) permanece invariante.
+**Escrita por papel (arbitragem Tier 0 de 2026-12-14, medida no piloto
+`req_a1fed47df0a2`):** toda escrita é direito nomeado por fatia disjunta lavrada
+antes pela `Virtus`, declarada no `devolutorio` — nunca tolerância implícita.
+`Kunstwollen` em **modo criador** é escritor dos artefatos criativos dele
+(direção/design/conteúdo, ex. `reports/.../direcao-criativa-kw.md` staged por
+ela no piloto), não só consultor de chat; em modo suporte seguem as travas
+atuais. `Virtus` como líder é escritora de coordenação (enumeração aprovada,
+plano, consolidados, nascimentos, memória/substrato dela), sem competir com as
+fatias de código/criação. `Ars` como **vice** (substituto da `Virtus`) tem
+escrita estreita: veredito por slot, plano da sprint seguinte, curadoria e
+memória dele — e **não implementa o código que ele próprio gateia**
+(independência do gate; validação técnica continua da `Sentinela`). `Aeris` é
+escritor dos próprios artefatos longitudinais: logs append-only
+(`memory/benchmarks-*`), pattern recognitions, digests, relatórios de
+telemetria/backtest, handoffs de coleta e auditorias telemétricas — código de
+produto, gates e vereditos não são dele. Um escritor por fatia/worktree
+(`lease`) permanece invariante.
 
-Todo despacho programático usa a ponte [`scripts/ops/orca_bridge.py`](../../../scripts/ops/orca_bridge.py) e retorna bloco JSON validado pelo contrato [`schemas/orca_handoff_contract.schema.json`](../../../schemas/orca_handoff_contract.schema.json).
+Todo despacho programático usa a ponte
+[`scripts/ops/orca_bridge.py`](../../../scripts/ops/orca_bridge.py) e retorna
+bloco JSON validado pelo contrato
+[`schemas/orca_handoff_contract.schema.json`](../../../schemas/orca_handoff_contract.schema.json).
 
 ### 6.3 Orçamento e Disciplina de Subagentes (Teto 4/bot, Profundidade 1)
 
-| Classe | Subagentes por bot | Regra de paralelismo e escrita | Modelo padrão OpenCode (`opencode.json`) |
-| :--- | :--- | :--- | :--- |
-| **`L1`** | `<= 2` (`Explore` / coleta) | Somente leitura; `Aeris` coleta diária usa `0–1` subagente (`<= 2` apenas em auditoria longitudinal explícita) | `opencode/hy4-flash-free` (`steps: 12`) |
-| **`L2`** | `<= 3` (`Explore` / `General`) | Partição disjunta de leitura; zero escrita concorrente no mesmo arquivo | `Explore` (`hy4`, 12 steps) + `General` (`deepseek-v4.1-flash-free`, 20 steps) |
-| **`L3`** | `<= 4` (teto do harness) | Fatias estritamente disjuntas por path; consolidação obrigatória em envelope JSON único antes da subida | `General` + `Explore` tipados |
+| Classe   | Subagentes por bot             | Regra de paralelismo e escrita                                                                                 | Modelo padrão OpenCode (`opencode.json`)                                       |
+| :------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| **`L1`** | `<= 2` (`Explore` / coleta)    | Somente leitura; `Aeris` coleta diária usa `0–1` subagente (`<= 2` apenas em auditoria longitudinal explícita) | `opencode/hy4-flash-free` (`steps: 12`)                                        |
+| **`L2`** | `<= 3` (`Explore` / `General`) | Partição disjunta de leitura; zero escrita concorrente no mesmo arquivo                                        | `Explore` (`hy4`, 12 steps) + `General` (`deepseek-v4.1-flash-free`, 20 steps) |
+| **`L3`** | `<= 4` (teto do harness)       | Fatias estritamente disjuntas por path; consolidação obrigatória em envelope JSON único antes da subida        | `General` + `Explore` tipados                                                  |
 
-- **Teto de frota (32 GB RAM / 16 cores):** no máximo **`2` bots em fan-out simultâneo** (`<= 8` subagentes ativos concorrentes); proibido fan-out disparado a partir de broadcast na sala `Equipe Orca`.
-- **Profundidade vs. largura:** `subagent_depth = 1` no OpenCode trava recursão dentro da sessão do bot (`pai -> até 4 subagentes folha`, sem netos), enquanto `nestedWorkerMaxDepth` no Orca controla saltos entre sessões/bots (recomendado `2–3` na UI em vez de `4`).
+- **Teto de frota (32 GB RAM / 16 cores):** no máximo **`2` bots em fan-out
+  simultâneo** (`<= 8` subagentes ativos concorrentes); proibido fan-out
+  disparado a partir de broadcast na sala `Equipe Orca`.
+- **Profundidade vs. largura:** `subagent_depth = 1` no OpenCode trava recursão
+  dentro da sessão do bot (`pai -> até 4 subagentes folha`, sem netos), enquanto
+  `nestedWorkerMaxDepth` no Orca controla saltos entre sessões/bots (recomendado
+  `2–3` na UI em vez de `4`).
 
 ### 6.4 Barramento Cross-CLI via `Fio`, Lei Zero-Interferência e Pool OpenRouter
 
-- **Interoperabilidade via `ORCA_TERMINAL_HANDLE` e `Fio` Mailbox:** sessões `agy`, `claude`, `devin`, `copilot`, `codex` e `hermes` executadas no terminal Orca interoperam com os 8 bots via `python scripts/ops/orca_bridge.py mailbox --to bot:<Alvo> --origin <condutor>`, compartilhando conectores (GitHub/Linear/Slack/Composio), plugins e worktrees sem silos.
+- **Interoperabilidade via `ORCA_TERMINAL_HANDLE` e `Fio` Mailbox:** sessões
+  `agy`, `claude`, `devin`, `copilot`, `codex` e `hermes` executadas no terminal
+  Orca interoperam com os 8 bots via
+  `python scripts/ops/orca_bridge.py mailbox --to bot:<Alvo> --origin <condutor>`,
+  compartilhando conectores (GitHub/Linear/Slack/Composio), plugins e worktrees
+  sem silos.
 - **Três travas obrigatórias no barramento:**
-  1. **Anti-loop (`request_id`, `origin_conductor`, `hop_count < max_hops`):** `L1`/`L2` permitem até `3` saltos e `L3` até `5`; sala `Equipe Orca` deve operar com `replyMode: mentions`.
-  2. **Um executor por worktree (`lease-check` / `lease-release`):** leitores paralelos (`read_only: true`) nunca bloqueiam; escrita concorrente por outro dono exige worktree filho isolado (`orca worktree create` + `orca_worktree_bootstrap.py`).
-  3. **Contrato único de retorno:** toda resposta cross-CLI devolve o mesmo bloco `orca_handoff_contract.schema.json` (`verdict`, `evidence`, `not_verified`, `conductor`, `hop_count`).
-- **Dois regimes & pool `:free`:** `fractal-delegation` conduz o cotidiano enxuto (`L1`/`L2`/`L3`), e `marionetista` assume orquestração ativa *no-idle* sob ordem explícita ou stall medido; modelos `:free` do OpenRouter/APIs externas funcionam como segunda camada cognitiva (advisory/fallback contra erros correlacionados), jamais como caminho único bloqueante sujeito a `429`.
+  1. **Anti-loop (`request_id`, `origin_conductor`, `hop_count < max_hops`):**
+     `L1`/`L2` permitem até `3` saltos e `L3` até `5`; sala `Equipe Orca` deve
+     operar com `replyMode: mentions`.
+  2. **Um executor por worktree (`lease-check` / `lease-release`):** leitores
+     paralelos (`read_only: true`) nunca bloqueiam; escrita concorrente por
+     outro dono exige worktree filho isolado (`orca worktree create` +
+     `orca_worktree_bootstrap.py`).
+  3. **Contrato único de retorno:** toda resposta cross-CLI devolve o mesmo
+     bloco `orca_handoff_contract.schema.json` (`verdict`, `evidence`,
+     `not_verified`, `conductor`, `hop_count`).
+- **Dois regimes & pool `:free`:** `fractal-delegation` conduz o cotidiano
+  enxuto (`L1`/`L2`/`L3`), e `marionetista` assume orquestração ativa _no-idle_
+  sob ordem explícita ou stall medido; modelos `:free` do OpenRouter/APIs
+  externas funcionam como segunda camada cognitiva (advisory/fallback contra
+  erros correlacionados), jamais como caminho único bloqueante sujeito a `429`.
 
 ### 6.5 Primitivas Orca `1.4.309` (Chat Zero-PTY e Integração GitHub/Repos)
 
-- **Transporte `chat-send` zero-PTY:** para acionar qualquer bot Orca em chat (`Virtus`..`Fio`), preferir `python scripts/ops/orca_bridge.py chat-send` (`orca agent send` + `wait` + `read`, `--now` para direcionar turno ativo e `--retry-request` para replay idempotente) em vez de abrir PTY efêmero; respeitar teto **`chat_fanout <= 2`** por RAM (`7.56 GB` medidos no Orca `1.4.309`), waits calibrados (`Sentinela 60s`, `Argus/Virtus/Artifex/Kunstwollen/Aeris/Fio 120s`, `Ars 240s`) e invocação de `.ps1` locais via `& <caminho.ps1>` (sem `-ExecutionPolicy Bypass`). Manter `dispatch` (`orchestration send`) para agentes em terminal PTY (`claude`/`codex`/`devin`).
-- **Matriz GitHub & Watch de PRs:** `Fio`, `Virtus` e `Kunstwollen` possuem conector GitHub nativo; eventos `ci_failed` (`CI falhou — Site`) e vigílias temporárias (`orca_bridge.py watch-pr <owner/repo#N> --for 2h`) entram por `Fio` em modo read-only via `gh` e escalam para `Virtus`/Tier 1; demais bots leem PRs/repos via `gh` no worktree. Evitar relay `Fio` desnecessário em `L1` direto (`H-KW-03`).
-- **Repos, worktrees & Suites CI:** `Site` ancora `worktreeBaseRef = origin/master` e `.gemini` ancora `worktreeBaseRef = origin/main`, pareados com `orca_worktree_bootstrap.py`. Na validação de código Python (`Sentinela`/`Artifex`), distinguir **Suite Verde** (`-m "not suite_amarela"` no `pre-commit`) da **Suite Amarela** serial (`scripts/ops/suite_verde.py amarela` pós `check-head` no `.husky/pre-push`).
+- **Transporte `chat-send` zero-PTY:** para acionar qualquer bot Orca em chat
+  (`Virtus`..`Fio`), preferir `python scripts/ops/orca_bridge.py chat-send`
+  (`orca agent send` + `wait` + `read`, `--now` para direcionar turno ativo e
+  `--retry-request` para replay idempotente) em vez de abrir PTY efêmero;
+  respeitar teto **`chat_fanout <= 2`** por RAM (`7.56 GB` medidos no Orca
+  `1.4.309`), waits calibrados (`Sentinela 60s`,
+  `Argus/Virtus/Artifex/Kunstwollen/Aeris/Fio 120s`, `Ars 240s`) e invocação de
+  `.ps1` locais via `& <caminho.ps1>` (sem `-ExecutionPolicy Bypass`). Manter
+  `dispatch` (`orchestration send`) para agentes em terminal PTY
+  (`claude`/`codex`/`devin`).
+- **Matriz GitHub & Watch de PRs:** `Fio`, `Virtus` e `Kunstwollen` possuem
+  conector GitHub nativo; eventos `ci_failed` (`CI falhou — Site`) e vigílias
+  temporárias (`orca_bridge.py watch-pr <owner/repo#N> --for 2h`) entram por
+  `Fio` em modo read-only via `gh` e escalam para `Virtus`/Tier 1; demais bots
+  leem PRs/repos via `gh` no worktree. Evitar relay `Fio` desnecessário em `L1`
+  direto (`H-KW-03`).
+- **Repos, worktrees & Suites CI:** `Site` ancora
+  `worktreeBaseRef = origin/master` e `.gemini` ancora
+  `worktreeBaseRef = origin/main`, pareados com `orca_worktree_bootstrap.py`. Na
+  validação de código Python (`Sentinela`/`Artifex`), distinguir **Suite Verde**
+  (`-m "not suite_amarela"` no `pre-commit`) da **Suite Amarela** serial
+  (`scripts/ops/suite_verde.py amarela` pós `check-head` no `.husky/pre-push`).
+
+### 6.6 Curadoria Fio pré-subida — organizador/carimbo do envelope final (arbitragem Tier 0, 2026-12-15)
+
+Cadeia L2/L3 ganha uma etapa de curadoria **depois** do consolidado da Virtus e
+**antes** de ele subir ao Tier 1 e deste ao Tier 0. Refinamento da mesma
+arbitragem (Tier 0, 2026-12-15): a Fio **não é porteira que bloqueia** — é
+organizadora do substrato para a leitura do Tier 1 e carimba o encerramento
+quando o processo de fato acabou:
+
+`Virtus rascunho consolidado → Fio curadoria (organiza, esclarece, remenda, carimba) → Virtus envelope final → Tier 1 → Tier 0`
+
+- **Papel (só integridade do envelope, nunca veredito de código):** deixar o
+  substrato legível e fechado para o Tier 1 — ids da missão atual (F1), carimbos
+  `t_last_reply`/`t_envelope_post` como campos consistentes (F9), RL dos hops
+  lavrado ou residual nomeado (F6), ponteiros conferíveis, residuais com dono.
+  Saída normal: envelope organizado + **carimbo de encerramento** (string
+  `fio_curadoria: carimbada` em `evidence[]`/`devolutorio` do envelope final —
+  não é chave nova de schema, arbitragem A2 da Fio 2026-12-15 — com os itens
+  conferidos nomeados). Bloqueio é exceção: só quando um defeito de integridade
+  não é remendável na hora (carimbo impossível sem fonte, ponteiro morto, id de
+  outra missão como fato) — volta à Virtus por item com ponteiro, sem reescrever
+  por ela o mérito.
+- **Canal direto com todos (remendo/esclarecimento no ato):** a Fio pode
+  consultar qualquer membro (e a Virtus) por `chat-send`/mailbox L1 para
+  esclarecer dúvida ou **remendar defeito documental** do envelope (prosa, id
+  trocado, carimbo recomputado de fonte primária, ponteiro desatualizado)
+  **antes** de devolver o envelope à Virtus para a subida. Remendo é
+  editorial/documental: nunca edita código, nunca memória alheia, nunca o mérito
+  do gate do Ars. Divergência Fio×membro/Virtus sobe ao Tier 1, que arbitra.
+- **Por que a mesma família do Tier 1 é virtude aqui (arbitragem Tier 0):**
+  instância limpa do mesmo modelo relê sem viés de autoria e **organiza na
+  gramática que o Tier 1 lê** — pega erro de _instância_ (template herdado, id
+  trocado, ponteiro morto, carimbo ausente; classe que escapou na PMev Fase 7,
+  prova de conceito `req_627409b7e964`) sem o atrito de um revisor adversarial.
+- **Limite declarado:** mesma família de modelo = pontos cegos
+  **correlacionados** em semântica. A Fio **não substitui** o gate do Ars (outra
+  família, autoridade sobre o diff) nem a conferência do Tier 1 — é a camada de
+  curadoria barata entre as duas. Triagem fora do escopo dela (GitHub/Linear)
+  segue sob demanda (§6.5).
+- **Degradação:** Fio indisponível ⇒ Tier 1 confere direto e declara
+  `fio_curadoria=indisponivel` no retorno ao Tier 0 (nunca bloqueia a subida por
+  ausência da curadoria). Timer: classe L1 da Fio nos checkpoints usuais;
+  silêncio além de ETA+2σ volta à cadeia normal.
 
 ## 7. Guardrails (valem em todos os saltos)
 
@@ -195,18 +321,18 @@ Todo despacho programático usa a ponte [`scripts/ops/orca_bridge.py`](../../../
 - Escopo de edição = artefato atribuído + memórias dos bots; medir listener
   antes de encerrar qualquer processo; portas canônicas (`:17042`, `:3000`) são
   recurso único.
-- **Anúncio obrigatório de nascimento (pré-dispatch e pré-worktree):** antes
-  de iniciar qualquer worker ou auto-criar worktree sob `orca/workspaces/`, o
+- **Anúncio obrigatório de nascimento (pré-dispatch e pré-worktree):** antes de
+  iniciar qualquer worker ou auto-criar worktree sob `orca/workspaces/`, o
   coordenador entrega o registro de nascimento (coordenador, tarefa, worktree
   filho, sessão/id) ao canal canônico do Tier 0/Tier 1 **e registra o nascimento
   no item da missão / ledger append-only aplicável** (sem primitiva dedicada
-  atual, não inventar seq/hash). Silêncio operacional
-  durante execução não exime o registro de nascimento.
+  atual, não inventar seq/hash). Silêncio operacional durante execução não exime
+  o registro de nascimento.
 - **Trava de inatividade do Tier 0:** com o Tier 0 inativo, nenhum despacho,
-  criação de worktree ou integração ocorre fora de janela previamente
-  autorizada e registrada; achados fora da janela entram em **fila somente-leitura**
-  para o retorno dele. Ao encerrar ou reverter sprint/overlay, toda fila pendente
-  é cortada imediatamente (sem continuidade noturna). O evento de trava é
+  criação de worktree ou integração ocorre fora de janela previamente autorizada
+  e registrada; achados fora da janela entram em **fila somente-leitura** para o
+  retorno dele. Ao encerrar ou reverter sprint/overlay, toda fila pendente é
+  cortada imediatamente (sem continuidade noturna). O evento de trava é
   registrado no item/memória da missão (`trava_tier0_inativo` como rótulo
   textual, não como tipo primitivo de ledger inexistente).
 
@@ -240,7 +366,11 @@ futuro, é memória — não skill.
   conta própria — síntese da Virtus é mapa, não substituto da prova.
 - Se a fonte não responde à pergunta, o salto declara **NÃO VERIFICADO** (ou
   bloqueia, no gate) — inferência lógica não vira evidência.
-- **Índice de links & Arcabouço Oficial sob Demanda:** `Site/docs/orca-team-links.md` e **`Site/docs/orca-arcabouco-registros.md`** (`python scripts/ops/orca_bridge.py registry-query --keyword <termo>`). É proibido carregar o arcabouço inteiro no início de sessão — ele é invocado exclusivamente sob **arbitragem, demanda, palavra-chave ou pesquisa**.
+- **Índice de links & Arcabouço Oficial sob Demanda:**
+  `Site/docs/orca-team-links.md` e **`Site/docs/orca-arcabouco-registros.md`**
+  (`python scripts/ops/orca_bridge.py registry-query --keyword <termo>`). É
+  proibido carregar o arcabouço inteiro no início de sessão — ele é invocado
+  exclusivamente sob **arbitragem, demanda, palavra-chave ou pesquisa**.
 
 ## 11. Paralelismo pós-despacho: ETA, timer de mailbox e anomalia
 
@@ -257,16 +387,37 @@ Despachou, liberou: o remetente **não bloqueia em poll**. Em vez disso:
    — o despacho roda em background por desenho.
 4. **Anomalia** = sem reply até ETA+2σ: registra a anomalia (ordem id + esperado
    × decorrido) na memória/artefato **e registra `alerta` no item/memória da
-  missão** (canal direto ao Tier 1, §12);
-   investiga o porquê **ao fim da tarefa corrente**, nunca interrompendo-a para
-   perseguir; se o canal permitir, uma única status-question ao coordenado.
-   Passado ETA+4σ sem resposta, escala para o nó acima (Virtus/Ars no Orca;
-   Phlegma/Tier 1 na Fleuma).
+   missão** (canal direto ao Tier 1, §12); investiga o porquê **ao fim da tarefa
+   corrente**, nunca interrompendo-a para perseguir; se o canal permitir, uma
+   única status-question ao coordenado. Passado ETA+4σ sem resposta, escala para
+   o nó acima (Virtus/Ars no Orca; Phlegma/Tier 1 na Fleuma).
 5. O relatório de retorno fecha com **estimado × real por salto** — é essa
    tabela que recalibra o próximo ETA.
 
-6. **Fronteira do hop de consolidação (medido em 2026-12-14, missões `req_a1fed47df0a2`/`req_9811ed7a4e0e`):** são duas classes distintas e não se classificam uma pela régua da outra — `consolidação-pura` (último reply recebido → envelope postado; célula `prev64/σ28` herdada) e `janela-de-coordenação` (despacho anterior → envelope, incluindo esperas, lavratura e despachos; célula própria com prev/mediana dos actuais de janela declarados pelo Aeris, p.ex. `prev175/σ90` timer `[85,355]` a partir de 172–352s medidos). Criação de worktree é sub-hop próprio, fora da janela de consolidação. O envelope consolidado da líder carimba `t_last_reply` e `t_envelope_post` para a fronteira ser auditável; actual sem carimbo de início = `null` declarado, retroativo nunca inferido. Lavra a posteriori entra como entrada nova append-only que supersede a classificação, sem reescrever a antiga.
-7. **Coleta sem poll por marker (aposenta o `wait_agent2`):** sessões de bot e esperas de `agent wait` do runtime podem devolver `unproven/receipt_unavailable`; a coleta canônica é peek único de estado `done` + leitura do envelope (sessão do bot ou arquivo `envelope.json` em basetemp) nos checkpoints do item 2 — nunca loop de `sleep` buscando marcador em janela truncada de leitura (causa medida de stalls de 420–900s em turnos já concluídos; destrave por mensagem `--now` do Tier 1 segue como remédio). Waits de `chat-send` calibrados pela classe do executor a partir dos actuais: Argus 600s, Artifex 900s, Sentinela 900s, Ars 300s, demais 120–240s. ETA declarado pelo executor = célula do Aeris para o salto, divergência registrada — nunca número inventado no aceite.
+6. **Fronteira do hop de consolidação (medido em 2026-12-14, missões
+   `req_a1fed47df0a2`/`req_9811ed7a4e0e`):** são duas classes distintas e não se
+   classificam uma pela régua da outra — `consolidação-pura` (último reply
+   recebido → envelope postado; célula `prev64/σ28` herdada) e
+   `janela-de-coordenação` (despacho anterior → envelope, incluindo esperas,
+   lavratura e despachos; célula própria com prev/mediana dos actuais de janela
+   declarados pelo Aeris, p.ex. `prev175/σ90` timer `[85,355]` a partir de
+   172–352s medidos). Criação de worktree é sub-hop próprio, fora da janela de
+   consolidação. O envelope consolidado da líder carimba `t_last_reply` e
+   `t_envelope_post` para a fronteira ser auditável; actual sem carimbo de
+   início = `null` declarado, retroativo nunca inferido. Lavra a posteriori
+   entra como entrada nova append-only que supersede a classificação, sem
+   reescrever a antiga.
+7. **Coleta sem poll por marker (aposenta o `wait_agent2`):** sessões de bot e
+   esperas de `agent wait` do runtime podem devolver
+   `unproven/receipt_unavailable`; a coleta canônica é peek único de estado
+   `done` + leitura do envelope (sessão do bot ou arquivo `envelope.json` em
+   basetemp) nos checkpoints do item 2 — nunca loop de `sleep` buscando marcador
+   em janela truncada de leitura (causa medida de stalls de 420–900s em turnos
+   já concluídos; destrave por mensagem `--now` do Tier 1 segue como remédio).
+   Waits de `chat-send` calibrados pela classe do executor a partir dos actuais:
+   Argus 600s, Artifex 900s, Sentinela 900s, Ars 300s, demais 120–240s. ETA
+   declarado pelo executor = célula do Aeris para o salto, divergência
+   registrada — nunca número inventado no aceite.
 
 ## 12. Ritual das 23:30 — Aeris coleta, Tier 1 higieniza
 
@@ -293,9 +444,16 @@ calibração das 23:59 lê o dia já tratado.
 
 ### Invariante de memória Orca 1.4.308 (`union-merge`) e teto de 240 chars
 
-- **Nunca deletar/reescrever linhas `· from:` externamente:** o daemon do Orca `1.4.308` sincroniza `MEMORY.md` por union-merge linha a linha — remoções feitas fora do chat do bot são re-injetadas e duplicam entradas anteriores. Linhas `· from:` são imutáveis por terceiros.
-- **Teto estrito de 240 caracteres:** toda nova entrada adicionada em `MEMORY.md` tem no máximo 240 caracteres (marco + ponteiro); detalhes episódicos e históricos vão para `memory/YYYY-MM.md` ou `memory/<topico>.md`.
-- **Compactação nativa e auditoria:** compactação de linhas `· from:` antigas ocorre apenas dentro do chat próprio do bot; a higiene automatizada é verificada por `python scripts/ops/orca_bridge.py memory-audit --json`.
+- **Nunca deletar/reescrever linhas `· from:` externamente:** o daemon do Orca
+  `1.4.308` sincroniza `MEMORY.md` por union-merge linha a linha — remoções
+  feitas fora do chat do bot são re-injetadas e duplicam entradas anteriores.
+  Linhas `· from:` são imutáveis por terceiros.
+- **Teto estrito de 240 caracteres:** toda nova entrada adicionada em
+  `MEMORY.md` tem no máximo 240 caracteres (marco + ponteiro); detalhes
+  episódicos e históricos vão para `memory/YYYY-MM.md` ou `memory/<topico>.md`.
+- **Compactação nativa e auditoria:** compactação de linhas `· from:` antigas
+  ocorre apenas dentro do chat próprio do bot; a higiene automatizada é
+  verificada por `python scripts/ops/orca_bridge.py memory-audit --json`.
 
 **Governança das frases-essência (Tier 1):** cada membro carrega no índice
 pré-sessão (MEMORY.md) a frase-símbolo do próprio nome — o menor substrato
@@ -374,21 +532,93 @@ figurativo e não passa na higiene das 23:30. Blueprint da equipe:
 
 ## 13. Aprendizagem por reforço persistente, Devolutório e Arcabouço (agnóstico ao Tier 1)
 
-O loop não pune — **reforça o padrão medido e corrige o desvio nomeado** de forma persistente e personalizada por papel (`scripts/ops/orca_rl.py` → `data/orca_rl_ledger.jsonl` → `memory/rl-profile.md`), independente de qual condutor Tier 1 esteja no comando:
+O loop não pune — **reforça o padrão medido e corrige o desvio nomeado** de
+forma persistente e personalizada por papel (`scripts/ops/orca_rl.py` →
+`data/orca_rl_ledger.jsonl` → `memory/rl-profile.md`), independente de qual
+condutor Tier 1 esteja no comando:
 
-- **Devolutório obrigatório (subida e descida):** toda resposta de membro ou consolidado da `Virtus` carrega o bloco `devolutorio` em `schemas/orca_handoff_contract.schema.json` (`aprendizado`, `ajuste_sugerido`, `propagacao_memoria`, `gatilhos_arcabouco`). O `Ars` verifica o preenchimento no gate; o Tier 1 consolida os aprendizados e propaga novas calibrações de volta aos homes dos bots.
-- **RL proporcional personalizado (`orca_rl.py`):** cada salto gera recompensa contínua em `[-1.0, +1.0]` ponderando `verdict_quality`, `contract_integrity`, `evidence_rigor`, `eta_calibration` e `devolutorio_compliance` conforme os pesos exclusivos do papel (`Ars` prioriza rigor probatório; `Aeris` prioriza ETA; `Sentinela` qualidade/rigor; `Artifex` entrega limpa; `Virtus` devolutório/coordenação; `Fio` contrato cross-CLI). Acerto vira padrão em `top_positive_patterns`; desvio gera `correction_note` curta em `memory/rl-profile.md`.
-- **Escalonamento determinístico (3× / 6×) + EMA:** repetição da mesma classe de desvio **`3x`** escala à `Virtus` e **`6x`** escala ao Tier 1 na higienização das `23:30`. Execute `python scripts/ops/orca_bridge.py rl-record ... --sync` após cada missão e `rl-status`/`rl-sync` na rotina das `23:30`.
-- **Arcabouço Oficial sob Demanda:** registros, contratos, suites e hipóteses ficam indexados em `Site/docs/orca-arcabouco-registros.md` e em `memory/arcabouco-orca.md` nas 8 casas — consultados **apenas sob arbitragem, demanda, palavra-chave ou pesquisa** (`orca_bridge.py registry-query --keyword <termo>`).
-- **Previsão é hipótese a calibrar, nunca estimativa de entrega:** item preditivo (ETA, cenário, `H-KW-01..03`) só vira compromisso com denominadores vivos (`n>=5`/célula) e cobertura medida no backtest (`montecarlo-integrado`), registrado antes do dispatch.
-- **Responsabilidade autopoietica do Tier 1:** por natureza fractal (ascende e descende sempre), todo Tier 1 em comando preserva a integridade, calibração RL e memória (`memory-audit --json`, teto 240 chars e proteção de linhas `· from:`) da Equipe Orca inteira.
+- **Devolutório obrigatório (subida e descida):** toda resposta de membro ou
+  consolidado da `Virtus` carrega o bloco `devolutorio` em
+  `schemas/orca_handoff_contract.schema.json` (`aprendizado`, `ajuste_sugerido`,
+  `propagacao_memoria`, `gatilhos_arcabouco`). O `Ars` verifica o preenchimento
+  no gate; o Tier 1 consolida os aprendizados e propaga novas calibrações de
+  volta aos homes dos bots.
+- **RL proporcional personalizado (`orca_rl.py`):** cada salto gera recompensa
+  contínua em `[-1.0, +1.0]` ponderando `verdict_quality`, `contract_integrity`,
+  `evidence_rigor`, `eta_calibration` e `devolutorio_compliance` conforme os
+  pesos exclusivos do papel (`Ars` prioriza rigor probatório; `Aeris` prioriza
+  ETA; `Sentinela` qualidade/rigor; `Artifex` entrega limpa; `Virtus`
+  devolutório/coordenação; `Fio` contrato cross-CLI). Acerto vira padrão em
+  `top_positive_patterns`; desvio gera `correction_note` curta em
+  `memory/rl-profile.md`.
+- **Escalonamento determinístico (3× / 6×) + EMA:** repetição da mesma classe de
+  desvio **`3x`** escala à `Virtus` e **`6x`** escala ao Tier 1 na higienização
+  das `23:30`. Execute `python scripts/ops/orca_bridge.py rl-record ... --sync`
+  após cada missão e `rl-status`/`rl-sync` na rotina das `23:30`.
+- **Arcabouço Oficial sob Demanda:** registros, contratos, suites e hipóteses
+  ficam indexados em `Site/docs/orca-arcabouco-registros.md` e em
+  `memory/arcabouco-orca.md` nas 8 casas — consultados **apenas sob arbitragem,
+  demanda, palavra-chave ou pesquisa**
+  (`orca_bridge.py registry-query --keyword <termo>`).
+- **Previsão é hipótese a calibrar, nunca estimativa de entrega:** item
+  preditivo (ETA, cenário, `H-KW-01..03`) só vira compromisso com denominadores
+  vivos (`n>=5`/célula) e cobertura medida no backtest (`montecarlo-integrado`),
+  registrado antes do dispatch.
+- **Responsabilidade autopoietica do Tier 1:** por natureza fractal (ascende e
+  descende sempre), todo Tier 1 em comando preserva a integridade, calibração RL
+  e memória (`memory-audit --json`, teto 240 chars e proteção de linhas
+  `· from:`) da Equipe Orca inteira.
+- **Reforços medidos na cadeia PMev Fase 7 (`req_0ca3a3b552f6`, 2026-12-14/15;
+  análise em `reports/ANALISE-2026-12-15-processo-pmev-fase7-orca.md`):**
+  - **Guarda anti-contaminação de template (F1):** envelope reutilizado entre
+    missões consecutivas carrega `request_id` e evidências da missão anterior.
+    Quem gateia o envelope da líder é o **Tier 1** (o Ars gateia o diff, não a
+    prosa): antes de aceitar, o Tier 1 relê contra a missão atual — `request_id`
+    pai, ids dos filhos, scan de slots da missão anterior. Defeito tira-se com
+    reemissão supersede append-only e declaração, nunca reescrita silenciosa.
+  - **`ruff check` ≠ `ruff format --check` (F2):** gate técnico da Sentinela
+    inclui `ruff format --check` nos tocados; o pre-commit cobra formato e
+    reprova o commit (fail-fast funcionou na integração `a005c5a8`).
+  - **Domínio com fonte única + identidade dual declarada (F3):** parâmetro
+    externo tem domínio citado uma vez e espelhado nas camadas com fallback
+    nomeado; quando um artefato tem identidade interna recomputável e
+    fingerprint bruto divergentes, a proveniência carrega os dois **com a
+    convenção junto da regra** (o que cada hash identifica).
+  - **Omissão nunca injeta (F4):** parâmetro de segurança omitido recusa com
+    reason declarado (fail-closed); precedência de reasons documentada na
+    docstring e provada por testes de pares sobrepostos.
+  - **Hipótese vira medição probe-first (F5):** invariância só se afirma com
+    fixture interior/sensível (delta > 0 onde o efeito atua) e números pinados
+    com margem declarada — fixture saturada não mede frequência não-saturada.
+  - **Fechamento lavra RL antes do envelope (F6):** `rl-record` de todos os hops
+    antes do consolidado final da Virtus (anomalia n4 do ritual 23:30 de
+    2026-12-14: hops da noite sem evento no ledger).
+  - **Orçamento de hops declarado (F7):** cadeias multi-onda consomem
+    `hop_count` rápido; o despacho declara `max_hops` por onda (trava anti-loop
+    medida: hop 6 ≥ max 6 na onda 3).
+  - **Wait curto, coleta por peek (F8):** `agent wait` devolveu
+    `unproven/receipt_unavailable` em 3/3 `chat-send` do Tier 1 na missão — wait
+    longo é tempo morto; coleta canônica segue peek único + `agent read` nos
+    checkpoints (§11.7 reconfirmado).
+  - **Carimbos como campos explícitos (F9):** `t_last_reply`/`t_envelope_post`
+    vão como campos do envelope (não em prosa) e o Ars confere a presença no
+    gate; sem carimbo, pendente-de-registro com bounds — nunca retro-inferido
+    (anomalia n1 do ritual 23:30 de 2026-12-14).
+  - **Tolerâncias pré-registradas (F10):** limiar numérico de aceite se pinna na
+    especificação antes do probe/gate; margem pós-hoc sobre fixture única é
+    descritiva, nunca o critério (residual R3/H8 da PMev Fase 7).
 
 ## 14. Referências medidas
 
 - Operação Espelho + Correção 4: `reports/orca-team-test-2026-12-08/` (report.md
   e fractal-run.md) no Site.
-- Arcabouço Oficial sob Demanda & Links: `docs/orca-arcabouco-registros.md` e `docs/orca-team-links.md`.
-- Motor RL & Ledger Persistente: `scripts/ops/orca_rl.py` e `data/orca_rl_ledger.jsonl`.
-- Dossiê Cross-Harness & Telemetria: `reports/agent-calibration/dossie-calibracao-pos-seq107-2026-12-13.md`.
-- Protocolo na casa da líder: `~/.orca/bots/virtus/memory/substrato-minimo.md`, `memory/rl-profile.md`, `memory/arcabouco-orca.md` e `memory/mailbox-protocol.md`.
+- Arcabouço Oficial sob Demanda & Links: `docs/orca-arcabouco-registros.md` e
+  `docs/orca-team-links.md`.
+- Motor RL & Ledger Persistente: `scripts/ops/orca_rl.py` e
+  `data/orca_rl_ledger.jsonl`.
+- Dossiê Cross-Harness & Telemetria:
+  `reports/agent-calibration/dossie-calibracao-pos-seq107-2026-12-13.md`.
+- Protocolo na casa da líder: `~/.orca/bots/virtus/memory/substrato-minimo.md`,
+  `memory/rl-profile.md`, `memory/arcabouco-orca.md` e
+  `memory/mailbox-protocol.md`.
 - Matriz de MCPs por papel: `~/.orca/bots/virtus/memory/mcp-architecture.md`.
