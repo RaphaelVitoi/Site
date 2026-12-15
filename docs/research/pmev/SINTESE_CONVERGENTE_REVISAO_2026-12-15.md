@@ -74,7 +74,7 @@ estados, com notas geradas duravelmente pelo validador.
 | H10 mascarada por limiar assimétrico                        | **Confirmado no codigo**                         | bridge: corrobora com `diff<0` sem piso; falsifica so com `diff>0.02` — corrigido e remediado                                                                                                                         |
 | H12 "corroborada, rotulo invertido"                         | **Refutado**                                     | `delta_bic=bic_f−bic_d≈−39` (bundle regenerado; jitter de feeder ±1 entre reruns) ⇒ BIC_F < BIC_D ⇒ F favorecido ⇒ enunciado (D favorecido) falsificado. Defeito real: texto de `criterio_falsificacao`, ja corrigido |
 | H3 inverte em hyper_turbo                                   | **Nao reproduzido**                              | bundle regenerado: hyper_turbo corroborada (diff +0.0153, z=3.768); divergencia de estimando registrada, bundle prevalece                                                                                             |
-| Ledger RL dry_run / actual_s=52,1% null                     | **Fora do escopo Site**                          | item de governanca do ledger operacional Orca — registrado como dependencia externa, sem verificacao neste repo                                                                                                       |
+| Ledger RL dry_run / actual_s=52,1% null                     | **Confirmado no Site (`orca_rl_ledger.jsonl`)**  | `data/orca_rl_ledger.jsonl`, `scripts/ops/orca_rl.py` e `autopoietic_daily_cycle.py` vivem no `Site`; guarda B2 (`a19f790`) zerou nulos silenciosos, mas 10/13 pos-B2 seguem sem `actual_s` (`stamp_unavailable`)     |
 | OmniKernel 1.2 SSOT inacessivel (404)                       | **Nao verificavel**                              | repo privado; 47 ocorrencias `OMNIKERNEL v1.1-EVOLVED` visiveis no Site nao substituem a fonte                                                                                                                        |
 
 ## 3. Correcoes aplicadas ao ecossistema (esta sessao)
@@ -84,7 +84,7 @@ estados, com notas geradas duravelmente pelo validador.
 | `engine/canonical_poker_theory.py`                 | AKQ dois regimes: `c=(P−B)/(P+B)`, `α=B/(P+B)`, `V=B(P−B)/(6(P+B))` (P>B); `α=c=V=0` (P≤B). Clairvoyance: `V=PB/(2(P+2B))` + docstring de equilibrio. Simbolico: `bluff_ratio` alinhado a `α=B/(P+B)` (era `B/P`, inconsistente)                                    |
 | `engine/pmev_hypothesis_solver_bridge.py`          | H10 simetrico por sinal + Bonferroni (spec S1-2 refinada): corrobora `diff<0`, falsifica `diff>0`, ambos com p<0.005 (familia de 10 regimes); bundle remediado expoe 2 celulas falsificadas robustas, estavel em 3 regeneracoes                                     |
 | `scripts/validation/executar_evidencia_pmev.py`    | Notas H1/H3/H12 duraveis no gerador (decisional FGS/πSCO prospectivo; divergencia H3; convencao de sinal BIC)                                                                                                                                                       |
-| `data/pmev_hypotheses.json` + bundle + ARQUITETURA | Regenerados (runtime ~36s): veredictos H10 remediados sob criterio novo (ex.: `vanilla_regular\|pko_bounty` diff +0.0092 z=4.654 → inconclusiva pelo piso; `unknown_speed\|pko_bounty` diff −0.1145 → corroborada); criterio H12 corrigido; ΔBIC regenerado −39.309 |
+| `data/pmev_hypotheses.json` + bundle + ARQUITETURA | Regenerados (feeder deterministico `42e090f` + Bonferroni `p<0.005`): `H10` veredito global `falsificada` (`vanilla_regular\|pko_bounty` +0.0091 z=4.553 e `vanilla_regular\|vanilla_freezeout` +0.0046 z=4.903 falsificadas robustas; `unknown_speed\|pko_bounty` z=−2.084 inconclusiva); criterio H12 corrigido; ΔBIC deterministico −38.5671 |
 | `frontend/src/lib/canonical-solvers.ts` (+ teste)  | Mirror corrigido nas duas formulas                                                                                                                                                                                                                                  |
 | Testes                                             | RED antes (9 falhas sobre valores errados), GREEN depois: py 49 alvos, ts 28 alvos                                                                                                                                                                                  |
 
@@ -125,7 +125,7 @@ ao de equilibrio, logo nao e o valor do jogo.
 | H7  | Opcionalidade do SPR Ω(s)     | corroborada (7/8)                                                 | —                                             |
 | H8  | Downward drift de sizings     | **falsificada** (duplo canal)                                     | nenhuma (ja sã)                               |
 | H9  | Conservacao em late reg       | corroborada (Z3 + T$)                                             | —                                             |
-| H10 | Pacto silencioso FT           | parcial_por_regime **remediado** sob sinal+Bonferroni (spec S1-2) | limiar por sinal + remedição do bundle        |
+| H10 | Pacto silencioso FT           | **falsificada** (2 robustas, 0 corr., 8 inconcl. sob Bonferroni)  | limiar por sinal p<0.005 + bundle remediado   |
 | H11 | Insolvencia de pot odds       | sem_evidencia                                                     | —                                             |
 | H12 | Parcimonia parametrica BIC    | **falsificada** (F favorecido, ΔBIC ≈ −39 regenerado)             | texto do criterio corrigido; veredito mantido |
 
@@ -144,8 +144,9 @@ ao de equilibrio, logo nao e o valor do jogo.
 4. **PKO/Mystery/Satélites**: dados já existem no bundle (células `pko_bounty`);
    formalizar termo de bounty dependente de cobertura e testar — vetor de
    publicação original (lacuna confirmada).
-5. **Governanca de malha (externo ao Site)**: sair do `dry_run` do ledger RL,
-   exigir `actual_s` não-nulo, calibrar ρ(θ) performativo sob contração κ<1.
+5. **Governanca de malha (`Site` + `raiz-multiprojeto`)**: instrumentar `actual_s` real
+   em `scripts/ops/orca_bridge.py` antes de sair do `dry_run` de `autopoietic_daily_cycle.py`,
+   calibrar ρ(θ) performativo sob contração κ<1.
    OmniKernel <10KB: não verificável enquanto privado — tratar como dependência
    externa declarada, nunca como invariante citada.
 

@@ -23,12 +23,14 @@ import hashlib
 import json
 import math
 from statistics import fmean
-from typing import Any, Final, cast
+from typing import TYPE_CHECKING, Any, Final, cast
 
 import numpy as np
 from scipy.optimize import minimize  # type: ignore[import-untyped]
 from scipy.stats import spearmanr  # type: ignore[import-untyped]
-import z3
+
+if TYPE_CHECKING:
+    import z3
 
 from engine.bayesian_range import evaluate_active_inference_action
 from engine.matrix_free_equilibrium import solve_matrix_game_pdhg
@@ -1041,11 +1043,19 @@ def _h8_hm2_entry(p: dict[str, Any]) -> tuple[dict[str, Any] | None, int, int]:
 
 def _arith_ref(expr: Any) -> z3.ArithRef:
     """Estreita resultado de operacao Z3 para ArithRef (o Pyright infere a uniao de todos os ExprRef)."""
+    import z3  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+
     return cast(z3.ArithRef, expr)
 
 
 def _z3_nonconservation_proven() -> bool:
     """Prova Z3: conservacao de fichas nao implica conservacao convexa em utilidade concava u(x)=x/(x+k)."""
+    try:
+        import z3  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+    except ImportError as exc:
+        raise RuntimeError(
+            "z3-solver nao instalado; instale via extra control-plane (uv sync --extra control-plane)"
+        ) from exc
     solver_z3 = z3.Solver()
     s1, s2, b = cast(tuple[z3.ArithRef, z3.ArithRef, z3.ArithRef], z3.Reals("s1 s2 b"))
     k = z3.RealVal(100)
