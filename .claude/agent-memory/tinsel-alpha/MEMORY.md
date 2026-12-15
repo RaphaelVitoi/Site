@@ -1130,3 +1130,12 @@ ociosidade), aprovada e executada na mesma sessao
   reais), RP do prova_matematica corrigido p/ grandeza canonica (24,13%),
   legados marcados deprecated. Frentes fechadas: Sentinela PASS (56+28),
   Kunstwollen integrada, Artifex determinismo lavrado.
+- `#fato` **Solvers @latest integrados com paridade (15/12)**: cvc5 1.5.0,
+  highspy 1.16.1 e clarabel 0.11.1 instalados via uv (extras control-plane/
+  pmev) e plugados no solver_portfolio com testes de paridade (LP clairvoyance
+  scipy==highspy 7.075000; CVaR clarabel==scipy 0.691767; AKQ SMT z3==cvc5
+  exato). bitwuzla e ortools BLOQUEADOS: sem wheel cp315 (ortools so ate cp312;
+  bitwuzla so source) — probe segue off honesto. H10 final = sinal + Bonferroni
+  p<0.005 (refina a linha acima: 2 falsificadas robustas, nao 4). Armadilha:
+  UV_PROJECT_ENVIRONMENT do harness desvia instalacoes p/ a venv raiz — syncs
+  explicitos com --project/venv do Site.

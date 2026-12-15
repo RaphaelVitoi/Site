@@ -342,3 +342,200 @@ def solve_zero_sum_game_lp_highs(payoff_matrix: Sequence[Sequence[float]]) -> di
         "assumptions": list(PORTFOLIO_ASSUMPTIONS),
         "limitations": list(PORTFOLIO_LIMITATIONS),
     }
+
+
+def solve_lp_highspy(
+    c: Sequence[float] | NDArray[np.float64],
+    *,
+    a_ub: Sequence[Sequence[float]] | NDArray[np.float64] | None = None,
+    b_ub: Sequence[float] | NDArray[np.float64] | None = None,
+    a_eq: Sequence[Sequence[float]] | NDArray[np.float64] | None = None,
+    b_eq: Sequence[float] | NDArray[np.float64] | None = None,
+    bounds: tuple[float | None, float | None] | Sequence[tuple[float | None, float | None]] = (0.0, None),
+) -> HighsLpResult:
+    """Resolve ``min c^T x`` via bindings nativos HiGHS (highspy), paridade com SciPy.
+
+    Backend opcional do portfolio (extra ``pmev``): import lazy — sem o pacote,
+    levanta RuntimeError orientando a instalacao, nunca fabrica disponibilidade.
+    """
+    try:
+        import highspy  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+    except ImportError as exc:
+        raise RuntimeError("highspy nao instalado; instale via extra pmev (uv sync --extra pmev)") from exc
+
+    c_arr = np.asarray(c, dtype=np.float64)
+    if c_arr.ndim != 1 or c_arr.shape[0] < 1 or not bool(np.all(np.isfinite(c_arr))):
+        raise ValueError("c must be a non-empty finite 1D objective vector")
+    blocks: list[np.ndarray] = []
+    row_lo: list[np.ndarray] = []
+    row_hi: list[np.ndarray] = []
+    if a_ub is not None and b_ub is not None:
+        aub = np.asarray(a_ub, dtype=np.float64)
+        bub = np.asarray(b_ub, dtype=np.float64)
+        if not bool(np.all(np.isfinite(aub))) or not bool(np.all(np.isfinite(bub))):
+            raise ValueError("a_ub/b_ub must contain only finite numbers")
+        blocks.append(aub)
+        row_lo.append(np.full(bub.shape[0], -highspy.kHighsInf))
+        row_hi.append(bub)
+    if a_eq is not None and b_eq is not None:
+        aeq = np.asarray(a_eq, dtype=np.float64)
+        beq = np.asarray(b_eq, dtype=np.float64)
+        if not bool(np.all(np.isfinite(aeq))) or not bool(np.all(np.isfinite(beq))):
+            raise ValueError("a_eq/b_eq must contain only finite numbers")
+        blocks.append(aeq)
+        row_lo.append(beq.copy())
+        row_hi.append(beq.copy())
+
+    n_var = c_arr.shape[0]
+    if isinstance(bounds, tuple) and len(bounds) == 2 and not isinstance(bounds[0], (list, tuple)):
+        col_lo = np.full(n_var, -highspy.kHighsInf if bounds[0] is None else float(bounds[0]))
+        col_hi = np.full(n_var, highspy.kHighsInf if bounds[1] is None else float(bounds[1]))
+    else:
+        seq = list(bounds)  # type: ignore[arg-type]
+        col_lo = np.array([-highspy.kHighsInf if lo is None else float(lo) for lo, _ in seq], dtype=np.float64)
+        col_hi = np.array([highspy.kHighsInf if hi is None else float(hi) for _, hi in seq], dtype=np.float64)
+
+    from scipy.sparse import csc_matrix  # noqa: PLC0415
+
+    lp = highspy.HighsLp()
+    lp.num_col_ = int(n_var)
+    lp.col_cost_ = c_arr.tolist()
+    lp.col_lower_ = col_lo
+    lp.col_upper_ = col_hi
+    if blocks:
+        asp = csc_matrix(np.vstack(blocks))
+        lp.num_row_ = int(asp.shape[0])
+        lp.row_lower_ = np.concatenate(row_lo)
+        lp.row_upper_ = np.concatenate(row_hi)
+        lp.a_matrix_.format_ = highspy.MatrixFormat.kColwise
+        lp.a_matrix_.start_ = asp.indptr.astype(np.int32)
+        lp.a_matrix_.index_ = asp.indices.astype(np.int32)
+        lp.a_matrix_.value_ = asp.data.astype(np.float64)
+    else:
+        lp.num_row_ = 0
+    lp.sense_ = highspy.ObjSense.kMinimize
+
+    h = highspy.Highs()
+    h.setOptionValue("output_flag", False)
+    h.passModel(lp)
+    h.run()
+    optimal = h.getModelStatus() == highspy.HighsModelStatus.kOptimal
+    _sol = h.getSolution()
+    _vals = getattr(_sol, "col_value", None)
+    if _vals is None:
+        _vals = getattr(_sol, "colvalue", [])
+    sol = tuple(float(v) for v in _vals) if optimal else ()
+    obj = float(h.getObjectiveValue()) if optimal and isfinite(float(h.getObjectiveValue())) else None
+    return HighsLpResult(
+        success=bool(optimal),
+        status=0 if optimal else 1,
+        message=str(h.getModelStatus()),
+        objective_value=obj,
+        solution=sol,
+        solver_id="highspy",
+    )
+
+
+def solve_cvar_clarabel(returns: Sequence[float], alpha: float = 0.95) -> dict[str, object]:
+    """CVaR (Rockafellar-Uryasev) via Clarabel conico; paridade com o LP do SciPy no benchmark.
+
+    Consumidor coerente: prototipo do operador de risco CVaR do portfolio
+    (classe lp_mip_optimization). Levanta RuntimeError sem o pacote clarabel.
+    """
+    try:
+        import clarabel  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+    except ImportError as exc:
+        raise RuntimeError("clarabel nao instalado; instale via extra pmev (uv sync --extra pmev)") from exc
+    from scipy.sparse import csc_matrix  # noqa: PLC0415
+    from scipy.sparse import eye as sp_eye  # noqa: PLC0415
+    from scipy.sparse import hstack as sp_hstack  # noqa: PLC0415
+    from scipy.sparse import vstack as sp_vstack  # noqa: PLC0415
+
+    r = np.asarray(returns, dtype=np.float64)
+    if r.ndim != 1 or r.shape[0] < 1 or not bool(np.all(np.isfinite(r))):
+        raise ValueError("returns must be a non-empty finite 1D vector")
+    if not (0.0 < float(alpha) < 1.0):
+        raise ValueError("alpha must be in (0, 1)")
+    m = r.shape[0]
+    c_vec = np.concatenate([[1.0], np.full(m, 1.0 / (m * (1.0 - float(alpha))))])
+    a_cl = sp_vstack(
+        [
+            sp_hstack([-np.ones((m, 1)), -sp_eye(m, format="csc")]),
+            sp_hstack([np.zeros((m, 1)), -sp_eye(m, format="csc")]),
+        ]
+    ).tocsc()
+    b_cl = np.concatenate([r, np.zeros(m)])
+    cones = [clarabel.NonnegativeConeT(m), clarabel.NonnegativeConeT(m)]
+    settings = clarabel.DefaultSettings()
+    settings.verbose = False
+    p_zero = csc_matrix((m + 1, m + 1))
+    solver = clarabel.DefaultSolver(p_zero, c_vec, a_cl, b_cl, cones, settings)
+    sol = solver.solve()
+    x = np.asarray(sol.x, dtype=np.float64)
+    obj = float(c_vec @ x)
+    return {
+        "solver_id": "clarabel",
+        "status": str(sol.status),
+        "cvar": obj,
+        "var_threshold": float(x[0]),
+        "alpha": float(alpha),
+        "n_samples": int(m),
+        "assumptions": list(PORTFOLIO_ASSUMPTIONS),
+        "limitations": list(PORTFOLIO_LIMITATIONS),
+    }
+
+
+def verify_akq_conditions_smt(pot: float, bet: float, *, engine: str = "cvc5") -> dict[str, object]:
+    """Verifica as condicoes de indiferenca do AKQ via SMT-LRA (z3 ou cvc5).
+
+    Consumidor: cross-check simbolico das derivacoes canonicas de
+    ChenAKQGameSolver (alpha e c satisfazem as duas indiferencas no regime P>B).
+    """
+    from fractions import Fraction  # noqa: PLC0415
+
+    p_f, b_f = float(pot), float(bet)
+    if not (isfinite(p_f) and isfinite(b_f)) or p_f <= 0 or b_f <= 0:
+        raise ValueError("pot e bet devem ser positivos e finitos")
+
+    def frac_to_float(v: object) -> float:
+        s = str(v)
+        return float(Fraction(s)) if "/" in s else float(s)
+
+    if engine == "cvc5":
+        try:
+            from cvc5.pythonic import Real, Solver, sat  # noqa: PLC0415
+        except ImportError as exc:
+            raise RuntimeError("cvc5 nao instalado; instale via extra control-plane") from exc
+        a = Real("alpha")
+        c_ = Real("c")
+        s = Solver()
+        s.add(a >= 0, a <= 1, c_ >= 0, c_ <= 1)
+        s.add(a * (p_f + b_f) == b_f)
+        s.add(c_ * (p_f + b_f) == p_f - b_f)
+        r = s.check()
+        if r != sat:
+            return {"engine": "cvc5", "sat": False, "alpha": None, "c": None}
+        model = s.model()
+        return {"engine": "cvc5", "sat": True, "alpha": frac_to_float(model[a]), "c": frac_to_float(model[c_])}
+    if engine == "z3":
+        try:
+            import z3  # noqa: PLC0415
+        except ImportError as exc:
+            raise RuntimeError("z3 nao instalado; instale via extra control-plane") from exc
+        a = z3.Real("alpha")
+        c_ = z3.Real("c")
+        s = z3.Solver()
+        s.add(a >= 0, a <= 1, c_ >= 0, c_ <= 1)
+        s.add(a * (p_f + b_f) == b_f)
+        s.add(c_ * (p_f + b_f) == p_f - b_f)
+        r = s.check()
+        if r != z3.sat:
+            return {"engine": "z3", "sat": False, "alpha": None, "c": None}
+        model = s.model()
+        return {
+            "engine": "z3",
+            "sat": True,
+            "alpha": float(model[a].as_fraction()),
+            "c": float(model[c_].as_fraction()),
+        }
+    raise ValueError(f"engine desconhecida: {engine!r} (use 'cvc5' ou 'z3')")
