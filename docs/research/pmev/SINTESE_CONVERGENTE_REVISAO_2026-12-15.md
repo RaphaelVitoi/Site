@@ -1,7 +1,5 @@
 ---
-title:
-  "SINTESE CONVERGENTE — Revisao Sistematica PMev/MTT validada contra o
-  ecossistema"
+title: "SINTESE CONVERGENTE — Revisao Sistematica PMev/MTT validada contra o ecossistema"
 id: research-pmev-sintese-convergente-revisao-2026-12-15
 tipo: sintese
 escopo: Site
@@ -35,7 +33,7 @@ nao_verificado:
     invariantes nao verificaveis"
 ---
 
-# Sintese Convergente — Revisao Sistematica PMev/MTT (2026-12-15)
+# Sintese Convergente — Revisao Sistematica PMev/MTT
 
 ## 1. Veredicto executivo
 
@@ -52,10 +50,10 @@ sob o criterio novo; o veredito de H12 estava certo e o review o leu invertido
 resultante: este documento + `data/pmev_hypotheses.json` como fonte unica de
 estados, com notas geradas duravelmente pelo validador.
 
-## 2. Matriz de validacao (claim -> veredicto)
+## 2. Matriz de validacao (claim → veredicto)
 
 | Claim do review                                             | Veredicto                                        | Evidencia                                                                                                                                                                                                             |
-| :---------------------------------------------------------- | :----------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| :--- | :--- | :--- |
 | ICM ≡ Plackett-Luce (Diaconis-Ethier)                       | **Confirmado com escopo**                        | DOI existe (Argus); prova e de ruina 3-jogadores — extrapolacao p/ n jogadores e modelo, nao teorema citado                                                                                                           |
 | Residuos de Kim (large +, small −)                          | **Confirmado com caveats**                       | arXiv:2506.00180 v2; unidades normalizadas (~0,5pp), p-values otimistas por dependencia (Argus)                                                                                                                       |
 | πSCO: MAE US$ 9.036; jam BTN 32,42%                         | **Confirmado com escopo**                        | arXiv:2608.09586; 32,42% e so BTN (media 14,08%); dominio 3p jam/fold, pool US$1M, benchmark interno aos autores                                                                                                      |
@@ -80,7 +78,7 @@ estados, com notas geradas duravelmente pelo validador.
 ## 3. Correcoes aplicadas ao ecossistema (esta sessao)
 
 | Arquivo                                            | Correcao                                                                                                                                                                                                                                                            |
-| :------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| :--- | :--- |
 | `engine/canonical_poker_theory.py`                 | AKQ dois regimes: `c=(P−B)/(P+B)`, `α=B/(P+B)`, `V=B(P−B)/(6(P+B))` (P>B); `α=c=V=0` (P≤B). Clairvoyance: `V=PB/(2(P+2B))` + docstring de equilibrio. Simbolico: `bluff_ratio` alinhado a `α=B/(P+B)` (era `B/P`, inconsistente)                                    |
 | `engine/pmev_hypothesis_solver_bridge.py`          | H10 simetrico: corrobora so com `diff<−0.02` (p<0.05); falsifica com `diff>+0.02`                                                                                                                                                                                   |
 | `scripts/validation/executar_evidencia_pmev.py`    | Notas H1/H3/H12 duraveis no gerador (decisional FGS/πSCO prospectivo; divergencia H3; convencao de sinal BIC)                                                                                                                                                       |
@@ -90,7 +88,9 @@ estados, com notas geradas duravelmente pelo validador.
 
 ## 4. Anexo de derivacao (exigencia Virtus — item b)
 
-**AKQ.** Dado Hero Q blefando, Vilao tem A/K equiprovaveis. Indiferenca do
+### AKQ
+
+Dado Hero Q blefando, Vilao tem A/K equiprovaveis. Indiferenca do
 blefe: `1/2[(1−c)P − cB] + 1/2[−B] = 0 ⇒ c=(P−B)/(P+B)`. Indiferenca do K do
 vilao sobre o posterior (A:Q = 1:α) da `α=B/(P+B)`. Verificacao exata em
 `Fraction`: desvios de best-response = 0 nos dois infosets em grade (P,B)
@@ -98,7 +98,9 @@ incluindo fronteiras; valor fecha em `B(P−B)/(6(P+B))` (P>B) e 0 (P≤B). A
 divergencia pontual do Ars (α=B/P por contabilidade simplificada) nao satisfaz
 best-response — resolvida pela verificacao exata.
 
-**Clairvoyance** (X onisciente sobre y). Seja q(y) a prob. de call do defensor.
+### Clairvoyance
+
+(X onisciente sobre y). Seja q(y) a prob. de call do defensor.
 X blefa (x<y) sse `q ≤ P/(P+B)`; X aposta valor (x>y) sempre. O defensor
 minimiza coluna a coluna: inclinação `(1−y)B − y(P+B)` ⇒ `q*=0` para
 `y<B/(P+2B)` e `q*=P/(P+B)` acima. Valor de equilibrio (integral da secao):
@@ -112,7 +114,7 @@ valor do jogo.
 ## 5. Estado reconciliado das hipoteses
 
 | H   | Enunciado curto               | Estado (bundle regenerado)                                      | Mudanca desta sessao                          |
-| :-- | :---------------------------- | :-------------------------------------------------------------- | :-------------------------------------------- |
+| :--- | :--- | :--- | :--- |
 | H1  | Superioridade preditiva OOS   | parcial_por_regime (ΔBrier −0.047287 non-WTA; FGS ausente)      | nota decisional FGS/πSCO (prospectivo)        |
 | H2  | Mediacao do residuo de Kim    | sem_evidencia                                                   | —                                             |
 | H3  | Erosao temporal t−3           | parcial_por_regime (3 corroboradas, 1 inconclusiva)             | divergencia do review registrada              |

@@ -1104,3 +1104,11 @@ ociosidade), aprovada e executada na mesma sessao
   docs/research/pmev/SINTESE_CONVERGENTE_REVISAO_2026-12-15.md. Divergencia Ars
   (alfa=B/P) resolvida por BR-zero; Virtus (b) atendido com derivacao anexada;
   Argus: 6/6 DOIs existem, inflacoes de escopo corrigidas.
+- `#procedimento` **Duo dirige, equipe executa (Tier0, 15/12)**: eu + Advisor
+  como duo de direcao — eu decido e distribuo, o Advisor pressiona e valida; as
+  fatias de execucao vao para a equipe Orca (Artifex implementa, Sentinela
+  verifica, Kunstwollen desenha, Argus escouteia, Ars verifica, Virtus lidera)
+  com aceite mensuravel por fatia. Manual direto fica restrito ao critico
+  irreversivel: derivacoes que viram contrato, decisoes de hipotese/veredito,
+  integracao e commits. Padrao anterior (eu+Advisor executando tudo e a equipe
+  so revisando no fim) nao se repete.
