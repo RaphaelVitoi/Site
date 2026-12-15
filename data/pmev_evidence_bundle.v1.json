@@ -2,35 +2,35 @@
   "schema": "pmev-evidence-bundle/v1",
   "seed": 20261213,
   "bootstrap_resamples": 2000,
-  "digest_amostra": "354e3a72334b9bf773254ab0e7eb3da58a0d46bcfcc53492fae748dbc8fe7954",
+  "digest_amostra": "0b74168e535c427d23dbfb3401f67b4f08f843c1a312a49e63eae0ba21e9f571",
   "funnel": {
     "tourneydata_distinct": 18476,
-    "excluded_non_nlhe": 9167,
-    "eligible_nlhe_total": 9309,
-    "eligible_with_finish": 9264,
+    "excluded_non_nlhe": 9244,
+    "eligible_nlhe_total": 9232,
+    "eligible_with_finish": 9187,
     "hands_scanned": 1995047,
-    "hands_matched_eligible_nlhe": 1113187
+    "hands_matched_eligible_nlhe": 1088717
   },
   "buckets_summary": {
     "speed_buckets": {
-      "hyper_turbo": 1142,
-      "turbo": 3780,
+      "hyper_turbo": 1137,
+      "turbo": 3755,
       "unknown_speed": 218,
-      "vanilla_regular": 4169
+      "vanilla_regular": 4122
     },
     "format_buckets": {
       "don_fifty50": 2,
-      "pko_bounty": 3062,
-      "rebuy_reentry": 57,
+      "pko_bounty": 3044,
+      "rebuy_reentry": 59,
       "satellite": 11,
-      "spin_wta": 74,
-      "vanilla_freezeout": 6103
+      "spin_wta": 77,
+      "vanilla_freezeout": 6039
     },
     "field_buckets": {
       "hu_2p": 4,
-      "mtt_181p": 2308,
-      "mtt_46_180p": 967,
-      "sng_11_45p": 5409,
+      "mtt_181p": 2305,
+      "mtt_46_180p": 950,
+      "sng_11_45p": 5352,
       "spin_3p": 150,
       "stt_4_10p": 471
     },
@@ -51,9 +51,9 @@
         "total_tourneys": 48
       },
       "hyper_turbo|pko_bounty|sng_11_45p": {
-        "train_tourneys": 170,
-        "test_tourneys": 73,
-        "total_tourneys": 243
+        "train_tourneys": 169,
+        "test_tourneys": 72,
+        "total_tourneys": 241
       },
       "hyper_turbo|pko_bounty|stt_4_10p": {
         "train_tourneys": 19,
@@ -62,8 +62,8 @@
       },
       "hyper_turbo|rebuy_reentry|sng_11_45p": {
         "train_tourneys": 6,
-        "test_tourneys": 2,
-        "total_tourneys": 8
+        "test_tourneys": 3,
+        "total_tourneys": 9
       },
       "hyper_turbo|rebuy_reentry|stt_4_10p": {
         "train_tourneys": 1,
@@ -81,19 +81,19 @@
         "total_tourneys": 73
       },
       "hyper_turbo|vanilla_freezeout|mtt_181p": {
-        "train_tourneys": 34,
+        "train_tourneys": 36,
         "test_tourneys": 15,
-        "total_tourneys": 49
+        "total_tourneys": 51
       },
       "hyper_turbo|vanilla_freezeout|mtt_46_180p": {
-        "train_tourneys": 25,
+        "train_tourneys": 26,
         "test_tourneys": 11,
-        "total_tourneys": 36
+        "total_tourneys": 37
       },
       "hyper_turbo|vanilla_freezeout|sng_11_45p": {
-        "train_tourneys": 359,
-        "test_tourneys": 154,
-        "total_tourneys": 513
+        "train_tourneys": 354,
+        "test_tourneys": 152,
+        "total_tourneys": 506
       },
       "hyper_turbo|vanilla_freezeout|stt_4_10p": {
         "train_tourneys": 71,
@@ -107,18 +107,18 @@
       },
       "turbo|pko_bounty|mtt_181p": {
         "train_tourneys": 444,
-        "test_tourneys": 190,
-        "total_tourneys": 634
+        "test_tourneys": 191,
+        "total_tourneys": 635
       },
       "turbo|pko_bounty|mtt_46_180p": {
-        "train_tourneys": 182,
-        "test_tourneys": 78,
-        "total_tourneys": 260
+        "train_tourneys": 180,
+        "test_tourneys": 77,
+        "total_tourneys": 257
       },
       "turbo|pko_bounty|sng_11_45p": {
-        "train_tourneys": 690,
-        "test_tourneys": 295,
-        "total_tourneys": 985
+        "train_tourneys": 682,
+        "test_tourneys": 293,
+        "total_tourneys": 975
       },
       "turbo|pko_bounty|stt_4_10p": {
         "train_tourneys": 29,
@@ -146,24 +146,29 @@
         "total_tourneys": 1
       },
       "turbo|spin_wta|mtt_181p": {
+        "train_tourneys": 1,
+        "test_tourneys": 1,
+        "total_tourneys": 2
+      },
+      "turbo|spin_wta|sng_11_45p": {
         "train_tourneys": 0,
         "test_tourneys": 1,
         "total_tourneys": 1
       },
       "turbo|vanilla_freezeout|mtt_181p": {
-        "train_tourneys": 549,
-        "test_tourneys": 235,
-        "total_tourneys": 784
+        "train_tourneys": 545,
+        "test_tourneys": 234,
+        "total_tourneys": 779
       },
       "turbo|vanilla_freezeout|mtt_46_180p": {
-        "train_tourneys": 139,
-        "test_tourneys": 60,
-        "total_tourneys": 199
+        "train_tourneys": 134,
+        "test_tourneys": 57,
+        "total_tourneys": 191
       },
       "turbo|vanilla_freezeout|sng_11_45p": {
-        "train_tourneys": 518,
-        "test_tourneys": 222,
-        "total_tourneys": 740
+        "train_tourneys": 517,
+        "test_tourneys": 221,
+        "total_tourneys": 738
       },
       "turbo|vanilla_freezeout|stt_4_10p": {
         "train_tourneys": 73,
@@ -221,19 +226,19 @@
         "total_tourneys": 58
       },
       "vanilla_regular|pko_bounty|mtt_181p": {
-        "train_tourneys": 97,
+        "train_tourneys": 98,
         "test_tourneys": 42,
-        "total_tourneys": 139
+        "total_tourneys": 140
       },
       "vanilla_regular|pko_bounty|mtt_46_180p": {
-        "train_tourneys": 48,
+        "train_tourneys": 47,
         "test_tourneys": 20,
-        "total_tourneys": 68
+        "total_tourneys": 67
       },
       "vanilla_regular|pko_bounty|sng_11_45p": {
-        "train_tourneys": 361,
-        "test_tourneys": 155,
-        "total_tourneys": 516
+        "train_tourneys": 358,
+        "test_tourneys": 154,
+        "total_tourneys": 512
       },
       "vanilla_regular|pko_bounty|stt_4_10p": {
         "train_tourneys": 12,
@@ -246,24 +251,29 @@
         "total_tourneys": 4
       },
       "vanilla_regular|rebuy_reentry|sng_11_45p": {
-        "train_tourneys": 8,
+        "train_tourneys": 9,
         "test_tourneys": 4,
-        "total_tourneys": 12
+        "total_tourneys": 13
+      },
+      "vanilla_regular|spin_wta|sng_11_45p": {
+        "train_tourneys": 0,
+        "test_tourneys": 1,
+        "total_tourneys": 1
       },
       "vanilla_regular|vanilla_freezeout|mtt_181p": {
-        "train_tourneys": 447,
+        "train_tourneys": 444,
         "test_tourneys": 191,
-        "total_tourneys": 638
+        "total_tourneys": 635
       },
       "vanilla_regular|vanilla_freezeout|mtt_46_180p": {
-        "train_tourneys": 244,
-        "test_tourneys": 105,
-        "total_tourneys": 349
+        "train_tourneys": 240,
+        "test_tourneys": 103,
+        "total_tourneys": 343
       },
       "vanilla_regular|vanilla_freezeout|sng_11_45p": {
-        "train_tourneys": 1637,
-        "test_tourneys": 702,
-        "total_tourneys": 2339
+        "train_tourneys": 1612,
+        "test_tourneys": 691,
+        "total_tourneys": 2303
       },
       "vanilla_regular|vanilla_freezeout|stt_4_10p": {
         "train_tourneys": 61,
@@ -421,17 +431,17 @@
       "aggression_ratio": 0.4502,
       "vpip_action_share": 0.2855,
       "kappa": 0.8498,
-      "raises": 21416,
-      "calls": 26155,
-      "folds": 119068
+      "raises": 21135,
+      "calls": 25810,
+      "folds": 117505
     },
     "hyper_turbo|rebuy_reentry": {
-      "aggression_ratio": 0.4897,
-      "vpip_action_share": 0.2534,
-      "kappa": 0.8103,
-      "raises": 545,
-      "calls": 568,
-      "folds": 3280
+      "aggression_ratio": 0.502,
+      "vpip_action_share": 0.2595,
+      "kappa": 0.798,
+      "raises": 638,
+      "calls": 633,
+      "folds": 3626
     },
     "hyper_turbo|satellite": {
       "aggression_ratio": 0.435,
@@ -450,12 +460,12 @@
       "folds": 1326
     },
     "hyper_turbo|vanilla_freezeout": {
-      "aggression_ratio": 0.5006,
-      "vpip_action_share": 0.2719,
-      "kappa": 0.7994,
-      "raises": 37132,
-      "calls": 37037,
-      "folds": 198614
+      "aggression_ratio": 0.5009,
+      "vpip_action_share": 0.2707,
+      "kappa": 0.7991,
+      "raises": 37533,
+      "calls": 37397,
+      "folds": 201904
     },
     "turbo|don_fifty50": {
       "aggression_ratio": 0.5414,
@@ -466,12 +476,12 @@
       "folds": 496
     },
     "turbo|pko_bounty": {
-      "aggression_ratio": 0.4553,
-      "vpip_action_share": 0.2717,
-      "kappa": 0.8447,
-      "raises": 224891,
-      "calls": 269067,
-      "folds": 1324097
+      "aggression_ratio": 0.4604,
+      "vpip_action_share": 0.2696,
+      "kappa": 0.8396,
+      "raises": 234634,
+      "calls": 274963,
+      "folds": 1380544
     },
     "turbo|rebuy_reentry": {
       "aggression_ratio": 0.5414,
@@ -490,20 +500,20 @@
       "folds": 43
     },
     "turbo|spin_wta": {
-      "aggression_ratio": 0.4884,
-      "vpip_action_share": 0.2291,
-      "kappa": 0.8116,
-      "raises": 63,
-      "calls": 66,
-      "folds": 434
+      "aggression_ratio": 0.5044,
+      "vpip_action_share": 0.2253,
+      "kappa": 0.7956,
+      "raises": 287,
+      "calls": 282,
+      "folds": 1957
     },
     "turbo|vanilla_freezeout": {
-      "aggression_ratio": 0.5298,
-      "vpip_action_share": 0.2355,
-      "kappa": 0.7702,
-      "raises": 210496,
-      "calls": 186799,
-      "folds": 1289588
+      "aggression_ratio": 0.5272,
+      "vpip_action_share": 0.2359,
+      "kappa": 0.7728,
+      "raises": 196652,
+      "calls": 176364,
+      "folds": 1208177
     },
     "unknown_speed|pko_bounty": {
       "aggression_ratio": 0.3955,
@@ -530,28 +540,36 @@
       "folds": 2820
     },
     "vanilla_regular|pko_bounty": {
-      "aggression_ratio": 0.4907,
-      "vpip_action_share": 0.2652,
-      "kappa": 0.8093,
-      "raises": 160005,
-      "calls": 166067,
-      "folds": 903337
+      "aggression_ratio": 0.4938,
+      "vpip_action_share": 0.264,
+      "kappa": 0.8062,
+      "raises": 145723,
+      "calls": 149399,
+      "folds": 822711
     },
     "vanilla_regular|rebuy_reentry": {
-      "aggression_ratio": 0.5593,
-      "vpip_action_share": 0.2356,
-      "kappa": 0.7407,
-      "raises": 2253,
-      "calls": 1775,
-      "folds": 13071
+      "aggression_ratio": 0.5492,
+      "vpip_action_share": 0.2381,
+      "kappa": 0.7508,
+      "raises": 2499,
+      "calls": 2051,
+      "folds": 14556
+    },
+    "vanilla_regular|spin_wta": {
+      "aggression_ratio": 0.6175,
+      "vpip_action_share": 0.2149,
+      "kappa": 0.6825,
+      "raises": 205,
+      "calls": 127,
+      "folds": 1213
     },
     "vanilla_regular|vanilla_freezeout": {
-      "aggression_ratio": 0.5495,
-      "vpip_action_share": 0.2356,
-      "kappa": 0.7505,
-      "raises": 518542,
-      "calls": 425113,
-      "folds": 3061728
+      "aggression_ratio": 0.5491,
+      "vpip_action_share": 0.2357,
+      "kappa": 0.7509,
+      "raises": 508327,
+      "calls": 417352,
+      "folds": 3002062
     }
   },
   "hypotheses": [
@@ -574,12 +592,12 @@
         "canonical_prize_ev_diff": 0.0,
         "canonical_brier_diff": 0.020482,
         "hm2_spin_control_mode": "structural_collapse_wta",
-        "hm2_spin_n_test": 22,
+        "hm2_spin_n_test": 24,
         "hm2_spin_delta_brier": {
           "mean": 0.0,
           "ci95_low": 0.0,
           "ci95_high": 0.0,
-          "n_clusters": 22
+          "n_clusters": 24
         },
         "control_passed": true
       },
@@ -592,30 +610,30 @@
           "reason": "split treino/teste insuficiente"
         },
         "hyper_turbo|pko_bounty": {
-          "n_total": 347,
-          "n_train": 243,
-          "n_test": 104,
+          "n_total": 345,
+          "n_train": 242,
+          "n_test": 103,
           "target_definition": "finish_position_top15_bounty_free",
-          "train_target_rate": 0.0823,
+          "train_target_rate": 0.0785,
           "delta_brier_oos": {
-            "mean": -0.006904,
-            "ci95_low": -0.017369,
-            "ci95_high": 0.002511,
-            "n_clusters": 104
+            "mean": -0.007098,
+            "ci95_low": -0.016273,
+            "ci95_high": 0.0017,
+            "n_clusters": 103
           },
           "verdict": "inconclusiva"
         },
         "hyper_turbo|rebuy_reentry": {
-          "n_total": 9,
+          "n_total": 10,
           "n_train": 7,
-          "n_test": 2,
+          "n_test": 3,
           "target_definition": "prize_cashout_gt_0",
           "train_target_rate": 0.0,
           "delta_brier_oos": {
             "mean": 0.0,
             "ci95_low": 0.0,
             "ci95_high": 0.0,
-            "n_clusters": 2
+            "n_clusters": 3
           },
           "verdict": "inconclusiva"
         },
@@ -648,16 +666,16 @@
           "verdict": "inconclusiva"
         },
         "hyper_turbo|vanilla_freezeout": {
-          "n_total": 694,
-          "n_train": 485,
-          "n_test": 209,
+          "n_total": 690,
+          "n_train": 483,
+          "n_test": 207,
           "target_definition": "prize_cashout_gt_0",
-          "train_target_rate": 0.134,
+          "train_target_rate": 0.1346,
           "delta_brier_oos": {
-            "mean": 0.001221,
-            "ci95_low": 2.3e-05,
-            "ci95_high": 0.002708,
-            "n_clusters": 209
+            "mean": 0.001084,
+            "ci95_low": 0.000116,
+            "ci95_high": 0.002289,
+            "n_clusters": 207
           },
           "verdict": "falsificada"
         },
@@ -669,16 +687,16 @@
           "reason": "split treino/teste insuficiente"
         },
         "turbo|pko_bounty": {
-          "n_total": 1916,
-          "n_train": 1341,
-          "n_test": 575,
+          "n_total": 1904,
+          "n_train": 1331,
+          "n_test": 573,
           "target_definition": "finish_position_top15_bounty_free",
-          "train_target_rate": 0.1066,
+          "train_target_rate": 0.1067,
           "delta_brier_oos": {
-            "mean": 7.8e-05,
-            "ci95_low": -6.3e-05,
-            "ci95_high": 0.000214,
-            "n_clusters": 575
+            "mean": 3e-06,
+            "ci95_low": -3e-06,
+            "ci95_high": 1e-05,
+            "n_clusters": 573
           },
           "verdict": "inconclusiva"
         },
@@ -697,23 +715,30 @@
           "verdict": "inconclusiva"
         },
         "turbo|spin_wta": {
-          "n_total": 1,
-          "n_train": 0,
-          "n_test": 1,
-          "verdict": "inconclusiva",
-          "reason": "split treino/teste insuficiente"
+          "n_total": 3,
+          "n_train": 1,
+          "n_test": 2,
+          "target_definition": "finish_position_eq_1_wta",
+          "train_target_rate": 0.0,
+          "delta_brier_oos": {
+            "mean": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n_clusters": 2
+          },
+          "verdict": "inconclusiva"
         },
         "turbo|vanilla_freezeout": {
-          "n_total": 1819,
-          "n_train": 1273,
-          "n_test": 546,
+          "n_total": 1804,
+          "n_train": 1263,
+          "n_test": 541,
           "target_definition": "prize_cashout_gt_0",
-          "train_target_rate": 0.2498,
+          "train_target_rate": 0.2486,
           "delta_brier_oos": {
-            "mean": -0.000888,
-            "ci95_low": -0.001645,
-            "ci95_high": -0.000112,
-            "n_clusters": 546
+            "mean": -0.000801,
+            "ci95_low": -0.001487,
+            "ci95_high": -8.6e-05,
+            "n_clusters": 541
           },
           "verdict": "corroborada"
         },
@@ -753,44 +778,51 @@
           "verdict": "inconclusiva"
         },
         "vanilla_regular|pko_bounty": {
-          "n_total": 738,
-          "n_train": 517,
-          "n_test": 221,
+          "n_total": 734,
+          "n_train": 514,
+          "n_test": 220,
           "target_definition": "finish_position_top15_bounty_free",
-          "train_target_rate": 0.06,
+          "train_target_rate": 0.0603,
           "delta_brier_oos": {
-            "mean": 0.000953,
-            "ci95_low": -0.00155,
-            "ci95_high": 0.003554,
-            "n_clusters": 221
+            "mean": 0.001289,
+            "ci95_low": -0.000828,
+            "ci95_high": 0.003474,
+            "n_clusters": 220
           },
           "verdict": "inconclusiva"
         },
         "vanilla_regular|rebuy_reentry": {
-          "n_total": 16,
-          "n_train": 11,
+          "n_total": 17,
+          "n_train": 12,
           "n_test": 5,
           "target_definition": "prize_cashout_gt_0",
-          "train_target_rate": 0.1818,
+          "train_target_rate": 0.1667,
           "delta_brier_oos": {
-            "mean": -0.044778,
-            "ci95_low": -0.111878,
-            "ci95_high": -0.004885,
+            "mean": -0.013806,
+            "ci95_low": -0.030277,
+            "ci95_high": -0.00215,
             "n_clusters": 5
           },
           "verdict": "inconclusiva"
         },
+        "vanilla_regular|spin_wta": {
+          "n_total": 1,
+          "n_train": 0,
+          "n_test": 1,
+          "verdict": "inconclusiva",
+          "reason": "split treino/teste insuficiente"
+        },
         "vanilla_regular|vanilla_freezeout": {
-          "n_total": 3409,
-          "n_train": 2387,
-          "n_test": 1022,
+          "n_total": 3364,
+          "n_train": 2355,
+          "n_test": 1009,
           "target_definition": "prize_cashout_gt_0",
-          "train_target_rate": 0.2723,
+          "train_target_rate": 0.2705,
           "delta_brier_oos": {
-            "mean": -0.001072,
-            "ci95_low": -0.002258,
-            "ci95_high": 0.000126,
-            "n_clusters": 1022
+            "mean": -0.000968,
+            "ci95_low": -0.002032,
+            "ci95_high": 6.1e-05,
+            "n_clusters": 1009
           },
           "verdict": "inconclusiva"
         }
@@ -819,28 +851,28 @@
       ],
       "by_speed_bucket": {
         "hyper_turbo": {
-          "n_tourneys": 1142,
-          "t3_hands": 10076,
-          "other_hands": 44397,
+          "n_tourneys": 1137,
+          "t3_hands": 10157,
+          "other_hands": 44652,
           "open_rate_comparison": {
-            "p1": 0.1731,
-            "p2": 0.1583,
-            "diff": 0.0148,
-            "z": 3.651,
-            "p_value": 0.000261
+            "p1": 0.1742,
+            "p2": 0.1588,
+            "diff": 0.0153,
+            "z": 3.79,
+            "p_value": 0.000151
           },
           "mfg_time_erosion_s20": 2.8408,
           "verdict": "corroborada"
         },
         "turbo": {
-          "n_tourneys": 3780,
-          "t3_hands": 74424,
-          "other_hands": 327410,
+          "n_tourneys": 3755,
+          "t3_hands": 73726,
+          "other_hands": 324589,
           "open_rate_comparison": {
-            "p1": 0.1505,
-            "p2": 0.1384,
-            "diff": 0.0121,
-            "z": 8.556,
+            "p1": 0.1502,
+            "p2": 0.1383,
+            "diff": 0.0119,
+            "z": 8.413,
             "p_value": 0.0
           },
           "mfg_time_erosion_s20": -5.8741,
@@ -861,14 +893,14 @@
           "verdict": "inconclusiva"
         },
         "vanilla_regular": {
-          "n_tourneys": 4169,
-          "t3_hands": 99523,
-          "other_hands": 438996,
+          "n_tourneys": 4122,
+          "t3_hands": 97975,
+          "other_hands": 431514,
           "open_rate_comparison": {
-            "p1": 0.1566,
-            "p2": 0.1437,
-            "diff": 0.013,
-            "z": 10.459,
+            "p1": 0.1565,
+            "p2": 0.1435,
+            "diff": 0.0131,
+            "z": 10.474,
             "p_value": 0.0
           },
           "mfg_time_erosion_s20": -11.0977,
@@ -891,33 +923,33 @@
       "regimes_evaluated": 7,
       "by_regime": {
         "hyper_turbo|pko_bounty": {
-          "faced_river_bets_spr_le_1_5": 238,
-          "observed_defense_rate": 0.7899,
+          "faced_river_bets_spr_le_1_5": 236,
+          "observed_defense_rate": 0.7839,
           "mdf_linear": 0.6579,
           "mdf_pmev": 0.6274,
           "delta_rp_assumed": 0.0819,
-          "abs_err_pmev": 0.1625,
-          "abs_err_linear": 0.132,
+          "abs_err_pmev": 0.1565,
+          "abs_err_linear": 0.126,
           "verdict": "falsificada"
         },
         "hyper_turbo|vanilla_freezeout": {
-          "faced_river_bets_spr_le_1_5": 351,
-          "observed_defense_rate": 0.7265,
+          "faced_river_bets_spr_le_1_5": 353,
+          "observed_defense_rate": 0.7195,
           "mdf_linear": 0.6579,
           "mdf_pmev": 0.6274,
           "delta_rp_assumed": 0.0819,
-          "abs_err_pmev": 0.0991,
-          "abs_err_linear": 0.0686,
+          "abs_err_pmev": 0.0921,
+          "abs_err_linear": 0.0616,
           "verdict": "falsificada"
         },
         "turbo|pko_bounty": {
-          "faced_river_bets_spr_le_1_5": 2237,
-          "observed_defense_rate": 0.7546,
+          "faced_river_bets_spr_le_1_5": 2322,
+          "observed_defense_rate": 0.7545,
           "mdf_linear": 0.6579,
           "mdf_pmev": 0.612,
           "delta_rp_assumed": 0.1182,
-          "abs_err_pmev": 0.1426,
-          "abs_err_linear": 0.0967,
+          "abs_err_pmev": 0.1425,
+          "abs_err_linear": 0.0966,
           "verdict": "falsificada"
         },
         "turbo|rebuy_reentry": {
@@ -931,33 +963,33 @@
           "verdict": "falsificada"
         },
         "turbo|vanilla_freezeout": {
-          "faced_river_bets_spr_le_1_5": 1331,
-          "observed_defense_rate": 0.7393,
+          "faced_river_bets_spr_le_1_5": 1213,
+          "observed_defense_rate": 0.7411,
           "mdf_linear": 0.6579,
           "mdf_pmev": 0.612,
           "delta_rp_assumed": 0.1182,
-          "abs_err_pmev": 0.1273,
-          "abs_err_linear": 0.0814,
+          "abs_err_pmev": 0.1291,
+          "abs_err_linear": 0.0832,
           "verdict": "falsificada"
         },
         "vanilla_regular|pko_bounty": {
-          "faced_river_bets_spr_le_1_5": 1708,
-          "observed_defense_rate": 0.7559,
+          "faced_river_bets_spr_le_1_5": 1505,
+          "observed_defense_rate": 0.7654,
           "mdf_linear": 0.6579,
           "mdf_pmev": 0.6139,
           "delta_rp_assumed": 0.114,
-          "abs_err_pmev": 0.142,
-          "abs_err_linear": 0.098,
+          "abs_err_pmev": 0.1515,
+          "abs_err_linear": 0.1075,
           "verdict": "falsificada"
         },
         "vanilla_regular|vanilla_freezeout": {
-          "faced_river_bets_spr_le_1_5": 4576,
-          "observed_defense_rate": 0.757,
+          "faced_river_bets_spr_le_1_5": 4485,
+          "observed_defense_rate": 0.7563,
           "mdf_linear": 0.6579,
           "mdf_pmev": 0.6139,
           "delta_rp_assumed": 0.114,
-          "abs_err_pmev": 0.1431,
-          "abs_err_linear": 0.0991,
+          "abs_err_pmev": 0.1424,
+          "abs_err_linear": 0.0984,
           "verdict": "falsificada"
         }
       }
@@ -978,38 +1010,38 @@
       "regimes_confirming": 8,
       "by_regime": {
         "hyper_turbo|pko_bounty": {
-          "n_tourneys": 349,
+          "n_tourneys": 347,
           "lt_10bb": {
-            "hands": 1499,
-            "tourneys": 184,
+            "hands": 1502,
+            "tourneys": 183,
             "vpip": 353,
-            "pfr": 260,
-            "shoves": 251,
-            "vpip_rate": 0.2355,
-            "pfr_rate": 0.1734,
-            "shove_rate": 0.1674
+            "pfr": 258,
+            "shoves": 249,
+            "vpip_rate": 0.235,
+            "pfr_rate": 0.1718,
+            "shove_rate": 0.1658
           },
           "20_25bb": {
-            "hands": 1563,
-            "tourneys": 227,
-            "vpip": 334,
-            "pfr": 220,
-            "shoves": 114,
-            "vpip_rate": 0.2137,
-            "pfr_rate": 0.1408,
-            "shove_rate": 0.0729
+            "hands": 1530,
+            "tourneys": 225,
+            "vpip": 328,
+            "pfr": 215,
+            "shoves": 112,
+            "vpip_rate": 0.2144,
+            "pfr_rate": 0.1405,
+            "shove_rate": 0.0732
           },
           "40_100bb": {
-            "hands": 6670,
-            "tourneys": 323,
-            "vpip": 1595,
-            "pfr": 950,
-            "shoves": 187,
-            "vpip_rate": 0.2391,
+            "hands": 6572,
+            "tourneys": 321,
+            "vpip": 1567,
+            "pfr": 936,
+            "shoves": 183,
+            "vpip_rate": 0.2384,
             "pfr_rate": 0.1424,
-            "shove_rate": 0.028
+            "shove_rate": 0.0278
           },
-          "delta_shove_10_vs_deep": 0.1394,
+          "delta_shove_10_vs_deep": 0.138,
           "h5_amortized_edge_distinct": true,
           "h7_monotonicity_across_deep": true
         },
@@ -1050,74 +1082,74 @@
           "h7_monotonicity_across_deep": false
         },
         "hyper_turbo|vanilla_freezeout": {
-          "n_tourneys": 699,
+          "n_tourneys": 695,
           "lt_10bb": {
-            "hands": 3353,
-            "tourneys": 427,
-            "vpip": 902,
-            "pfr": 675,
-            "shoves": 657,
-            "vpip_rate": 0.269,
-            "pfr_rate": 0.2013,
-            "shove_rate": 0.1959
+            "hands": 3387,
+            "tourneys": 424,
+            "vpip": 901,
+            "pfr": 676,
+            "shoves": 658,
+            "vpip_rate": 0.266,
+            "pfr_rate": 0.1996,
+            "shove_rate": 0.1943
           },
           "20_25bb": {
-            "hands": 3078,
-            "tourneys": 497,
-            "vpip": 721,
-            "pfr": 504,
-            "shoves": 242,
-            "vpip_rate": 0.2342,
-            "pfr_rate": 0.1637,
-            "shove_rate": 0.0786
+            "hands": 3126,
+            "tourneys": 493,
+            "vpip": 736,
+            "pfr": 512,
+            "shoves": 240,
+            "vpip_rate": 0.2354,
+            "pfr_rate": 0.1638,
+            "shove_rate": 0.0768
           },
           "40_100bb": {
-            "hands": 10409,
-            "tourneys": 620,
-            "vpip": 2430,
-            "pfr": 1528,
-            "shoves": 250,
-            "vpip_rate": 0.2335,
-            "pfr_rate": 0.1468,
-            "shove_rate": 0.024
+            "hands": 10679,
+            "tourneys": 618,
+            "vpip": 2521,
+            "pfr": 1585,
+            "shoves": 261,
+            "vpip_rate": 0.2361,
+            "pfr_rate": 0.1484,
+            "shove_rate": 0.0244
           },
-          "delta_shove_10_vs_deep": 0.1719,
+          "delta_shove_10_vs_deep": 0.1699,
           "h5_amortized_edge_distinct": true,
           "h7_monotonicity_across_deep": true
         },
         "turbo|pko_bounty": {
-          "n_tourneys": 1920,
+          "n_tourneys": 1908,
           "lt_10bb": {
-            "hands": 6640,
-            "tourneys": 923,
-            "vpip": 1253,
-            "pfr": 933,
-            "shoves": 909,
-            "vpip_rate": 0.1887,
-            "pfr_rate": 0.1405,
-            "shove_rate": 0.1369
+            "hands": 6677,
+            "tourneys": 915,
+            "vpip": 1247,
+            "pfr": 929,
+            "shoves": 905,
+            "vpip_rate": 0.1868,
+            "pfr_rate": 0.1391,
+            "shove_rate": 0.1355
           },
           "20_25bb": {
-            "hands": 16353,
-            "tourneys": 1489,
-            "vpip": 3183,
-            "pfr": 2085,
-            "shoves": 868,
-            "vpip_rate": 0.1946,
-            "pfr_rate": 0.1275,
-            "shove_rate": 0.0531
+            "hands": 16274,
+            "tourneys": 1478,
+            "vpip": 3178,
+            "pfr": 2084,
+            "shoves": 871,
+            "vpip_rate": 0.1953,
+            "pfr_rate": 0.1281,
+            "shove_rate": 0.0535
           },
           "40_100bb": {
-            "hands": 90615,
-            "tourneys": 1837,
-            "vpip": 20459,
-            "pfr": 12647,
-            "shoves": 2217,
-            "vpip_rate": 0.2258,
-            "pfr_rate": 0.1396,
-            "shove_rate": 0.0245
+            "hands": 90146,
+            "tourneys": 1825,
+            "vpip": 20402,
+            "pfr": 12616,
+            "shoves": 2215,
+            "vpip_rate": 0.2263,
+            "pfr_rate": 0.14,
+            "shove_rate": 0.0246
           },
-          "delta_shove_10_vs_deep": 0.1124,
+          "delta_shove_10_vs_deep": 0.1109,
           "h5_amortized_edge_distinct": true,
           "h7_monotonicity_across_deep": true
         },
@@ -1158,110 +1190,110 @@
           "h7_monotonicity_across_deep": true
         },
         "turbo|vanilla_freezeout": {
-          "n_tourneys": 1827,
+          "n_tourneys": 1812,
           "lt_10bb": {
-            "hands": 11483,
-            "tourneys": 1073,
-            "vpip": 2003,
-            "pfr": 1505,
-            "shoves": 1457,
-            "vpip_rate": 0.1744,
-            "pfr_rate": 0.1311,
-            "shove_rate": 0.1269
+            "hands": 11262,
+            "tourneys": 1063,
+            "vpip": 1958,
+            "pfr": 1471,
+            "shoves": 1424,
+            "vpip_rate": 0.1739,
+            "pfr_rate": 0.1306,
+            "shove_rate": 0.1264
           },
           "20_25bb": {
-            "hands": 19456,
-            "tourneys": 1475,
-            "vpip": 3915,
-            "pfr": 2656,
-            "shoves": 1046,
-            "vpip_rate": 0.2012,
-            "pfr_rate": 0.1365,
-            "shove_rate": 0.0538
+            "hands": 19191,
+            "tourneys": 1461,
+            "vpip": 3844,
+            "pfr": 2607,
+            "shoves": 1025,
+            "vpip_rate": 0.2003,
+            "pfr_rate": 0.1358,
+            "shove_rate": 0.0534
           },
           "40_100bb": {
-            "hands": 70891,
-            "tourneys": 1742,
-            "vpip": 16460,
-            "pfr": 10219,
-            "shoves": 1733,
-            "vpip_rate": 0.2322,
-            "pfr_rate": 0.1442,
-            "shove_rate": 0.0244
+            "hands": 69914,
+            "tourneys": 1729,
+            "vpip": 16204,
+            "pfr": 10049,
+            "shoves": 1691,
+            "vpip_rate": 0.2318,
+            "pfr_rate": 0.1437,
+            "shove_rate": 0.0242
           },
-          "delta_shove_10_vs_deep": 0.1025,
+          "delta_shove_10_vs_deep": 0.1022,
           "h5_amortized_edge_distinct": true,
           "h7_monotonicity_across_deep": true
         },
         "vanilla_regular|pko_bounty": {
-          "n_tourneys": 740,
+          "n_tourneys": 736,
           "lt_10bb": {
-            "hands": 2187,
+            "hands": 2227,
             "tourneys": 319,
-            "vpip": 470,
-            "pfr": 360,
-            "shoves": 352,
-            "vpip_rate": 0.2149,
-            "pfr_rate": 0.1646,
-            "shove_rate": 0.161
+            "vpip": 468,
+            "pfr": 359,
+            "shoves": 351,
+            "vpip_rate": 0.2101,
+            "pfr_rate": 0.1612,
+            "shove_rate": 0.1576
           },
           "20_25bb": {
-            "hands": 6594,
-            "tourneys": 540,
-            "vpip": 1275,
-            "pfr": 855,
-            "shoves": 340,
-            "vpip_rate": 0.1934,
-            "pfr_rate": 0.1297,
-            "shove_rate": 0.0516
+            "hands": 6619,
+            "tourneys": 536,
+            "vpip": 1262,
+            "pfr": 841,
+            "shoves": 332,
+            "vpip_rate": 0.1907,
+            "pfr_rate": 0.1271,
+            "shove_rate": 0.0502
           },
           "40_100bb": {
-            "hands": 43664,
-            "tourneys": 718,
-            "vpip": 10231,
-            "pfr": 6335,
-            "shoves": 1013,
-            "vpip_rate": 0.2343,
-            "pfr_rate": 0.1451,
+            "hands": 43456,
+            "tourneys": 715,
+            "vpip": 10191,
+            "pfr": 6312,
+            "shoves": 1009,
+            "vpip_rate": 0.2345,
+            "pfr_rate": 0.1453,
             "shove_rate": 0.0232
           },
-          "delta_shove_10_vs_deep": 0.1378,
+          "delta_shove_10_vs_deep": 0.1344,
           "h5_amortized_edge_distinct": true,
           "h7_monotonicity_across_deep": true
         },
         "vanilla_regular|vanilla_freezeout": {
-          "n_tourneys": 3413,
+          "n_tourneys": 3368,
           "lt_10bb": {
-            "hands": 16385,
-            "tourneys": 1889,
-            "vpip": 3427,
-            "pfr": 2680,
-            "shoves": 2626,
-            "vpip_rate": 0.2092,
-            "pfr_rate": 0.1636,
-            "shove_rate": 0.1603
+            "hands": 15936,
+            "tourneys": 1859,
+            "vpip": 3340,
+            "pfr": 2608,
+            "shoves": 2556,
+            "vpip_rate": 0.2096,
+            "pfr_rate": 0.1637,
+            "shove_rate": 0.1604
           },
           "20_25bb": {
-            "hands": 42067,
-            "tourneys": 2793,
-            "vpip": 8462,
-            "pfr": 5784,
-            "shoves": 2276,
-            "vpip_rate": 0.2012,
-            "pfr_rate": 0.1375,
-            "shove_rate": 0.0541
+            "hands": 41336,
+            "tourneys": 2752,
+            "vpip": 8311,
+            "pfr": 5676,
+            "shoves": 2226,
+            "vpip_rate": 0.2011,
+            "pfr_rate": 0.1373,
+            "shove_rate": 0.0539
           },
           "40_100bb": {
-            "hands": 187550,
-            "tourneys": 3325,
-            "vpip": 42952,
-            "pfr": 27302,
-            "shoves": 4366,
-            "vpip_rate": 0.229,
-            "pfr_rate": 0.1456,
-            "shove_rate": 0.0233
+            "hands": 183943,
+            "tourneys": 3281,
+            "vpip": 42088,
+            "pfr": 26724,
+            "shoves": 4227,
+            "vpip_rate": 0.2288,
+            "pfr_rate": 0.1453,
+            "shove_rate": 0.023
           },
-          "delta_shove_10_vs_deep": 0.137,
+          "delta_shove_10_vs_deep": 0.1374,
           "h5_amortized_edge_distinct": true,
           "h7_monotonicity_across_deep": true
         }
@@ -1290,64 +1322,64 @@
       },
       "offline_kkt_oos": {
         "converged": true,
-        "initial_loss": 0.211932,
-        "final_loss": 0.010437,
+        "initial_loss": 0.212891,
+        "final_loss": 0.010205,
         "theta_opt": [
-          -2.2916,
-          -0.2164
+          -2.2897,
+          -0.2133
         ],
         "mean_kl_aqre_oos": 0.0025,
-        "mean_kl_nash_oos": 9.8078,
-        "mean_aqre_exploit_gain_oos": 0.0018
+        "mean_kl_nash_oos": 9.8062,
+        "mean_aqre_exploit_gain_oos": 0.0025
       },
       "by_regime_oos": {
         "hyper_turbo|pko_bounty": {
-          "kl_empirical_vs_aqre": 0.0035,
-          "kl_empirical_vs_nash": 8.7811,
-          "aqre_exploit_gain_vs_nash": 0.0004,
-          "nash_value": -0.1675
+          "kl_empirical_vs_aqre": 0.0037,
+          "kl_empirical_vs_nash": 8.777,
+          "aqre_exploit_gain_vs_nash": 0.0021,
+          "nash_value": -0.168
         },
         "hyper_turbo|spin_wta": {
-          "kl_empirical_vs_aqre": 0.0017,
+          "kl_empirical_vs_aqre": 0.0016,
           "kl_empirical_vs_nash": 10.2524,
-          "aqre_exploit_gain_vs_nash": -0.0216,
-          "nash_value": -0.1675
+          "aqre_exploit_gain_vs_nash": -0.0212,
+          "nash_value": -0.168
         },
         "hyper_turbo|vanilla_freezeout": {
           "kl_empirical_vs_aqre": 0.0,
-          "kl_empirical_vs_nash": 9.7473,
-          "aqre_exploit_gain_vs_nash": 0.0055,
-          "nash_value": -0.1675
+          "kl_empirical_vs_nash": 9.7182,
+          "aqre_exploit_gain_vs_nash": 0.0068,
+          "nash_value": -0.168
         },
         "turbo|pko_bounty": {
-          "kl_empirical_vs_aqre": 0.0053,
-          "kl_empirical_vs_nash": 8.5901,
-          "aqre_exploit_gain_vs_nash": 0.0006,
-          "nash_value": -0.1675
+          "kl_empirical_vs_aqre": 0.0052,
+          "kl_empirical_vs_nash": 8.6107,
+          "aqre_exploit_gain_vs_nash": 0.001,
+          "nash_value": -0.168
         },
         "turbo|rebuy_reentry": {
-          "kl_empirical_vs_aqre": 0.0014,
+          "kl_empirical_vs_aqre": 0.0013,
           "kl_empirical_vs_nash": 10.192,
-          "aqre_exploit_gain_vs_nash": 0.0255,
-          "nash_value": -0.1675
+          "aqre_exploit_gain_vs_nash": 0.0257,
+          "nash_value": -0.168
         },
         "turbo|vanilla_freezeout": {
-          "kl_empirical_vs_aqre": 0.0026,
+          "kl_empirical_vs_aqre": 0.0025,
           "kl_empirical_vs_nash": 10.3942,
-          "aqre_exploit_gain_vs_nash": 0.0022,
-          "nash_value": -0.1675
+          "aqre_exploit_gain_vs_nash": 0.0026,
+          "nash_value": -0.168
         },
         "vanilla_regular|pko_bounty": {
           "kl_empirical_vs_aqre": 0.0,
-          "kl_empirical_vs_nash": 9.7327,
-          "aqre_exploit_gain_vs_nash": -0.0004,
-          "nash_value": -0.1675
+          "kl_empirical_vs_nash": 9.7556,
+          "aqre_exploit_gain_vs_nash": 0.0005,
+          "nash_value": -0.168
         },
         "vanilla_regular|vanilla_freezeout": {
-          "kl_empirical_vs_aqre": 0.0058,
-          "kl_empirical_vs_nash": 10.7724,
-          "aqre_exploit_gain_vs_nash": 0.002,
-          "nash_value": -0.1675
+          "kl_empirical_vs_aqre": 0.0054,
+          "kl_empirical_vs_nash": 10.7494,
+          "aqre_exploit_gain_vs_nash": 0.0023,
+          "nash_value": -0.168
         }
       }
     },
@@ -1404,21 +1436,21 @@
       "hm2_free_bets_by_regime": {
         "hyper_turbo|pko_bounty": {
           "early": {
-            "bets": 3356,
-            "ge_50pct": 1169,
-            "ge_50pct_rate": 0.3483
+            "bets": 3333,
+            "ge_50pct": 1154,
+            "ge_50pct_rate": 0.3462
           },
           "late_ft": {
-            "bets": 4427,
-            "ge_50pct": 1775,
-            "ge_50pct_rate": 0.4009
+            "bets": 4353,
+            "ge_50pct": 1730,
+            "ge_50pct_rate": 0.3974
           },
           "late_minus_early": {
-            "p1": 0.4009,
-            "p2": 0.3483,
-            "diff": 0.0526,
-            "z": 4.74,
-            "p_value": 2e-06
+            "p1": 0.3974,
+            "p2": 0.3462,
+            "diff": 0.0512,
+            "z": 4.594,
+            "p_value": 4e-06
           },
           "verdict": "falsificada"
         },
@@ -1444,40 +1476,40 @@
         },
         "hyper_turbo|vanilla_freezeout": {
           "early": {
-            "bets": 3099,
-            "ge_50pct": 1071,
-            "ge_50pct_rate": 0.3456
+            "bets": 3156,
+            "ge_50pct": 1088,
+            "ge_50pct_rate": 0.3447
           },
           "late_ft": {
-            "bets": 9136,
-            "ge_50pct": 3738,
-            "ge_50pct_rate": 0.4092
+            "bets": 9226,
+            "ge_50pct": 3792,
+            "ge_50pct_rate": 0.411
           },
           "late_minus_early": {
-            "p1": 0.4092,
-            "p2": 0.3456,
-            "diff": 0.0636,
-            "z": 6.259,
+            "p1": 0.411,
+            "p2": 0.3447,
+            "diff": 0.0663,
+            "z": 6.577,
             "p_value": 0.0
           },
           "verdict": "falsificada"
         },
         "turbo|pko_bounty": {
           "early": {
-            "bets": 34348,
-            "ge_50pct": 12107,
-            "ge_50pct_rate": 0.3525
+            "bets": 34486,
+            "ge_50pct": 12134,
+            "ge_50pct_rate": 0.3519
           },
           "late_ft": {
-            "bets": 54203,
-            "ge_50pct": 26454,
-            "ge_50pct_rate": 0.4881
+            "bets": 56065,
+            "ge_50pct": 27250,
+            "ge_50pct_rate": 0.486
           },
           "late_minus_early": {
-            "p1": 0.4881,
-            "p2": 0.3525,
-            "diff": 0.1356,
-            "z": 39.648,
+            "p1": 0.486,
+            "p2": 0.3519,
+            "diff": 0.1342,
+            "z": 39.553,
             "p_value": 0.0
           },
           "verdict": "falsificada"
@@ -1504,20 +1536,20 @@
         },
         "turbo|vanilla_freezeout": {
           "early": {
-            "bets": 6856,
-            "ge_50pct": 2508,
-            "ge_50pct_rate": 0.3658
+            "bets": 6224,
+            "ge_50pct": 2295,
+            "ge_50pct_rate": 0.3687
           },
           "late_ft": {
-            "bets": 62200,
-            "ge_50pct": 30766,
-            "ge_50pct_rate": 0.4946
+            "bets": 59407,
+            "ge_50pct": 29561,
+            "ge_50pct_rate": 0.4976
           },
           "late_minus_early": {
-            "p1": 0.4946,
-            "p2": 0.3658,
-            "diff": 0.1288,
-            "z": 20.259,
+            "p1": 0.4976,
+            "p2": 0.3687,
+            "diff": 0.1289,
+            "z": 19.353,
             "p_value": 0.0
           },
           "verdict": "falsificada"
@@ -1564,40 +1596,40 @@
         },
         "vanilla_regular|pko_bounty": {
           "early": {
-            "bets": 19242,
-            "ge_50pct": 7154,
-            "ge_50pct_rate": 0.3718
+            "bets": 16287,
+            "ge_50pct": 6128,
+            "ge_50pct_rate": 0.3763
           },
           "late_ft": {
-            "bets": 39675,
-            "ge_50pct": 17632,
-            "ge_50pct_rate": 0.4444
+            "bets": 37313,
+            "ge_50pct": 16659,
+            "ge_50pct_rate": 0.4465
           },
           "late_minus_early": {
-            "p1": 0.4444,
-            "p2": 0.3718,
-            "diff": 0.0726,
-            "z": 16.745,
+            "p1": 0.4465,
+            "p2": 0.3763,
+            "diff": 0.0702,
+            "z": 15.124,
             "p_value": 0.0
           },
           "verdict": "falsificada"
         },
         "vanilla_regular|vanilla_freezeout": {
           "early": {
-            "bets": 26616,
-            "ge_50pct": 10409,
-            "ge_50pct_rate": 0.3911
+            "bets": 26054,
+            "ge_50pct": 10207,
+            "ge_50pct_rate": 0.3918
           },
           "late_ft": {
-            "bets": 140946,
-            "ge_50pct": 64224,
-            "ge_50pct_rate": 0.4557
+            "bets": 138452,
+            "ge_50pct": 63190,
+            "ge_50pct_rate": 0.4564
           },
           "late_minus_early": {
-            "p1": 0.4557,
-            "p2": 0.3911,
+            "p1": 0.4564,
+            "p2": 0.3918,
             "diff": 0.0646,
-            "z": 19.443,
+            "z": 19.256,
             "p_value": 0.0
           },
           "verdict": "falsificada"
@@ -1632,21 +1664,21 @@
       "by_regime": {
         "hyper_turbo|pko_bounty": {
           "cl_vice_3bet": {
-            "faced": 3274,
-            "three_bets": 232,
-            "rate": 0.0709
+            "faced": 3237,
+            "three_bets": 227,
+            "rate": 0.0701
           },
           "others_3bet": {
-            "faced": 12900,
-            "three_bets": 908,
-            "rate": 0.0704
+            "faced": 12733,
+            "three_bets": 890,
+            "rate": 0.0699
           },
           "z_test": {
-            "p1": 0.0709,
-            "p2": 0.0704,
-            "diff": 0.0005,
-            "z": 0.095,
-            "p_value": 0.92465
+            "p1": 0.0701,
+            "p2": 0.0699,
+            "diff": 0.0002,
+            "z": 0.046,
+            "p_value": 0.963532
           },
           "verdict": "inconclusiva"
         },
@@ -1672,41 +1704,41 @@
         },
         "hyper_turbo|vanilla_freezeout": {
           "cl_vice_3bet": {
-            "faced": 6298,
-            "three_bets": 480,
-            "rate": 0.0762
+            "faced": 6480,
+            "three_bets": 490,
+            "rate": 0.0756
           },
           "others_3bet": {
-            "faced": 22416,
-            "three_bets": 1593,
-            "rate": 0.0711
+            "faced": 22589,
+            "three_bets": 1601,
+            "rate": 0.0709
           },
           "z_test": {
-            "p1": 0.0762,
-            "p2": 0.0711,
-            "diff": 0.0051,
-            "z": 1.395,
-            "p_value": 0.162985
+            "p1": 0.0756,
+            "p2": 0.0709,
+            "diff": 0.0047,
+            "z": 1.302,
+            "p_value": 0.192786
           },
           "verdict": "inconclusiva"
         },
         "turbo|pko_bounty": {
           "cl_vice_3bet": {
-            "faced": 39256,
-            "three_bets": 2491,
-            "rate": 0.0635
+            "faced": 39299,
+            "three_bets": 2504,
+            "rate": 0.0637
           },
           "others_3bet": {
-            "faced": 135395,
-            "three_bets": 8213,
+            "faced": 134486,
+            "three_bets": 8159,
             "rate": 0.0607
           },
           "z_test": {
-            "p1": 0.0635,
+            "p1": 0.0637,
             "p2": 0.0607,
-            "diff": 0.0028,
-            "z": 2.033,
-            "p_value": 0.042019
+            "diff": 0.003,
+            "z": 2.215,
+            "p_value": 0.026736
           },
           "verdict": "inconclusiva"
         },
@@ -1732,21 +1764,21 @@
         },
         "turbo|vanilla_freezeout": {
           "cl_vice_3bet": {
-            "faced": 35613,
-            "three_bets": 2177,
-            "rate": 0.0611
+            "faced": 34669,
+            "three_bets": 2111,
+            "rate": 0.0609
           },
           "others_3bet": {
-            "faced": 122410,
-            "three_bets": 7149,
-            "rate": 0.0584
+            "faced": 120978,
+            "three_bets": 7016,
+            "rate": 0.058
           },
           "z_test": {
-            "p1": 0.0611,
-            "p2": 0.0584,
-            "diff": 0.0027,
-            "z": 1.922,
-            "p_value": 0.054578
+            "p1": 0.0609,
+            "p2": 0.058,
+            "diff": 0.0029,
+            "z": 2.023,
+            "p_value": 0.043024
           },
           "verdict": "inconclusiva"
         },
@@ -1792,40 +1824,40 @@
         },
         "vanilla_regular|pko_bounty": {
           "cl_vice_3bet": {
-            "faced": 20610,
-            "three_bets": 1477,
-            "rate": 0.0717
+            "faced": 20585,
+            "three_bets": 1469,
+            "rate": 0.0714
           },
           "others_3bet": {
-            "faced": 60053,
-            "three_bets": 3749,
-            "rate": 0.0624
+            "faced": 59603,
+            "three_bets": 3714,
+            "rate": 0.0623
           },
           "z_test": {
-            "p1": 0.0717,
-            "p2": 0.0624,
-            "diff": 0.0092,
-            "z": 4.648,
-            "p_value": 3e-06
+            "p1": 0.0714,
+            "p2": 0.0623,
+            "diff": 0.0091,
+            "z": 4.553,
+            "p_value": 5e-06
           },
           "verdict": "inconclusiva"
         },
         "vanilla_regular|vanilla_freezeout": {
           "cl_vice_3bet": {
-            "faced": 89351,
-            "three_bets": 6028,
-            "rate": 0.0675
+            "faced": 87305,
+            "three_bets": 5880,
+            "rate": 0.0674
           },
           "others_3bet": {
-            "faced": 292770,
-            "three_bets": 18392,
-            "rate": 0.0628
+            "faced": 286884,
+            "three_bets": 17993,
+            "rate": 0.0627
           },
           "z_test": {
-            "p1": 0.0675,
-            "p2": 0.0628,
+            "p1": 0.0674,
+            "p2": 0.0627,
             "diff": 0.0046,
-            "z": 4.967,
+            "z": 4.903,
             "p_value": 1e-06
           },
           "verdict": "inconclusiva"
@@ -1849,19 +1881,19 @@
         "pmev_falsification.evaluate_bic_parsimony",
         "pmev_kkt_implicit"
       ],
-      "n_train_tournaments": 6429,
-      "n_test_tournaments": 2758,
-      "log_lik_dynamic_oos": -1285.6441,
-      "log_lik_full_oos": -1254.6719,
-      "log_likelihood_gain": 61.9444,
-      "bic_dynamic": 2595.0551,
-      "bic_full": 2556.8775,
-      "delta_bic": -38.1776,
-      "complexity_penalty": 23.7668,
+      "n_train_tournaments": 6372,
+      "n_test_tournaments": 2735,
+      "log_lik_dynamic_oos": -1271.0956,
+      "log_lik_full_oos": -1239.9413,
+      "log_likelihood_gain": 62.3087,
+      "bic_dynamic": 2565.9329,
+      "bic_full": 2527.3658,
+      "delta_bic": -38.5671,
+      "complexity_penalty": 23.7417,
       "expansion_admissible": true
     }
   ],
-  "bundle_sha256": "f4467f61e5c517ad6b1afb2b966285832bb93ba16bd9c603c0488b17b5c84531",
-  "generated_at": "2026-12-15T18:16:52+00:00",
-  "runtime_seconds": 18.21
+  "bundle_sha256": "9c1bb240ec661b918f4d3db3cc6128fe334df5198b2747498da8a5d949c22fee",
+  "generated_at": "2026-12-15T18:56:49+00:00",
+  "runtime_seconds": 77.91
 }

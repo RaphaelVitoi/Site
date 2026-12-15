@@ -350,7 +350,7 @@ def _compute_tournament_metadata(
     ts_agg AS (
       SELECT
         tourneynumber,
-        any_value(coalesce(tourneysummarytext, '')) AS summary_text
+        string_agg(DISTINCT coalesce(tourneysummarytext, ''), ' ') AS summary_text
       FROM read_parquet(?)
       WHERE tourneynumber IS NOT NULL AND tourneynumber != ''
       GROUP BY tourneynumber
@@ -358,7 +358,7 @@ def _compute_tournament_metadata(
     hh_levels AS (
       SELECT
         tourneynumber,
-        any_value(substr(handhistory, 1, 320)) AS sample_header,
+        min(substr(handhistory, 1, 320)) AS sample_header,
         regexp_extract(
           handhistory,
           '(?:Level\\s+([IVXLC]+|\\d+)|Level:(\\d+)|(\\$[\\d,.]+/\\$[\\d,.]+\\s+Blinds))',
@@ -373,7 +373,7 @@ def _compute_tournament_metadata(
     hh_dur AS (
       SELECT
         tourneynumber,
-        any_value(sample_header) AS sample_header,
+        string_agg(DISTINCT sample_header, ' ') AS sample_header,
         count(DISTINCT CASE WHEN blind_key != '' THEN blind_key END) AS n_distinct_levels,
         median(CASE WHEN blind_key != '' AND epoch(lvl_max_ts) > epoch(lvl_min_ts)
                THEN (epoch(lvl_max_ts) - epoch(lvl_min_ts)) / 60.0 ELSE NULL END) AS median_lvl_min
@@ -787,6 +787,7 @@ def _extract_hand_panels_duckdb(
           FROM read_parquet(?) hh
           INNER JOIN regime_tbl r USING (tourneynumber)
           WHERE hh.tourneynumber IS NOT NULL AND hh.tourneynumber != ''
+          ORDER BY hh.tourneynumber, hh.handtimestamp, hh.handhistory
           LIMIT ?
         ),
         sliced AS (
@@ -970,6 +971,7 @@ def _extract_hand_panels_duckdb(
           sum(CASE WHEN seat_count <= 9 AND n_raises >= 2 AND hero_pfr AND hero_stack < coalesce(vice_stk, 0.0) THEN 1 ELSE 0 END) AS ft_oth_3b
         FROM hand_features
         GROUP BY 1
+        ORDER BY 1
         """
     ).fetchall()
 
@@ -997,6 +999,7 @@ def _extract_hand_panels_duckdb(
         FROM hand_features
         WHERE hero_bb IS NOT NULL
         GROUP BY 1, 2
+        ORDER BY 1, 2
         """
     ).fetchall()
     _apply_stack_bucket_rows(by_split_sf, rows_stk)
@@ -1029,6 +1032,7 @@ def _extract_hand_panels_duckdb(
           sum(CASE WHEN riv_resp = 'folds' THEN 1 ELSE 0 END) AS folds
         FROM r_calc
         GROUP BY 1, 2, 3
+        ORDER BY 1, 2, 3
         """
     ).fetchall()
     _apply_river_defense_rows(by_split_sf, rows_riv)

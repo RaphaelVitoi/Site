@@ -1104,6 +1104,13 @@ ociosidade), aprovada e executada na mesma sessao
   docs/research/pmev/SINTESE_CONVERGENTE_REVISAO_2026-12-15.md. Divergencia Ars
   (alfa=B/P) resolvida por BR-zero; Virtus (b) atendido com derivacao anexada;
   Argus: 6/6 DOIs existem, inflacoes de escopo corrigidas.
+- `#fato` **Determinismo do feeder lavrado (15/12, execucao Artifex)**: causa
+  raiz = `any_value()` DuckDB em 3 agregacoes (linha arbitraria em scan paralelo
+  flipava classificacao de borda); fix com `string_agg(DISTINCT)`/`min()` +
+  ORDER BY estavel. Verificado por mim: 2 regeneracoes byte-identicas em
+  bundle_sha256/digest (regen independente minha conferiu), veredictos H1-H12
+  estaveis, elegiveis NLHE assentam em 9232 pela semantica de uniao (qualquer
+  summary nao-NLHE exclui) — delta_bic -38,57.
 - `#procedimento` **Duo dirige, equipe executa (Tier0, 15/12)**: eu + Advisor
   como duo de direcao — eu decido e distribuo, o Advisor pressiona e valida; as
   fatias de execucao vao para a equipe Orca (Artifex implementa, Sentinela

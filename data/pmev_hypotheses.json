@@ -14,7 +14,7 @@
         "engine/pmev_hypothesis_solver_bridge.py",
         "engine/pmev_mfg_1d.py"
       ],
-      "nota": "Confronto OOS reproduzivel (`verdict=parcial_por_regime`): canonical non-WTA delta Brier=-0.047287, Spearman MFG-ICM=1.0; HM2 MLE: 1 corroborada, 1 falsificada, 15 inconclusivas em 17 celulas (suporte principal via canal canonico non-WTA); controle negativo spin_wta passed=True (canonical prize_ev_diff=0.0, brier_lugar_diff=0.020482, hm2_spin_control_mode=structural_collapse_wta). FGS segue ausente (limitation declarada em pmev_evidence_bundle.v1.json). Superioridade apenas preditiva ate existir benchmark decisional FGS/piSCO (piSCO como baseline prospectivo, nao implementado) — qualidade de controle prevalece sobre acuracia pontual (revisao sistematica 2026-12-15, secao 4.2)."
+      "nota": "Confronto OOS reproduzivel (`verdict=parcial_por_regime`): canonical non-WTA delta Brier=-0.047287, Spearman MFG-ICM=1.0; HM2 MLE: 1 corroborada, 1 falsificada, 16 inconclusivas em 18 celulas (suporte principal via canal canonico non-WTA); controle negativo spin_wta passed=True (canonical prize_ev_diff=0.0, brier_lugar_diff=0.020482, hm2_spin_control_mode=structural_collapse_wta). FGS segue ausente (limitation declarada em pmev_evidence_bundle.v1.json). Superioridade apenas preditiva ate existir benchmark decisional FGS/piSCO (piSCO como baseline prospectivo, nao implementado) — qualidade de controle prevalece sobre acuracia pontual (revisao sistematica 2026-12-15, secao 4.2)."
     },
     {
       "id": "H2",
@@ -38,7 +38,7 @@
         "engine/pmev_empirical_feeder.py",
         "engine/pmev_mfg_1d.py"
       ],
-      "nota": "Canal HM2+MFG 1D reproduzivel (`verdict=parcial_por_regime`) em speed_buckets [hyper_turbo:corroborada(n=1142), turbo:corroborada(n=3780), unknown_speed:inconclusiva(n=186), vanilla_regular:corroborada(n=4169)]. Sem HRC static-tree externo. A revisao sistematica de 2026-12-15 alega inversao em hyper_turbo nao reproduzida neste bundle — divergencia registrada na sintese convergente; veredicto prevalece para o estimando declarado."
+      "nota": "Canal HM2+MFG 1D reproduzivel (`verdict=parcial_por_regime`) em speed_buckets [hyper_turbo:corroborada(n=1137), turbo:corroborada(n=3755), unknown_speed:inconclusiva(n=186), vanilla_regular:corroborada(n=4122)]. Sem HRC static-tree externo. A revisao sistematica de 2026-12-15 alega inversao em hyper_turbo nao reproduzida neste bundle — divergencia registrada na sintese convergente; veredicto prevalece para o estimando declarado."
     },
     {
       "id": "H4",
@@ -81,7 +81,7 @@
         "engine/solver_portfolio.py",
         "engine/bayesian_range.py"
       ],
-      "nota": "Equilibrio PDHG vs HiGHS LP (|diff|=0.0) + KKT OOS AQRE vs Nash (`verdict=corroborada`, KL_AQRE=0.0025 vs KL_Nash=9.8078) + EFE=0.1616 bits."
+      "nota": "Equilibrio PDHG vs HiGHS LP (|diff|=0.0) + KKT OOS AQRE vs Nash (`verdict=corroborada`, KL_AQRE=0.0025 vs KL_Nash=9.8062) + EFE=0.1616 bits."
     },
     {
       "id": "H7",
@@ -162,7 +162,7 @@
         "engine/pmev_pipeline.py",
         "engine/pmev_hypothesis_solver_bridge.py"
       ],
-      "nota": "Parcimonia BIC OOS em 2758 torneios de teste HM2 (`verdict=falsificada`, delta_BIC=-38.1776, expansion_admissible=True). Convencao delta_bic=bic_f-bic_d (pmev_falsification.evaluate_bic_parsimony); veredito falsificada mantido apos re-auditoria da revisao 2026-12-15, que lia o sinal invertido."
+      "nota": "Parcimonia BIC OOS em 2735 torneios de teste HM2 (`verdict=falsificada`, delta_BIC=-38.5671, expansion_admissible=True). Convencao delta_bic=bic_f-bic_d (pmev_falsification.evaluate_bic_parsimony); veredito falsificada mantido apos re-auditoria da revisao 2026-12-15, que lia o sinal invertido."
     }
   ]
 }
