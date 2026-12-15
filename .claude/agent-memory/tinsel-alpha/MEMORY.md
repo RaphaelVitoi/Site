@@ -1083,3 +1083,15 @@ ociosidade), aprovada e executada na mesma sessao
   60s; testado nos 3 cenarios (normal anexa, mesmo minuto nao anexa, orca
   ausente sai limpo). `memtrend.jsonl` e `*.lnk.bak-*` fora do git via
   `.git/info/exclude` (runtime data local, nao versionar).
+- `#fato` **Advisor em Balanced (15/12, decisao do Tier0)**: nivel trocado de
+  Frequent p/ Balanced apos rajada de auto-reviews (incl. LGTM duplicado pos-
+  commit 8a61db80); `advisorLevel: balanced` no settings do plugin. O
+  procedimento pre-commit manual segue valendo — Balanced cobre sanity-check de
+  plano e sugestoes de review sem o ruido do auto-review a cada diff.
+- `#fato` **Equipe adaptada a nova realidade (15/12, ordem Tier0)**: varredura
+  achou 1 ref stale (Repair-SharedMcpGateway.ps1 preferia alias WindowsApps —
+  prioridade invertida p/ canonico); skills limpas. Status completo despachado a
+  Virtus via orchestration send --type status (msg_9ba92fe2da7e): pwsh canonico
+  fonte unica, terminal-host corrigido, runtimes mortos purgados, whisper
+  restaurado, supervisor desabilitado por ROI, criterio do Fio, advisor
+  Balanced + padrao pre-commit estendido, memtrend com criterio.
