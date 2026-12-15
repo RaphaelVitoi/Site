@@ -1051,3 +1051,35 @@ ociosidade), aprovada e executada na mesma sessao
   shell novo confirmando canonical-first. RESTART-RUNBOOK.md marcado executado
   (inventario real: 11 tasks migradas, lotes 1+2) atendendo aos 3
   CHANGES_REQUESTED do Agent Advisor sobre o runbook.
+- `#fato` **Devolutoria ao Advisor fechada com LGTM (15/12)**: enviada via MCP
+  `advisor` com runbook+prompt anexados; veredito LGTM confirmando os 3
+  CHANGES_REQUESTED resolvidos (runbook executado, inventario 11 conferido nome
+  a nome, snapshot limpo com drift-note). Unica observacao: renomear
+  `status: active` p/ `active-reusable` seria cosmetico — nao bloqueia e nao
+  justifica novo ciclo de commit. Pendencias do harness zeradas sob minha alcada
+  (restam supervisor-bot aguardando aceite do dono e watch de release do
+  Orca/Fio, ambos com criterio registrados).
+- `#procedimento` **Advisor pre-commit obrigatorio (15/12)**: antes de qualquer
+  commit nao-trivial (>1 arquivo, ou doc com papel de registro), consultar
+  `tools.advisor.advisor` com os arquivos do diff ANTES de commitar — o
+  auto-review reativo pegou stale-as-active no runbook so depois do commit
+  9003292c; latencia medida ~40s e aceitavel nesse tipo de commit. Apendices
+  triviais de 1 arquivo dispensam.
+- `#procedimento` **Memtrend do Orca (15/12)**: captura via `diagtrend.py` neste
+  diretorio (append em `memtrend.jsonl`); rodar no inicio de sessao ou diario.
+  Baseline pos-restart 14:37: total 1139 MB caindo de 1796 MB (media 10 inicial
+  1637 -> final 1130), sem assinatura de leak na 1a hora; private ~2,9 GB
+  concentrado em "other" (runtimes/plugins). Criterio de escalacao: slope >+100
+  MB/dia sustentado em 3 capturas ou total >3 GB -> investigar por componente
+  (diagnostics memory).
+- `#fato` **Correcoes pos-Advisor memtrend (15/12, CHANGES_REQUESTED atendido
+  antes do commit)**: (1) concentracao em "other" e medida; atribuicao a
+  runtimes/plugins segue como HIPOTESE nao verificada nos dados do diagnostics.
+  (2) Pendencias do harness: fechadas exceto duas esperas nomeadas (bot do
+  supervisor aguardando aceite do dono; watch de release do Orca e saude do Fio
+  heartbeat com criterio pre-registrado). (3) `diagtrend.py` endurecido: log
+  derivado de `Path(__file__)`, append-only real com dedup por minuto via ultima
+  linha, erros explicitos (exit!=0 sem anexar), fuso via `astimezone()`, timeout
+  60s; testado nos 3 cenarios (normal anexa, mesmo minuto nao anexa, orca
+  ausente sai limpo). `memtrend.jsonl` e `*.lnk.bak-*` fora do git via
+  `.git/info/exclude` (runtime data local, nao versionar).
