@@ -1139,3 +1139,10 @@ ociosidade), aprovada e executada na mesma sessao
   p<0.005 (refina a linha acima: 2 falsificadas robustas, nao 4). Armadilha:
   UV_PROJECT_ENVIRONMENT do harness desvia instalacoes p/ a venv raiz — syncs
   explicitos com --project/venv do Site.
+- `#fato` **Auditoria cruzada raiz↔Site (15/12, via Hermes)**: 3 links vivos
+  apontavam p/ metacognition-c1-c8.md (inexistente; canonico = c1-c9) —
+  corrigidos em AGENTS.md, GEMINI.md e coding-and-metacog.md (registros
+  historicos intactos por append-only). Tetos de contexto todos dentro
+  (GEMINI.md o mais apertado: 2736/2800). Gateway MCP: 9 instancias configured
+  (catalogo nucleo soma 52 monitorados); acoplamento absoluto do
+  sincronizar_nucleo e de dados (59 ponteiros no json), nao de codigo.

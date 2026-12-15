@@ -36,7 +36,7 @@ tetos de ambos vivem em `../nucleo/limites_de_contexto.json` e são medidos por
 Ordem de ponteiros ao abrir tarefa não trivial no `Site`:
 
 1. `../memoria/HERMES.md` (§8 recente) → `CLAUDE.md` (§0/§2/§8.3) → `data/agent_identities.json` e `data/model_catalog.json`.
-2. `../nucleo/rules_ssot/modules/metacognition-c1-c8.md` em bifurcações, acoplamentos raiz↔`Site` e pré-fechamento.
+2. `../nucleo/rules_ssot/modules/metacognition-c1-c9.md` em bifurcações, acoplamentos raiz↔`Site` e pré-fechamento.
 3. `scripts/ops/saude_da_malha.py` e relatório mais recente (`.md`/`.json`) em `reports/agent-calibration/daily/`.
 
 ## Agente de nuvem (Jules / `Bolt ⚡`)

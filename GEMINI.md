@@ -15,8 +15,8 @@ paralela.
   governanca canonica; o `../CLAUDE.md` da raiz e a camada global.
 - O kernel always-on (Soberania Tier 0, Target Lock) reside em
   `../nucleo/rules_ssot/kernel.md`; politica de codigo em
-  `../nucleo/rules_ssot/modules/coding-policy.md` e metacognicao C1..C8 em
-  `../nucleo/rules_ssot/modules/metacognition-c1-c8.md`.
+  `../nucleo/rules_ssot/modules/coding-policy.md` e metacognicao C1..C9 em
+  `../nucleo/rules_ssot/modules/metacognition-c1-c9.md`.
 - Preserve escopo, interfaces, autoria e alteracoes existentes conforme as
   regras do projeto.
 - Use `.venv`/`uv` e respeite `pyproject.toml` (`requires-python >=3.12`).
