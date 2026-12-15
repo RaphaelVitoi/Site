@@ -622,6 +622,18 @@ condutor Tier 1 esteja no comando:
   - **Tolerâncias pré-registradas (F10):** limiar numérico de aceite se pinna na
     especificação antes do probe/gate; margem pós-hoc sobre fixture única é
     descritiva, nunca o critério (residual R3/H8 da PMev Fase 7).
+  - **Transporte construído, não torcido (F11, sprint 2026-12-15):** waits
+    fatiados ≤300s até o deadline único (nunca uma chamada >600s ao vendor),
+    leitura escalonando 5→20→100 até o envelope do `request_id` esperado, e
+    resend sempre via `--retry-request` com o send id original (o replay
+    recupera o recibo/resposta do envio anterior — texto alterado exige envio
+    novo, não retry) — waits calibrados por classe (§11.7) são teto de fatia,
+    não de chamada única.
+  - **Coerência buildinfo×outDir (F12):** `tsBuildInfoFile` mora **dentro** do
+    `outDir` que os cleans apagam (ou fora de diretório limpo junto das saídas
+    fora dele); buildinfo órfão sobrevive à limpeza e o build incremental
+    acredita em saídas que não existem (TS6305 medido: 374→17→0 com a coerência
+    restaurada + `--force` uma vez).
 
 ## 14. Referências medidas
 

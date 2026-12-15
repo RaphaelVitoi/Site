@@ -1758,14 +1758,52 @@ async def handle_chrysalis_validate_plan(request: web.Request) -> web.Response:
         return _internal_error(exc, "handle_chrysalis_validate_plan", status="ERROR")
 
 
-async def handle_engine_capabilities(_request: web.Request) -> web.Response:
-    """Publica o contrato estatico sem alegar que houve probe de runtime."""
+async def handle_engine_capabilities(request: web.Request) -> web.Response:
+    """Publica o manifesto COM probe de runtime executado nesta requisicao.
+
+    O manifesto declara `runtime_probe_required`: o probe verifica quais rotas
+    declaradas estao registradas no app vivo (evidencia de runtime Python).
+    A disponibilidade declarada (`runtime_availability`) nao e sobrescrita —
+    probe mede registro de rota; runtimes typescript/wasm nao sao sondados
+    aqui e ficam nomeados em `not_probed_runtimes`.
+    """
     try:
         manifest = await asyncio.to_thread(load_engine_capability_manifest)
+        registered = {route.resource.canonical for route in request.app.router.routes() if route.resource}
+        per_engine: list[dict[str, Any]] = []
+        routes_found = 0
+        routes_total = 0
+        frontend_routes = 0
+        for capability in manifest.capabilities:
+            # Rotas /api/v1/* sao deste backend; /api/sota/* sao do frontend
+            # Next (mesmo host nao as registra) — contar separadamente.
+            backend_routes = [r for r in capability.api_routes if r.startswith("/api/v1/")]
+            frontend_routes += len(capability.api_routes) - len(backend_routes)
+            found = sum(1 for route in backend_routes if route in registered)
+            routes_found += found
+            routes_total += len(backend_routes)
+            per_engine.append(
+                {
+                    "engine_id": capability.engine_id,
+                    "routes_found": found,
+                    "routes_total": len(backend_routes),
+                    "runtimes": list(capability.runtimes),
+                }
+            )
+        probe = {
+            "performed_at": datetime.now(UTC).isoformat(),
+            "engines_checked": len(per_engine),
+            "routes_found": routes_found,
+            "routes_total": routes_total,
+            "frontend_routes_declared": frontend_routes,
+            "per_engine": per_engine,
+            "not_probed_runtimes": ["typescript", "wasm"],
+        }
         return web.json_response(
             {
                 "status": "SUCCESS",
-                "runtime_probe_performed": False,
+                "runtime_probe_performed": True,
+                "runtime_probe": probe,
                 "manifest": manifest.model_dump(mode="json"),
             }
         )

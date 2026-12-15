@@ -13,6 +13,7 @@ from api.v1.handlers import handle_engine_capabilities
 from api.v1.server import create_app
 from database.queue_manager import QueueManager
 from engine.capability_registry import (
+    EngineCapabilityManifest,
     ImplementationLevel,
     get_engine_capability,
     load_engine_capability_manifest,
@@ -60,8 +61,53 @@ def test_pluribus_e_timesfm_declaram_a_capacidade_real() -> None:
 
 
 @pytest.mark.asyncio
-async def test_endpoint_publica_manifesto_sem_converter_configuracao_em_runtime() -> None:
-    request = make_mocked_request("GET", "/api/v1/engine-capabilities", app=web.Application())
+async def test_endpoint_publica_manifesto_sem_converter_configuracao_em_runtime(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Probe controlado: 1 rota backend presente, 1 ausente, 1 frontend."""
+    controlled = EngineCapabilityManifest.model_validate(
+        {
+            "manifest_version": "1.0.0",
+            "governance": "test-fixture",
+            "updated_at": "2026-12-15",
+            "runtime_probe_required": True,
+            "provenance_fields": ["engine_id"],
+            "capabilities": [
+                {
+                    "engine_id": "probe-fixture-engine",
+                    "display_name": "Probe Fixture",
+                    "family": "adapter",
+                    "implementation_level": "adapter",
+                    "runtime_availability": "code-available",
+                    "runtimes": ["python", "typescript"],
+                    "source_lineage": ["tests"],
+                    "safe_label": "fixture",
+                    "claims_allowed": ["probe"],
+                    "causal_parameters": [],
+                    "reserved_parameters": [],
+                    "units": ["none"],
+                    "provenance_requirements": ["engine_id"],
+                    "assumptions": ["fixture"],
+                    "limitations": ["fixture"],
+                    "consumer_paths": ["tests/test_engine_capability_registry.py"],
+                    "api_routes": [
+                        "/api/v1/probe-present",
+                        "/api/v1/probe-missing",
+                        "/api/sota/probe-frontend",
+                    ],
+                    "fallback_engine_id": None,
+                }
+            ],
+        }
+    )
+    monkeypatch.setattr("api.v1.handlers.load_engine_capability_manifest", lambda: controlled)
+
+    async def _dummy(_request: web.Request) -> web.Response:
+        return web.json_response({})
+
+    app = web.Application()
+    app.router.add_get("/api/v1/probe-present", _dummy)
+    request = make_mocked_request("GET", "/api/v1/engine-capabilities", app=app)
 
     response = await handle_engine_capabilities(request)
 
@@ -69,7 +115,21 @@ async def test_endpoint_publica_manifesto_sem_converter_configuracao_em_runtime(
     assert response.text is not None
     payload = json.loads(response.text)
     assert payload["status"] == "SUCCESS"
-    assert payload["runtime_probe_performed"] is False
+    assert payload["runtime_probe_performed"] is True
+    probe = payload["runtime_probe"]
+    assert probe["engines_checked"] == 1
+    assert probe["routes_found"] == 1
+    assert probe["routes_total"] == 2
+    assert probe["frontend_routes_declared"] == 1
+    assert probe["performed_at"]
+    assert probe["per_engine"] == [
+        {
+            "engine_id": "probe-fixture-engine",
+            "routes_found": 1,
+            "routes_total": 2,
+            "runtimes": ["python", "typescript"],
+        }
+    ]
     assert payload["manifest"]["capabilities"]
 
 
