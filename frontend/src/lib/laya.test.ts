@@ -320,4 +320,45 @@ describe('speculativeSolve — contrato com a rota /api/sota/laya/solve', () => 
     expect(body.base_parameters).toEqual({ iterations: 1000 });
     expect(body.state).toBe('flop dry pot 50');
   });
+
+  it('prévia especulativa reflete a heurística local do texto (não constantes otimistas)', () => {
+    const out = speculativeSolve('cfr-plus', 'ヒーローはボタンの位置にいます');
+    expect(out.speculativeResult.s1_prediction.noul).not.toBeNull();
+    expect(out.speculativeResult.s1_prediction.noul as number).toBeLessThan(0.5);
+    expect(out.speculativeResult.s1_prediction.provenia?.engine_id).toBe('laya-s1-predict-ts-simulation');
+  });
+
+  it('timeout padrão da liquidação supera o cold start do upstream :8192', async () => {
+    const bridge = {
+      target_solver: 'pluribus',
+      adapted_parameters: {},
+      s1_prediction: {},
+      ruin_priority: 1.0,
+      framework_signals: {},
+      provenia: { engine_id: 'laya-upstream', fallback_used: false },
+    } as unknown as LayaSolverBridgePayload;
+
+    globalThis.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: { get: () => null },
+      json: async () => ({ status: 'SUCCESS', bridge_result: bridge }),
+    }) as unknown as typeof fetch;
+
+    const seen: number[] = [];
+    const originalTimeout = AbortSignal.timeout;
+    AbortSignal.timeout = ((ms: number) => {
+      seen.push(ms);
+      return originalTimeout(ms);
+    }) as typeof AbortSignal.timeout;
+    try {
+      const out = speculativeSolve('pluribus', 'flop dry pot 50');
+      await out.settledPromise;
+    } finally {
+      AbortSignal.timeout = originalTimeout;
+    }
+
+    expect(seen.length).toBeGreaterThan(0);
+    expect(Math.max(...seen)).toBeGreaterThanOrEqual(60_000);
+  });
 });

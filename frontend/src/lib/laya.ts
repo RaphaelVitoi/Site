@@ -407,29 +407,10 @@ export function speculativeSolve(
   fastPrediction?: LayaPredictionPayload,
   options?: { readonly timeoutMs?: number },
 ): SpeculativeSolveOutput {
-  const initialPrediction: LayaPredictionPayload = fastPrediction || {
-    answers: {},
-    model_used: CANONICAL_LAYA_MODEL,
-    device: 'edge-client (speculative)',
-    n_tokens: 0,
-    latency_ms: 1.0,
-    noul: 0.95,
-    choice: 'simple',
-    score: 0.95,
-    confidence: 1.0,
-    provenia: {
-      engine_id: 'laya-s1-speculative-fast-path',
-      implementation_level: 'primitive',
-      runtime_used: 'frontend-speculative',
-      model_used: CANONICAL_LAYA_MODEL,
-      intended_model: CANONICAL_LAYA_MODEL,
-      weights_loaded: false,
-      fallback_used: true,
-      assumptions: ['speculative-draft-optimistic'],
-      limitations: ['provisional-awaiting-s2-settlement'],
-      units: ['ms', 'probability'],
-    },
-  };
+  // Prévia = heurística local real do texto (mesma fonte do fallback da rota
+  // /api/sota/laya/solve), nunca constantes otimistas cravadas: os sinais
+  // exibidos enquanto a liquidação não chega são os da heurística declarada.
+  const initialPrediction: LayaPredictionPayload = fastPrediction || simularPredicaoHeuristica(stateTextOrDict);
 
   const speculativeResult = adaptForSolverClient(solverName, initialPrediction, baseParameters);
 
@@ -447,7 +428,9 @@ export function speculativeSolve(
             state: stateTextOrDict,
             base_parameters: baseParameters || {},
           }),
-          timeoutMs: options?.timeoutMs ?? 4_000,
+          // Liquidação pode esperar o cold start do :8192 (~30s; rota usa
+          // até 60s de upstream) — timeout do cliente precisa superá-la.
+          timeoutMs: options?.timeoutMs ?? 65_000,
         });
         if (data?.bridge_result) return data.bridge_result;
       }

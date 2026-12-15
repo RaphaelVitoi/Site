@@ -931,7 +931,9 @@ export default function LayaSolverBridgePage() {
       stateInput,
       activeSolver.defaultParams,
       undefined,
-      { timeoutMs: 20_000 },
+      // > cold start do :8192 (~30s) e > upstream da rota (60s): com 20s a
+      // liquidação era abortada no cliente e a prévia nunca era substituída.
+      { timeoutMs: 65_000 },
     );
     setBridgeResult(speculativeResult);
     setSpeculativePreview(true);
