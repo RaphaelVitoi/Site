@@ -77,7 +77,7 @@ dependencies = [
     "regex>=2026.12.10",
     "requests>=2.34.2,<3.0.0",
     "PyYAML>=6.0.4,<7.0.0",
-    "tqdm>=4.70.1,<5.0.0",
+    "tqdm>=4.70.2,<5.0.0",
     "rich>=15.0.0,<16.0.0",
     "python-dateutil>=4.0.0,<5.0.0",
     "tenacity>=9.1.4",  # teto <9.2.0 permanece upstream no google-genai 3.10.0 (Requires-Dist tenacity<9.2.0,>=8.2.3; latest PyPI re-medido 2026-12-15) — piso mantido de proposito: >=9.2.1 torna a resolucao insoluvel; diagnostico uv-pypi "outdated" e esperado ate o upstream afrouxar
@@ -176,7 +176,7 @@ pmev-data = [
 monitoring = [
     "opentelemetry-sdk>=1.46.1",
     "opentelemetry-exporter-otlp>=1.46.1",
-    "prometheus-client>=0.26.0",
+    "prometheus-client>=0.27.0",
 ]
 
 # Dependencias extras para visao computacional multimodal e OCR lazy
@@ -233,7 +233,7 @@ all = [
     "polars>=2.2.0",
     "opentelemetry-sdk>=1.46.1",
     "opentelemetry-exporter-otlp>=1.46.1",
-    "prometheus-client>=0.26.0",
+    "prometheus-client>=0.27.0",
     "torchvision>=0.29.2",
     "opencv-python-headless>=5.1.0.95,<6.0.0",
     "pyautogui>=0.9.54",

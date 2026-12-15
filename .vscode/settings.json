@@ -160,7 +160,9 @@
     "!docs/reports/**",
     "!**/docs/reports/**",
     "!skills/**",
-    "!**/skills/**"
+    "!**/skills/**",
+    "!.agents/skills_archive/**",
+    "!**/skills_archive/**"
   ],
   "files.associations": {
     "**/LICENSE*": "plaintext",
