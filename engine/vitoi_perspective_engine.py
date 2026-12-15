@@ -77,7 +77,13 @@ class TableState:
 
 
 class DynamicFoldEngine:
-    """Calculador do valor estocastico do Fold sob atrito de blinds e colisao."""
+    """Calculador do valor estocastico do Fold sob atrito de blinds e colisao.
+
+    DEPRECATED (demarcacao Estrato Q, 2026-12-15): `compute_static_icm` e a fracao
+    linear de fichas (ChipEV disfarcado de ICM) — nao usar em rotas de producao;
+    o calculo ICM canonico vive em `engine/icm_matrix.py`. Mantido para testes e
+    historico ate remocao formal em onda futura.
+    """
 
     def __init__(self, state: TableState) -> None:
         self._state = state

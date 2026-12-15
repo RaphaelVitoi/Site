@@ -1119,3 +1119,14 @@ ociosidade), aprovada e executada na mesma sessao
   irreversivel: derivacoes que viram contrato, decisoes de hipotese/veredito,
   integracao e commits. Padrao anterior (eu+Advisor executando tudo e a equipe
   so revisando no fim) nao se repete.
+- `#fato` **Spec Co-Scientist S0-S1 aplicada com adjudicacoes (15/12)**: S0-1
+  AuthZ `/api/sota/s1/*`, S0-2 Docker monorepo (build nao executado localmente:
+  docker indisponivel), S0-3 extras uv + `--update-env-vars` + pin=1 aplicados
+  verbatim. S1-1 AKQ identico ao ja lavrado; Clairvoyance da spec REJEITADA
+  (PB/(2(P+B)) e valor sob limiar puro; equilibrio LP = PB/(2(P+2B)) mantido).
+  S1-2 H10 virou sign-only simetrico (bundle remediado expoe 4 falsificadas);
+  H12 redefinicao da spec REJEITADA (falsificada mantida; so o texto do criterio
+  estava invertido). S1-3 equacoes ICM nos 3 docs. Q: PENDENTE restaurado (2
+  reais), RP do prova_matematica corrigido p/ grandeza canonica (24,13%),
+  legados marcados deprecated. Frentes fechadas: Sentinela PASS (56+28),
+  Kunstwollen integrada, Artifex determinismo lavrado.

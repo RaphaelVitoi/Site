@@ -1,9 +1,10 @@
-"""H10 (Pacto Silencioso FT): veredito deve ser simetrico no piso de efeito.
+"""H10 (Pacto Silencioso FT): veredito simetrico por sinal com significancia.
 
 Bug historico: corroborava com qualquer diff<0 (sem piso) mas so falsificava
 com diff>0.02, mascarando reversos positivos moderados significativos.
-Correcao: piso simetrico |diff|>0.02 com p<0.05 nas duas direcoes.
-Derivacao: revisao sistematica 2026-12-15 (secao 3.2) + leitura do bridge.
+Correcao (spec S1-2): sinal simetrico com p<0.05 nas duas direcoes — o
+enunciado e direcional (CL/Vice 3-betam menos), logo o teste e de direcao.
+Derivacao: revisao sistematica 2026-12-15 (secao 3.2) + spec de remediacao S1-2.
 """
 
 from engine.pmev_hypothesis_solver_bridge import _h10_ft_entry
@@ -26,10 +27,10 @@ def _verdict(panel):
     return entry["verdict"]
 
 
-def test_h10_reverso_moderado_significativo_e_inconclusivo():
-    # CL/Vice 5% vs outros 6% (diff=-0.01, z~=-4.4, p<0.001): abaixo do piso -> inconclusiva
+def test_h10_reverso_moderado_significativo_corroborado():
+    # CL/Vice 5% vs outros 6% (diff=-0.01, z~=-4.4, p<0.001): direcao corrobora
     p = _panel(500, 10000, 500, 10000, 1200, 20000)
-    assert _verdict(p) == "inconclusiva"
+    assert _verdict(p) == "corroborada"
 
 
 def test_h10_reverso_acima_do_piso_corroborado():
@@ -44,7 +45,13 @@ def test_h10_direcao_positiva_acima_do_piso_falsificada():
     assert _verdict(p) == "falsificada"
 
 
-def test_h10_direcao_positiva_moderada_inconclusiva():
-    # CL/Vice 6% vs outros 5% (diff=+0.01, significativo): abaixo do piso -> inconclusiva
+def test_h10_direcao_positiva_moderada_falsificada():
+    # CL/Vice 6% vs outros 5% (diff=+0.01, significativo): exposicao (spec S1-2)
     p = _panel(600, 10000, 600, 10000, 1000, 20000)
+    assert _verdict(p) == "falsificada"
+
+
+def test_h10_borda_bonferroni_inconclusiva():
+    # diff=+0.005 com z~2.1 (p~0.03): nao sobrevive a Bonferroni (0.005) -> inconclusiva
+    p = _panel(620, 10000, 620, 10000, 1150, 20000)
     assert _verdict(p) == "inconclusiva"

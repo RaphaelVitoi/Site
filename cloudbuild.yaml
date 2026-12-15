@@ -10,7 +10,7 @@ steps:
       - us-central1-docker.pkg.dev/$PROJECT_ID/nexus-repo/frontend:latest
       - '-f'
       - frontend/Dockerfile
-      - ./frontend
+      - .
     name: gcr.io/cloud-builders/docker
 
   # 2. Push para o Artifact Registry

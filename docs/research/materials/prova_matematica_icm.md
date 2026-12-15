@@ -4,6 +4,18 @@ type: theoretical
 status: active
 owner: site-governance
 updated_at: 2026-10-30
+id: research-prova-matematica-icm
+tipo: theoretical
+escopo: Site
+autor: "Raphael Vitoi"
+criado_em: "2026-10-30"
+classes: [interno, teorico]
+caminhos:
+  - docs/research/materials/prova_matematica_icm.md
+verificado:
+  - "conversao para Risk Premium corrigida para a grandeza canonica (a=0.5 -> 24,13%) na remediacao de 2026-12-15"
+nao_verificado:
+  - "derivacao completa da prova nao re-auditada nesta onda"
 ---
 
 # PROVA MATEMATICA: O Teto de Equidade no River sob Pressao de ICM
@@ -61,17 +73,19 @@ A prova algebrica revela que, para que um range condensado necessite de expressi
 
 ## 3. A Conversao para Risk Premium e a Viabilidade Estrutural
 
-O Bubble Factor, por si so, e uma metrica hermetica. Para compreendermos a sua implicacao na morfologia dos ranges, traduzimo-lo para Risk Premium (`RP`), que dita a percentagem exata de equidade sacrificada pela sobrevivencia. Sabemos que o `RP` deriva diretamente do `BF` atraves da formula universal:
+O Bubble Factor, por si so, e uma metrica hermetica. Para compreendermos a sua implicacao na morfologia dos ranges, traduzimo-lo para Risk Premium (`RP`), que dita a percentagem exata de equidade sacrificada pela sobrevivencia. Na definicao canonica do ecossistema, com `a` = pot odds cruas do call:
 
-> `RP = (BF - 1) / BF`
+> `RP = a * (BF - 1) / (a * BF + 1 - a)`
+
+que para o pot-sized bet (`a = 0.5`, o caso deste documento) se reduz a `(BF - 1) / (BF + 1)`. A forma `(BF - 1) / BF` e uma grandeza distinta (premio percentual sobre o custo), nao o RP canonico.
 
 Convertendo o `BF` de 1.636 para o nosso `RP`:
 
-> `RP = (1.636 - 1) / 1.636 = 0.3887` (**38.88%**)
+> `RP = (1.636 - 1) / (1.636 + 1) = 0.2413` (**24.13%**)
 
 ### A Analise Geometrica do Ecossistema HRC
 
-Coloca-se agora a derradeira questao empirica: Existe, nas estruturas de Payouts de um torneio 9-max normal (como os Main Events de 10k BI e os Majors que escrutinamos em laboratorio), um Risk Premium colossal de **38.88%** para uma colisao no river?
+Coloca-se agora a derradeira questao empirica: Existe, nas estruturas de Payouts de um torneio 9-max normal (como os Main Events de 10k BI e os Majors que escrutinamos em laboratorio), um Risk Premium colossal de **24.13%** para uma colisao no river?
 
 A resposta ditada pela arquitetura GTO e categoricamente **NAO**, devido ao teto estrutural de colisoes em MTTs.
 Numa Mesa Final com uma estrutura *Top-Heavy* padrao (onde os primeiros lugares concentram o capital), o Risk Premium maximo absoluto atinge um teto estrutural inviolavel. Esta Vantagem/Desvantagem de Risco mais severa possivel ocorre, tipicamente, no arquetipo onde um Chip Leader formidavel (ex: 80bb+) ataca um Mid-Stack (ex: 20bb) que se encontra aterrorizado por cobrir multiplas micro-stacks prestes a serem eliminadas.

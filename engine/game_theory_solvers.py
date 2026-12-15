@@ -486,7 +486,13 @@ class GrowingTreeNode:
 
 
 class GrowingTreeCFRSolver:
-    """Motor GT-CFR (Student of Games / DeepMind 2023) com arvore assimetrica."""
+    """Motor GT-CFR (Student of Games / DeepMind 2023) com arvore assimetrica.
+
+    DEPRECATED (demarcacao Estrato Q, 2026-12-15): `step_sample` nunca atualiza
+    os regrets (permanecem 0.0 apos a expansao), degenerando para a primeira
+    acao — nao e um solver CFR funcional. Mantido para testes/historico ate
+    remocao formal em onda futura; usar os solvers verificados do portfolio.
+    """
 
     def __init__(self, expansion_threshold: int = 10) -> None:
         self.expansion_threshold = expansion_threshold

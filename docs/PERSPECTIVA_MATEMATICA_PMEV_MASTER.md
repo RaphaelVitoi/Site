@@ -4,6 +4,18 @@ type: theoretical
 status: active
 owner: site-governance
 updated_at: 2026-10-30
+id: research-perspectiva-matematica-pmev-master
+tipo: theoretical
+escopo: Site
+autor: "Raphael Vitoi"
+criado_em: "2026-10-30"
+classes: [interno, teorico]
+caminhos:
+  - docs/PERSPECTIVA_MATEMATICA_PMEV_MASTER.md
+verificado:
+  - "equacao do Teorema 6 corrigida para o par ICM (def/bet) na remediacao S1-3 de 2026-12-15, diff conferido"
+nao_verificado:
+  - "conteudo integral do tratado nao re-auditado nesta onda"
 ---
 
 # TRATADO CANÔNICO DA PERSPECTIVA MATEMÁTICA (PMev)
@@ -103,8 +115,9 @@ Abrir com 20 BBs do UTG na presença de shorts de 10 BBs cria máxima credibilid
 ### TEOREMA 6: A Ponte Janda-Vitoi e a Subversão da MDF no River
 
 \[
-E_{\text{PMev}}^*(B, P, \text{BF}) = \frac{B \cdot \text{BF}}{P + B + B \cdot \text{BF}}, \quad \text{MDF}_{\text{PMev}} = \frac{P + B}{P + B + B \cdot \text{BF}}
+E^*_{\text{ICM}}(B, P, BF_{\text{def}}) = \frac{B \cdot BF_{\text{def}}}{P + B + B \cdot BF_{\text{def}}}, \quad \text{MDF}_{\text{ICM}}(B, P, BF_{\text{bet}}) = \frac{P}{P + B \cdot BF_{\text{bet}}}
 \]
+($\text{MDF}_{\text{ICM}}$ reduz exatamente a $P/(P+B)$ em ChipEV, $BF_{\text{bet}} = 1$.)
 
 ### TEOREMA 7: A Dispersão Entrópica Multiway & A Hidra de Omaha
 

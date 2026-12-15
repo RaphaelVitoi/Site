@@ -17,7 +17,7 @@ steps:
   - args:
       - -c
       - |
-        uv sync --frozen --extra dev --no-progress
+        uv sync --frozen --extra dev --extra control-plane --extra llm-sdks --extra pmev-data --no-progress
         uv run ruff check . --output-format=github
         uv run ruff format . --check
         echo "Quality Gate: PASS"
@@ -118,7 +118,7 @@ steps:
       - --concurrency
       - '80'
       - --allow-unauthenticated
-      - --set-env-vars
+      - --update-env-vars
       - PYTHONUNBUFFERED=1,UV_COMPILE_BYTECODE=1
       - --execution-environment
       - gen2
@@ -129,7 +129,8 @@ steps:
 
 substitutions:
   _CPU: '2'
-  _MAX_INSTANCES: '20'
+  # Pin=1 enquanto queue/tasks.db (SQLite WAL), rate-limit e DAILY_API_BUDGET forem locais em processo.
+  _MAX_INSTANCES: '1'
   _MEMORY: 2Gi
   _MIN_INSTANCES: '1'
   _PORT: '8080'

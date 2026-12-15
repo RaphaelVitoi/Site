@@ -1657,7 +1657,7 @@
       "id": "H10",
       "enunciado": "Pacto Silencioso em Mesa / Bolha (3-bet CL/Vice vs demais stacks)",
       "estado_evidencia": "evidencia_reproduzivel",
-      "verdict": "parcial_por_regime",
+      "verdict": "falsificada",
       "solvers": [
         "pmev_empirical_feeder"
       ],
@@ -1800,7 +1800,7 @@
             "z": -2.084,
             "p_value": 0.03716
           },
-          "verdict": "corroborada"
+          "verdict": "inconclusiva"
         },
         "unknown_speed|vanilla_freezeout": {
           "cl_vice_3bet": {
@@ -1840,7 +1840,7 @@
             "z": 4.553,
             "p_value": 5e-06
           },
-          "verdict": "inconclusiva"
+          "verdict": "falsificada"
         },
         "vanilla_regular|vanilla_freezeout": {
           "cl_vice_3bet": {
@@ -1860,7 +1860,7 @@
             "z": 4.903,
             "p_value": 1e-06
           },
-          "verdict": "inconclusiva"
+          "verdict": "falsificada"
         }
       }
     },
@@ -1893,7 +1893,7 @@
       "expansion_admissible": true
     }
   ],
-  "bundle_sha256": "9c1bb240ec661b918f4d3db3cc6128fe334df5198b2747498da8a5d949c22fee",
-  "generated_at": "2026-12-15T18:56:49+00:00",
-  "runtime_seconds": 77.91
+  "bundle_sha256": "1378c0b0f2427568354d28e39758349593f4d5bd6ab00ab8ca29f5125d7979c0",
+  "generated_at": "2026-12-15T19:48:06+00:00",
+  "runtime_seconds": 62.33
 }

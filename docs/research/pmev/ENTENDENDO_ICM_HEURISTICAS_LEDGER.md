@@ -4,6 +4,18 @@ type: theoretical
 status: active
 owner: site-governance
 updated_at: 2026-10-30
+id: research-entendendo-icm-heuristicas-ledger
+tipo: theoretical
+escopo: Site
+autor: "Raphael Vitoi"
+criado_em: "2026-10-30"
+classes: [interno, teorico]
+caminhos:
+  - docs/research/pmev/ENTENDENDO_ICM_HEURISTICAS_LEDGER.md
+verificado:
+  - "tokens corrompidos PENDENTE restaurados para todo (2 ocorrencias reais) na remediacao de 2026-12-15"
+nao_verificado:
+  - "transcricao integral do .docx de origem nao re-conferida nesta onda"
 ---
 
 # Entendendo o ICM e suas Heurísticas (Raphael Vitoi)
@@ -45,7 +57,7 @@ Importante ressaltar que, embora o GTO (Game Theory Optimal) simboliza o conjunt
 
 O RP é uma métrica central no ICM, ajudando a estimar o impacto das decisões em situações específicas de torneio. Ele justifica decisões baseadas no equilíbrio entre o risco envolvido e o potencial retorno. No poker, cada stack tem um valor monetário implícito, que reflete uma parte do prizepool remanescente. Essa distribuição afeta como os jogadores devem abordar suas decisões estratégicas, especialmente em situações de risco elevado, como colisões iminentes pré-flop, onde é essencial atribuir equities extras aos ranges para justificar a entrada em situações arriscadas.
 
-O RP é influenciado não apenas pela interação direta entre duas stacks, mas também pela configuração geral das stacks na mesa. Cada jogador e cada stack exercem influência mútua, criando um ambiente dinâmico onde as decisões de um jogador repercutem em PENDENTE o campo de jogo.
+O RP é influenciado não apenas pela interação direta entre duas stacks, mas também pela configuração geral das stacks na mesa. Cada jogador e cada stack exercem influência mútua, criando um ambiente dinâmico onde as decisões de um jogador repercutem em todo o campo de jogo.
 
 Raphael Vitoi usa o exemplo de um torneio com buy-in de 10k, porém, no contexto do ICM, o valor do buy-in é irrelevante em relação a proporção do prizepool que um jogador poderia reivindicar se o torneio terminasse imediatamente. Essa abordagem destaca a importância de compreender profundamente o ICM e o RP para otimizar as estratégias em torneios de poker.
 
@@ -129,7 +141,7 @@ No cenário atual, o jogador em posição (IP) aumentou ainda mais os blefes! Te
 
 Agora, vamos considerar essa notável diferença em RP (Risk Premium). Quanto maior for a discrepância entre os RPs e mais alto o RP do jogador pressionado, mais agressivamente atacamos como jogador em posição (IP). E, mantendo a mesma linha de raciocínio, o KK continua seguindo a mesma lógica: pagando no limite superior do RP.
 
-É importante destacar que, assim como não podemos pagar com 100% dos bluffcatchers quando o líder de fichas (CL) faz um shove com quase PENDENTE o seu range, isso não implica que devemos sempre evitar dar call com uma frequência razoável de bluffcatchers nesse cenário de alta pressão de RP. As respostas adequadas da Teoria do Jogo em ambientes de ICM raramente são extremas.
+É importante destacar que, assim como não podemos pagar com 100% dos bluffcatchers quando o líder de fichas (CL) faz um shove com quase todo o seu range, isso não implica que devemos sempre evitar dar call com uma frequência razoável de bluffcatchers nesse cenário de alta pressão de RP. As respostas adequadas da Teoria do Jogo em ambientes de ICM raramente são extremas.
 
 ## O Poker é uma ciência!
 

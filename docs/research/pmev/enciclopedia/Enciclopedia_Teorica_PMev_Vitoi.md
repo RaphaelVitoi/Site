@@ -298,10 +298,10 @@ Nash sob Bubble Factor no River No confronto de river enfrentando aposta
 polarizada $B$ em pote $P$ sob Bubble Factor $BF$:
 $$EV_{\text{call}} = E \cdot (P + B) - (1 - E) \cdot (B \cdot BF) = 0$$ Isolando
 o limiar de equidade exigida $E^$:
-$$E^(B, P, BF) = \frac{B \cdot BF}{P + B + B \cdot BF} = \frac{BF}{\frac{P}{B} + 1 + BF}$$
+$$E^*_{\text{ICM}}(B, P, BF_{\text{def}}) = \frac{B \cdot BF_{\text{def}}}{P + B + B \cdot BF_{\text{def}}} = \frac{BF_{\text{def}}}{\frac{P}{B} + 1 + BF_{\text{def}}}$$
 
 A frequência de defesa ótima torna-se:
-$$\text{MDF}_{\text{PMev}}(B, P, BF) = 1 - E^*(B, P, BF) = \frac{P + B}{P + B + B \cdot BF}$$
+$$\text{MDF}_{\text{ICM}}(B, P, BF_{\text{bet}}) = \frac{P}{P + B \cdot BF_{\text{bet}}} \quad \left(\text{reduz exatamente a } \frac{P}{P+B} \text{ em ChipEV, } BF_{\text{bet}} = 1\right)$$
 6.3 O Mecanismo do Teto do Risk Premium Conforme $BF \to \infty$, $E^* \to 1$ e
 $\text{MDF}_{\text{PMev}} \to 0$. O Teto do RP estabelece o limite
 intransponível onde a sobrevivência monetária prevalece sobre a captura de
