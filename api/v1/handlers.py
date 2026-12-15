@@ -8,10 +8,12 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from datetime import UTC, datetime
+import importlib.util
 import json
 import logging
 import math
 import os
+from pathlib import Path
 import re
 import time
 from typing import Any, Literal, cast, get_args
@@ -1758,14 +1760,59 @@ async def handle_chrysalis_validate_plan(request: web.Request) -> web.Response:
         return _internal_error(exc, "handle_chrysalis_validate_plan", status="ERROR")
 
 
+def _hf_weights_cached(repo_id: str) -> bool:
+    """True quando o snapshot do repo existe no cache HF local (sem rede/carga)."""
+    hf_home = Path(os.environ.get("HF_HOME") or Path.home() / ".cache" / "huggingface")
+    snapshots = hf_home / "hub" / f"models--{repo_id.replace('/', '--')}" / "snapshots"
+    try:
+        return snapshots.is_dir() and any(
+            snapshot.is_dir() and any(snapshot.iterdir()) for snapshot in snapshots.iterdir()
+        )
+    except OSError:
+        return False
+
+
+def _weights_probe(engine_id: str) -> dict[str, Any] | None:
+    """Probe barato de pesos por engine: pacote importavel + pesos em cache.
+
+    Nao baixa nem carrega modelo — mede apenas presenca local. `tier_enabled`
+    so se aplica ao tier VegaML local (kill-switch CHICO_VEGAML_LOCAL).
+    """
+    if engine_id == "timesfm-forecast":
+        return {
+            "package": importlib.util.find_spec("timesfm") is not None,
+            "weights_cached": _hf_weights_cached("google/timesfm-2.5-200m-pytorch")
+            or _hf_weights_cached("google/timesfm-3.0-pytorch"),
+            "tier_enabled": None,
+            "detail": "google/timesfm-2.5-200m-pytorch|google/timesfm-3.0-pytorch",
+        }
+    if engine_id in ("vegaml-08b", "vegaml-cascade"):
+        return {
+            "package": importlib.util.find_spec("vegaml") is not None,
+            "weights_cached": _hf_weights_cached("nandakishorm/vega-U"),
+            "tier_enabled": os.environ.get("CHICO_VEGAML_LOCAL", "0") == "1",
+            "detail": "nandakishorm/vega-U (reader 0.8B); cascata 4B via CHICO_VEGAML_CASCADE",
+        }
+    if engine_id == "laya-s1-trained":
+        return {
+            "package": importlib.util.find_spec("laya") is not None,
+            "weights_cached": _hf_weights_cached("convaiinnovations/laya"),
+            "tier_enabled": None,
+            "detail": "convaiinnovations/laya (mmBERT-base 322M)",
+        }
+    return None
+
+
 async def handle_engine_capabilities(request: web.Request) -> web.Response:
     """Publica o manifesto COM probe de runtime executado nesta requisicao.
 
     O manifesto declara `runtime_probe_required`: o probe verifica quais rotas
-    declaradas estao registradas no app vivo (evidencia de runtime Python).
-    A disponibilidade declarada (`runtime_availability`) nao e sobrescrita —
-    probe mede registro de rota; runtimes typescript/wasm nao sao sondados
-    aqui e ficam nomeados em `not_probed_runtimes`.
+    declaradas estao registradas no app vivo (evidencia de runtime Python) e,
+    para engines com pesos, reporta `weights_probe` barato (pacote importavel
+    + snapshot em cache HF local, sem download/carga). A disponibilidade
+    declarada (`runtime_availability`) nao e sobrescrita — probe mede rotas e
+    presenca de pesos; runtimes typescript/wasm nao sao sondados aqui e ficam
+    nomeados em `not_probed_runtimes`.
     """
     try:
         manifest = await asyncio.to_thread(load_engine_capability_manifest)
@@ -1788,6 +1835,7 @@ async def handle_engine_capabilities(request: web.Request) -> web.Response:
                     "routes_found": found,
                     "routes_total": len(backend_routes),
                     "runtimes": list(capability.runtimes),
+                    "weights_probe": _weights_probe(capability.engine_id),
                 }
             )
         probe = {

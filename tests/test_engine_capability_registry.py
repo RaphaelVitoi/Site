@@ -128,9 +128,32 @@ async def test_endpoint_publica_manifesto_sem_converter_configuracao_em_runtime(
             "routes_found": 1,
             "routes_total": 2,
             "runtimes": ["python", "typescript"],
+            "weights_probe": None,
         }
     ]
     assert payload["manifest"]["capabilities"]
+
+
+@pytest.mark.asyncio
+async def test_probe_reporta_weights_por_engine_sem_sobrescrever_declaracao() -> None:
+    app = web.Application()
+    request = make_mocked_request("GET", "/api/v1/engine-capabilities", app=app)
+
+    response = await handle_engine_capabilities(request)
+
+    assert response.status == 200
+    assert response.text is not None
+    payload = json.loads(response.text)
+    per_engine = {entry["engine_id"]: entry for entry in payload["runtime_probe"]["per_engine"]}
+    for engine_id in ("timesfm-forecast", "vegaml-08b", "vegaml-cascade", "laya-s1-trained"):
+        weights_probe = per_engine[engine_id]["weights_probe"]
+        assert isinstance(weights_probe, dict), engine_id
+        assert isinstance(weights_probe["package"], bool), engine_id
+        assert isinstance(weights_probe["weights_cached"], bool), engine_id
+    # A disponibilidade declarada continua a do manifesto: probe mede, nao reescreve.
+    caps = {cap["engine_id"]: cap for cap in payload["manifest"]["capabilities"]}
+    assert caps["timesfm-forecast"]["runtime_availability"] == "runtime-dependent"
+    assert caps["vegaml-cascade"]["runtime_availability"] == "runtime-dependent"
 
 
 def test_endpoint_de_capacidades_esta_registrado_na_aplicacao(tmp_path: Path) -> None:

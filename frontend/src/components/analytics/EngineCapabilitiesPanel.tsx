@@ -21,15 +21,32 @@ interface EngineCapabilitiesManifest {
   readonly capabilities: readonly EngineCapabilityEntry[];
 }
 
+interface WeightsProbe {
+  readonly package: boolean;
+  readonly weights_cached: boolean;
+  readonly tier_enabled: boolean | null;
+  readonly detail: string;
+}
+
 interface EngineCapabilitiesPayload {
   readonly status: string;
   readonly runtime_probe_performed?: boolean;
+  readonly runtime_probe?: {
+    readonly per_engine?: ReadonlyArray<{
+      readonly engine_id: string;
+      readonly weights_probe?: WeightsProbe | null;
+    }>;
+  };
   readonly manifest?: EngineCapabilitiesManifest;
   readonly error?: string;
 }
 
 const AVAILABILITY_BADGE_MAP: Record<string, string> = {
   'code-available': 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200',
+  // Valores reais do manifesto (RuntimeAvailability); os dois legados abaixo
+  // cobrem payloads de probes antigos sem cair no estilo neutro.
+  'runtime-dependent': 'border-amber-400/30 bg-amber-500/15 text-amber-200',
+  'external-dependency': 'border-rose-400/30 bg-rose-500/15 text-rose-200',
   'weights-required': 'border-amber-400/30 bg-amber-500/15 text-amber-200',
   'service-dependent': 'border-cyan-400/30 bg-cyan-500/15 text-cyan-200',
 };
@@ -79,6 +96,14 @@ export function EngineCapabilitiesPanel() {
   }, [loadManifest]);
 
   const capabilities = useMemo(() => payload?.manifest?.capabilities ?? [], [payload]);
+
+  const weightsProbeByEngine = useMemo(() => {
+    const map = new Map<string, WeightsProbe>();
+    for (const entry of payload?.runtime_probe?.per_engine ?? []) {
+      if (entry.weights_probe) map.set(entry.engine_id, entry.weights_probe);
+    }
+    return map;
+  }, [payload]);
 
   const families = useMemo(() => {
     const uniq = new Set<string>();
@@ -190,6 +215,19 @@ export function EngineCapabilitiesPanel() {
                       <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] ${badgeTone}`}>
                         {cap.runtime_availability}
                       </span>
+                      {(() => {
+                        const probe = weightsProbeByEngine.get(cap.engine_id);
+                        if (!probe) return null;
+                        return (
+                          <div className="text-text-muted mt-1 text-[10px]">
+                            probe: pacote {probe.package ? 'sim' : 'não'} · weights{' '}
+                            {probe.weights_cached ? 'em cache' : 'não em cache'}
+                            {probe.tier_enabled !== null
+                              ? ` · tier local ${probe.tier_enabled ? 'ligado' : 'desligado'}`
+                              : ''}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="text-text-muted py-2.5 pr-4">{cap.runtimes.join(', ')}</td>
                     <td className="py-2.5 text-cyan-200">
