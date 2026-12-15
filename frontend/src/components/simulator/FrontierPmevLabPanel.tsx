@@ -25,6 +25,33 @@ interface Mfg1DApiPayload {
   readonly fixed_point_residual: number;
   readonly max_mass_conservation_error: number;
   readonly bust_mass_terminal: number;
+  readonly prior_applied?: boolean;
+  readonly prior_reason?: string;
+  readonly regime?: string | null;
+  readonly cell?: string | null;
+  readonly mass_tourneys?: number | null;
+  readonly regime_actions?: number | null;
+}
+
+const MFG_REGIME_SPEEDS = ['vanilla_regular', 'turbo', 'hyper_turbo', 'unknown_speed'] as const;
+const MFG_REGIME_FORMATS = [
+  'vanilla_freezeout',
+  'pko_bounty',
+  'rebuy_reentry',
+  'satellite',
+  'don_fifty50',
+  'spin_wta',
+] as const;
+const MFG_REGIME_FIELDS = ['mtt_181p', 'mtt_46_180p', 'sng_11_45p', 'stt_4_10p', 'hu_2p', 'spin_3p'] as const;
+
+/** SPR cru: vazio, nao-numerico/NaN ou < 0 (dominio backend ge=0) => undefined (omitir). */
+function parseOptionalSpr(raw: string): number | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
 }
 
 interface KktCalibrateApiPayload {
@@ -265,6 +292,10 @@ export function FrontierPmevLabPanel() {
   const [mfgSigma, setMfgSigma] = useState(12);
   const [mfgBlindDrift, setMfgBlindDrift] = useState(2);
   const [mfgBeta, setMfgBeta] = useState(0.75);
+  const [mfgRegimeSpeed, setMfgRegimeSpeed] = useState('');
+  const [mfgRegimeFormat, setMfgRegimeFormat] = useState('');
+  const [mfgRegimeField, setMfgRegimeField] = useState('');
+  const [mfgEffectiveSpr, setMfgEffectiveSpr] = useState('');
   const [mfgState, setMfgState] = useState<EngineCallState<Mfg1DApiPayload>>({
     data: null,
     mode: 'pending',
@@ -369,6 +400,7 @@ export function FrontierPmevLabPanel() {
   }, [algo, localRuntime]);
 
   const runMfg1d = useCallback(async () => {
+    const effectiveSpr = parseOptionalSpr(mfgEffectiveSpr);
     const res = await postCanonicalSolver<Mfg1DApiPayload>('mfg-1d', {
       grid_size: 32,
       time_steps: 20,
@@ -376,13 +408,17 @@ export function FrontierPmevLabPanel() {
       blind_drift: mfgBlindDrift,
       concavity_beta: mfgBeta,
       max_mfg_iters: 40,
+      ...(mfgRegimeSpeed ? { regime_speed: mfgRegimeSpeed } : {}),
+      ...(mfgRegimeFormat ? { regime_format: mfgRegimeFormat } : {}),
+      ...(mfgRegimeField ? { regime_field: mfgRegimeField } : {}),
+      ...(effectiveSpr !== undefined ? { effective_spr: effectiveSpr } : {}),
     });
     if (res.ok) {
       setMfgState({ data: res.data, mode: 'backend', statusText: 'Backend Python SOTA' });
     } else {
       setMfgState({ data: null, mode: 'unavailable', statusText: res.message });
     }
-  }, [mfgSigma, mfgBlindDrift, mfgBeta]);
+  }, [mfgSigma, mfgBlindDrift, mfgBeta, mfgRegimeSpeed, mfgRegimeFormat, mfgRegimeField, mfgEffectiveSpr]);
 
   const runKktCalibrate = useCallback(async () => {
     const res = await postCanonicalSolver<KktCalibrateApiPayload>('kkt-implicit', {
@@ -621,6 +657,69 @@ export function FrontierPmevLabPanel() {
             </label>
           </div>
 
+          <div className="mb-4 grid grid-cols-2 gap-2 font-mono text-xs">
+            <label htmlFor="mfg-regime-speed" className="flex flex-col gap-1">
+              <span className="text-text-muted">Regime speed</span>
+              <select
+                id="mfg-regime-speed"
+                value={mfgRegimeSpeed}
+                onChange={(e) => setMfgRegimeSpeed(e.target.value)}
+                className="rounded-lg border border-white/10 bg-slate-950/70 px-2 py-1.5 text-white"
+              >
+                <option value="">(sem regime)</option>
+                {MFG_REGIME_SPEEDS.map((speed) => (
+                  <option key={speed} value={speed}>
+                    {speed}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label htmlFor="mfg-regime-format" className="flex flex-col gap-1">
+              <span className="text-text-muted">Regime format</span>
+              <select
+                id="mfg-regime-format"
+                value={mfgRegimeFormat}
+                onChange={(e) => setMfgRegimeFormat(e.target.value)}
+                className="rounded-lg border border-white/10 bg-slate-950/70 px-2 py-1.5 text-white"
+              >
+                <option value="">(sem regime)</option>
+                {MFG_REGIME_FORMATS.map((format) => (
+                  <option key={format} value={format}>
+                    {format}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label htmlFor="mfg-regime-field" className="flex flex-col gap-1">
+              <span className="text-text-muted">Regime field</span>
+              <select
+                id="mfg-regime-field"
+                value={mfgRegimeField}
+                onChange={(e) => setMfgRegimeField(e.target.value)}
+                className="rounded-lg border border-white/10 bg-slate-950/70 px-2 py-1.5 text-white"
+              >
+                <option value="">(sem regime)</option>
+                {MFG_REGIME_FIELDS.map((field) => (
+                  <option key={field} value={field}>
+                    {field}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label htmlFor="mfg-effective-spr" className="flex flex-col gap-1">
+              <span className="text-text-muted">SPR efetivo (opcional)</span>
+              <input
+                id="mfg-effective-spr"
+                type="text"
+                inputMode="decimal"
+                placeholder="ex.: 2.0"
+                value={mfgEffectiveSpr}
+                onChange={(e) => setMfgEffectiveSpr(e.target.value)}
+                className="rounded-lg border border-white/10 bg-slate-950/70 px-2 py-1.5 text-white"
+              />
+            </label>
+          </div>
+
           <button
             type="button"
             onClick={() => void runMfg1d()}
@@ -645,6 +744,21 @@ export function FrontierPmevLabPanel() {
                 <span className="text-white">{(mfgState.data.bust_mass_terminal * 100).toFixed(2)}%</span>
               </div>
             </div>
+          )}
+
+          {mfgState.data?.prior_reason && mfgState.data.prior_reason !== 'not_requested' && (
+            <p className="text-text-muted mt-2 font-mono text-[11px]">
+              {typeof mfgState.data.prior_applied === 'boolean' && (
+                <>Prior {mfgState.data.prior_applied ? 'aplicado' : 'não aplicado'} · </>
+              )}
+              <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5">
+                {mfgState.data.prior_reason}
+              </span>
+              {mfgState.data.regime != null && <> · regime {mfgState.data.regime}</>}
+              {mfgState.data.cell != null && <> · célula {mfgState.data.cell}</>}
+              {mfgState.data.mass_tourneys != null && <> · massa {mfgState.data.mass_tourneys} torneios</>}
+              {mfgState.data.regime_actions != null && <> · ações regime {mfgState.data.regime_actions}</>}
+            </p>
           )}
         </GlassPanel>
 

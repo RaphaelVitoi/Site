@@ -248,10 +248,10 @@ bloco JSON validado pelo contrato
   (`orca agent send` + `wait` + `read`, `--now` para direcionar turno ativo e
   `--retry-request` para replay idempotente) em vez de abrir PTY efêmero;
   respeitar teto **`chat_fanout <= 2`** por RAM (`7.56 GB` medidos no Orca
-  `1.4.309`), waits calibrados (`Sentinela 60s`,
-  `Argus/Virtus/Artifex/Kunstwollen/Aeris/Fio 120s`, `Ars 240s`) e invocação de
-  `.ps1` locais via `& <caminho.ps1>` (sem `-ExecutionPolicy Bypass`). Manter
-  `dispatch` (`orchestration send`) para agentes em terminal PTY
+  `1.4.309`), waits **fatiados ≤300s** até o deadline por classe (§11.7/F11 —
+  nunca uma chamada única >600s ao vendor) e invocação de `.ps1` locais via
+  `& <caminho.ps1>` (sem `-ExecutionPolicy Bypass`). Manter `dispatch`
+  (`orchestration send`) para agentes em terminal PTY
   (`claude`/`codex`/`devin`).
 - **Matriz GitHub & Watch de PRs:** `Fio`, `Virtus` e `Kunstwollen` possuem
   conector GitHub nativo; eventos `ci_failed` (`CI falhou — Site`) e vigílias
@@ -308,6 +308,14 @@ quando o processo de fato acabou:
   `fio_curadoria=indisponivel` no retorno ao Tier 0 (nunca bloqueia a subida por
   ausência da curadoria). Timer: classe L1 da Fio nos checkpoints usuais;
   silêncio além de ETA+2σ volta à cadeia normal.
+- **Higiene de runs (chat-originadas):** runs criadas por dispatch de chat
+  terminam sem `coordinator_handle` e a UI as marca _stalled_ mesmo com todas as
+  tasks completed. Higiene correta:
+  `run-use --id <run> --from <handle de terminal kept-open>` (o handle
+  TINSEL-CLI grava mesmo com o terminal exited; medido 2026-12-15, padrão
+  confirmado pelo Advisor) **só** nas runs com todas as tasks completed; runs
+  com task ready/failed ficam declaradas, não ligadas. `reset` apaga estado de
+  coordenação — nunca é higiene.
 
 ## 7. Guardrails (valem em todos os saltos)
 
