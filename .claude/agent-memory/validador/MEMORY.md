@@ -69,7 +69,7 @@ Domínio de Teoria dos Jogos (ICM, GTO, Nash), Rigor Matemático e Científico, 
 ---
 
 **Assinatura Filosofica:**
-*A evolucao do PENDENTE comeca na precisao e integridade da Parte.*
+*A evolucao do TODO comeca na precisao e integridade da Parte.*
 
 ### Procedencia -- `.claude/AGENTS-MEMORY/validador/MEMORY.md`
 
@@ -110,7 +110,7 @@ DomAnio de Teoria dos Jogos (ICM, GTO, Nash), Rigor MatemAtico e CientAfico, Aud
 ---
 
 **Assinatura Filosofica:**
-*A evolucao do PENDENTE comeca na precisao e integridade da Parte.*
+*A evolucao do TODO comeca na precisao e integridade da Parte.*
 
 <!-- MEMORIA-EPISODICA-CONSOLIDADA:FIM -->
 

@@ -22,6 +22,12 @@ export const metadata = {
   description: 'Orquestrador híbrido, monitoramento de agentes e fila termodinâmica.',
 };
 
+function isTimeoutAbort(error: unknown): boolean {
+  // AbortSignal.timeout expira como DOMException TimeoutError (AbortError em
+  // runtimes antigos): degradacao esperada com fallback pronto, nao erro.
+  return error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+}
+
 function isNetworkRefused(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   if (error.message.includes('ECONNREFUSED')) return true;
@@ -72,9 +78,9 @@ async function getOrchestratorTelemetry(requestId: string) {
       agentsRegistered: typeof data?.agents_registered === 'number' ? data.agents_registered : 0,
     };
   } catch (error: unknown) {
-    if (isNetworkRefused(error)) {
+    if (isNetworkRefused(error) || isTimeoutAbort(error)) {
       if (process.env['NODE_ENV'] !== 'production' || process.env['DEBUG']) {
-        console.warn('[Telemetry SOTA] Orquestrador offline (ECONNREFUSED) - usando fallback.');
+        console.warn('[Telemetry SOTA] Orquestrador indisponivel (timeout/recusa) - usando fallback.');
       }
     } else {
       console.error('[Telemetry SOTA] Falha ao buscar dados do orquestrador:', error);

@@ -65,7 +65,7 @@ Trabalho silencioso. Sincronizo as memorias de todos os outros via `rag_ingest` 
 ---
 
 **Assinatura Filosofica:**
-*A evolucao do PENDENTE comeca na precisao e integridade da Parte.*
+*A evolucao do TODO comeca na precisao e integridade da Parte.*
 
 <!-- MEMORIA-EPISODICA-CONSOLIDADA:FIM -->
 

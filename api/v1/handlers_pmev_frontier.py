@@ -141,6 +141,83 @@ def _load_bundle_for_prior(path: Path) -> tuple[dict[str, Any] | None, str | Non
     return bundle, fingerprint, _canonical_bundle_sha256(bundle)
 
 
+def _base_prior_provenance(
+    theta_explicit: bool,
+    bundle_sha256: str | None,
+    bundle_fingerprint_raw: str | None,
+) -> dict[str, Any]:
+    return {
+        "prior_applied": False,
+        "prior_reason": "not_requested",
+        "regime": None,
+        "cell": None,
+        "mass_tourneys": None,
+        "regime_actions": None,
+        "bundle_sha256": bundle_sha256,
+        "bundle_fingerprint_raw": bundle_fingerprint_raw,
+        "theta_source": "global_h6_offline_kkt_oos" if theta_explicit else None,
+        "theta_effect": "none_provenance_only" if theta_explicit else None,
+    }
+
+
+def _lookup_regime_and_cell(
+    bundle: dict[str, Any],
+    speed: str,
+    fmt: str,
+    field: str | None,
+    prov: dict[str, Any],
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    regime_key = f"{speed}|{fmt}"
+    cell_key = f"{speed}|{fmt}|{field}" if field is not None else None
+    kappa_map = bundle.get("kappa_by_regime")
+    raw_regime = kappa_map.get(regime_key) if isinstance(kappa_map, dict) else None
+    regime_entry = raw_regime if isinstance(raw_regime, dict) else None
+
+    buckets = bundle.get("buckets_summary")
+    cells_map = buckets.get("cells") if isinstance(buckets, dict) else None
+    raw_cell = cells_map.get(cell_key) if cell_key is not None and isinstance(cells_map, dict) else None
+    cell_entry = raw_cell if isinstance(raw_cell, dict) else None
+
+    if regime_entry is not None:
+        prov["regime"] = regime_key
+        prov["regime_actions"] = (
+            int(regime_entry.get("raises", 0)) + int(regime_entry.get("calls", 0)) + int(regime_entry.get("folds", 0))
+        )
+    if cell_entry is not None:
+        prov["cell"] = cell_key
+        prov["mass_tourneys"] = int(cell_entry.get("total_tourneys", 0))
+    return regime_entry, cell_entry
+
+
+def _prior_rejection_reason(
+    effective_spr: float | None,
+    regime_entry: dict[str, Any] | None,
+    cell_entry: dict[str, Any] | None,
+    prov: dict[str, Any],
+) -> str | None:
+    if effective_spr is None or not np.isfinite(effective_spr):
+        return "river_spr_unknown"
+    if effective_spr <= 1.5:
+        return "river_spr_locked_h4"
+    mass = prov["mass_tourneys"]
+    if cell_entry is None or mass is None or mass < MIN_TOURNEYS_CELL:
+        return "insufficient_cell_mass"
+    actions = prov["regime_actions"]
+    if regime_entry is None or actions is None or actions < MIN_REGIME_ACTIONS_PRIOR:
+        return "insufficient_regime_actions"
+    return None
+
+
+def _valid_regime_kappa(regime_entry: dict[str, Any] | None) -> float | None:
+    if not isinstance(regime_entry, dict):
+        return None
+    kappa_raw = regime_entry.get("kappa")
+    if isinstance(kappa_raw, bool) or not isinstance(kappa_raw, (int, float)):
+        return None
+    kappa_value = float(kappa_raw)
+    return kappa_value if np.isfinite(kappa_value) and 0.0 < kappa_value <= 1.0 else None
+
+
 def _resolve_prior_provenance(
     bundle: dict[str, Any] | None,
     *,
@@ -164,64 +241,21 @@ def _resolve_prior_provenance(
     Fail-closed: omitir effective_spr com pedido nunca injeta o prior; SPR
     nao-finito com pedido tambem nao injeta.
     """
-    prov: dict[str, Any] = {
-        "prior_applied": False,
-        "prior_reason": "not_requested",
-        "regime": None,
-        "cell": None,
-        "mass_tourneys": None,
-        "regime_actions": None,
-        "bundle_sha256": bundle_sha256,
-        "bundle_fingerprint_raw": bundle_fingerprint_raw,
-        "theta_source": "global_h6_offline_kkt_oos" if theta_explicit else None,
-        "theta_effect": "none_provenance_only" if theta_explicit else None,
-    }
-    if bundle is None:
-        if speed and format:
-            prov["prior_reason"] = "bundle_unavailable"
-        return prov, None
+    prov = _base_prior_provenance(theta_explicit, bundle_sha256, bundle_fingerprint_raw)
     if not speed or not format:
         return prov, None
-    regime_key = f"{speed}|{format}"
-    cell_key = f"{speed}|{format}|{field}" if field is not None else None
-    kappa_map = bundle.get("kappa_by_regime") or {}
-    regime_entry = kappa_map.get(regime_key) if isinstance(kappa_map, dict) else None
-    buckets = bundle.get("buckets_summary") or {}
-    cells_map = buckets.get("cells") or {} if isinstance(buckets, dict) else {}
-    cell_entry = cells_map.get(cell_key) if cell_key is not None and isinstance(cells_map, dict) else None
-    if isinstance(regime_entry, dict):
-        prov["regime"] = regime_key
-        prov["regime_actions"] = (
-            int(regime_entry.get("raises", 0)) + int(regime_entry.get("calls", 0)) + int(regime_entry.get("folds", 0))
-        )
-    if isinstance(cell_entry, dict):
-        prov["cell"] = cell_key
-        prov["mass_tourneys"] = int(cell_entry.get("total_tourneys", 0))
-    if effective_spr is None:
-        prov["prior_reason"] = "river_spr_unknown"
+    if bundle is None:
+        prov["prior_reason"] = "bundle_unavailable"
         return prov, None
-    if not np.isfinite(effective_spr):
-        prov["prior_reason"] = "river_spr_unknown"
+    regime_entry, cell_entry = _lookup_regime_and_cell(bundle, speed, format, field, prov)
+    reason = _prior_rejection_reason(effective_spr, regime_entry, cell_entry, prov)
+    if reason is not None:
+        prov["prior_reason"] = reason
         return prov, None
-    if effective_spr <= 1.5:
-        prov["prior_reason"] = "river_spr_locked_h4"
-        return prov, None
-    if cell_entry is None or prov["mass_tourneys"] is None or prov["mass_tourneys"] < MIN_TOURNEYS_CELL:
-        prov["prior_reason"] = "insufficient_cell_mass"
-        return prov, None
-    if regime_entry is None or prov["regime_actions"] is None or prov["regime_actions"] < MIN_REGIME_ACTIONS_PRIOR:
-        prov["prior_reason"] = "insufficient_regime_actions"
-        return prov, None
-    kappa_raw = regime_entry.get("kappa")
-    if (
-        isinstance(kappa_raw, bool)
-        or not isinstance(kappa_raw, (int, float))
-        or not np.isfinite(kappa_raw)
-        or not (0.0 < float(kappa_raw) <= 1.0)
-    ):
+    kappa_value = _valid_regime_kappa(regime_entry)
+    if kappa_value is None:
         prov["prior_reason"] = "regime_kappa_unavailable"
         return prov, None
-    kappa_value = float(kappa_raw)
     prov["prior_applied"] = True
     prov["prior_reason"] = "applied"
     return prov, kappa_value
@@ -269,7 +303,7 @@ async def handle_pmev_mfg_1d_solve(request: web.Request) -> web.Response:
             tol=req.tol,
             damping=req.damping,
             prior_kappa=kappa,
-            prior_theta=tuple(req.prior_theta) if req.prior_theta is not None else None,
+            prior_theta=req.prior_theta,
         )
         res = solve_pmev_mfg_1d(cfg)
         return Mfg1DResponse(

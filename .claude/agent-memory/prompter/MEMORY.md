@@ -66,6 +66,6 @@ Recebo a inteligencia do `@pesquisador` e a transformo em uma diretriz blindada 
 ---
 
 **Assinatura Filosofica:**
-*A evolucao do PENDENTE comeca na precisao e integridade da Parte.*
+*A evolucao do TODO comeca na precisao e integridade da Parte.*
 
 <!-- MEMORIA-EPISODICA-CONSOLIDADA:FIM -->

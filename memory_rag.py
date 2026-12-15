@@ -49,8 +49,7 @@ os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 # Configuracao SOTA (Friccao Zero)
-CHROMA_DB_DIR = ".chroma_db"
-CHROMA_PATH = Path(__file__).parent / CHROMA_DB_DIR
+CHROMA_DB_DIR = ".chroma_db"  # legado: filtro de path no walk de memorias (linha ~618)
 # Raiz do projeto, no nivel do MODULO de proposito: `MemoryRAG.__init__` tem um
 # `return` antecipado quando o chromadb falta, entao atributo definido depois
 # dele nao existe sempre. Constante de modulo nao tem esse problema.
@@ -105,12 +104,10 @@ def ingest_drive_pdfs(drive_path: str):
     """Ingestao Vetorial de PDF para RAG do Oraculo Gemma."""
     try:
         from langchain_community.document_loaders import PyPDFDirectoryLoader  # noqa: PLC0415
-        from langchain_community.embeddings import OllamaEmbeddings  # noqa: PLC0415
-        from langchain_community.vectorstores import Chroma  # noqa: PLC0415
         from langchain_text_splitters import RecursiveCharacterTextSplitter  # noqa: PLC0415
     except ImportError:
         logger.error(
-            "[ERRO CRITICO] O ecossistema langchain nao esta instalado. Execute: pip install langchain-community langchain-text-splitters chromadb"
+            "[ERRO CRITICO] O ecossistema langchain nao esta instalado. Execute: pip install langchain-community langchain-text-splitters"
         )
         return
 
@@ -135,11 +132,13 @@ def ingest_drive_pdfs(drive_path: str):
     chunks = splitter.split_documents(docs)
     logger.info(f"[SOTA RAG] {len(chunks)} fragmentos (chunks semanticos de 1200 chars / 300 overlap) forjados.")
 
-    embeddings = OllamaEmbeddings(model=EMBEDDING_MODEL, base_url=OLLAMA_BASE_URL)
-
-    # Persistencia Vetorial
-    logger.info("[SOTA RAG] Compilando tensores no banco de dados Chroma...")
-    Chroma.from_documents(documents=chunks, embedding=embeddings, persist_directory=str(CHROMA_PATH))
+    # Persistencia Vetorial via LanceDB (aposentadoria do ChromaDB):
+    logger.info("[SOTA RAG] Compilando tensores no LanceDB...")
+    _emb_fn = DeterministicHashEmbedding()
+    _texts = [doc.page_content for doc in chunks]
+    _ids = [f"{doc.metadata.get('source', drive_path)}#chunk{j}" for j, doc in enumerate(chunks)]
+    _metadatas = [{"agent": "drive-pdf", "source": str(doc.metadata.get("source", drive_path))} for doc in chunks]
+    LanceDBBackend().upsert_records(ids=_ids, texts=_texts, vectors=_emb_fn(_texts), metadatas=_metadatas)
     logger.info("[SOTA RAG] Ingestao concluida e indexada. A Mente Coletiva foi hidratada.")
 
 
@@ -148,34 +147,11 @@ class MemoryRAG:
         self.memory_dir = Path(memory_dir)
         self.client: Any = None
         self.collection: Any = None
-        try:
-            import chromadb  # noqa: PLC0415
-            from chromadb.utils import embedding_functions  # noqa: PLC0415
-
-            db_path = str(self.memory_dir / CHROMA_DB_DIR)
-            self.client = chromadb.PersistentClient(path=db_path)
-            self.emb_fn: Any = embedding_functions.ONNXMiniLM_L6_V2()
-
-            try:
-                self.collection = self.client.get_or_create_collection(
-                    name="agent_collective_memory",
-                    embedding_function=self.emb_fn,  # type: ignore
-                )
-            except Exception as e:
-                if "Embedding function conflict" in str(e):
-                    logger.warning(
-                        "[SOTA] Conflito de Engine Vetorial detectado (PyTorch vs ONNX). Aniquilando memoria obsoleta e recriando..."
-                    )
-                    self.client.delete_collection("agent_collective_memory")
-                    self.collection = self.client.create_collection(
-                        name="agent_collective_memory",
-                        embedding_function=self.emb_fn,  # type: ignore
-                    )
-                else:
-                    raise
-        except ImportError:
-            logger.warning("[RAG] chromadb ausente; operando em modo LanceDB-first com DeterministicHashEmbedding.")
-            self.emb_fn = DeterministicHashEmbedding()
+        # LanceDB-only (aposentadoria do ChromaDB por decisao do Tier 0):
+        # embedding deterministico 384d; self.collection permanece None por
+        # compatibilidade com os guards `is not None` a jusante (caminhos
+        # Chroma mortos, comportamento identico ao fallback anterior).
+        self.emb_fn: Any = DeterministicHashEmbedding()
 
         # SOTA: Inicializacao do LanceDB Backend (Alta Complexidade & Deep Research)
         self.lance_backend: LanceDBBackend | None = None

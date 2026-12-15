@@ -52,7 +52,8 @@ try {
     if (-not (Test-Path $UvCmd)) {
         $UvCmd = "uv"
     }
-    $CMakeArgs = @("-S", $TensorDir, "-B", $BuildDir, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON", "-DPython_EXECUTABLE=$PythonPath")
+    $NanobindCmake = (Join-Path $ProjectRoot ".venv\Lib\site-packages\nanobind\cmake").Replace("\", "/")
+    $CMakeArgs = @("-S", $TensorDir, "-B", $BuildDir, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON", "-DPython_EXECUTABLE=$PythonPath", "-DPython3_EXECUTABLE=$PythonPath", "-Dnanobind_DIR=$NanobindCmake")
 
     $ClangBin = ""
     if (Get-Command 'clang-cl.exe' -ErrorAction SilentlyContinue) {
@@ -82,6 +83,11 @@ try {
         # SOTA: Fallback para MSVC nativo caso Clang nao esteja instalado
         $VcVarsPath = ""
         $VSPaths = @(
+            "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Auxiliary\Build\vcvarsall.bat",
+            "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvarsall.bat",
+            "C:\Program Files\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvarsall.bat",
+            "C:\Program Files\Microsoft Visual Studio\18\Professional\VC\Auxiliary\Build\vcvarsall.bat",
+            "C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Auxiliary\Build\vcvarsall.bat",
             "C:\Program Files (x86)\Microsoft Visual Studio\2019\Community\VC\Auxiliary\Build\vcvarsall.bat",
             "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvarsall.bat",
             "C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools\VC\Auxiliary\Build\vcvarsall.bat",
@@ -114,12 +120,12 @@ try {
     }
 
     Write-Host "-> Gerando árvore de dependências (CMake + Ninja)..." -ForegroundColor Cyan
-    & $UvCmd run cmake @CMakeArgs
+    & $UvCmd run --no-sync cmake @CMakeArgs
 
     if ($LASTEXITCODE -ne 0) { throw "Falha na geração da árvore CMake." }
 
     Write-Host "-> Compilando extensão nativa (SIMD / C++17)..." -ForegroundColor Cyan
-    & $UvCmd run cmake --build "$BuildDir" --config Release
+    & $UvCmd run --no-sync cmake --build "$BuildDir" --config Release
 
     if ($LASTEXITCODE -ne 0) { throw "Falha na compilação bruta (Ninja/CMake)." }
 

@@ -526,8 +526,23 @@ em consolidação).
 substitui a Virtus com registro na ausência dela; dono da verificação de
 propagação (acima), da fila de re-medição independente (snapshot aprovado ×
 código vivo; build de produção re-rodado por quem não é o autor) e do spot-check
-de denominadores/cobertura no backtest do estimador. Título sem deveres é
-figurativo e não passa na higiene das 23:30. Blueprint da equipe:
+de denominadores/cobertura no backtest do estimador. Como deputado, o Ars
+**desonera a Virtus onde ela é fraca**: verificação de propagação e re-medição
+independente são o contrapeso dela (memória/envelope), com registro em item
+quando substitui. Título sem deveres é figurativo e não passa na higiene das
+23:30.
+
+**Deputado de acabamento (Kunstwollen):** em processo onde ele é parte passiva
+(só consultivo no desenho), a Virtus atribui-lhe fatia de acabamento — refino,
+linting, clean code, caça a bugs, testagem complementar — em paths
+disjuntos/pós-hop com ciência dela. Não é ocupação de tempo ocioso: compensa
+diretamente a fraqueza de acabamento do Artifex e amplia por osmose o ROI de
+todos (o código refinado volta limpo e testado ao gate). Travas: refino dele é
+re-gateado pela Sentinela e gateado pelo Ars como qualquer diff; a KW nunca
+gateia o próprio refino e nunca edita a fatia em voo do Artifex (pós-hop ou path
+disjunto, sempre).
+
+Blueprint da equipe:
 `reports/orca-team-test-2026-12-08/blueprint-equipe-orca-predicao-2026-12-12.md`.
 
 ## 13. Aprendizagem por reforço persistente, Devolutório e Arcabouço (agnóstico ao Tier 1)

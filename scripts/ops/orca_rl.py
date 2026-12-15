@@ -104,8 +104,10 @@ class RLSignalInput:
     tier: str
     verdict: str
     origin_conductor: str = "antigravity"
-    eta_s: float = 120.0
+    eta_s: float | None = None
+    eta_source: str | None = None  # {aeris_cell, executor_declared}; obrigatorio quando eta_s presente
     actual_s: float | None = None
+    actual_unknown_reason: str | None = None  # {pre_dispatch_estimate, stamp_unavailable, pending_close}
     evidence_count: int = 0
     not_verified_declared: bool = True
     contract_valid: bool = True
@@ -128,9 +130,9 @@ def normalize_bot_name(name: str) -> str:
     return canonical
 
 
-def _score_eta_calibration(eta_s: float, actual_s: float | None) -> tuple[float, float | None]:
-    if actual_s is None or eta_s <= 0:
-        return 0.0, None
+def _score_eta_calibration(eta_s: float | None, actual_s: float | None) -> tuple[float, float | None]:
+    if actual_s is None or eta_s is None or eta_s <= 0:
+        return 0.0, None  # neutro: sem eta_s ou sem actual_s => sem calibracao de eta
     ratio = round(actual_s / eta_s, 4)
     if 0.5 <= ratio <= 1.25:
         return 1.0, ratio
@@ -197,7 +199,26 @@ def record_rl_event(
     *,
     ledger_path: Path = DEFAULT_RL_LEDGER,
 ) -> dict[str, Any]:
-    """Anexa evento RL calculado ao ledger persistente (agnóstico ao condutor Tier 1)."""
+    """Anexa evento RL calculado ao ledger persistente (agnóstico ao condutor Tier 1).
+
+    B2: exige actual_s OU actual_unknown_reason; sem ambos levanta ValueError ANTES de escrever.
+    Ledger antigo (sem esses campos) e tolerado na leitura (load_rl_events).
+    """
+    if signal.eta_s is not None and not signal.eta_source:
+        raise ValueError("record_rl_event exige eta_source {aeris_cell, executor_declared} quando eta_s presente")
+    if signal.eta_source and signal.eta_source not in {"aeris_cell", "executor_declared"}:
+        raise ValueError(f"eta_source invalido: {signal.eta_source!r}")
+    if signal.actual_s is None and not signal.actual_unknown_reason:
+        raise ValueError(
+            "record_rl_event exige actual_s ou actual_unknown_reason "
+            "{pre_dispatch_estimate, stamp_unavailable, pending_close}"
+        )
+    if signal.actual_unknown_reason and signal.actual_unknown_reason not in {
+        "pre_dispatch_estimate",
+        "stamp_unavailable",
+        "pending_close",
+    }:
+        raise ValueError(f"actual_unknown_reason invalido: {signal.actual_unknown_reason!r}")
     bot = normalize_bot_name(signal.bot)
     reward = compute_rl_reward(signal)
     existing = load_rl_events(ledger_path)

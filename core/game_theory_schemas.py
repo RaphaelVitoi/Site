@@ -322,7 +322,7 @@ class Mfg1DRequest(BaseModel):
     regime_speed: str | None = None
     regime_format: str | None = None
     regime_field: str | None = None
-    prior_theta: list[float] | None = Field(
+    prior_theta: tuple[float, float] | None = Field(
         None,
         description="theta global 2d (offline KKT H6) apenas proveniencia, sem ponto numerico no solver; nunca por-regime (bundle nao tem chave theta por-regime)",
     )

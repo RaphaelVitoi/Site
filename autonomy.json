@@ -21,7 +21,6 @@
     "@gemma4"
   ],
   "sandbox_default": false,
-  "god_mode_all": true,
-  "atualizado_em": "2026-12-03",
-  "motivo": "Decisao do Tier 0 (2026-12-03): God Mode do Chico ativo para todos os avatares. sandbox_default=false porque Docker esta ausente no host e o modo sandbox gerava SANDBOX FATAL em todo comando. Escrita em arquivos de kernel segue restrita a @chico/@gemma4 (fronteira BK-02)."
+  "atualizado_em": "2026-12-15",
+  "motivo": "Lista god_mode_agents e a fonte unica (o runtime le so ela + sandbox_default). A chave god_mode_all foi removida em 2026-12-15: nunca foi lida pelo runtime (medido) e declarava uma autorizacao que nao existia; reintroduzir apenas com runtime correspondente e decisao especifica. @virtus nao incluida: bot Orca fora do pipeline legado apply_god_mode, sem consumidor (menor privilegio). sandbox_default=false porque Docker esta ausente no host e o modo sandbox gerava SANDBOX FATAL em todo comando. Escrita em arquivos de kernel segue restrita a @chico/@gemma4 (fronteira BK-02)."
 }

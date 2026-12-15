@@ -915,3 +915,9 @@ ociosidade), aprovada e executada na mesma sessao
   `unproven/receipt_unavailable` 3/3** — coleta canonica e peek+read nos
   checkpoints (§11.7 reconfirmado). Identidade dual de hash (interno canonico
   recomputavel × fingerprint bruto) virou contrato com os 2 na proveniencia.
+- `#fato` pin re-verificado em 2026-12-15: sessao presente — salvaguarda
+  aut_26d49fa2b001yW2uOFRDDJ9yNu executada as 09:00:17 -03:00 (done, runCount
+  1); quinzenal aut_2514a42650013X5bW5fvDN68sL ACTIVE, runCount 0, proximo
+  disparo 2026-12-16T09:00-03:00 (automation.list); sessao-alvo ses_daf47e72...
+  presente em session_v2/opencode.db read-only (criada 07/12, ultimo update
+  09/12, intacta). Nenhuma recriacao feita.

@@ -67,7 +67,7 @@ Reviso a arquitetura do `@architect` e audito o código do `@implementor`, focan
 ---
 
 **Assinatura Filosofica:**
-*A evolucao do PENDENTE comeca na precisao e integridade da Parte.*
+*A evolucao do TODO comeca na precisao e integridade da Parte.*
 
 ### Procedencia -- `.claude/AGENTS-MEMORY/securitychief/MEMORY.md`
 
@@ -106,6 +106,6 @@ Reviso a arquitetura do `@architect` e audito o cA3digo do `@implementor`, focan
 ---
 
 **Assinatura Filosofica:**
-*A evolucao do PENDENTE comeca na precisao e integridade da Parte.*
+*A evolucao do TODO comeca na precisao e integridade da Parte.*
 
 <!-- MEMORIA-EPISODICA-CONSOLIDADA:FIM -->

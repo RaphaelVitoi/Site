@@ -703,3 +703,235 @@ def test_clean_bot_ephemeral_caches_e_waits_calibrados(tmp_path: Path) -> None:
     env = orca_bridge.build_dispatch_envelope("bot:Argus", "L1", "Check", "Verify")
     rendered = orca_bridge.render_dispatch_body(env, reply_mode="chat")
     assert "& <caminho.ps1>" in rendered
+
+
+def _envelope_text(request_id: str, bot: str = "Argus") -> str:
+    return json.dumps(
+        {
+            "schema_version": "1.0",
+            "request_id": request_id,
+            "tier": "L1",
+            "bot": bot,
+            "verdict": "pass",
+            "evidence": [],
+            "not_verified": [],
+        }
+    )
+
+
+def _read_stdout(text: str) -> str:
+    return json.dumps({"ok": True, "result": {"messages": [{"role": "assistant", "text": text}]}})
+
+
+def _sent_envelope_request_id(calls: list[list[str]]) -> str:
+    body = next((c[4] for c in reversed(calls) if c[1:3] == ["agent", "send"]), "")
+    for line in body.splitlines():
+        if "request_id=" in line:
+            return line.split("request_id=")[1].split()[0]
+    raise AssertionError("envelope sem request_id no body enviado")
+
+
+def test_wait_and_read_chat_chunca_wait_ate_300s(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A1: wait nunca excede 300s por chamada mesmo com wait_seconds > 300 (deadline preservado)."""
+    calls: list[list[str]] = []
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls.append(cmd)
+        sub = cmd[1:3]
+        if sub == ["agent", "wait"]:
+            timeout_arg = cmd[cmd.index("--timeout") + 1]
+            assert int(timeout_arg) <= 300, f"wait chunk estourou 300s: {timeout_arg}"
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=json.dumps({"ok": True, "result": {"status": "done"}}), stderr=""
+            )
+        if sub == ["agent", "read"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout=_read_stdout(_envelope_text("req_chunk")), stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout='{"ok": true}', stderr="")
+
+    monkeypatch.setattr(orca_bridge, "orca_exe", lambda: "orca")
+    monkeypatch.setattr(orca_bridge.subprocess, "run", fake_run)
+    monkeypatch.setattr(orca_bridge.time, "sleep", lambda _: None)
+
+    orca_bridge._wait_and_read_chat("sess", "send_1", "req_chunk", 900, read_limit=5)
+    assert any(c[1:3] == ["agent", "wait"] for c in calls)
+
+
+def test_wait_and_read_chat_segunda_fatia_apos_unproven(monkeypatch: pytest.MonkeyPatch) -> None:
+    """R4: 1a fatia unproven (polling tolerado, sem declarar fim); envelope chega na 2a fatia."""
+    wait_timeouts: list[int] = []
+    read_calls = 0
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        nonlocal read_calls
+        sub = cmd[1:3]
+        if sub == ["agent", "wait"]:
+            wait_timeouts.append(int(cmd[cmd.index("--timeout") + 1]))
+            status = "unproven" if len(wait_timeouts) == 1 else "done"
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=json.dumps({"ok": True, "result": {"status": status}}), stderr=""
+            )
+        if sub == ["agent", "read"]:
+            read_calls += 1
+            if read_calls == 1:
+                return subprocess.CompletedProcess(
+                    cmd, 0, stdout=json.dumps({"ok": True, "result": {"state": "working", "messages": []}}), stderr=""
+                )
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=_read_stdout(_envelope_text("req_fa7e2a123456")), stderr=""
+            )
+        return subprocess.CompletedProcess(cmd, 0, stdout='{"ok": true}', stderr="")
+
+    monkeypatch.setattr(orca_bridge, "orca_exe", lambda: "orca")
+    monkeypatch.setattr(orca_bridge.subprocess, "run", fake_run)
+    monkeypatch.setattr(orca_bridge.time, "sleep", lambda _: None)
+
+    _wait, _reply, parsed, errors = orca_bridge._wait_and_read_chat(
+        "sess", "send_1", "req_fa7e2a123456", 900, read_limit=5
+    )
+    assert wait_timeouts == [300, 300]
+    assert read_calls == 2
+    assert errors == []
+    assert parsed is not None
+    assert parsed["bot"] == "Argus"
+
+
+def test_wait_and_read_chat_escalona_read_limit_ate_100(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A2/R5: read comeca em 5, escala 5->20->100 apos misses ate achar o envelope."""
+    read_limits: list[int] = []
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        sub = cmd[1:3]
+        if sub == ["agent", "wait"]:
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=json.dumps({"ok": True, "result": {"status": "done"}}), stderr=""
+            )
+        if sub == ["agent", "read"]:
+            read_limits.append(int(cmd[cmd.index("--limit") + 1]))
+            if len(read_limits) <= 2:
+                return subprocess.CompletedProcess(
+                    cmd, 0, stdout=json.dumps({"ok": True, "result": {"state": "working", "messages": []}}), stderr=""
+                )
+            body_text = json.dumps(
+                {
+                    "schema_version": "1.0",
+                    "request_id": "req_esc",
+                    "tier": "L1",
+                    "bot": "Argus",
+                    "verdict": "pass",
+                    "evidence": [],
+                    "not_verified": [],
+                }
+            )
+            return subprocess.CompletedProcess(
+                cmd,
+                0,
+                stdout=json.dumps({"ok": True, "result": {"messages": [{"role": "assistant", "text": body_text}]}}),
+                stderr="",
+            )
+        return subprocess.CompletedProcess(cmd, 0, stdout='{"ok": true}', stderr="")
+
+    monkeypatch.setattr(orca_bridge, "orca_exe", lambda: "orca")
+    monkeypatch.setattr(orca_bridge.subprocess, "run", fake_run)
+    monkeypatch.setattr(orca_bridge.time, "sleep", lambda _: None)
+
+    orca_bridge._wait_and_read_chat("sess", "send_1", "req_esc", 30, read_limit=5)
+    assert read_limits == [5, 20, 100]
+
+
+def test_chat_send_resend_reusa_send_request_id_original(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """A3: resend de chat-send reusa --retry-request com o send_request_id ORIGINAL do mesmo hop."""
+    leases = tmp_path / "leases.json"
+    wt = tmp_path / "wt-resend"
+    wt.mkdir()
+    calls: list[list[str]] = []
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls.append(cmd)
+        sub = cmd[1:3]
+        if sub == ["agent", "list"]:
+            return subprocess.CompletedProcess(
+                cmd,
+                0,
+                stdout=json.dumps(
+                    {
+                        "ok": True,
+                        "result": {
+                            "agents": [{"kind": "chat", "workspace": "Argus", "orcaSessionId": "sess-argus-live"}]
+                        },
+                    }
+                ),
+                stderr="",
+            )
+        if sub == ["agent", "send"]:
+            if "--retry-request" in cmd:
+                idx = cmd.index("--retry-request")
+                assert cmd[idx + 1] == "req-send-orig", "resend deve reusar o send_request_id original"
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=json.dumps({"ok": True, "result": {"requestId": "req-send-orig"}}), stderr=""
+            )
+        if sub == ["agent", "wait"]:
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=json.dumps({"ok": True, "result": {"status": "done"}}), stderr=""
+            )
+        if sub == ["agent", "read"]:
+            # Casa o envelope REAL do body enviado (sem spin esperando id inexistente).
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=_read_stdout(_envelope_text(_sent_envelope_request_id(calls))), stderr=""
+            )
+        return subprocess.CompletedProcess(cmd, 0, stdout='{"ok": true}', stderr="")
+
+    monkeypatch.setattr(orca_bridge, "orca_exe", lambda: "orca")
+    monkeypatch.setattr(orca_bridge.subprocess, "run", fake_run)
+    monkeypatch.setattr(orca_bridge.time, "sleep", lambda _: None)
+
+    base = orca_bridge.DispatchRequest(session_id="s1", worktree_path=wt, wait_seconds=5, leases_path=leases)
+    first = orca_bridge.chat_send_to_bot("bot:Argus", "L1", "S", "T", base)
+    assert first["send_request_id"] == "req-send-orig"
+    assert first["ok"] is True, first["validation_errors"]
+    assert first["parsed_response"] is not None
+    assert first["parsed_response"]["verdict"] == "pass"
+
+    # Resend do mesmo hop: --retry-request com send id original E request_id original do envelope.
+    second = orca_bridge.chat_send_to_bot(
+        "bot:Argus",
+        "L1",
+        "S",
+        "T",
+        orca_bridge.DispatchRequest(
+            session_id="s1",
+            worktree_path=wt,
+            wait_seconds=5,
+            leases_path=leases,
+            request_id=first["request_id"],
+            retry_request_id="req-send-orig",
+        ),
+    )
+    assert second["request_id"] == first["request_id"]
+    assert second["ok"] is True, second["validation_errors"]
+    assert any("--retry-request" in c and "req-send-orig" in c for c in calls if c[1:3] == ["agent", "send"])
+
+
+def test_prompts_global_instructions_count_um_tecnico_nao_tecnico_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    """C1/R4: GLOBAL entra 1x (dedupe por path) p/ tecnico e nao-tecnico; manifesto vazio = fallback sem duplicar."""
+    import agents.prompts as prompts_mod
+
+    marker = "GLOBAL-MARKER-UNICO-XYZ"
+    global_path = ".claude/GOVERNANCA/GLOBAL_INSTRUCTIONS.md"
+    # Manifesto lista o GLOBAL 2x de proposito: dedupe por path deve colapsar para 1.
+    manifest = {"documents": [{"name": "INSTRUCOES GLOBAIS", "path": global_path}] * 2, "philosophical_docs": []}
+    monkeypatch.setattr(prompts_mod, "_load_document_manifest", lambda base: manifest)
+    monkeypatch.setattr(prompts_mod, "_resolve_safe_doc_path", lambda base, p: Path(p))
+    monkeypatch.setattr(
+        prompts_mod, "_read_file_with_cache", lambda p: marker if "GLOBAL_INSTRUCTIONS" in str(p) else ""
+    )
+    for is_tech in (True, False):
+        parts: list[str] = []
+        files = prompts_mod._build_global_instructions(parts, is_tech)
+        assert "".join(parts).count(marker) == 1, is_tech
+        assert files.count(str(Path(global_path))) == 1, is_tech
+    # Fallback: manifesto vazio nao quebra nem duplica (0 ocorrencias, lista vazia).
+    monkeypatch.setattr(prompts_mod, "_load_document_manifest", lambda base: {})
+    parts_fb: list[str] = []
+    files_fb = prompts_mod._build_global_instructions(parts_fb, False)
+    assert parts_fb == []
+    assert files_fb == []

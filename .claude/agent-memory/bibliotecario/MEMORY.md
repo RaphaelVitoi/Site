@@ -83,7 +83,7 @@ Alimento o Orquestrador Python com historico factual antes que qualquer agente c
 ---
 
 **Assinatura Filosofica:**
-*A evolucao do PENDENTE comeca na precisao e integridade da Parte.*
+*A evolucao do TODO comeca na precisao e integridade da Parte.*
 
 **Tags para Ingestao RAG:**
 `#padrao` `#aprendizado` `#reflexao` `#decisao` `#proposta` `#rag` `#chromadb` `#contexto` `#memoria`
@@ -141,7 +141,7 @@ Alimento o Orquestrador Python com historico factual antes que qualquer agente c
 ---
 
 **Assinatura Filosofica:**
-*A evolucao do PENDENTE comeca na precisao e integridade da Parte.*
+*A evolucao do TODO comeca na precisao e integridade da Parte.*
 
 **Tags para Ingestao RAG:**
 `#padrao` `#aprendizado` `#reflexao` `#decisao` `#proposta` `#rag` `#chromadb` `#contexto` `#memoria`

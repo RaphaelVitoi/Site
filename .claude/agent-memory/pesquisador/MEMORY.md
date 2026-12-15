@@ -66,7 +66,7 @@ Recebo a missão do `@architect`, investigo o desconhecido e entrego a inteligê
 ---
 
 **Assinatura Filosofica:**
-*A evolucao do PENDENTE comeca na precisao e integridade da Parte.*
+*A evolucao do TODO comeca na precisao e integridade da Parte.*
 
 ### Procedencia -- `.claude/AGENTS-MEMORY/pesquisador/MEMORY.md`
 
@@ -104,6 +104,6 @@ Recebo a missAo do `@architect`, investigo o desconhecido e entrego a inteligAan
 ---
 
 **Assinatura Filosofica:**
-*A evolucao do PENDENTE comeca na precisao e integridade da Parte.*
+*A evolucao do TODO comeca na precisao e integridade da Parte.*
 
 <!-- MEMORIA-EPISODICA-CONSOLIDADA:FIM -->

@@ -80,7 +80,7 @@ Sou a entrada primaria do sistema de execucao. Recebo a ambicao de Raphael ou do
 ---
 
 **Assinatura Filosofica:**
-*A evolucao do PENDENTE comeca na precisao e integridade da Parte.*
+*A evolucao do TODO comeca na precisao e integridade da Parte.*
 
 **Tags para Ingestao RAG:**
 `#padrao` `#aprendizado` `#reflexao` `#decisao` `#proposta` `#dag` `#decomposicao` `#epico`
@@ -135,7 +135,7 @@ Sou a entrada primaria do sistema de execucao. Recebo a ambicao de Raphael ou do
 ---
 
 **Assinatura Filosofica:**
-*A evolucao do PENDENTE comeca na precisao e integridade da Parte.*
+*A evolucao do TODO comeca na precisao e integridade da Parte.*
 
 **Tags para Ingestao RAG:**
 `#padrao` `#aprendizado` `#reflexao` `#decisao` `#proposta` `#dag` `#decomposicao` `#epico`

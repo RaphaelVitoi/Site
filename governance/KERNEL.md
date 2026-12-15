@@ -122,6 +122,14 @@ Três fatos, todos medidos:
    precedência banco→arquivo do item 1 continua valendo, e
    `system_state.autonomy_mode` segue `'full'`.
 
+   **Atualização (2026-12-15, Tinsel Alpha Free via OpenCode):** a chave
+   `god_mode_all` foi removida do `autonomy.json` nesta data — nunca foi lida
+   pelo runtime (medido: `_read_autonomy_levers` lê só `god_mode_agents` e
+   `sandbox_default`); a lista explícita é a fonte única e `@virtus` não foi
+   incluída (sem consumidor no pipeline legado `apply_god_mode`). Decisão
+   registrada a pedido do Tier 0 para fechar o drift do censo da sprint de
+   transporte/telemetria.
+
 3. **A política declarada não é aplicada.** A especificação de 2026-05-22 exige
    que o runtime carregue e valide `autonomy.yaml`; `environment.md` promete
    fallback estrito na ausência dele. `agents/autonomy.py` **não menciona o

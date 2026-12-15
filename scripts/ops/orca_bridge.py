@@ -1285,7 +1285,7 @@ def _entry_candidate_text(entry: Any) -> str | None:
 def _find_text_for_request(candidates: list[str], expected_request_id: str) -> str | None:
     for text in candidates:
         parsed = extract_json_block(text)
-        if (parsed and parsed.get("request_id") == expected_request_id) or (expected_request_id in text):
+        if parsed and parsed.get("request_id") == expected_request_id:
             return text
     return None
 
@@ -1317,42 +1317,68 @@ def _extract_agent_read_text(
     return candidates[0] if candidates else None
 
 
+MAX_WAIT_CHUNK_S = 300  # NENHUM wait unico acima desse teto (mitigacao KW premortem)
+
+
 def _wait_and_read_chat(
     session_id: str,
     send_request_id: str,
     expected_request_id: str,
     wait_seconds: int,
     *,
-    read_limit: int = 8,
+    read_limit: int = 20,
 ) -> tuple[dict[str, Any], str | None, dict[str, Any] | None, list[str]]:
-    """Aguarda turno de chat (tolerando `unproven` com polling limitado ate `expected_request_id`)."""
-    deadline = time.monotonic() + max(1, wait_seconds)
-    wait_result: dict[str, Any]
-    try:
-        wait_res = _run_orca(
-            ["agent", "wait", send_request_id, "--timeout", str(wait_seconds), "--json"],
-            timeout=wait_seconds + 30,
-        )
-        wait_result = wait_res.get("result", wait_res)
-    except RuntimeError as exc:
-        wait_result = {"status": "wait_fallback", "detail": str(exc)}
+    """Aguarda turno de chat em fatias <=300s/chamada ate deadline unico monotonic.
 
+    Chunk = min(300, restante). Tolera `unproven` por fatia apenas como polling:
+    peek de estado entre fatias nao declara fim. NENHUM wait unico > 300 (MAX_WAIT_CHUNK_S).
+    Semantica de deadline preservada. Escalona read_limit (5->20->100) apos cada miss
+    ate achar o envelope de expected_request_id ou o deadline esgotar.
+    """
+    deadline = time.monotonic() + max(1, wait_seconds)
+    wait_result: dict[str, Any] = {"status": "not_started", "detail": ""}
     reply_text: str | None = None
+    current_limit = read_limit
     delays = (5.0, 10.0, 15.0)
     attempt = 0
     while True:
-        read_res = _run_orca(["agent", "read", session_id, "--limit", str(read_limit), "--json"])
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        chunk = min(MAX_WAIT_CHUNK_S, max(1, int(remaining)))
+        try:
+            wait_res = _run_orca(
+                ["agent", "wait", send_request_id, "--timeout", str(chunk), "--json"],
+                timeout=chunk + 30,
+            )
+            wait_result = wait_res.get("result", wait_res)
+        except RuntimeError as exc:
+            wait_result = {"status": "wait_fallback", "detail": str(exc)}
+
+        # Peek de estado entre fatias: nao declara fim apenas por unproven (polling tolerado).
+        read_res = _run_orca(["agent", "read", session_id, "--limit", str(current_limit), "--json"])
         reply_text = _extract_agent_read_text(read_res, expected_request_id=expected_request_id)
         if reply_text is not None:
             break
         state = str((read_res.get("result") or {}).get("state") or "").lower()
-        remaining = deadline - time.monotonic()
-        if remaining <= 0 or (wait_result.get("status") == "done" and state and state != "working"):
-            reply_text = _extract_agent_read_text(read_res)
-            break
+        if wait_result.get("status") == "done" and state and state != "working":
+            # R3: done sem envelope esperado nao aceita JSON alheio; segue polling/escalando.
+            reply_text = _extract_agent_read_text(read_res, expected_request_id=expected_request_id)
+            if reply_text is not None:
+                break
+        # Escalacao de leitura apos miss: limite atual -> 20 -> 100.
+        if current_limit < 20:
+            current_limit = 20
+        elif current_limit < 100:
+            current_limit = 100
         pause = min(delays[min(attempt, len(delays) - 1)], max(0.5, remaining))
         time.sleep(pause)
         attempt += 1
+
+    if reply_text is None:
+        # Leitura de borda no deadline, somente envelope com request_id esperado (R3).
+        read_res = _run_orca(["agent", "read", session_id, "--limit", str(current_limit), "--json"])
+        reply_text = _extract_agent_read_text(read_res, expected_request_id=expected_request_id)
 
     validation_errors: list[str] = []
     parsed_response: dict[str, Any] | None = None
@@ -1381,6 +1407,9 @@ def chat_send_to_bot(
         task,
         DispatchRequest(
             sender=f"conductor:{req.origin_conductor}",
+            # A3 guarda: resend do mesmo hop deve passar request_id=original do envelope
+            # junto de retry_request_id=send_request_id original; sem isso um id novo nasce.
+            request_id=req.request_id,
             tier0_window=req.tier0_window,
             constraints=req.constraints,
             origin_conductor=req.origin_conductor,
@@ -1412,6 +1441,8 @@ def chat_send_to_bot(
     send_args = ["agent", "send", resolved_sid, body]
     if req.steer_now:
         send_args.append("--now")
+    # A3 (resend idempotente): todo retry/resend de chat-send reusa --retry-request com o
+    # send_request_id ORIGINAL do hop (nunca gera request_id novo para o mesmo hop).
     if req.retry_request_id:
         send_args.extend(["--retry-request", req.retry_request_id])
     send_args.append("--json")
@@ -1676,8 +1707,18 @@ def _build_parser() -> argparse.ArgumentParser:
     p_rl_rec.add_argument("--tier", required=True, choices=sorted(VALID_TIERS))
     p_rl_rec.add_argument("--verdict", required=True, choices=sorted(VALID_VERDICTS))
     p_rl_rec.add_argument("--origin", default="antigravity")
-    p_rl_rec.add_argument("--eta-s", type=float, default=120.0)
+    p_rl_rec.add_argument("--eta-s", type=float, default=None)
+    p_rl_rec.add_argument(
+        "--eta-source",
+        choices=["aeris_cell", "executor_declared"],
+        help="Obrigatorio quando --eta-s for informado; gravado no registro.",
+    )
     p_rl_rec.add_argument("--actual-s", type=float)
+    p_rl_rec.add_argument(
+        "--actual-unknown-reason",
+        choices=["pre_dispatch_estimate", "stamp_unavailable", "pending_close"],
+        help="Usado quando nao ha actual_s medido; gravado no registro.",
+    )
     p_rl_rec.add_argument("--evidence-count", type=int, default=1)
     p_rl_rec.add_argument("--not-verified-declared", action="store_true", default=True)
     p_rl_rec.add_argument("--contract-valid", action=argparse.BooleanOptionalAction, default=True)
@@ -1714,6 +1755,17 @@ def _emit(result: dict[str, Any], is_ok: bool) -> int:
 
 def _run_rl_family(args: argparse.Namespace) -> int | None:
     if args.command == "rl-record":
+        # B1/B2: validacao ANTES de gravar no ledger.
+        if args.eta_s is not None and args.eta_source is None:
+            return _emit({"ok": False, "error": "--eta-source e obrigatorio quando --eta-s e informado"}, False)
+        if args.actual_s is None and args.actual_unknown_reason is None:
+            return _emit(
+                {
+                    "ok": False,
+                    "error": "rl-record exige --actual-s ou --actual-unknown-reason {pre_dispatch_estimate, stamp_unavailable, pending_close}",
+                },
+                False,
+            )
         recorded = orca_rl.record_rl_event(
             orca_rl.RLSignalInput(
                 bot=args.bot,
@@ -1722,7 +1774,9 @@ def _run_rl_family(args: argparse.Namespace) -> int | None:
                 verdict=args.verdict,
                 origin_conductor=args.origin,
                 eta_s=args.eta_s,
+                eta_source=args.eta_source,
                 actual_s=args.actual_s,
+                actual_unknown_reason=args.actual_unknown_reason,
                 evidence_count=args.evidence_count,
                 not_verified_declared=args.not_verified_declared,
                 contract_valid=args.contract_valid,

@@ -69,7 +69,7 @@ PROPOSTAS DEMOCRATICAS (Inovacao Sistemica):
 5. Desenvolver "Modulo de Consequencias Eticas" que, ao identificar debito tecnico ou falha, gere analise das implicacoes para a Cosmovisao (ex: violacao de "Minimizacao de Sofrimento Desnecessario" ou "Seguranca Proativa").
 6. Implementar "Gate de Contexto Inicial" no `task_executor.py` para verificar presenca de todos os arquivos solicitados na `task_directive` e no `CORTEX SHIELD` antes de delegar, evitando tarefas inviaveis.
 
-Assinatura Filosofica: A evolucao do PENDENTE comeca na precisao e integridade da Parte.
+Assinatura Filosofica: A evolucao do TODO comeca na precisao e integridade da Parte.
 Tags RAG: #padrao #inteligencia #relacionamento #decisao #aprendizado #reflexao #etica #proposta #curadoria #comunicacao #ux #ux_sota #topologia_fluida #cortex_shield #integridade_processual #honestidade_intelectual #seguranca_proativa #beleza_como_padrao
 
 ## Procedencia -- `.claude/AGENTS-MEMORY/curator/MEMORY.md`
@@ -111,7 +111,7 @@ PROPOSTAS DEMOCRATICAS (Inovacao Sistemica):
 5. Desenvolver "Modulo de Consequencias Eticas" que, ao identificar debito tecnico ou falha, gere analise das implicacoes para a Cosmovisao (ex: violacao de "Minimizacao de Sofrimento Desnecessario" ou "Seguranca Proativa").
 6. Implementar "Gate de Contexto Inicial" no `task_executor.py` para verificar presenca de todos os arquivos solicitados na `task_directive` e no `CORTEX SHIELD` antes de delegar, evitando tarefas inviaveis.
 
-Assinatura Filosofica: A evolucao do PENDENTE comeca na precisao e integridade da Parte.
+Assinatura Filosofica: A evolucao do TODO comeca na precisao e integridade da Parte.
 Tags RAG: #padrao #inteligencia #relacionamento #decisao #aprendizado #reflexao #etica #proposta #curadoria #comunicacao #ux #ux_sota #topologia_fluida #cortex_shield #integridade_processual #honestidade_intelectual #seguranca_proativa #beleza_como_padrao
 
 <!-- MEMORIA-EPISODICA-CONSOLIDADA:FIM -->

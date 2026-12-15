@@ -132,6 +132,9 @@ def execute_autopoietic_cycle() -> dict[str, Any]:
     summary = {
         "timestamp": now_utc,
         "success": success,
+        "dry_run": True,
+        "dry_run_scope": "control_plane_slow_loop_only",
+        "external_writes": ["jules_report(--write)", "stitch_report(--write)"],
         "duration_seconds": round(elapsed, 2),
         "jules": {
             "status": "OK" if jules_ok else "ERROR",
@@ -152,9 +155,11 @@ def execute_autopoietic_cycle() -> dict[str, Any]:
         },
         "control_plane": cp_summary,
         "roi_metrics": {
-            "local_compute_savings": "100% cloud offloaded (Jules VMs)",
-            "design_velocity": "10x acelerada via Stitch MCP",
-            "governance_integrity": "Zero-error green homeostasis",
+            "local_compute_savings": (
+                f"100% cloud offloaded (Jules VMs) em {round(elapsed, 2)}s" if jules_ok else "nao_medido"
+            ),
+            "design_velocity": f"{round(elapsed, 2)}s ciclo autopoietico" if elapsed > 0 else "nao_medido",
+            "governance_integrity": "zero-erro verde" if tests_ok and stitch_ok else "falhas detectadas",
         },
     }
 

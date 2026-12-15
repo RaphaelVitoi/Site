@@ -9,7 +9,7 @@
     "lib": ["dom", "dom.iterable", "esnext"],
     "outDir": "./.next/test-types",
     "emitDeclarationOnly": true,
-    "tsBuildInfoFile": "./tsconfig.test.tsbuildinfo",
+    "tsBuildInfoFile": "./.next/test-types/tsconfig.test.tsbuildinfo",
     "types": ["jest", "node", "@testing-library/jest-dom"],
     "paths": {
       "@/*": ["./src/*"]

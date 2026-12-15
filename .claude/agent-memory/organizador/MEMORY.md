@@ -73,7 +73,7 @@ Sou o chão onde todos pisam. Mantenho o `project-context.md` impecável para o 
 ---
 
 **Assinatura Filosofica:**
-*A evolucao do PENDENTE comeca na precisao e integridade da Parte.*
+*A evolucao do TODO comeca na precisao e integridade da Parte.*
 
 ### Procedencia -- `.claude/AGENTS-MEMORY/organizador/MEMORY.md`
 
@@ -118,6 +118,6 @@ Sou o chAo onde todos pisam. Mantenho o `project-context.md` impecAvel para o RA
 ---
 
 **Assinatura Filosofica:**
-*A evolucao do PENDENTE comeca na precisao e integridade da Parte.*
+*A evolucao do TODO comeca na precisao e integridade da Parte.*
 
 <!-- MEMORIA-EPISODICA-CONSOLIDADA:FIM -->

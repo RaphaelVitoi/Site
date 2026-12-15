@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 
@@ -80,6 +82,7 @@ def test_record_ema_escalonamento_3x_6x_e_sync_homes(tmp_path: Path) -> None:
                 verdict="pass",
                 origin_conductor=cond,
                 eta_s=100.0,
+                eta_source="executor_declared",
                 actual_s=95.0,
                 evidence_count=2,
                 not_verified_declared=True,
@@ -102,6 +105,7 @@ def test_record_ema_escalonamento_3x_6x_e_sync_homes(tmp_path: Path) -> None:
                 verdict="pass",
                 origin_conductor="claude-code",
                 eta_s=60.0,
+                eta_source="aeris_cell",
                 actual_s=60.0,
                 evidence_count=3,
                 not_verified_declared=True,
@@ -181,3 +185,104 @@ def test_query_orca_registry_filtra_por_palavra_chave_e_categoria() -> None:
     schema = json.loads((SITE_ROOT / "schemas" / "orca_handoff_contract.schema.json").read_text(encoding="utf-8"))
     assert "devolutorio" in schema["$defs"]
     assert "devolutorio" in schema["$defs"]["handoffResponse"]["properties"]
+
+
+def test_eta_s_none_e_ratio_neutro_sem_actual() -> None:
+    """B1: eta_s=None (sem default 120s) => _score_eta_calibration neutro (0.0, None)."""
+    assert orca_rl._score_eta_calibration(None, None) == (0.0, None)
+    assert orca_rl._score_eta_calibration(None, 100.0) == (0.0, None)
+    sig = orca_rl.RLSignalInput(bot="Fio", request_id="req_eta", tier="L1", verdict="pass")  # eta_s default None
+    assert sig.eta_s is None
+    assert sig.eta_source is None
+    res = orca_rl.compute_rl_reward(sig)
+    assert res["eta_ratio"] is None
+
+
+def test_record_rl_event_exige_actual_s_ou_motivo(tmp_path: Path) -> None:
+    """B2: record_rl_event exige actual_s OU actual_unknown_reason; sem ambos ValueError antes de escrever."""
+    ledger = tmp_path / "rl.jsonl"
+    sig_sem = orca_rl.RLSignalInput(bot="Fio", request_id="req_sem", tier="L1", verdict="pass")
+    try:
+        orca_rl.record_rl_event(sig_sem, ledger_path=ledger)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("deveria levantar ValueError sem actual_s nem motivo")
+    assert not ledger.exists()  # nada gravado antes da validacao
+
+    # Aceita actual_unknown_reason sem actual_s medido.
+    sig_motivo = orca_rl.RLSignalInput(
+        bot="Fio", request_id="req_motivo", tier="L1", verdict="pass", actual_unknown_reason="stamp_unavailable"
+    )
+    orca_rl.record_rl_event(sig_motivo, ledger_path=ledger)
+    assert ledger.exists()
+    gravado = json.loads(ledger.read_text(encoding="utf-8").splitlines()[-1])
+    assert gravado["actual_unknown_reason"] == "stamp_unavailable"
+
+    # Motivo invalido tambem falha antes de escrever.
+    sig_bad = orca_rl.RLSignalInput(
+        bot="Fio", request_id="req_bad", tier="L1", verdict="pass", actual_unknown_reason="qualquer_coisa"
+    )
+    try:
+        orca_rl.record_rl_event(sig_bad, ledger_path=ledger)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("deveria levantar ValueError para actual_unknown_reason invalido")
+
+    # R2: eta_s presente sem eta_source falha em record_rl_event ANTES de escrever.
+    antes = ledger.read_text(encoding="utf-8")
+    sig_eta = orca_rl.RLSignalInput(
+        bot="Fio",
+        request_id="req_eta_sem_fonte",
+        tier="L1",
+        verdict="pass",
+        eta_s=120.0,
+        actual_unknown_reason="pending_close",
+    )
+    try:
+        orca_rl.record_rl_event(sig_eta, ledger_path=ledger)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("deveria levantar ValueError para eta_s sem eta_source")
+    assert ledger.read_text(encoding="utf-8") == antes
+
+
+def test_cli_rl_record_subprocess_rejeita_sem_actual_e_aceita_com_eta_source(tmp_path: Path) -> None:
+    """R4: CLI rl-record real (subprocess) rejeita sem actual/motivo e sem eta_source; aceita completo."""
+    ledger = tmp_path / "cli_rl.jsonl"
+    script = SITE_ROOT / "scripts" / "ops" / "orca_bridge.py"
+    base = [
+        sys.executable,
+        str(script),
+        "rl-record",
+        "--bot",
+        "Fio",
+        "--request-id",
+        "req_cli_rl",
+        "--tier",
+        "L1",
+        "--verdict",
+        "pass",
+        "--ledger",
+        str(ledger),
+        "--json",
+    ]
+
+    def _run(extra: list[str]) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([*base, *extra], cwd=str(SITE_ROOT), capture_output=True, text=True, timeout=120)
+
+    sem_actual = _run([])
+    assert sem_actual.returncode != 0, sem_actual.stdout
+    assert not ledger.exists()
+
+    eta_sem_fonte = _run(["--eta-s", "120", "--actual-s", "100"])
+    assert eta_sem_fonte.returncode != 0, eta_sem_fonte.stdout
+    assert not ledger.exists()
+
+    aceito = _run(["--eta-s", "120", "--eta-source", "executor_declared", "--actual-s", "100"])
+    assert aceito.returncode == 0, aceito.stdout + aceito.stderr
+    gravado = json.loads(ledger.read_text(encoding="utf-8").splitlines()[-1])
+    assert gravado["eta_source"] == "executor_declared"
+    assert gravado["actual_s"] == 100.0

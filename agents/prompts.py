@@ -52,6 +52,7 @@ def _build_global_instructions(system_prompt_parts: list, is_technical_agent: bo
         logger.warning("[PROMPTS] Nenhum documento C-Level encontrado no manifesto.")
 
     successfully_read_files = []
+    seen_paths: set[str] = set()
     for doc in documents:
         doc_name = doc.get("name")
         if is_technical_agent and doc_name in philosophical_docs:
@@ -64,6 +65,12 @@ def _build_global_instructions(system_prompt_parts: list, is_technical_agent: bo
         safe_path = _resolve_safe_doc_path(base_dir, doc_path)
         if not safe_path:
             continue
+
+        # C1 dedupe por path: manifesto duplicado nao duplica conteudo nem manifesto de leitura.
+        path_key = str(safe_path)
+        if path_key in seen_paths:
+            continue
+        seen_paths.add(path_key)
 
         content = _read_file_with_cache(str(safe_path))
         if content:
@@ -129,11 +136,8 @@ async def get_agent_system_prompt(agent_name: str) -> str:
         # SOTA Guard: Erradicacao de vetor Path Traversal no nome do agente
         agent_clean = agent_name.replace("@", "").replace("/", "").replace("\\", "").replace(".", "")
 
-        # 1. Base Global (A Alma do Sistema)
-        global_content = _read_file_with_cache(str(Path(".claude/GOVERNANCA/GLOBAL_INSTRUCTIONS.md")))
-        if global_content:
-            system_prompt_parts.append(f"=== INSTRUCOES GLOBAIS ===\n{global_content}\n\n")
-
+        # C1: GLOBAL_INSTRUCTIONS entra uma unica vez via _build_global_instructions
+        # (manifesto documents[0] = fonte unica), para agente tecnico e nao-tecnico.
         successfully_read_files = _build_global_instructions(system_prompt_parts, is_technical_agent)
 
         # 2.4 Protocolo Cortex Shield (Anti-Alucinacao)

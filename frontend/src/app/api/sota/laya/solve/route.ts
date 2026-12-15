@@ -37,7 +37,9 @@ export interface LayaSolveResponse {
 }
 
 const LAYA_SERVICE_BASE = process.env['LAYA_SERVICE_URL'] || 'http://127.0.0.1:8192';
-const UPSTREAM_TIMEOUT_MS = Number(process.env['LAYA_UPSTREAM_TIMEOUT_MS']) || 800;
+// Predict real no :8192 mede ~30s no cold (carga das heads) e ~1.7s warm
+// (medido 2026-12-15); 800ms derrubava todo solve real para o fallback TS.
+const UPSTREAM_TIMEOUT_MS = Number(process.env['LAYA_UPSTREAM_TIMEOUT_MS']) || 60_000;
 
 async function tryFetchUpstreamSolve(
   solverName: string,
