@@ -921,3 +921,126 @@ ociosidade), aprovada e executada na mesma sessao
   disparo 2026-12-16T09:00-03:00 (automation.list); sessao-alvo ses_daf47e72...
   presente em session_v2/opencode.db read-only (criada 07/12, ultimo update
   09/12, intacta). Nenhuma recriacao feita.
+
+## 2026-12-15 — Bug Orca 1.4.310 (Bun AOT sem terminal-host) + pwsh canonico unico
+
+- `#fato` **Terminais do Orca mortos por
+  `orca-terminal-host binary is missing ... under standalone Bun`**: daemon v74
+  roda como Bun AOT (`Roaming\orca\runtime\bun-aot\1.4.310\orca-runtime.exe`);
+  sob Bun, `process.resourcesPath` nao existe e o resolvedor so acha o host via
+  `ORCA_TERMINAL_HOST_BIN` ou ao lado do runtime — pasta so tinha o
+  `orca-runtime.exe`. Upstream: issue #68262, fix PR #68045 mergeado 14/12 mas
+  **fora do 1.4.310** (ultimo release ate aqui). Correcao local: copia de
+  `resources\bin\orca-terminal-host.exe` (633128 B) p/ `bun-aot\1.4.310\` e
+  `\bin\` + env de usuario `ORCA_TERMINAL_HOST_BIN` (duravel pos-restart).
+  Verificado: `terminal create/read` executou `ORCA_TERMINAL_OK`; 11 abas
+  `exited` fantasmas fechadas via CLI.
+- `#aprendizado` **pwsh canonico em caminho estavel**: ZIP oficial 7.7.1 (SHA256
+  `8f4c3878...` = digest do release; Authenticode Microsoft Valid) em
+  `AppData\Local\Programs\PowerShell\7\`, precedencia no PATH de usuario
+  (resolucao fresh-env medida). Preview Appx removido. **Store stable mantido de
+  proposito**: daemon Orca e este harness resolvem `pwsh` pelo PATH _congelado_
+  do processo (medido: spawn novo caiu em WindowsApps) — remover agora quebraria
+  spawns ate restart. Remocao final = 1 comando apos o proximo restart do Orca
+  (`Get-AppxPackage -Name Microsoft.PowerShell | Remove-AppxPackage`), quando
+  registry-PATH canonico-first ja vale.
+- `#fato` logs do Orca (`daemon.log`/`main.trace.ndjson`) tem **zero**
+  ocorrencias do erro — diagnostico exigiu extrair o bundle minificado
+  (`node-daemon-startup-*.js`, funcoes `a_`/`L_`/`W_`).
+
+## 2026-12-15 — Otimizacao padrao-ouro do harness Orca+OpenCode (ordem Tier0)
+
+- `#fato` **2955 MB liberados por script medido**: 3x npm-cache em
+  `TEMP\opencode` (400,7 MB cada, 13-14/12, sem referencia viva), `fio-pr139`
+  1742 MB (copia sem `.git`, nao registrada no Orca/git), backup prettier 03/12,
+  3 `.bak` antigos de config (mantidos os 2 recentes). `TEMP\opencode` total:
+  7611 -> 37,8 MB (o worktree `site-painel-prior` 4,6 GB sumiu entre auditoria e
+  verificacao com deregistro limpo no git — remocao do dono/Orca, NAO desta
+  sessao).
+- `#aprendizado` **Plugin `addisflava.llm-router` errored -> disabled**: sintoma
+  era spam `event agent.status.changed dropped: plugin is errored` no log do
+  worker. Desabilitar e reversivel (`orca plugin enable`); so se justifica
+  porque errored nao entrega funcao nenhuma.
+- `#fato` **Supervisor dead-man nunca despachou**: automacao nao-bot +
+  `reuseSession=true` falhava deterministico ("OpenCode could not be found");
+  `--fresh-session` avancou p/ `blocked: agent-interactive-prompt` (nao-bot nao
+  pode lancar sessao interativa). Conversao p/ bot exige bot aceito pelo dono, e
+  `bot create --offer` so roda de chat de bot — recusado deste chat. Estado:
+  antiga DESABILITADA (cobertura zero perdida), prompt adaptado preservado em
+  `supervisor-bot-prompt.txt` (unico delta: caminho absoluto do MEMORY.md). Fim
+  em 3 comandos apos o aceite do bot (registrado no relatorio da sessao).
+- `#reflexao` **Fio heartbeat**: 2x `dispatch_failed` em 30 runs com config
+  identica aos completes vizinhos ("Database is not empty and has no session
+  table" no spawn isolado) — intermitencia de spawn, sem mudanca de config
+  justificada; monitorar. Nao-orfaos confirmados por medicao: pwsh 19364 =
+  supervisor do chrysalis-engine (:8788), opencode 16 procs = 6 arvores (nao
+  1/chat), agent-runtimes e speech-models saudaveis.
+
+## 2026-12-15 (tarde) — Resolucao padrao-ouro dos itens adiados (ordem Tier0)
+
+- `#fato` **Antigravity zerado**: fechado pelo Tier0; medicao final 0 processos
+  (pid 8404 era o tail do exit). Nada a matar por mim.
+- `#fato` **opencode.db encerrado por medicao**: freelist=173 paginas (0,2%, 0,7
+  MB) de 104363 — os 407 MB sao dados (session_v2/message/blob); VACUUM
+  recuperaria ~zero. Nao tocar.
+- `#aprendizado` **Matcher de permissions e case-insensitive — provado**: probe
+  `Write-Host REMOTE-DEBUGGING-...` (pattern so existe minusculo) foi negado.
+  Dedupe seguro aplicado: permissions 109->99, policies 29->22 (so variantes de
+  caixa; backup `opencode.json.bak-20261215-pre-dedupe`). Pos-dedupe: nega nas
+  duas caixas + `git status` allow executou.
+- `#fato` **Uso real de agentes (agent_session_records, 133 sessoes)**: opencode
+  128, opencode2 8, claude 1, copilot 1; codex/cursor/grok/kimi/omp ZERO (omp
+  plain=125 era substring de prompt/complete). Purge dos 5 runtimes mortos +
+  `whisper-large-v3-turbo` (845 MB, zero referencia em JSON/LevelDB; engine viva
+  e nemotron+silero) = 2627 MB; sem reinstall em 45s; disco 21,7 -> 23,6 GB.
+- `#fato` **pwsh Store segue adiado por medicao**: main Orca pid 32676 sem
+  restart; probe de terminal novo ainda spawna WindowsApps. One-liner inalterado
+  para o restart. Supervisor bot idem: bloqueado na criacao do bot pelo dono (UI
+  ou chat de bot); finish em 3 comandos ja registrado.
+- `#reflexao` **Correcao whisper (erro meu, revertido byte a byte)**: apaguei o
+  `whisper-large-v3-turbo` inferindo engine=morta, mas a selecao real mora em
+  `profiles/local-default/profile-state.db` (`voice.sttModel`, payload JSON em
+  `profile_state_documents`) — JSON/LevelDB nao a revelavam. Era whisper o tempo
+  todo (enabled, pt, toggle); nemotron foi so baixado/testado. Restaurado do
+  catalogo do bundle (handy-computer, rev 5eaf945c): 886381760 B, SHA256
+  `b2e30cc2...d25a183` confere. Licao: setting de modelo mora no
+  profile-state.db; grep de JSON/LevelDB nao basta para declarar morto.
+- `#fato` **Supervisor dead-man: decisao ROI = NAO recriar como bot agora**.
+  Canal de alerta dele (mailbox do terminal TINSEL-CLI) esta morto, a vigilancia
+  de automacoes ja e exercida pelo Tier1 nesta operacao diaria, e o mecanismo
+  exige bot aceito pelo dono. Antiga segue desabilitada; prompt bot-adaptado
+  preservado em `supervisor-bot-prompt.txt` se um dia valer.
+- `#fato` **Restart monitorado do SO preparado** (ordem Tier0): tasks
+  `SOTA_Shared_MCP_Gateway`/`SOTA_Shared_Playwright_MCP`/`SharedMcpGateway`
+  repointadas do alias WindowsApps p/ pwsh canonico (via helper elevado, exit 0
+  — sem elevacao o Set-ScheduledTask nega mesmo com principal Limited);
+  autostart do Ollama religado (`Startup\Ollama.lnk`). Runbook completo em
+  `RESTART-RUNBOOK.md` neste diretorio: sequencia pos-boot e so remover o Store
+  pwsh DEPOIS do probe de terminal verde no Orca reaberto.
+- `#fato` **Restart executado e validado (15/12 tarde)**: logon restaurou
+  gateway :8933, playwright :8931, ollama :11434 (autostart religado), chrysalis
+  :8788, dev :3000/:17042 (Ecosystem_AutoStart). Pegadinha real: 8 tasks SOTA
+  executavam pelo alias WindowsApps do Store — migradas p/ canonico (helper
+  elevado) ANTES da remocao. Store pwsh removido pos-probe verde; shell,
+  terminal Orca e gateway reverificados no canonico. Runbook cumpriu o papel;
+  pwsh agora tem fonte unica.
+- `#fato` **Principio do Tier0 (correcao registrada): nada aditivo fica fora do
+  ecossistema.** O LlamaApp desktop (Store, autostart) NAO e componente externo:
+  integra o ecossistema — compartilha `~/.llama/models` com o llama router do
+  ecossistema (:9931, build Vulkan em AppData\Local\Llama) e sobe com a stack no
+  logon. Corrigir meu enquadramento "fora do caminho" em qualquer documento
+  futuro.
+- `#fato` **Harmonizado/sincronizado/calibrado conferidos (15/12)**: nucleo MCP
+  `sincronizar_nucleo.py --verificar` limpo ("todos os hospedeiros batem com o
+  nucleo"); `saude_da_malha.py` sem instrumento parado em silencio.
+  `Startup\Llama.lnk` convertido de caminho versionado WindowsApps p/ AUMID
+  `shell:AppsFolder\HuggingFaceInc.LlamaApp_...!App` (sobrevive a update do app;
+  backup `.bak-20261215-versioned` depois movido p/ este diretorio — Startup so
+  com executaveis).
+- `#fato` **Questoes abertas decididas sob delegacao Tier0 (coerencia+ROI,
+  15/12)**: (1) supervisor bot NAO recriar agora — decisao final, gatilho de
+  revisita = ausencia longa do Tier1; (2) Fio heartbeat intermitente: sem
+  mudanca de config, criterio de escalacao pre-registrado = >=3 falhas
+  consecutivas ou >=30% em 20 runs -> investigar DB isolado do bot; (3) upstream
+  Orca: workaround terminal-host mantido ate release com #68045; no update,
+  provar probe sem as copias e so entao limpar.
