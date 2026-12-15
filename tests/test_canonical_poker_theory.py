@@ -39,8 +39,8 @@ def test_chen_clairvoyance_solver_unit_pot():
     assert math.isclose(sol.bluff_to_value_ratio, 0.5)
     assert math.isclose(sol.bluff_cutoff, 1.0 / 3.0, abs_tol=1e-4)
 
-    # Valor do jogo para X: B^2 / (2(P + B)) = 1 / 4 = 0.25
-    assert math.isclose(sol.game_value_player_x, 0.25)
+    # Valor do jogo para X (equilibrio clairvoyant): PB / (2(P + 2B)) = 1/6
+    assert math.isclose(sol.game_value_player_x, 1.0 / 6.0, abs_tol=1e-4)
 
 
 def test_chen_clairvoyance_solver_scaled_pot():
@@ -52,24 +52,53 @@ def test_chen_clairvoyance_solver_scaled_pot():
     # Defesa = 100 / 150 = 2/3
     assert math.isclose(sol.defense_frequency, 2.0 / 3.0, abs_tol=1e-4)
 
-    # Valor do jogo para X: 2500 / (2 * 150) = 2500 / 300 = 8.3333
-    assert math.isclose(sol.game_value_player_x, 2500.0 / 300.0, abs_tol=1e-4)
+    # Valor do jogo para X (equilibrio clairvoyant): PB / (2(P + 2B)) = 5000/400 = 12.5
+    assert math.isclose(sol.game_value_player_x, 12.5, abs_tol=1e-4)
 
 
 def test_chen_akq_game_solver():
-    """Valida o jogo AKQ discreto (Chen & Ankenman, Cap. 13 & 15)."""
+    """Valida o jogo AKQ discreto (Chen & Ankenman, Cap. 13 & 15).
+
+    P=B e a fronteira de regime: c=(P-B)/(P+B)=0 e o blefe e indiferente;
+    convencao canonica alpha=0 na fronteira, valor do jogo = 0.
+    """
     sol = ChenAKQGameSolver.solve(pot=1.0, bet=1.0)
 
     assert math.isclose(sol.hero_bet_ace_freq, 1.0)
     assert math.isclose(sol.hero_check_king_freq, 1.0)
-    assert math.isclose(sol.hero_bluff_queen_freq, 0.5)
+    assert math.isclose(sol.hero_bluff_queen_freq, 0.0)
 
     assert math.isclose(sol.villain_call_ace_freq, 1.0)
-    assert math.isclose(sol.villain_call_king_freq, 0.5)
+    assert math.isclose(sol.villain_call_king_freq, 0.0)
     assert math.isclose(sol.villain_fold_queen_freq, 1.0)
 
-    # Valor do jogo para o Hero: 1 / (6 * 2) = 1/12 = 0.0833
-    assert math.isclose(sol.game_value_hero, 1.0 / 12.0, abs_tol=1e-4)
+    # Valor do jogo para o Hero no regime P<=B: 0
+    assert math.isclose(sol.game_value_hero, 0.0, abs_tol=1e-4)
+
+
+def test_chen_akq_game_solver_regime_p_gt_b():
+    """Regime P>B: alpha=B/(P+B), c=(P-B)/(P+B), V=B(P-B)/(6(P+B)) (verificado por BR exato)."""
+    sol = ChenAKQGameSolver.solve(pot=100.0, bet=25.0)
+
+    assert math.isclose(sol.hero_bluff_queen_freq, 0.2, abs_tol=1e-4)
+    assert math.isclose(sol.villain_call_king_freq, 0.6, abs_tol=1e-4)
+    assert math.isclose(sol.game_value_hero, 2.5, abs_tol=1e-4)
+
+
+def test_chen_akq_game_solver_regime_p_lt_b():
+    """Regime P<B: villain nunca paga de K, hero nunca blefa, valor 0."""
+    sol = ChenAKQGameSolver.solve(pot=50.0, bet=100.0)
+
+    assert math.isclose(sol.hero_bluff_queen_freq, 0.0)
+    assert math.isclose(sol.villain_call_king_freq, 0.0)
+    assert math.isclose(sol.game_value_hero, 0.0, abs_tol=1e-4)
+
+
+def test_chen_clairvoyance_solver_asymmetric_bet():
+    """Guarda anti-blowup: com B>>P o valor tende a P/4, nunca explode com B^2."""
+    sol = ChenClairvoyanceSolver.solve(pot=1.0, bet=100.0)
+    assert math.isclose(sol.game_value_player_x, 100.0 / 402.0, abs_tol=1e-4)
+    assert sol.game_value_player_x < 0.5
 
 
 def test_chen_indifference_calculator():

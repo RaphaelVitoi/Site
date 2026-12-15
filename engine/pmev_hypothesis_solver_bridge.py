@@ -1108,7 +1108,7 @@ def _h10_ft_entry(p: dict[str, Any]) -> tuple[dict[str, Any] | None, int, int]:
     if cl_v_faced < MIN_EVENTS_CELL or oth_faced < MIN_EVENTS_CELL:
         return None, 0, 0
     z_ft = _two_proportion_z_test(cl_v_3bet, cl_v_faced, oth_3bet, oth_faced)
-    if z_ft["diff"] is not None and z_ft["diff"] < 0.0 and z_ft["p_value"] is not None and z_ft["p_value"] < 0.05:
+    if z_ft["diff"] is not None and z_ft["diff"] < -0.02 and z_ft["p_value"] is not None and z_ft["p_value"] < 0.05:
         v_ft, corr_inc, fals_inc = "corroborada", 1, 0
     elif z_ft["diff"] is not None and z_ft["diff"] > 0.02 and z_ft["p_value"] is not None and z_ft["p_value"] < 0.05:
         v_ft, corr_inc, fals_inc = "falsificada", 0, 1

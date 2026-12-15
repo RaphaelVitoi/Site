@@ -1095,3 +1095,12 @@ ociosidade), aprovada e executada na mesma sessao
   fonte unica, terminal-host corrigido, runtimes mortos purgados, whisper
   restaurado, supervisor desabilitado por ROI, criterio do Fio, advisor
   Balanced + padrao pre-commit estendido, memtrend com criterio.
+- `#fato` **Revisao sistematica PMev consolidada e corrigida (15/12)**: com
+  apoio Virtus/Ars/Argus. AKQ corrigido nos 2 regimes (c=(P-B)/(P+B), V=
+  B(P-B)/(6(P+B)), BR-exato Fraction); Clairvoyance V=PB/(2(P+2B)) por LP — nem
+  o B2 do codigo nem o PB/(2(P+B)) do review (esse e valor sob limiar puro, nao
+  equilibrio). H10 simetrico + bundle remediado (36s); H12 falsificada mantida
+  (delta=bic_f-bic_d; defeito era o texto do criterio). Sintese em
+  docs/research/pmev/SINTESE_CONVERGENTE_REVISAO_2026-12-15.md. Divergencia Ars
+  (alfa=B/P) resolvida por BR-zero; Virtus (b) atendido com derivacao anexada;
+  Argus: 6/6 DOIs existem, inflacoes de escopo corrigidas.

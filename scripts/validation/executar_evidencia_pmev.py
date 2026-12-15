@@ -96,12 +96,18 @@ def _format_hypothesis_note(h_out: dict[str, Any], prev_note: str) -> str:
             f"{n_inc} inconclusivas em {n_tot} celulas (suporte principal via canal canonico non-WTA); "
             f"controle negativo spin_wta passed={nc['control_passed']} "
             f"(canonical prize_ev_diff={nc['canonical_prize_ev_diff']}, brier_lugar_diff={nc['canonical_brier_diff']}, "
-            f"hm2_spin_control_mode={nc.get('hm2_spin_control_mode')}). FGS segue ausente (limitation declarada em pmev_evidence_bundle.v1.json)."
+            f"hm2_spin_control_mode={nc.get('hm2_spin_control_mode')}). FGS segue ausente (limitation declarada em pmev_evidence_bundle.v1.json). "
+            "Superioridade apenas preditiva ate existir benchmark decisional FGS/piSCO (piSCO como baseline prospectivo, nao implementado) — qualidade de controle prevalece sobre acuracia pontual (revisao sistematica 2026-12-15, secao 4.2)."
         )
     if hid == "H3":
         spd = h_out["by_speed_bucket"]
         parts = [f"{k}:{v['verdict']}(n={v['n_tourneys']})" for k, v in sorted(spd.items())]
-        return f"Canal HM2+MFG 1D reproduzivel (`verdict={verdict}`) em speed_buckets [{', '.join(parts)}]. Sem HRC static-tree externo."
+        return (
+            f"Canal HM2+MFG 1D reproduzivel (`verdict={verdict}`) em speed_buckets [{', '.join(parts)}]. "
+            "Sem HRC static-tree externo. A revisao sistematica de 2026-12-15 alega inversao em hyper_turbo "
+            "nao reproduzida neste bundle — divergencia registrada na sintese convergente; veredicto prevalece "
+            "para o estimando declarado."
+        )
     if hid == "H4":
         return (
             f"Confronto HM2 river SPR<=1.5 reproduzivel (`verdict={verdict}`, {h_out['regimes_evaluated']} regimes) vs MDF_PMev & MDF_linear "
@@ -139,7 +145,9 @@ def _format_hypothesis_note(h_out: dict[str, Any], prev_note: str) -> str:
     if hid == "H12":
         return (
             f"Parcimonia BIC OOS em {h_out['n_test_tournaments']} torneios de teste HM2 (`verdict={verdict}`, "
-            f"delta_BIC={h_out['delta_bic']}, expansion_admissible={h_out['expansion_admissible']})."
+            f"delta_BIC={h_out['delta_bic']}, expansion_admissible={h_out['expansion_admissible']}). "
+            "Convencao delta_bic=bic_f-bic_d (pmev_falsification.evaluate_bic_parsimony); veredito falsificada "
+            "mantido apos re-auditoria da revisao 2026-12-15, que lia o sinal invertido."
         )
     return prev_note
 

@@ -3,7 +3,7 @@ title: "Arquitetura Estratégica Unificada do Arcabouço Poker & PMev"
 type: theoretical
 status: active
 owner: site-governance
-updated_at: 2026-12-13
+updated_at: 2026-12-15
 id: arquitetura-estrategica-arcabouco-pmev
 tipo: research
 escopo: pmev
@@ -188,7 +188,7 @@ integram-se quatro teoremas estruturais ao arcabouço:
 | **$H_9$** | Conservação em Late Reg | Valor Nulo | $\sum \Delta V_i + B_{\text{entry}} \neq 0$ | `pmev_late_registration.py` | reproduzível |
 | **$H_{10}$** | Pacto Silencioso em FT | ChipEV | Frequência de 3-bet CL vs Vice inalterada | Aula 1.2 (HRC 9-Max) | reproduzível |
 | **$H_{11}$** | Insolvência de Pot Odds | Decisão Linear | Decisões por Odds têm desempenho idêntico | Estudo cego com pros | sem evidência |
-| **$H_{12}$** | Parcimônia Paramétrica | $\text{PMev-0}$ / $\text{PMev-D}$ | $\text{BIC}(\text{PMev-F}) > \text{BIC}(\text{PMev-D})$ | `pmev_pipeline.py` | reproduzível |
+| **$H_{12}$** | Parcimônia Paramétrica | $\text{PMev-0}$ / $\text{PMev-D}$ | $\text{BIC}(\text{PMev-F}) \le \text{BIC}(\text{PMev-D})$ (expansao admissivel: delta_bic=bic_f-bic_d<0) | `pmev_pipeline.py` | reproduzível |
 
 <!-- pmev-hypotheses:end -->
 

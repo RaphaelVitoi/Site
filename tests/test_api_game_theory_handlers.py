@@ -312,7 +312,7 @@ async def test_handle_canonical_clairvoyance_success():
     assert data["status"] == "SUCCESS"
     assert math.isclose(data["alpha"], 1.0 / 3.0, abs_tol=1e-4)
     assert math.isclose(data["defense_frequency"], 2.0 / 3.0, abs_tol=1e-4)
-    assert math.isclose(data["game_value_player_x"], 2500.0 / 300.0, abs_tol=1e-4)
+    assert math.isclose(data["game_value_player_x"], 12.5, abs_tol=1e-4)
 
 
 @pytest.mark.asyncio
@@ -335,7 +335,7 @@ async def test_handle_canonical_akq_success():
     assert data["status"] == "SUCCESS"
     assert data["hero_bet_ace_freq"] == 1.0
     assert math.isclose(data["hero_bluff_queen_freq"], 1.0 / 3.0, abs_tol=1e-4)
-    assert math.isclose(data["villain_call_king_freq"], 2.0 / 3.0, abs_tol=1e-4)
+    assert math.isclose(data["villain_call_king_freq"], 1.0 / 3.0, abs_tol=1e-4)
 
 
 @pytest.mark.asyncio

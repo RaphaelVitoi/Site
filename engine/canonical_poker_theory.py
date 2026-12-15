@@ -103,8 +103,11 @@ class ChenClairvoyanceSolver:
 
         No jogo [0, 1], se X aposta com valor nas melhores maos $[1 - a, 1]$
         e blefa com as piores $[0, b]$, a razao otima e $b = \alpha \cdot a$.
-        Para a aposta com todo o range de valor viavel, o valor do jogo para X e:
-        $$V(X) = \frac{B^2}{2(P + B)}$$
+        Valor de equilibrio do jogo clairvoyant (verificado por LP/best-response):
+        $$V(X) = \frac{P B}{2(P + 2B)}$$
+        O limiar de defesa do defensor e $t^* = B/(P + 2B)$ (abaixo: desiste;
+        acima: paga com probabilidade cap $P/(P+B)$); os cutoffs $1-a$ e $b$
+        coincidem algebricamente com $t^*$.
         """
         p = _require_positive("pot", pot)
         b = _require_positive("bet", bet)
@@ -120,7 +123,7 @@ class ChenClairvoyanceSolver:
         value_cutoff = 1.0 - value_fraction
         bluff_cutoff = bluff_fraction
 
-        game_value = (b**2) / (2.0 * (p + b))
+        game_value = (p * b) / (2.0 * (p + 2.0 * b))
 
         return ClairvoyanceSolution(
             pot=p,
@@ -150,7 +153,7 @@ class ChenClairvoyanceSolver:
         sum_pb = sp.Add(pot_sym, bet_sym)
         alpha_expr = sp.Mul(bet_sym, sp.Pow(sum_pb, sp.Integer(-1)))
         defense_expr = sp.Mul(pot_sym, sp.Pow(sum_pb, sp.Integer(-1)))
-        bluff_ratio_expr = sp.Mul(bet_sym, sp.Pow(pot_sym, sp.Integer(-1)))
+        bluff_ratio_expr = sp.Mul(bet_sym, sp.Pow(sum_pb, sp.Integer(-1)))
 
         return SymbolicClairvoyanceSolution(
             alpha=alpha_expr,
@@ -194,20 +197,26 @@ class ChenAKQGameSolver:
 
         Villain:
         - As: paga sempre (100%).
-        - Rei: paga com frequencia $c = \frac{P}{P + B} = 1 - \alpha$.
+        - Rei: paga com frequencia $c = \frac{P - B}{P + B}$ (regime $P > B$).
         - Dama: desiste sempre (100%).
 
-        Valor do jogo para Hero (em potes normais):
-        $$V(\text{Hero}) = \frac{B}{6 \cdot (P + B)} \cdot B = \frac{B^2}{6(P + B)}$$
+        Valor do jogo para Hero (regime $P > B$, verificado por best-response exato):
+        $$V(\text{Hero}) = \frac{B(P - B)}{6(P + B)}$$
+
+        Regime de fronteira $P \le B$: $c = 0$ e $\alpha = 0$ (convencao canonica;
+        em $P = B$ o blefe e indiferente), valor $0$.
         """
         p = _require_positive("pot", pot)
         b = _require_positive("bet", bet)
 
-        alpha = b / (p + b)
-        call_king_freq = p / (p + b)
-
-        # Ganho marginal do Hero pelo blefe balanceado
-        hero_value = (b**2) / (6.0 * (p + b))
+        if p > b:
+            alpha = b / (p + b)
+            call_king_freq = (p - b) / (p + b)
+            hero_value = (b * (p - b)) / (6.0 * (p + b))
+        else:
+            alpha = 0.0
+            call_king_freq = 0.0
+            hero_value = 0.0
 
         return AKQGameSolution(
             pot=p,

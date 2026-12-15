@@ -231,7 +231,7 @@ describe('Navegação harmonizada, Sitemap, Manifest & Laboratório Canônico', 
   it('motores analíticos locais produzem equilíbrio AKQ, MDF multiway e Heatmap 13x13 consistentes', () => {
     const akq = solveAkqAnalytic(100, 50);
     expect(akq.hero_bluff_queen_freq).toBeCloseTo(1 / 3, 5);
-    expect(akq.villain_call_king_freq).toBeCloseTo(2 / 3, 5);
+    expect(akq.villain_call_king_freq).toBeCloseTo(1 / 3, 5);
 
     const mdf = solveJandaMdfAnalytic(10, 10, 2);
     expect(mdf.alpha).toBeCloseTo(0.5, 5);

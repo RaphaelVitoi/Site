@@ -99,7 +99,7 @@ def test_sympy_canonical_derivations() -> None:
     assert sol_clairvoyance is not None
     assert str(sol_clairvoyance.alpha) == "B/(B + P)"
     assert str(sol_clairvoyance.defense_frequency) == "P/(B + P)"
-    assert str(sol_clairvoyance.bluff_ratio) == "B/P"
+    assert str(sol_clairvoyance.bluff_ratio) == "B/(B + P)"
 
     # 2. MDF de Janda (Applications of No-Limit Hold'em)
     sol_mdf = JandaMDFCalculator.solve_symbolic(num_defenders=1)

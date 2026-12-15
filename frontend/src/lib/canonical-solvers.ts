@@ -117,9 +117,9 @@ const clampPositive = (val: number, minVal = 0.01): number => (Number.isFinite(v
 export function solveAkqAnalytic(pot: number, bet: number): AkqResult {
   const p = clampPositive(pot, 0.1);
   const b = clampPositive(bet, 0.1);
-  const alpha = b / (p + b);
-  const callKingFreq = p / (p + b);
-  const heroValue = (b * b) / (6.0 * (p + b));
+  const alpha = p > b ? b / (p + b) : 0.0;
+  const callKingFreq = p > b ? (p - b) / (p + b) : 0.0;
+  const heroValue = p > b ? (b * (p - b)) / (6.0 * (p + b)) : 0.0;
 
   return {
     pot: p,
@@ -141,7 +141,7 @@ export function solveClairvoyanceAnalytic(pot: number, bet: number): Clairvoyanc
   const defenseFreq = p / (p + b);
   const valueFraction = 1.0 / (1.0 + alpha);
   const bluffFraction = alpha / (1.0 + alpha);
-  const gameValue = (b * b) / (2.0 * (p + b));
+  const gameValue = (p * b) / (2.0 * (p + 2.0 * b));
 
   return {
     pot: p,
