@@ -143,6 +143,29 @@ def textos_do_indice(rels: list[str]) -> dict[str, str | None]:
     return textos
 
 
+MANIFESTOS_DEPENDENCIA_TRANSVERSAIS = frozenset(
+    {
+        "package.json",
+        "package-lock.json",
+        "requirements.txt",
+        "pyproject.toml",
+        "Cargo.toml",
+        "Cargo.lock",
+    }
+)
+
+
+def manifestos_transversais_tocados(rels: list[str]) -> set[str]:
+    """Manifestos de dependencia transversais que nao invalidam atestados historicos por si sos.
+
+    Medido em auditoria de governanca: alterar `package.json` ou `requirements.txt`
+    acionava cascata de revisoes de ancora em registros historicos nao relacionados.
+    Emite aviso explicito em vez de bloqueio mecanico, mantendo o bloqueio intacto
+    para codigo, contratos e esquemas.
+    """
+    return {rel for rel in rels if Path(rel).name in MANIFESTOS_DEPENDENCIA_TRANSVERSAIS}
+
+
 def jsonl_que_so_cresceram(rels: list[str]) -> set[str]:
     """`.jsonl` cujo conteudo no HEAD e prefixo byte a byte do conteudo em stage.
 
@@ -978,6 +1001,7 @@ def _ancoras_pendentes(
     revisoes_aceitas: dict[str, set[str]],
     so_cresceram: set[str],
     avisos: list[str],
+    transversais: set[str] | None = None,
 ) -> list[str]:
     pendentes = sorted(set(atingidos) - revisoes_aceitas.get(doc_id, set()))
     if not pendentes:
@@ -986,6 +1010,11 @@ def _ancoras_pendentes(
     if crescidos:
         avisos.append(f"{rel} ancora {crescidos}: so ganharam linhas no fim. Nao bloqueia: o atestado segue intacto.")
         pendentes = [p for p in pendentes if p not in so_cresceram]
+    if transversais:
+        manif = [p for p in pendentes if p in transversais]
+        if manif:
+            avisos.append(f"{rel} ancora manifesto transversal {manif}: aviso sem bloqueio em cascata.")
+            pendentes = [p for p in pendentes if p not in transversais]
     return pendentes
 
 
@@ -1098,10 +1127,14 @@ def verificar(hoje: date | None = None) -> tuple[list[str], list[str]]:
     for _rel, fm_anc in registros_lidos:
         dec = fm_anc.get("caminhos") or []
         ancorados.update(str(c) for c in ([dec] if isinstance(dec, str) else dec))
-    so_cresceram = jsonl_que_so_cresceram(sorted(ancorados & tocados))
+    comuns = sorted(ancorados & tocados)
+    so_cresceram = jsonl_que_so_cresceram(comuns)
+    transversais = manifestos_transversais_tocados(comuns)
 
     for rel, fm, doc_id, atingidos in _ancoras_atingidas(registros_lidos, supersedidos_em_stage, tocados):
-        pendentes = _ancoras_pendentes(rel, doc_id, atingidos, revisoes_aceitas, so_cresceram, avisos)
+        pendentes = _ancoras_pendentes(
+            rel, doc_id, atingidos, revisoes_aceitas, so_cresceram, avisos, transversais=transversais
+        )
         if not pendentes:
             continue
         erro = _verificar_estado_ancora(rel, fm, pendentes, doc_id in aposentados, hoje, ambiente, avisos)
