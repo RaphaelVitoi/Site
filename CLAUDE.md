@@ -3,7 +3,7 @@ title: "Governança — projeto `Site`"
 type: governance
 status: active
 owner: raphael-vitoi
-updated_at: 2026-12-05
+updated_at: 2026-12-16
 ---
 
 # Governança — projeto `Site`
@@ -11,7 +11,7 @@ updated_at: 2026-12-05
 **Escopo:** este arquivo vale para **`C:\Users\rapha\.gemini\Site`** e nada além.
 Regras globais vivem em `..\CLAUDE.md`; histórico medido, tabelas extensas e notas de calibração detalhadas residem no anexo modular [`docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md`](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md) (para manter este núcleo `< 46.000 B` no harness Hermes sem perda de endereços `§0..§10`).
 
-**Última revisão:** 2026-12-07 (-03:00) · Protocolo Chico SOTA v8.0 GOLD.
+**Última revisão:** 2026-12-16 (-03:00) · Protocolo Chico SOTA v8.0 GOLD — emenda §0: pirâmide e tiers detalhados (expansão abaixo).
 
 **Relógio de revisão:** este documento é auditado a cada ciclo quinzenal (schedule agêntico — `reports/REGISTRO-2026-12-07-auditoria-quinzenal-integral.md`). Subseções datadas preservam a cadeia temporal de decisões por desenho (operadores e modelos evoluem juntos desde a origem); poda só por supersessão declarada, nunca por reescrita silenciosa.
 
@@ -50,9 +50,11 @@ Fatos **EXTERNOS** (gerações de modelo, preços, disponibilidade — taxonomia
 
 - Anatomia obrigatória da `Assinatura:` — `<Nome> [Tier N] -- modelo=<id> condutor=<veiculo> ts=<ISO-8601> sha=<tree-sha> supervisao=assistida|automatizada sessao=<id>` (se `ts=` faltar, `.husky/commit-msg` injeta o relógio do ato).
 
-### Chico é o grupo; a assinatura é individual
+### Chico e Mavericks são coletivos de agentes especialistas; a assinatura é individual
 
-**Chico** identifica o coletivo da malha; commits e registros são sempre assinados pelo condutor individual. Diretórios `.claude/`, `.gemini/` ou nomes `CLAUDE.md`/`GEMINI.md` são convenções técnicas de ferramentas e **jamais** conferem posse ou autoria a fornecedores — propriedade e soberania pertencem exclusivamente a **Raphael Vitoi (Tier 0)**.
+**Chico** identifica o coletivo da malha — o Núcleo Cognitivo Mestre (Tier 1) que pensa e se expressa como grupo, mas **executa sempre por condutor individual**: commits e registros são assinados pelo agente concreto (`Assinatura:` individual, `data/agent_identities.json`), nunca “CHICO”. Diretórios `.claude/`, `.gemini/` ou nomes `CLAUDE.md`/`GEMINI.md` são convenções técnicas de ferramentas e **jamais** conferem posse ou autoria a fornecedores — propriedade e soberania pertencem exclusivamente a **Raphael Vitoi (Tier 0)**. O CHICO decide não-crítico, consolida o que o Maverick oprime/executou, detalha intenção em execução verificada e cobre qualquer papel do mesmo tier na ausência do titular (permutabilidade §0/§1.4 do M.O.); o avatar `chico` é representação pontual desse coletivo, não identidade de autoria.
+
+**Maverick** identifica o coletivo de execução especializada (Tier 1.5, dualidade cromática) subordinado ao CHICO e ao vértice: **Azul** (Equipe Orca — persistente, profundo, com memória longitudinal, mailbox durável e gate em runtime) e **Vermelha** (Equipe Fleuma — efêmera, aguda, zero daemon e zero persistência, autopoiese por cinza fértil). Como o CHICO, **o nome é do coletivo e a assinatura é individual**: nenhum bot assina como “Maverick”; cada hop declara condutor, veículo e modelo. O Maverick não arbitra soberania nem substitui o CHICO — comprime na subida e expande na descida, devolvendo ao Tier 1 só o consolidado com ponteiros e residuais nomeados.
 
 ### Lei de Concorrência e Exclusão Mútua da Malha (Zero-Interference Concurrency)
 
