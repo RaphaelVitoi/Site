@@ -188,22 +188,26 @@ def _run_install_step(cmd: list[str], cwd: Path, env: dict[str, str]) -> dict[st
 
 
 def _seed_dev_db(worktree_root: Path, env: dict[str, str], npm_bin: str) -> dict[str, Any]:
-    """Cria `frontend/prisma/dev.db` do zero (`prisma db push` + seed).
+    """Cria `frontend/prisma/dev.db` do zero via `prisma db push`.
 
     Um clone remoto efemero (sandbox) nao tem o dev.db do checkout principal
     (arquivo gitignored): sem esta etapa, `check_worktree` reprova todo setup
     remoto. So roda quando nao ha fonte local para clonar (`missing_source`).
+
+    O `npm run seed` NAO e invocado de proposito: hoje ele esta morto de
+    tres formas (ts-node 10 quebra contra o TypeScript atual; o Prisma 7
+    exige driver adapter e o seed.ts constroi `PrismaClient()` sem adapter;
+    e as duas funcoes de seed sao no-op de log). Ate o seed virar escrita
+    real (adapter-libsql + runner compativel), o schema criado pelo
+    `db push` e o estado correto. O path e `./prisma/dev.db` relativo ao
+    `frontend/` porque e la que o `prisma.config.ts` resolve o default --
+    `file:./dev.db` criaria um arquivo vazio em `frontend/dev.db`.
     """
     seed_env = dict(env)
-    seed_env["DATABASE_URL"] = "file:./dev.db"
+    seed_env["DATABASE_URL"] = "file:./prisma/dev.db"
     steps = [
         _run_install_step(
             [npm_bin, "--workspace", "frontend", "exec", "--", "prisma", "db", "push"],
-            worktree_root,
-            seed_env,
-        ),
-        _run_install_step(
-            [npm_bin, "--workspace", "frontend", "run", "seed"],
             worktree_root,
             seed_env,
         ),
@@ -211,7 +215,7 @@ def _seed_dev_db(worktree_root: Path, env: dict[str, str], npm_bin: str) -> dict
     db_path = worktree_root / "frontend" / "prisma" / DEV_DB_FILENAME
     ok = all(step["returncode"] == 0 for step in steps) and _sqlite_has_content_table(db_path)
     return {
-        "action": "seeded" if ok else "seed_failed",
+        "action": "created_schema" if ok else "create_schema_failed",
         "dst": str(db_path),
         "has_content_table": _sqlite_has_content_table(db_path),
         "steps": steps,

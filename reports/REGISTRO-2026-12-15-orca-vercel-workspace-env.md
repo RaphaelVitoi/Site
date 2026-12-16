@@ -5,7 +5,7 @@ escopo: Site
 ecossistema: nexus-sota
 autor: Tinsel Alpha Free
 criado_em: "2026-12-15T15:00:00-03:00"
-atualizado_em: "2026-12-15T21:23:06-03:00"
+atualizado_em: "2026-12-15T21:38:55-03:00"
 classes:
   - codigo
   - interno
@@ -33,6 +33,15 @@ verificado:
     node.exe local nao abria o path MSYS do vercel-state.json e os sha256 liam
     vazios; correcao (cygpath -w explicito nas chamadas locais ao node) provada
     fora do sandbox: scope, sha256 x64 e porta lidos corretamente do state"
+  - "terceira tentativa: clone, npm ci (38s) e uv sync verdes no sandbox; restou
+    o ramo de criacao do dev.db -- DATABASE_URL=file:./dev.db resolvia para
+    frontend/dev.db (0 bytes; o config resolve relativo ao frontend/) e o npm
+    run seed esta morto no repo inteiro (ts-node 10 contra o TypeScript atual;
+    Prisma 7 exige driver adapter que o seed.ts nao passa; as funcoes de seed
+    sao no-op). Reproduzido localmente em DB descartavel (118784 bytes, tabela
+    Content presente apos db push com file:./prisma/dev.db); correcao: db push
+    no path canonico, sem invocar o seed morto, com o porquê documentado no
+    codigo"
 nao_verificado:
   - "build do snapshot base e do snapshot de auth do OpenCode (passos pagos,
     dependem dos OKs do Tier 0)"
