@@ -5,6 +5,31 @@ scripts:
   setup: |
     python scripts/ops/orca_worktree_bootstrap.py --install --json
 setupAgentStartupPolicy: wait-for-setup
+# Ambiente efemero por workspace (Vercel Sandbox + orca serve headless).
+# Scripts em scripts/orca-vm/; estado nao-secreto (snapshotId, scope, project)
+# em scripts/orca-vm/vercel-state.json. Segredo so via env efemero (passEnv):
+# GH_TOKEN/GITHUB_TOKEN na transmissao, nunca em arquivo nem neste YAML.
+# Limitacao do plano Hobby: sessao de sandbox limitada (45 min) — a receita
+# usa --timeout 45m no boot e o smoke --provision destroi o sandbox ao fim.
+environmentRecipes:
+  - id: vercel-sandbox-site
+    name: Site no Vercel Sandbox (Orca server)
+    create: .\scripts\orca-vm\vercel-create.cmd
+    suspend: .\scripts\orca-vm\vercel-suspend.cmd
+    resume: .\scripts\orca-vm\vercel-resume.cmd
+    destroy: .\scripts\orca-vm\vercel-destroy.cmd
+    timeoutSeconds:
+      create: 1800
+      suspend: 300
+      resume: 600
+      destroy: 300
+    passEnv:
+      - GH_TOKEN
+      - GITHUB_TOKEN
+      - VERCEL_AUTH_TOKEN
+      - VERCEL_TOKEN
+      - ORCA_REPO_REF
+      - ORCA_PROJECT_ROOT
 defaultTabs:
   - title: Agent
   - title: Git status

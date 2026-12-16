@@ -1,0 +1,18 @@
+{
+  "baseName": "orca-site-vercel",
+  "snapshotId": "snap_01e9069f039583714b12d1af328d",
+  "authSourceSnapshotId": "snap_c7eca53050c2f0a0fe9c15019b77",
+  "scope": "raphael-vitois-projects",
+  "project": "vercel-sandbox-default-project",
+  "port": 7331,
+  "repoUrl": "https://github.com/RaphaelVitoi/Site.git",
+  "repoRef": "master",
+  "projectRoot": "/vercel/site",
+  "orcaServerVersion": "1.4.311",
+  "orcaServerSha256X64": "ce90bcc8638ec9df5c893055f3dbdca7601729678ba033140a1a98db8f275b9b",
+  "orcaServerSha256Arm64": "a49f6ea0ef63560e40ee955d44c14db5b3fbd0af0c9f6b782c47d610664a88a1",
+  "baseCommit": "44a29a72b70e6f293d04a31bad37e2f13b8cf6b3",
+  "opencodeVersion": "1.19.6",
+  "baseBuiltAt": "2026-12-16T00:47:05.327Z",
+  "authBuiltAt": "2026-12-16T01:14:57.672Z"
+}
