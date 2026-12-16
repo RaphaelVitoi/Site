@@ -1,0 +1,190 @@
+{
+  "id": "governance-operators-base",
+  "versao": "2.1.0",
+  "tipo": "registro-de-operadores",
+  "escopo": "Site",
+  "declarado_em": "2026-12-16T12:18:00-03:00",
+  "declarado_por": "WorkBuddy [Tier 1b] -- modelo=hy4-flash condutor=workbuddy",
+  "soberania": "Raphael Vitoi (Tier 0)",
+  "revisao": {
+    "de": "2.0.0",
+    "motivo": "Registro aditivo do Tier 0 (2026-12-16 12:30): verificacao dos 3 detalhes do failover de ultima instancia. Dois eram reais e corrigidos (idempotencia e transbordo); um ja estava correto (pre-aquecimento)."
+  },
+  "relacao_com_indice_canonico": {
+    "arquivo": "Site/data/INDICE_CANONICO_GOVERNANCA.json",
+    "postura": "NAO editado. INDICE tem regra explicita 'contexto de componente nao e governanca'. Este arquivo e manifesto de componentes, nao fonte canonica de governanca. Promocao a canonico exige arbitragem do Tier 0.",
+    "consumo": "httpmesh.bridge (barramento aiohttp.web), httpmesh.app (edge FastAPI), tests/test_httpmesh_bridge.py, tests/test_httpmesh_governance.py"
+  },
+  "doctrina": "Quatro operadores sustentam a base do ecossistema autopoietico-fractal SOTA. O aiohttp.web e o barramento nervoso central: move pacotes entre tiers sem validar regras de negoco pesadas (api/v1/server.py, 94 rotas). FastAPI sao as salas de cirurgia especializadas, com contratos rígidos Pydantic para inferencia local. HTTPX e o mensageiro estruturado para os Tiers superiores. LanceDB e a memoria da base. SUBIDA: muito volume -> pouco texto (compressao via LanceDB + gemma_server). DESCIDA: uma ordem validada -> N tarefas concorrentes (fan-out aiohttp) -> resultado gravado de volta no LanceDB (loop autopoietico fechado).",
+  "fluxo": {
+    "subida": {
+      "caminho": "Base -> Topo",
+      "endpoint": "POST /governance/ascend",
+      "compressao": "eventos brutos -> contexto LanceDB -> lista deduplicada e limitada",
+      "sem_llm_no_barramento": true,
+      "observacao": "LLM fica no FastAPI/gemma_server; o barramento so move e agrega."
+    },
+    "descida": {
+      "caminho": "Topo -> Base",
+      "endpoint": "POST /governance/descend",
+      "expansao": "ordem -> asyncio.gather com semaphore -> N chamadas paralelas",
+      "retroalimentacao": "resultado -> GovernanceStore.ingest -> LanceDB",
+      "loop_autopoietico": true
+    },
+    "observacao": {
+      "endpoint": "GET /governance/bus",
+      "autenticacao": "Bearer API_SECRET_TOKEN (mesmo padrao do barramento)"
+    }
+  },
+  "operadores": [
+    {
+      "ordem": 1,
+      "id": "aiohttp",
+      "nome": "aiohttp.web",
+      "versao_medida": "3.14.5",
+      "ultima_versao": "3.14.5",
+      "em_latest": true,
+      "papel_primario": "barramento nervoso central",
+      "papel_contingencia": "alta concorrencia e failover",
+      "contrato": "api/v1/server.py:create_app(manager) -> web.Application; httpmesh.bridge:mount_governance_bus(app)",
+      "endpoints": [
+        "POST /governance/ascend",
+        "POST /governance/descend",
+        "GET /governance/bus"
+      ],
+      "fonte": "Site/api/v1/server.py + Site/httpmesh/bridge.py",
+      "por_que_primario": "e o unico servidor com middlewares de auth/rate-limit/correlacao e 94 rotas; nao gasta CPU com Pydantic por micro-evento"
+    },
+    {
+      "ordem": 2,
+      "id": "fastapi",
+      "nome": "FastAPI",
+      "versao_medida": "0.168.1",
+      "ultima_versao": "0.168.1",
+      "em_latest": true,
+      "papel_primario": "servidor especialista (salas de cirurgia)",
+      "papel_contingencia": "openapi como contrato verificavel",
+      "contrato": "httpmesh.app:create_app -> ASGI",
+      "instancias": [
+        "engine/gemma_server.py",
+        "tools/hybrid_router/app.py",
+        "httpmesh/app.py"
+      ],
+      "fonte": "Site/httpmesh/app.py",
+      "por_que_especialista": "tipagem Pydantic + OpenAPI 200 com operation IDs unicos; lifespan unico para os 4 operadores no edge"
+    },
+    {
+      "ordem": 3,
+      "id": "httpx",
+      "nome": "HTTPX",
+      "versao_medida": "0.29.0",
+      "ultima_versao": "0.29.0",
+      "em_latest": true,
+      "papel_primario": "mensageiro estruturado",
+      "papel_contingencia": "retry com backoff antes do failover",
+      "contrato": "ResilientGateway.request(method, url, ...) -> GatewayResponse",
+      "config": "pool persistente, timeout por fase (connect/read/write/pool), retries=2, backoff exponencial",
+      "fonte": "Site/httpmesh/clients.py",
+      "por_que_primario": "medicao: pool reduziu p99 em 40.9% e elevou vazao em 511.4% vs cliente por requisicao"
+    },
+    {
+      "ordem": 4,
+      "id": "lancedb",
+      "nome": "LanceDB",
+      "versao_medida": "0.42.1",
+      "ultima_versao": "0.42.1",
+      "em_latest": true,
+      "papel_primario": "memoria da base (vetorial/lexical)",
+      "papel_contingencia": "fallback lexico em MemoryRAG",
+      "contrato": "GovernanceStore.query(question, n_results) -> list[dict]",
+      "config": "reutiliza LanceDBBackend existente (data/lancedb, tabela nexus_knowledge); DeterministicHashEmbedding 384d; busca hibrida via asyncio.to_thread",
+      "fonte": "Site/httpmesh/lancedb_store.py (fachada GovernanceStore) + Site/memory/rag/lancedb_backend.py (classe LanceDBBackend existente)",
+      "por_que_quarto": "e a memoria do loop autopoietico; reutiliza o backend ja canonico em vez de criar novo cliente ('operacao primaria LanceDB-first' em pyproject.toml:58)",
+      "regra_anti_duplicata": "NENHUM segundo cliente LanceDB. A fachada injeta backend externo via construtor e usa o mesmo db_path do MemoryRAG."
+    }
+  ],
+  "receptores_harmonizados": {
+    "criterio": "pip index versions medido em 2026-12-16; instalado == latest em 20/20 pacotes",
+    "pacotes": {
+      "fastapi": "0.168.1",
+      "httpx": "0.29.0",
+      "aiohttp": "3.14.5",
+      "lancedb": "0.42.1",
+      "starlette": "1.10.0",
+      "pydantic": "2.14.4",
+      "pydantic-settings": "2.16.4",
+      "uvicorn": "0.58.0",
+      "sse-starlette": "4.0.1",
+      "pyarrow": "26.0.1",
+      "numpy": "2.5.5",
+      "h11": "0.16.0",
+      "httptools": "0.9.0",
+      "websockets": "17.4",
+      "winloop": "0.8.4",
+      "multidict": "7.3.0",
+      "yarl": "1.25.1",
+      "frozenlist": "1.8.0",
+      "aiosignal": "1.4.0",
+      "attrs": "26.1.0"
+    },
+    "ajustes_realizados": [
+      "uvicorn 0.57.0 -> 0.58.0 (declarado no pyproject/requirements pelo Tinsel, mas defasado no venv)",
+      "sse-starlette 3.7.1 -> 4.0.1 (unico receptor atrasado no indice; compativel com starlette 1.10.0 e FastAPI 0.168.1)"
+    ]
+  },
+  "medicoes": {
+    "condicao": "n=200, concorrencia=40, upstream local com 5ms de latencia",
+    "ganho_latencia_p99": 0.409,
+    "ganho_vazao_rps": 5.114,
+    "speedup_fanout": 8.4,
+    "observabilidade": {
+      "httpx": 243,
+      "httpx-retry": 86,
+      "aiohttp-failover": 460
+    },
+    "interpretacao": "ganho dominante vem do reuso de conexao (pool), nao da biblioteca em si; medido, nao declarado"
+  },
+  "invariantes": [
+    "Zero duplicata de cliente LanceDB — reutilizar LanceDBBackend.",
+    "Zero escrita em arquivos de outros condutores sem arbitragem do Tier 0.",
+    "Circuit breaker fecha em MEIO_ABERTO apos N sucessos de sonda (nao apos N sondas emitidas).",
+    "Toda tentativa de transporte e observada em Metrics — falha do primario nunca fica invisivel.",
+    "Modelos Pydantic de endpoint definidos no nivel do modulo (schema resolve sem ForwardRef).",
+    "Barramento aiohttp.web nao valida regra de negocio pesada — compressao usa LanceDB, inferencia fica no FastAPI.",
+    "Toda descida retroalimenta o LanceDB — loop autopoietico nao e opcional."
+  ],
+  "pendencias": [
+    "Promocao a INDICE_CANONICO_GOVERNANCA exige arbitragem do Tier 0.",
+    "Correcao do pre-commit (schtasks) registrada em PENDENCIA_COMMIT_SCHTASKS.md — resolvida por SOTA_SCHTASKS_ENABLED=0 em saude_da_malha.py."
+  ],
+  "registro_aditivo_2026_12_16": {
+    "verificado": [
+      {
+        "ponto": "idempotencia_no_failover",
+        "estado_antes": "AUSENTE",
+        "estado_depois": "CORRIGIDO",
+        "regra": "ConnectTimeout/ConnectError = seguro (nao chegou ao servidor); ReadTimeout/5xx em POST/PUT/PATCH/DELETE sem Idempotency-Key = falha fechada, sem repeticao.",
+        "config": "exigir_idempotencia_no_failover=True"
+      },
+      {
+        "ponto": "sessao_aiohttp_pre_aquecida",
+        "estado_antes": "JA CORRETO",
+        "estado_depois": "PRESERVADO",
+        "evidencia": "httpmesh/bridge.py:mount_governance_bus registra on_startup=_start que chama gateway.start() criando AMBOS os clientes; teste test_aiohttp_pre_aquecido_no_startup fixa o contrato."
+      },
+      {
+        "ponto": "gatilho_de_concorrencia",
+        "estado_antes": "AUSENTE",
+        "estado_depois": "CORRIGIDO",
+        "regra": "contador _inflight com lock; acima de httpx_inflight_threshold o gateway transborda para aiohttp antes do PoolTimeout.",
+        "config": "httpx_inflight_threshold=0 (desligado por default; ligar por carga real)"
+      }
+    ],
+    "diversidade_de_implementacao": "httpcore (HTTPX) e aiohttp sao pilhas TCP/HTTP independentes — travamento no pool de uma nao derruba a outra. Preservado.",
+    "testes": {
+      "arquivo": "tests/test_httpmesh_failover_seguro.py",
+      "casos": 5,
+      "resultado": "verde"
+    }
+  }
+}

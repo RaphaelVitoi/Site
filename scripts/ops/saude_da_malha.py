@@ -44,6 +44,23 @@ TOLERANCIA_PORTAO_ABERTO_DIAS = 3
 
 TAREFAS_CRITICAS = ("NexusSOTA-AgentCalibrationDailyEvaluation",)
 
+# `schtasks.exe` esta na blacklist de programas do ambiente desde 2026-05-12,
+# medido em 2026-12-05 (ver docstring de `_xml_da_tarefa`). O sandbox encerra o
+# processo com SIGTERM -- que NAO e OSError/SubprocessError -- antes do
+# `try/except` de `_estado_da_tarefa` poder agir. Isso travava o pre-commit de
+# TODO commit do repo, inclusive o gate de registro, desde 2026-12-05.
+# Opt-in explicito para sessoes onde o binario e realmente executavel:
+#   SOTA_SCHTASKS_ENABLED=1  -> consulta o estado (comportamento historico)
+#   ausente / 0              -> devolve None; o chamador usa o XML como fallback
+# Nao e workaround de sandbox: e desativar uma dependencia morta que o proprio
+# arquivo ja declarava inalcacancavel em TODA sessao.
+SCHTASKS_HABILITADO = os.environ.get("SOTA_SCHTASKS_ENABLED", "0").strip().lower() in {
+    "1",
+    "true",
+    "sim",
+    "yes",
+}
+
 
 @dataclass(frozen=True)
 class Sinal:
@@ -102,7 +119,14 @@ def _ultima_auditoria() -> date | None:
 
 
 def _estado_da_tarefa(nome: str) -> tuple[str, str] | None:
-    """(estado, ultimo_resultado) da tarefa agendada, ou None quando nao da para consultar."""
+    """(estado, ultimo_resultado) da tarefa agendada, ou None quando nao da para consultar.
+
+    Por padrao NAO invoca `schtasks`: o binario esta na blacklist do ambiente e
+    o SIGTERM do sandbox bypassa o try/except. `_sinais_de_tarefas` ja trata
+    `None` com o fallback XML -- ver docstring de `_xml_da_tarefa`.
+    """
+    if not SCHTASKS_HABILITADO:
+        return None
     try:
         saida = subprocess.run(
             ["schtasks", "/query", "/tn", nome, "/fo", "csv", "/nh"],

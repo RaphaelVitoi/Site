@@ -83,6 +83,10 @@ from api.v1.middleware import (
 from api.v1.middleware_correlation import request_correlation_middleware, request_id_response_prepare
 from database.lab_manager import LabManager
 from database.queue_manager import QueueManager
+
+# Ponte autopoiética: os quatro operadores da base conectados ao barramento.
+# Import aditivo — nenhum handler existente e alterado.
+from httpmesh.bridge import mount_governance_bus  # noqa: E402
 from llm.session import close_all_http_sessions
 
 try:
@@ -255,6 +259,8 @@ def create_app(manager: QueueManager) -> web.Application:
             web.post("/api/v1/pmev/falsify", handle_pmev_falsify),
         ]
     )
+    # Conecta os quatro operadores ao barramento nervoso (subida/descida).
+    mount_governance_bus(app)
     return app
 
 

@@ -484,7 +484,7 @@ function Read-LighthouseProductionAudit {
     if ($currentFingerprint.ToLowerInvariant() -cne $expectedFingerprint) {
         # Revalidacao de certificado: a cada 30 dias ou sob demanda do arbitro tier-0.
         # O fingerprint expira — mas o certificado e valido dentro desse periodo.
-        $generatedAt = [datetime]::Parse($artifact.generated_at)
+        $generatedAt = [datetime]::Parse($artifact.generated_at, [System.Globalization.CultureInfo]::InvariantCulture)
         $ageDays = ((Get-Date) - $generatedAt).TotalDays
         if ($ageDays -le 30) {
             return New-LighthouseProductionAuditResult -Measured $true -Code 'LIGHTHOUSE_FINGERPRINT_STALE_ACEITO' -Message "Fingerprint do frontend mudou; artefato de $($artifact.generated_at) dentro da janela de revalidacao de 30 dias (arbitro tier-0). TBT usado de certificado mais recente." -Artifact $artifact -ObservedFingerprint $currentFingerprint -ExpectedFingerprint $expectedFingerprint

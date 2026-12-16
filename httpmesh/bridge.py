@@ -1,0 +1,198 @@
+"""Ponte do barramento aiohttp.web — fluxo autopoiético da pirâmide SOTA.
+
+O aiohttp.web (`api/v1/server.py`) é o barramento nervoso central: move
+pacotes entre tiers sem validar regras de negócio pesadas. FastAPI são as
+salas de cirurgia (`gemma_server.py`, `hybrid_router`). HTTPX é o mensageiro
+para os tiers superiores. LanceDB é a memória da base.
+
+SUBIDA (Base -> Topo, comprime sinal):
+    eventos brutos -> /governance/ascend -> LanceDB (contexto) -> resumo denso
+
+DESCIDA (Topo -> Base, expande execução verificada):
+    ordem validada -> /governance/descend -> fan-out aiohttp (asyncio.gather)
+                   -> resultado gravado de volta no LanceDB (loop autopoiético)
+
+Contrato público (congelado):
+    mount_governance_bus(app: web.Application) -> web.Application
+    app[GOVERNANCE_STORE_KEY] -> GovernanceStore
+    app[GOVERNANCE_GATEWAY_KEY] -> ResilientGateway
+
+Nenhum handler de `api/v1/handlers.py` é alterado: a ponte é aditiva.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import time
+from typing import Any
+
+from aiohttp import web
+
+from .clients import ResilientGateway
+from .config import Config
+from .lancedb_store import GovernanceStore
+
+GOVERNANCE_STORE_KEY = web.AppKey("governance_store", GovernanceStore)
+GOVERNANCE_GATEWAY_KEY = web.AppKey("governance_gateway", ResilientGateway)
+GOVERNANCE_CONFIG_KEY = web.AppKey("governance_config", Config)
+
+
+def _store(request: web.Request) -> GovernanceStore:
+    return request.app[GOVERNANCE_STORE_KEY]
+
+
+def _gateway(request: web.Request) -> ResilientGateway:
+    return request.app[GOVERNANCE_GATEWAY_KEY]
+
+
+async def handle_ascend(request: web.Request) -> web.Response:
+    """Compressão: eventos brutos + pergunta -> contexto LanceDB denso.
+
+    Não chama LLM aqui (isso e papel do FastAPI/gemma_server). Devolve o
+    contexto recuperado para o chamador decidir para onde escalar.
+    """
+    t0 = time.perf_counter()
+    try:
+        corpo: dict[str, Any] = await request.json()
+    except Exception:
+        return web.json_response({"detail": "corpo JSON invalido"}, status=400)
+
+    pergunta = str(corpo.get("pergunta", "")).strip()
+    eventos = corpo.get("eventos") or []
+    if not pergunta and not eventos:
+        return web.json_response({"detail": "informe 'pergunta' ou 'eventos'"}, status=422)
+
+    # Contexto da base: o que ja se sabe sobre estes eventos.
+    chave = pergunta or " ".join(str(e) for e in eventos[:8])
+    contexto = await _store(request).query(chave, n_results=int(corpo.get("n_resultados", 5)))
+
+    # Compressao deterministica: deduplica e limita o volume que sobe.
+    vistos: set[str] = set()
+    denso: list[str] = []
+    for item in contexto:
+        texto = str(item.get("doc", "")).strip()
+        if texto and texto not in vistos:
+            vistos.add(texto)
+            denso.append(texto)
+    limite = int(corpo.get("max_itens", 12))
+    return web.json_response(
+        {
+            "direcao": "subida",
+            "eventos_recebidos": len(eventos),
+            "contexto_comprimido": denso[:limite],
+            "comprimido_para": len(denso[:limite]),
+            "latencia_ms": round((time.perf_counter() - t0) * 1000, 3),
+            "backend": "lancedb",
+        }
+    )
+
+
+async def handle_descend(request: web.Request) -> web.Response:
+    """Expansão: uma ordem -> N subtarefas concorrentes + retromemoria.
+
+    Usa o fan-out aiohttp do gateway (asyncio.gather + semaphore) e grava o
+    resultado de volta no LanceDB, fechando o loop autopoiético.
+    """
+    t0 = time.perf_counter()
+    try:
+        corpo: dict[str, Any] = await request.json()
+    except Exception:
+        return web.json_response({"detail": "corpo JSON invalido"}, status=400)
+
+    ordem = str(corpo.get("ordem", "")).strip()
+    alvos = corpo.get("alvos") or []
+    if not ordem or not alvos:
+        return web.json_response({"detail": "informe 'ordem' e 'alvos'"}, status=422)
+    conc = int(corpo.get("concorrencia", 20))
+    if conc < 1:
+        return web.json_response({"detail": "concorrencia >= 1"}, status=422)
+
+    # Uma ordem validada -> varias acoes no mesmo event loop.
+    resultados = await asyncio.gather(
+        *(
+            _gateway(request).request(
+                "GET",
+                url=str(alvo),
+            )
+            for alvo in alvos[:200]
+        ),
+        return_exceptions=True,
+    )
+
+    sucessos = sum(1 for r in resultados if hasattr(r, "ok") and r.ok)
+    falhas = len(resultados) - sucessos
+
+    # Retroalimentacao: a execucao vira memoria para a proxima subida.
+    await _store(request).ingest(
+        ids=[f"descend-{int(time.time() * 1000)}"],
+        texts=[f"Ordem: {ordem}. Resultado: {sucessos} sucessos, {falhas} falhas."],
+        metadatas=[
+            {
+                "agent": "governance-bus",
+                "source": "httpmesh/bridge.py:handle_descend",
+            }
+        ],
+    )
+
+    return web.json_response(
+        {
+            "direcao": "descida",
+            "ordem": ordem,
+            "expandida_para": len(resultados),
+            "sucessos": sucessos,
+            "falhas": falhas,
+            "retroalimentado_lancedb": True,
+            "latencia_ms": round((time.perf_counter() - t0) * 1000, 3),
+            "backend": "aiohttp-failover",
+        }
+    )
+
+
+async def handle_bus_health(request: web.Request) -> web.Response:
+    store = _store(request)
+    gw = _gateway(request)
+    return web.json_response(
+        {
+            "status": "ok",
+            "barramento": "aiohttp.web",
+            "operadores": {
+                "servidor_especialista": "fastapi",
+                "mensageiro": "httpx",
+                "barramento_e_fanout": "aiohttp",
+                "memoria": "lancedb",
+            },
+            "lancedb": await store.health(),
+            "gateway": gw.metrics.snapshot(),
+            "circuito": gw.circuit.snapshot(),
+        }
+    )
+
+
+async def _close_governance(app: web.Application) -> None:
+    await app[GOVERNANCE_GATEWAY_KEY].aclose()
+    app[GOVERNANCE_STORE_KEY].close()
+
+
+def mount_governance_bus(app: web.Application, config: Config | None = None) -> web.Application:
+    """Injeta os quatro operadores no barramento aiohttp.web, de forma aditiva."""
+    cfg = config or Config()
+    store = GovernanceStore(config=cfg)
+    gateway = ResilientGateway(cfg)
+
+    async def _start(app: web.Application) -> None:
+        await gateway.start()
+
+    app.on_startup.append(_start)
+    app.on_cleanup.append(_close_governance)
+    app[GOVERNANCE_STORE_KEY] = store
+    app[GOVERNANCE_GATEWAY_KEY] = gateway
+    app[GOVERNANCE_CONFIG_KEY] = cfg
+
+    app.add_routes(
+        [
+            web.post("/governance/ascend", handle_ascend),
+            web.post("/governance/descend", handle_descend),
+            web.get("/governance/bus", handle_bus_health),
+        ]
+    )
+    return app
