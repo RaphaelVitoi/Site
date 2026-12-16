@@ -5,6 +5,7 @@
 # returning a result the payload has an instanceId but no recipeResult;
 # the sandbox name is reconstructed with the create script's algorithm.
 set -euo pipefail
+export MSYS_NO_PATHCONV=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_FILE="${SCRIPT_DIR}/vercel-state.json"

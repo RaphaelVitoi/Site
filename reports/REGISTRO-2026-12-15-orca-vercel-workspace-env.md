@@ -5,7 +5,7 @@ escopo: Site
 ecossistema: nexus-sota
 autor: Tinsel Alpha Free
 criado_em: "2026-12-15T15:00:00-03:00"
-atualizado_em: "2026-12-15T15:00:00-03:00"
+atualizado_em: "2026-12-15T21:08:08-03:00"
 classes:
   - codigo
   - interno
@@ -23,6 +23,12 @@ verificado:
     26.04, sudo sem senha, node 24, uv, gh, python3 e opencode pre-instalados na
     imagem universal; 64 GB de disco; exec apos stop revive a sessao; docker,
     fly e modal ausentes no desktop"
+  - "primeira tentativa do build base falhou de forma instrutiva: o MSYS2 do Git
+    Bash converteu o env ORCA_PROJECT_ROOT=/vercel/site em caminho Windows ao
+    spawnar o vercel.cmd, e o clone nasceu sob um path com dois-pontos e espaco,
+    quebrando a resolucao de scripts do npm; correcao na sequencia
+    (MSYS_NO_PATHCONV=1 nos scripts locais + guarda de path absoluto nos
+    remotos); nenhum sandbox vazou (o trap removeu)"
 nao_verificado:
   - "build do snapshot base e do snapshot de auth do OpenCode (passos pagos,
     dependem dos OKs do Tier 0)"

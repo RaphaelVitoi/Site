@@ -5,6 +5,10 @@
 # `orca-ide serve --recipe-json`, and prints ONE recipe-result JSON object.
 # Progress/errors -> stderr only; stdout is reserved for the result.
 set -euo pipefail
+# MSYS2 (Git Bash on Windows) rewrites unix-path arguments (e.g. the
+# ORCA_PROJECT_ROOT=/vercel/site env value) into Windows paths when spawning
+# native binaries like vercel.cmd; that corruption breaks the sandbox build.
+export MSYS_NO_PATHCONV=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_FILE="${SCRIPT_DIR}/vercel-state.json"

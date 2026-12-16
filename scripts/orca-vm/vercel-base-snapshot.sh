@@ -7,6 +7,10 @@
 # ORCA_VM_PORT, ORCA_VM_REPO_URL, ORCA_VM_REPO_REF, ORCA_VM_PROJECT_ROOT,
 # ORCA_VM_BASE_NAME, GH_TOKEN | GITHUB_TOKEN | `gh auth token`.
 set -euo pipefail
+# MSYS2 (Git Bash on Windows) rewrites unix-path arguments (e.g. the
+# ORCA_PROJECT_ROOT=/vercel/site env value) into Windows paths when spawning
+# native binaries like vercel.cmd; that corruption breaks the sandbox build.
+export MSYS_NO_PATHCONV=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_FILE="${SCRIPT_DIR}/vercel-state.json"

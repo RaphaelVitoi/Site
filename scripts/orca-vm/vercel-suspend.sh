@@ -2,6 +2,7 @@
 # Orca recipe `suspend` (local side). Reads the lifecycle payload on stdin,
 # stops the Vercel sandbox (stop auto-snapshots its filesystem).
 set -euo pipefail
+export MSYS_NO_PATHCONV=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_FILE="${SCRIPT_DIR}/vercel-state.json"

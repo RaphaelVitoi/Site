@@ -5,6 +5,14 @@
 # Stdout stays clean except the ORCA_ENSURE_OK sentinel; progress -> stderr.
 set -euo pipefail
 
+case "${ORCA_PROJECT_ROOT:-}" in
+  /*) ;;
+  *) echo "ORCA_PROJECT_ROOT must be an absolute path, got: ${ORCA_PROJECT_ROOT:-<empty>}" >&2; exit 1 ;;
+esac
+case "$ORCA_PROJECT_ROOT" in
+  *:* | *" "*) echo "ORCA_PROJECT_ROOT looks mangled by local path conversion: $ORCA_PROJECT_ROOT" >&2; exit 1 ;;
+esac
+
 setup_askpass() {
   rm -f /tmp/askpass.sh
   if [ -n "${GH_TOKEN:-}" ]; then

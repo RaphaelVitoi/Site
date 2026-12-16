@@ -12,6 +12,9 @@
 #
 # stdout: only the resulting state JSON. Prompts/progress -> stderr/TTY.
 set -euo pipefail
+# MSYS2 (Git Bash on Windows) rewrites unix-path arguments when spawning
+# native binaries like vercel.cmd; keep sandbox-side paths byte-exact.
+export MSYS_NO_PATHCONV=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_FILE="${SCRIPT_DIR}/vercel-state.json"

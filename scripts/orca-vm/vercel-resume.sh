@@ -4,6 +4,9 @@
 # re-ensures the checkout, restarts `orca-ide serve`, and prints FRESH
 # recipe JSON (the pairing address may have changed while stopped).
 set -euo pipefail
+# MSYS2 (Git Bash on Windows) rewrites unix-path arguments when spawning
+# native binaries like vercel.cmd; keep sandbox-side paths byte-exact.
+export MSYS_NO_PATHCONV=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_FILE="${SCRIPT_DIR}/vercel-state.json"

@@ -6,6 +6,17 @@
 # last stdout line must be the ORCA_BASE_BUILD_OK sentinel. Progress -> stderr.
 set -euo pipefail
 
+# Fail fast with a readable message if the local Windows shell mangled the
+# sandbox path (MSYS2 conversion turns /vercel/site into C:/.../vercel/site,
+# whose embedded colon/space then breaks npm script resolution downstream).
+case "${ORCA_PROJECT_ROOT:-}" in
+  /*) ;;
+  *) echo "ORCA_PROJECT_ROOT must be an absolute path, got: ${ORCA_PROJECT_ROOT:-<empty>}" >&2; exit 1 ;;
+esac
+case "$ORCA_PROJECT_ROOT" in
+  *:* | *" "*) echo "ORCA_PROJECT_ROOT looks mangled by local path conversion: $ORCA_PROJECT_ROOT" >&2; exit 1 ;;
+esac
+
 SUDO=""
 if [ "$(id -u)" -ne 0 ]; then SUDO="sudo"; fi
 
