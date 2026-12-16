@@ -122,8 +122,8 @@ async def handle_descend(request: web.Request) -> web.Response:
     sucessos = sum(1 for r in resultados if hasattr(r, "ok") and r.ok)
     falhas = len(resultados) - sucessos
     # Observabilidade honesta: o backend e o que o gateway REALMENTE usou.
-    # Rotular sempre como aiohttp-failover esconderia o HTTPX titular quando
-    # o limiar de transbordo esta desligado (default 0).
+    # Rotular sempre como aiohttp-failover esconderia o HTTPX titular abaixo
+    # do limiar de transbordo (default 40) e o transbordo acima dele.
     backends = sorted({r.backend for r in resultados if hasattr(r, "backend")})
     backend = "+".join(backends) if backends else "nenhum"
 

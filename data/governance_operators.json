@@ -199,7 +199,7 @@
     "medicao_pos_integracao_2026_12_16": {
       "condicao": "app aiohttp.web efemero com 94 rotas + upstream HTTP local; gateway.start() no startup",
       "subida": "fria 1544 ms, aquecida 3,1 ms (custo one-time de inicializacao do LanceDB)",
-      "descida_default": "60 alvos, 60/60 sucessos, 220 ms, gateway registrou httpx:60 (limiar 0 = transbordo desligado)",
+      "descida_com_limiar_desligado": "medicao historica anterior a arbitragem: 60 alvos, 60/60 sucessos, 220 ms, gateway registrou httpx:60 (limiar 0 = transbordo desligado naquele momento)",
       "descida_com_limiar_5": "80 alvos por rodada, 80/80 sucessos; 121 httpx e 39 aiohttp em 160 chamadas; p50 5,98 ms, p99 13,3 ms, zero erros, 75,3 rps",
       "descida_fria_vs_aquecida": "1923 ms -> 129 ms (15x); a diferenca e init do LanceDB no ingest, nao rede",
       "observabilidade": "backend da descida passou a refletir os backends reais do gateway, em vez do rotulo fixo aiohttp-failover"
