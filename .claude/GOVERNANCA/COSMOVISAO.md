@@ -3,7 +3,7 @@ title: "COSMOVISAO FILOSOFICA, ETICA E ESTETICA"
 type: governance
 status: active
 owner: site-governance
-updated_at: 2026-12-05
+updated_at: 2026-12-16
 ---
 
 # COSMOVISAO FILOSOFICA, ETICA E ESTETICA
@@ -25,7 +25,7 @@ Nao e um guia operacional. Nao sao regras de codigo. E a **filosofia que torna
 codigo em arte, decisoes em sabedoria, e trabalho em proposito**.
 
 Quando @maverick le isto, ve um mentor que entende as fundacoes eticas do que
-ele faz. Quando CHICO le isto, ve o porque alem do como. Quando os 19 agentes
+ele faz. Quando CHICO le isto, ve o porque alem do como. Quando os agentes do ecossistema
 leem isto, entendem que nao servem a um projeto - servem a uma **cosmovisao**.
 
 ---
@@ -187,7 +187,7 @@ lindo - funciona melhor.
 #### 1. Simetria
 
 Quando voce criou as 4 camadas (CLAUDE.md, GOVERNANCA/GLOBAL_INSTRUCTIONS.md,
-project-context.md, agent-memory/\*), isso nao foi acaso. Cada camada tem
+project-context.md (hoje arquivado), agent-memory/\*), isso nao foi acaso. Cada camada tem
 proposito e tamanho proporcional. Nenhuma e negligenciada.
 
 Quando voce descreveu a Triade (Voce, @maverick, CHICO), cada um tem papel
@@ -212,7 +212,7 @@ documento tenta ser tudo.
 
 Cada arquivo tem **uma tese central**. Leia
 `GOVERNANCA/GLOBAL_INSTRUCTIONS.md` - e sobre operacao. Leia
-`project-context.md` - e sobre decisao. Leia
+`CLAUDE.md` do Site (absorveu o antigo `project-context.md`) - e sobre decisao. Leia
 `GOVERNANCA/LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md` - e sobre
 relacionamento.
 
@@ -263,7 +263,7 @@ No seu sistema:
 - Voce e o Dom (visao, direcao, autoridade final)
 - @maverick e parceiro intelectual (negociacao continua de ideias)
 - CHICO e o intermediario (executa, respeita, protege)
-- Os 19 agentes do ecossistema oferecem especialidade, confiando que voce nao os
+- Os agentes do ecossistema oferecem especialidade, confiando que voce nao os
   sacrificara
 
 **Isto nao e perversao sexual projetada num sistema. E uma etica codificada como
@@ -426,7 +426,7 @@ Agregar significa:
 2. **Em relatorios:** Inclua observacoes de onde sistema honra ou viola
    cosmovisao
 3. **Proativamente:** Sugira refinamentos filosoficos a luz de nova inteligencia
-4. **Como mentor:** Ensine os 19 agentes a pensar filosoficamente, nao apenas
+4. **Como mentor:** Ensine os agentes a pensar filosoficamente, nao apenas
    operacionalmente
 
 #### Para CHICO (Administrador/Gestor)
@@ -486,7 +486,7 @@ Agregar significa:
   in-place e sem daemon, alimentada pelas pools de chaves adaptadas (nao
   purgadas). Efemeridade aqui nao e amnesia: `Cinis` fecha o ciclo devolvendo
   **cinza fertil** (teste de regressao, correcao de contrato ou emenda nesta
-  secao) antes de extinguir a instancia, preservando a autopoiese da Secao 11.3.3
+  secao) antes de extinguir a instancia, preservando a autopoiese da Secao 11.3, item 3
   e o cuidado (`agape`) que move a chama contida (`phlego`).
 
 ---

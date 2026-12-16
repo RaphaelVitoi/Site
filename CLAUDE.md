@@ -52,7 +52,7 @@ Fatos **EXTERNOS** (gerações, preços, disponibilidade — §13.A do M.O. da r
 
 ### Chico e Mavericks são coletivos de agentes especialistas; a assinatura é individual
 
-**Chico** identifica o coletivo da malha — o Núcleo Cognitivo Mestre (Tier 1) que pensa e se expressa como grupo, mas **executa sempre por condutor individual**: commits e registros são assinados pelo agente concreto (`Assinatura:` individual, `data/agent_identities.json`), nunca “CHICO”. Propriedade e soberania pertencem exclusivamente a **Raphael Vitoi (Tier 0)**. O CHICO decide não-crítico, consolida o que o Maverick oprime/executou, detalha intenção em execução verificada e cobre qualquer papel do mesmo tier na ausência do titular (permutabilidade §0/§1.4 do M.O.); o avatar `chico` é representação pontual desse coletivo, não identidade de autoria.
+**Chico** identifica o coletivo da malha — o Núcleo Cognitivo Mestre (Tier 1) que pensa e se expressa como grupo, mas **executa sempre por condutor individual**: commits e registros são assinados pelo agente concreto (`Assinatura:` individual, `data/agent_identities.json`), nunca “CHICO”. Propriedade e soberania pertencem exclusivamente a **Raphael Vitoi (Tier 0)**. O CHICO decide não-crítico, consolida o que o Maverick comprime/executou, detalha intenção em execução verificada e cobre qualquer papel do mesmo tier na ausência do titular (permutabilidade §0/§1.4 do M.O.); o avatar `chico` é representação pontual desse coletivo, não identidade de autoria.
 
 **Maverick** identifica o coletivo de execução especializada (Tier 1.5, dualidade cromática) subordinado ao CHICO e ao vértice: **Azul** (Equipe Orca — persistente, profundo, com memória longitudinal, mailbox durável e gate em runtime) e **Vermelha** (Equipe Fleuma — efêmera, aguda, zero daemon e zero persistência, autopoiese por cinza fértil). Como o CHICO, **o nome é do coletivo e a assinatura é individual**: nenhum bot assina como “Maverick”; cada hop declara condutor, veículo e modelo. O Maverick não arbitra soberania nem substitui o CHICO — comprime na subida e expande na descida, devolvendo ao Tier 1 só o consolidado com ponteiros e residuais nomeados.
 
@@ -72,7 +72,7 @@ Commit de agente usa e-mail de fornecedor que nunca resolve para perfil humano (
 
 ### O catálogo de identidades é `data/agent_identities.json`, e este arquivo não o copia
 
-Pares canônicos (`author`, `email`, `vehicle`, `model`) vivem exclusivamente em `data/agent_identities.json` (incluindo `antigravity@gemini-4-neon`, `antigravity@gemini-4-argon`, `gemini-4-carbon`, `gemini-4-hydrogen`, `gemini-3.8-flash`). `commit-msg` **avisa** se o autor não estiver catalogado — o remédio é catalogá-lo no mesmo commit. **Nota de compressão (2026-12-16):** `data/agents_manifest.json` (20 agentes) e os gerados `.claude/agents/*.md` são **histórico** desde o arquivamento do Nexus v8 (`Archive-NexusLegacy.ps1` → `archive/nexus_v8/`): em sincronia entre si, lidos em runtime só para contagem (`api/v1/handlers.py`) e pelo gerador — nenhum prompt nasce deles (`get_agent_system_prompt` sem consumidores). A camada Tier 1.5 vigente mora nos substratos dos bots (`~/.orca/bots/<nome>/`) e no `fractal-delegation`; manifesto/gerados permanecem por endereçabilidade e reversibilidade, nunca como fonte de execução.
+Pares canônicos (`nome`, `email`, `veiculo`, `modelo`) vivem exclusivamente em `data/agent_identities.json` (incluindo `antigravity@gemini-4-neon`, `antigravity@gemini-4-argon`, `gemini-4-carbon`, `gemini-4-hydrogen`, `gemini-3.8-flash`). `commit-msg` **avisa** se o autor não estiver catalogado — o remédio é catalogá-lo no mesmo commit. **Nota de compressão (2026-12-16):** `data/agents_manifest.json` e os gerados `.claude/agents/*.md` são **histórico** desde o arquivamento do Nexus v8 (`Archive-NexusLegacy.ps1` → `archive/nexus_v8/`): em sincronia entre si, lidos em runtime só para contagem (`api/v1/handlers.py`) e pelo gerador — nenhum prompt nasce deles (`get_agent_system_prompt` sem consumidores). A camada Tier 1.5 vigente mora nos substratos dos bots (`~/.orca/bots/<nome>/`) e no `fractal-delegation`; manifesto/gerados permanecem por endereçabilidade e reversibilidade, nunca como fonte de execução.
 
 ### A regra passou a ser executável — e a ordem das duas metades importa
 
@@ -137,7 +137,7 @@ Auditar `requirements.txt` (`-r`) além do `.venv`, e consultar `api.osv.dev` pa
 | Modelos locais (Ollama) | `data/ollama_models.json` | `scripts/ops/Ensure-OllamaModels.ps1` |
 | Pools OpenRouter/Gemini/Decision | `HKCU`/`HKLM` + `data/credential_registry.json` | `llm/key_pool.py` (shims arquivados em `archive/nexus_v8/llm/openrouter_pool.py`, `archive/nexus_v8/llm/gemini_pool.py`, `archive/nexus_v8/llm/decision_pool.py`) |
 
-`data/routing_map.json` é apenas fallback sombreado por `system_config.json`. Os 19 `.claude/agents/*.md` são gerados por `scripts/routines/sync_agents_reality.ps1` (nunca editar à mão). Capacidade (`MODELOS_NAO_VERIFICADOS`), recusa (`MODELOS_RETIRADOS`) e permissão (`autorizado=False`, `esforcos_autorizados`) são eixos ortogonais e falham fechado (`archive/nexus_v8/tests/test_gpt6_astra.py`).
+`data/routing_map.json` é apenas fallback sombreado por `system_config.json`. Os `.claude/agents/*.md` são gerados por `scripts/routines/sync_agents_reality.ps1` (nunca editar à mão). Capacidade (`MODELOS_NAO_VERIFICADOS`), recusa (`MODELOS_RETIRADOS`) e permissão (`autorizado=False`, `esforcos_autorizados`) são eixos ortogonais e falham fechado (`archive/nexus_v8/tests/test_gpt6_astra.py`).
 
 ### 3.1 Pools de Chaves OpenRouter Multi-Tier com Isolamento e Circuit Breaker
 
@@ -210,7 +210,7 @@ Mecanismo de perfis locais foi aposentado em 2026-09-17 pelo Tier 0. Toda capaci
 
 ### 8.1.1 Hooks de integração — default seguro
 
-Hooks só constam como ativos quando houver executável, config e evidência de runtime. A malha `superbased-observer` está **ausente/desativada**. O único hook exclusivo ativo no núcleo é o interceptador de reincidência `PreToolUse` sobre `Bash`, obrigatoriamente com caminhos em barras `/` POSIX (`test_comando_de_hook_nunca_usa_barra_invertida`).
+Hooks só constam como ativos quando houver executável, config e evidência de runtime. A malha `superbased-observer` está **ausente/desativada**. A lista vigente de hooks ativos vive em `..\nucleo\nucleo_compartilhado.json` (`hooks`); o interceptador de reincidência `PreToolUse` sobre `Bash` é exclusivo e obrigatoriamente usa caminhos em barras `/` POSIX (`test_comando_de_hook_nunca_usa_barra_invertida`).
 
 ### 8.2 Protocolo de coerência causal e não-regressão experimental
 
@@ -267,11 +267,13 @@ Pendências residem no frontmatter lido pelo `record_gate.py`: `pendencias: [{id
 
 ### 9.3 Avaliação factual de impacto ao final anunciado da sessão (Skill `session-impact-evaluator`)
 
-Ao encerramento formal de sessão (nunca em pausas ou compacts), qualquer condutor executa:
+Ao encerramento formal de sessão (nunca em pausas ou compacts), qualquer condutor executa, quando o script estiver ativo no repositório:
 
 ```bash
 python scripts/ops/avaliar_impacto_sessao.py --markdown
 ```
+
+**Nota de estado (2026-12-16):** o script foi arquivado com o legado Nexus v8 em `archive/nexus_v8/scripts/ops/avaliar_impacto_sessao.py` e não existe em `scripts/ops/`; enquanto o caminho ativo não for reposto, declarar a indisponibilidade em vez de fabricar a tabela.
 
 Audita 6 dimensões: $\Delta\%$ de pendências ativas, integridade da hash-chain/portão (§8.3), fila de tarefas, pruning de tokens no Gateway MCP, latência Fast-Path S1 e saúde dos pools HKCU/HKLM, anexando a tabela ao `reports/HANDOFF-*.md` (proxies explicitados sem fabricação).
 
@@ -304,5 +306,5 @@ A régua viaja versionada no repositório e aplica-se igualmente a corridas cron
 ### 10.6 Adequação ao protocolo — as três lacunas que o Jules abre
 
 **(a) Memória episódica:** gravar em `.claude/agent-memory/bolt/MEMORY.md` (nunca criar `.jules/`, pois gera fonte paralela vedada pela §3 e §9).
-**(b) Atribuição no corpo:** como a GitHub App do Jules commita sob conta do instalador, todo commit declara no corpo `Assinatura: google-labs-jules[bot] via Jules -- sessao <session_id>` e `Proposito: <razao tecnica e escopo protegido>` (§0).
+**(b) Atribuição no corpo:** como a GitHub App do Jules commita sob conta do instalador, todo commit declara no corpo `Assinatura: google-labs-jules[bot] [Tier 2] via Jules -- modelo=indeterminado condutor=jules ts=<ISO-8601> sha=<tree-sha> supervisao=automatizada sessao=<session_id>` e `Proposito: <razao tecnica e escopo protegido>` (§0).
 **(c) Portão de 5 fases local:** a VM do runner só testa frontend (sem PS 5.1, CDP `:9222`, dev server `:3000` nem `record_gate.py`). Branch do Jules entra na malha **exclusivamente via merge local revisado**, onde o `pre-commit` real executa (§1).
