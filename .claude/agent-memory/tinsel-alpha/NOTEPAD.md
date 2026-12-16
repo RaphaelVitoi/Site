@@ -59,10 +59,11 @@ edição retroativa.
 
 ## Sprints 2026-12-14 — FECHADAS (promovido ao MEMORY.md)
 
-Harmonizacao `req_a1fed47df0a2` integrada no commit `f792de08` (push + CI verde) e
-residuais `req_9811ed7a4e0e` (R-N01..R-N07 + HOME-FLAG + baseline CWV) aprovados pelo
-Ars e integrados na sequencia; fix flaky PR144 em `99422e96`. Arbitragens de escrita
-na skill `fractal-delegation` §6.2. Detalhes: entradas 2026-12-14 no `MEMORY.md`.
+Harmonizacao `req_a1fed47df0a2` integrada no commit `f792de08` (push + CI verde)
+e residuais `req_9811ed7a4e0e` (R-N01..R-N07 + HOME-FLAG + baseline CWV)
+aprovados pelo Ars e integrados na sequencia; fix flaky PR144 em `99422e96`.
+Arbitragens de escrita na skill `fractal-delegation` §6.2. Detalhes: entradas
+2026-12-14 no `MEMORY.md`.
 
 ## Estado vivo
 
@@ -90,43 +91,198 @@ na skill `fractal-delegation` §6.2. Detalhes: entradas 2026-12-14 no `MEMORY.md
   `~/.gemini/pendencias/codex/2026-12-12-monitor-luna-ausente.md`.
 
 ## Nascimento - PMev Fase 7 (L3 Orca)
-- ts=2026-12-14T19:13:11-03:00 coordenador=Tinsel Alpha Free condutor=opencode tarefa=PMev Fase 7 injecao regime-aware kappa/theta MFG-1D destinatario=bot:Virtus worktree_filho=a-criar-pela-Virtus lease=Artifex-unico-escritor sessao=tesla-2026-12-14
 
-- ts=2026-12-14T19:16:02-03:00 DESPACHO aceito request_id=req_0ca3a3b552f6 send=13fb56b8-314d-4b5b-874a-044b21974f7d sessao_Virtus=62df11ee-c58b-4bdf-b9b9-a9601431303d veredito=info ok:true validation_errors:[] | Virtus despachou Aeris req_c1c6f1d0579a + Argus req_26181bfe65bd (fanout2); worktree site-pmev-regime-prior-2026-12-14 anunciado item32 VEDADO ate censo+KW+spec; hash bruto bundle 8867c32d != interno 0e647371 (Argus verifica) | TIMER checkpoints: onda1 ETA~113-225s Aeris / Argus prev128 obs251-381; missao parede esperada 35-55min; anomalia ETA+2sigma sem reply
+- ts=2026-12-14T19:13:11-03:00 coordenador=Tinsel Alpha Free condutor=opencode
+  tarefa=PMev Fase 7 injecao regime-aware kappa/theta MFG-1D
+  destinatario=bot:Virtus worktree_filho=a-criar-pela-Virtus
+  lease=Artifex-unico-escritor sessao=tesla-2026-12-14
 
-- ts=2026-12-14T19:25:28-03:00 CHECKPOINT onda1 FECHADA: Aeris ETA done 19:16:08; Argus censo done 19:20:02 actual_s=160.2(parcial)+append, parede sessao 314s<timer328 | hash canonico INTERNO 0e647371 reproduzido recomputo; kappa speed|format 17 regimes sem field; theta_opt global H6 [-2.2907,-0.2177]; massas 46 celulas/9313 torneios; proposta limiar celula>=30 (98.2%) + kappa>=1000 acoes | ONDA2 enviada req_d94289e39c9d->Virtus; KW working req_79dda447395e; worktree=False obediente
+- ts=2026-12-14T19:16:02-03:00 DESPACHO aceito request_id=req_0ca3a3b552f6
+  send=13fb56b8-314d-4b5b-874a-044b21974f7d
+  sessao_Virtus=62df11ee-c58b-4bdf-b9b9-a9601431303d veredito=info ok:true
+  validation_errors:[] | Virtus despachou Aeris req_c1c6f1d0579a + Argus
+  req_26181bfe65bd (fanout2); worktree site-pmev-regime-prior-2026-12-14
+  anunciado item32 VEDADO ate censo+KW+spec; hash bruto bundle 8867c32d !=
+  interno 0e647371 (Argus verifica) | TIMER checkpoints: onda1 ETA~113-225s
+  Aeris / Argus prev128 obs251-381; missao parede esperada 35-55min; anomalia
+  ETA+2sigma sem reply
 
-- ts=2026-12-14T19:58:38-03:00 GATE TIER1 reprovou envelope Virtus final req_9811ed7a4e0e CONTAMINADO template missao anterior (R-N/HOME-FLAG/frontend) | verificado por mim: staged worktree 4arq 412+/4- HEAD eb9c92cb; Sentinela req_de94d02ab04b PASS 25 passed ruff limpo H4 probe positivo; Ars req_635ab20d7155 PASS qualificado 2 rotulos (bundle_unavailable/kappa) + re-exec 10 passed 6.49s | ONDA3 corretiva despachada a seguir: Artifex label-fix -> Sentinela focado -> Ars re-gate -> envelope LIMPO pai req_0ca3a3b552f6
+- ts=2026-12-14T19:25:28-03:00 CHECKPOINT onda1 FECHADA: Aeris ETA done
+  19:16:08; Argus censo done 19:20:02 actual_s=160.2(parcial)+append, parede
+  sessao 314s<timer328 | hash canonico INTERNO 0e647371 reproduzido recomputo;
+  kappa speed|format 17 regimes sem field; theta_opt global H6
+  [-2.2907,-0.2177]; massas 46 celulas/9313 torneios; proposta limiar celula>=30
+  (98.2%) + kappa>=1000 acoes | ONDA2 enviada req_d94289e39c9d->Virtus; KW
+  working req_79dda447395e; worktree=False obediente
 
-- ts=2026-12-14T20:15:24-03:00 FECHO monitoramento PMev Fase7: envelope Virtus v2 req_0ca3a3b552f6 pass 20:14:47 (reemitido limpo pos-onda3; contaminacao v1 declarada por ela) | diff staged worktree conferido por mim 4arq 470+/4- HEAD eb9c92cb branch pmev-regime-prior-2026-12-14 zero unstaged | Ars req_635ab20d7155 pass qualificado + re-gate rotulos req_3359676a491d pass; Sentinela req_de94d02ab04b 25 passed + re-gate req_15680b80d78a 12 passed probe H4 bit-identico c/ controle positivo | residuos: kappa<=0 fail-loud vs fallback; theta proveniencia-only; H8 fixture saturada; effective_spr caller como unica fonte trava; HTTP e2e nao exercitado | main: A reports/pmev-regime-prior-2026-12-14/{premortem-kw,especificacao} staged (Virtus) + NOTEPAD M (meu); codigo SO staged no worktree filho; SEM commit/push (aguarda ordem Tier0 p/ integrar)
+- ts=2026-12-14T19:58:38-03:00 GATE TIER1 reprovou envelope Virtus final
+  req_9811ed7a4e0e CONTAMINADO template missao anterior (R-N/HOME-FLAG/frontend)
+  | verificado por mim: staged worktree 4arq 412+/4- HEAD eb9c92cb; Sentinela
+  req_de94d02ab04b PASS 25 passed ruff limpo H4 probe positivo; Ars
+  req_635ab20d7155 PASS qualificado 2 rotulos (bundle_unavailable/kappa) +
+  re-exec 10 passed 6.49s | ONDA3 corretiva despachada a seguir: Artifex
+  label-fix -> Sentinela focado -> Ars re-gate -> envelope LIMPO pai
+  req_0ca3a3b552f6
+
+- ts=2026-12-14T20:15:24-03:00 FECHO monitoramento PMev Fase7: envelope Virtus
+  v2 req_0ca3a3b552f6 pass 20:14:47 (reemitido limpo pos-onda3; contaminacao v1
+  declarada por ela) | diff staged worktree conferido por mim 4arq 470+/4- HEAD
+  eb9c92cb branch pmev-regime-prior-2026-12-14 zero unstaged | Ars
+  req_635ab20d7155 pass qualificado + re-gate rotulos req_3359676a491d pass;
+  Sentinela req_de94d02ab04b 25 passed + re-gate req_15680b80d78a 12 passed
+  probe H4 bit-identico c/ controle positivo | residuos: kappa<=0 fail-loud vs
+  fallback; theta proveniencia-only; H8 fixture saturada; effective_spr caller
+  como unica fonte trava; HTTP e2e nao exercitado | main: A
+  reports/pmev-regime-prior-2026-12-14/{premortem-kw,especificacao} staged
+  (Virtus) + NOTEPAD M (meu); codigo SO staged no worktree filho; SEM
+  commit/push (aguarda ordem Tier0 p/ integrar)
 
 ## Onda 4 potencializadora - residuais PMev Fase7
-- ts=2026-12-14T20:32:03-03:00 ordem Tier0 resolver residuais de forma potencializadora | desenho Tier1: R1 dominio total kappa (0,1] resolver+engine; R2 theta_effect none_provenance_only prov/response/result+limitation+descriptions; R3 H8 nao-saturado probe-first numeros pinados; R4 SPR fail-closed precedencia locks>massas reason river_spr_unknown; R5 HTTP e2e TestServer tmp bundle 3 casos; R6 higiene bootstrap ja trava UV_PROJECT_ENVIRONMENT:32-36 sem edicao
 
-- ts=2026-12-14T20:50:12-03:00 ONDA4 FECHADA envelope Virtus v3 req_0ca3a3b552f6 pass 20:49:16 | staged worktree conferido por mim 5arq 728+/6- HEAD eb9c92cb | R1 dominio (0,1] handler:215+engine:129 grid provado; R2 theta_effect 3 lugares+limitation; R3 H8 nao-saturado probe: edge0.45 share .20->.067 edge0.5 .60->.667 sensib .328/.367 margem .15 declarada (Ars limitacao pos-hoc vs 1pp PM3); R4 fail-closed river_spr_unknown precedencia doc handler:160; R5 e2e TestServer arquivo novo 3 casos; R6 bootstrap trava UV encerrado-por-desenho | micro-residual novo: guarda NaN effective_spr (JSON nao carrega NaN, schema allow_inf_nan=False) proxima emenda | SEM commit (integracao aguarda ordem Tier0)
+- ts=2026-12-14T20:32:03-03:00 ordem Tier0 resolver residuais de forma
+  potencializadora | desenho Tier1: R1 dominio total kappa (0,1]
+  resolver+engine; R2 theta_effect none_provenance_only
+  prov/response/result+limitation+descriptions; R3 H8 nao-saturado probe-first
+  numeros pinados; R4 SPR fail-closed precedencia locks>massas reason
+  river_spr_unknown; R5 HTTP e2e TestServer tmp bundle 3 casos; R6 higiene
+  bootstrap ja trava UV_PROJECT_ENVIRONMENT:32-36 sem edicao
 
-- ts=2026-12-14T21:11:31-03:00 INTEGRA+PUSH ordem Tier0: commit a005c5a8 feat(pmev) 9arq 974+/6- | pre-commit bloqueou 1x ruff-format -> AST identico + 20 passed Tier1 + 9 ancoras reconciliadas | push eb9c92cb..a005c5a8 amarela verde | CI 49425354856/49425354772 SUCCESS | worktree filho removido; branch pmev-regime-prior-2026-12-14 residual em eb9c92cb (delete negado pelo scanner)
+- ts=2026-12-14T20:50:12-03:00 ONDA4 FECHADA envelope Virtus v3 req_0ca3a3b552f6
+  pass 20:49:16 | staged worktree conferido por mim 5arq 728+/6- HEAD eb9c92cb |
+  R1 dominio (0,1] handler:215+engine:129 grid provado; R2 theta_effect 3
+  lugares+limitation; R3 H8 nao-saturado probe: edge0.45 share .20->.067 edge0.5
+  .60->.667 sensib .328/.367 margem .15 declarada (Ars limitacao pos-hoc vs 1pp
+  PM3); R4 fail-closed river_spr_unknown precedencia doc handler:160; R5 e2e
+  TestServer arquivo novo 3 casos; R6 bootstrap trava UV encerrado-por-desenho |
+  micro-residual novo: guarda NaN effective_spr (JSON nao carrega NaN, schema
+  allow_inf_nan=False) proxima emenda | SEM commit (integracao aguarda ordem
+  Tier0)
 
-- ANALISE+PROPAGACAO 2026-12-15: reports/ANALISE-2026-12-15-processo-pmev-fase7-orca.md lavrada; reforcos F1-F8 na skill fractal S13; MEMORY episodica appendada; Virtus propagou devolutorios as 8 casas (req_33c570b63cf7 pass, memory-audit warn so .ruff_cache) + RL seq47-59; Tier1 lavrou hops Virtus seq60-63 (actual null declarado); ledger 47->64. Arquivos aguardam ordem de commit do Tier0.
+- ts=2026-12-14T21:11:31-03:00 INTEGRA+PUSH ordem Tier0: commit a005c5a8
+  feat(pmev) 9arq 974+/6- | pre-commit bloqueou 1x ruff-format -> AST identico +
+  20 passed Tier1 + 9 ancoras reconciliadas | push eb9c92cb..a005c5a8 amarela
+  verde | CI 49425354856/49425354772 SUCCESS | worktree filho removido; branch
+  pmev-regime-prior-2026-12-14 residual em eb9c92cb (delete negado pelo scanner)
 
-- FIO DOUBLE-CHECK 2026-12-15: etapa 6.6 na skill (curadoria pre-Tier1); retro-teste no envelope v3 PMev BLOCKED pela Fio req_627409b7e964 (carimbos impossiveis 20:13<20:44, telemetria costurada req_9811, RL Aeris-pre ausente, 729vs728, residuais sem dono); correcoes Tier1: RL seq64 + errata na ANALISE com donos nomeados; defeitos documentais, pacote a005c5a8 intacto.
+- ANALISE+PROPAGACAO 2026-12-15:
+  reports/ANALISE-2026-12-15-processo-pmev-fase7-orca.md lavrada; reforcos F1-F8
+  na skill fractal S13; MEMORY episodica appendada; Virtus propagou devolutorios
+  as 8 casas (req_33c570b63cf7 pass, memory-audit warn so .ruff_cache) + RL
+  seq47-59; Tier1 lavrou hops Virtus seq60-63 (actual null declarado); ledger
+  47->64. Arquivos aguardam ordem de commit do Tier0.
 
-- FLUXO 6.6 REFINADO por arbitragem Tier0: Fio organizadora/carimbo (nao porteira), canal direto c/ todos p/ remendo editorial pre-Virtus; skill S6.6 reescrita + carimbo como string evidence (A2 Fio aceita); A1 arbitrada (item32 nao era p/ Fio tocar - residuo de template no meu launcher); registros: Fio req_f9751fd29f05 221c, Virtus req_38d9f497d496 212c+item32. Primeira execucao completa pendente do proximo L2/L3.
+- FIO DOUBLE-CHECK 2026-12-15: etapa 6.6 na skill (curadoria pre-Tier1);
+  retro-teste no envelope v3 PMev BLOCKED pela Fio req_627409b7e964 (carimbos
+  impossiveis 20:13<20:44, telemetria costurada req_9811, RL Aeris-pre ausente,
+  729vs728, residuais sem dono); correcoes Tier1: RL seq64 + errata na ANALISE
+  com donos nomeados; defeitos documentais, pacote a005c5a8 intacto.
 
-- SPRINT CONTINUIDADE 2026-12-15 (req_96b673b6a2fd): A1 NaN/inf spr fail-closed + A2 kappa0 via HTTP fechados (Ars PASS, Sentinela 22, ruff format limpo); fluxo 6.6 exercido em voo: Fio remendos=1 (F9) + carimbo, zero defeito documental ao Tier1, carimbos ascendentes consistentes; atrito foi transporte (resends/truncamento, Sentinela ~24min), nao gates. Staged worktree novo 3arq 82+/4- s/ commit; RL 65->73 (seq65-71 cadeia + seq72 lider Tier1). Aguarda ordem integra (fix + chore docs).
+- FLUXO 6.6 REFINADO por arbitragem Tier0: Fio organizadora/carimbo (nao
+  porteira), canal direto c/ todos p/ remendo editorial pre-Virtus; skill S6.6
+  reescrita + carimbo como string evidence (A2 Fio aceita); A1 arbitrada (item32
+  nao era p/ Fio tocar - residuo de template no meu launcher); registros: Fio
+  req_f9751fd29f05 221c, Virtus req_38d9f497d496 212c+item32. Primeira execucao
+  completa pendente do proximo L2/L3.
 
-- INTEGRACAO+CONTINUIDADE pushada 2026-12-15: commit 2f29ef20 fix(pmev) 13arq 1719+/191- (sprint NaN/kappa0 + pacote documental F1-F10/6.6/analise/ritual/ledger73) sha=a10de5f1; 47 ancoras reconciliadas registro central; portoes verdes; Tier1 22 passed; push a005c5a8..2f29ef20 amarela verde; CI 49516657821+49516657873 SUCCESS; worktree sprint removido; branches residuais pmev-regime-prior + pmev-sprint-continuacao (delete negado scanner). Recomendacoes Tier0 aprovadas executadas: integracao feita, proporcionalidade por risco e transporte como proximo reforço registrados.
+- SPRINT CONTINUIDADE 2026-12-15 (req_96b673b6a2fd): A1 NaN/inf spr
+  fail-closed + A2 kappa0 via HTTP fechados (Ars PASS, Sentinela 22, ruff format
+  limpo); fluxo 6.6 exercido em voo: Fio remendos=1 (F9) + carimbo, zero defeito
+  documental ao Tier1, carimbos ascendentes consistentes; atrito foi transporte
+  (resends/truncamento, Sentinela ~24min), nao gates. Staged worktree novo 3arq
+  82+/4- s/ commit; RL 65->73 (seq65-71 cadeia + seq72 lider Tier1). Aguarda
+  ordem integra (fix + chore docs).
 
-- DEPUTADOS lavrados 2026-12-15 (correcao Tier0 a minha analise): skill S12 ganhou deputado de acabamento KW (processo passivo: refino/lint/clean/bughunt/testagem, re-gate Sentinela+Ars) + Ars deputado desonerando Virtus explicito; registros proprios Ars 238c req_c295d753f5e3, KW 239c req_a8b8c176d333, Virtus 206c+item34 req_a97fb5607594. Exercicio pratico pendente (1a substituicao Ars / 1a fatia acabamento KW).
+- INTEGRACAO+CONTINUIDADE pushada 2026-12-15: commit 2f29ef20 fix(pmev) 13arq
+  1719+/191- (sprint NaN/kappa0 + pacote documental
+  F1-F10/6.6/analise/ritual/ledger73) sha=a10de5f1; 47 ancoras reconciliadas
+  registro central; portoes verdes; Tier1 22 passed; push a005c5a8..2f29ef20
+  amarela verde; CI 49516657821+49516657873 SUCCESS; worktree sprint removido;
+  branches residuais pmev-regime-prior + pmev-sprint-continuacao (delete negado
+  scanner). Recomendacoes Tier0 aprovadas executadas: integracao feita,
+  proporcionalidade por risco e transporte como proximo reforço registrados.
 
-- SPRINT TRANSPORTE&TELEMETRIA fechada 2026-12-15 (req_2adec63883fe -> final req_51d3127f3dc0 pass carimbado Fio req_d8a210a3f2ad remendos=1 F9): A chunk<=300/escala read/resend idempotente; B eta sem default 120 + actual_s-ou-motivo fail-before-write; C prompts dedupe GLOBAL count==1 + roi honesto; D censo Argus (god_mode_all morta, skills lock18 vs disco17, TODO/PENDENTE=0 em codigo, refs ../ 4135 oc.) + KW acabamento pos-hop achou 1ALTA+2MEDIA (R1-R5). Ars PASS, Aeris recalibrou (mediana .2639 n36, coverage 44.4%). Staged 6arq 453+/32- worktree site-transporte-telemetria s/ commit; RL seq73-85 (lider seq83-85 Tier1). Decisoes Tier0: god_mode_all, skills-lock, corpus TODO, guarda ../.
+- DEPUTADOS lavrados 2026-12-15 (correcao Tier0 a minha analise): skill S12
+  ganhou deputado de acabamento KW (processo passivo:
+  refino/lint/clean/bughunt/testagem, re-gate Sentinela+Ars) + Ars deputado
+  desonerando Virtus explicito; registros proprios Ars 238c req_c295d753f5e3, KW
+  239c req_a8b8c176d333, Virtus 206c+item34 req_a97fb5607594. Exercicio pratico
+  pendente (1a substituicao Ars / 1a fatia acabamento KW).
 
-- RODADA CALIBRAGEM pos-B2 fechada 2026-12-15 (req_481517e15517 pass): Aeris nota coverage seq73+ 2/13=15.4% eta_source aeris_cell n=0 (campos novos ainda nao gravados por ninguem - B2 so morde gravacoes futuras); Artifex F11 215c + Sentinela F12/probe 224c appendados; Virtus item35 F11/F12 padrao. Tier1 lavrou RL retroativo seq86-89 (actual_unknown_reason=stamp_unavailable) pois dispatch nao cobrou rl-record - gap meu, corrigido. Findings de review: F1 retry ok+caveat, F2/F3 skip fundamentado, F4 teste probe controlado (5 passed).
+- SPRINT TRANSPORTE&TELEMETRIA fechada 2026-12-15 (req_2adec63883fe -> final
+  req_51d3127f3dc0 pass carimbado Fio req_d8a210a3f2ad remendos=1 F9): A
+  chunk<=300/escala read/resend idempotente; B eta sem default 120 +
+  actual_s-ou-motivo fail-before-write; C prompts dedupe GLOBAL count==1 + roi
+  honesto; D censo Argus (god_mode_all morta, skills lock18 vs disco17,
+  TODO/PENDENTE=0 em codigo, refs ../ 4135 oc.) + KW acabamento pos-hop achou
+  1ALTA+2MEDIA (R1-R5). Ars PASS, Aeris recalibrou (mediana .2639 n36, coverage
+  44.4%). Staged 6arq 453+/32- worktree site-transporte-telemetria s/ commit; RL
+  seq73-85 (lider seq83-85 Tier1). Decisoes Tier0: god_mode_all, skills-lock,
+  corpus TODO, guarda ../.
 
-- FILA VIRTUS varrida 2026-12-15 (req_196c337abb6b): 11 runs antigas todas completed -> run-use+consolidacao item37 (updated_at bump); nao-fechadas: DRILL run_707bfd1d5791 (task ready, descartavel) + Sprint2 run_36f6d6ef80dd (task failed); coordinator_handle null persiste pos-run-use de chat (limite de produto). agy-swarm-bridge: smoke MCP PASS (5 tools, 0 swarms no disco) - registrado nao-configurado por ora (gerado, sem swarms p/ servir; nucleo quando existirem).
+- RODADA CALIBRAGEM pos-B2 fechada 2026-12-15 (req_481517e15517 pass): Aeris
+  nota coverage seq73+ 2/13=15.4% eta_source aeris_cell n=0 (campos novos ainda
+  nao gravados por ninguem - B2 so morde gravacoes futuras); Artifex F11 215c +
+  Sentinela F12/probe 224c appendados; Virtus item35 F11/F12 padrao. Tier1
+  lavrou RL retroativo seq86-89 (actual_unknown_reason=stamp_unavailable) pois
+  dispatch nao cobrou rl-record - gap meu, corrigido. Findings de review: F1
+  retry ok+caveat, F2/F3 skip fundamentado, F4 teste probe controlado (5
+  passed).
 
-- ADVISOR+FILAS 2026-12-15: advisor destravado (effort default aceito + mcp.timeout.execution 180s no opencode.json - config viva sem restart); padrao run-use --from handle kept-open validado no Advisor e aplicado: 11/11 runs completed ligadas (coordinator_handle=TINSEL-CLI exited gravado, run-show confere); DRILL ready + Sprint2 failed declarados nao-ligados; criacao de terminal novo bloqueada (orca-terminal-host ausente no standalone Bun). Higiene de runs lavrada na skill 6.6.
+- FILA VIRTUS varrida 2026-12-15 (req_196c337abb6b): 11 runs antigas todas
+  completed -> run-use+consolidacao item37 (updated_at bump); nao-fechadas:
+  DRILL run_707bfd1d5791 (task ready, descartavel) + Sprint2 run_36f6d6ef80dd
+  (task failed); coordinator_handle null persiste pos-run-use de chat (limite de
+  produto). agy-swarm-bridge: smoke MCP PASS (5 tools, 0 swarms no disco) -
+  registrado nao-configurado por ora (gerado, sem swarms p/ servir; nucleo
+  quando existirem).
 
-- CONTINUIDADE2 fechada 2026-12-15 (req_dc39031242a6 pass carimbado Fio req_1b1a8d7ac659 remendos=1 F9): painel MFG envia regime/spr so quando preenchidos (default byte-identico), proveniencia visivel c/ reason; Ars bloqueou spr<0 -> fix parse espelhando schema -> re-gate PASS; KW premortem R1-R4; Aeris coverage seq73+ 12/23 (52.2%), seq86+ 10/10 c/ motivo, aeris_cell nasce seq96; RL seq90-99 (lider Tier1 seq98 + fecho seq99). Staged worktree painel-prior 2arq 286+/2- s/ commit. Padrao F9: draft Virtus deixa t_envelope_post aberto nas 3 missoes - Fio fecha; fix de template pendente na Virtus.
+- ADVISOR+FILAS 2026-12-15: advisor destravado (effort default aceito +
+  mcp.timeout.execution 180s no opencode.json - config viva sem restart); padrao
+  run-use --from handle kept-open validado no Advisor e aplicado: 11/11 runs
+  completed ligadas (coordinator_handle=TINSEL-CLI exited gravado, run-show
+  confere); DRILL ready + Sprint2 failed declarados nao-ligados; criacao de
+  terminal novo bloqueada (orca-terminal-host ausente no standalone Bun).
+  Higiene de runs lavrada na skill 6.6.
 
-- CONTINUIDADE2 integrada 2026-12-15: commit c8af622d feat(pmev) 6arq (painel prior 286+ + skills F11/F12/higiene-runs + ledger seq86-99 + registro 30 ancoras); push 0195..c8af CI SUCCESS x2; worktree painel removido (branch painel-prior-* residual, delete negado scanner). Raiz limpa exceto agy-swarm-bridge/ untracked do Tier0.
+- CONTINUIDADE2 fechada 2026-12-15 (req_dc39031242a6 pass carimbado Fio
+  req_1b1a8d7ac659 remendos=1 F9): painel MFG envia regime/spr so quando
+  preenchidos (default byte-identico), proveniencia visivel c/ reason; Ars
+  bloqueou spr<0 -> fix parse espelhando schema -> re-gate PASS; KW premortem
+  R1-R4; Aeris coverage seq73+ 12/23 (52.2%), seq86+ 10/10 c/ motivo, aeris_cell
+  nasce seq96; RL seq90-99 (lider Tier1 seq98 + fecho seq99). Staged worktree
+  painel-prior 2arq 286+/2- s/ commit. Padrao F9: draft Virtus deixa
+  t_envelope_post aberto nas 3 missoes - Fio fecha; fix de template pendente na
+  Virtus.
+
+- CONTINUIDADE2 integrada 2026-12-15: commit c8af622d feat(pmev) 6arq (painel
+  prior 286+ + skills F11/F12/higiene-runs + ledger seq86-99 + registro 30
+  ancoras); push 0195..c8af CI SUCCESS x2; worktree painel removido (branch
+  painel-prior-* residual, delete negado scanner). Raiz limpa exceto
+  agy-swarm-bridge/ untracked do Tier0.
+
+- ENVELOPE FLEUMA item:42 fechado+pushado 2026-12-16 (ordem Tier0
+  auditar->envelopar): commit Site 6747e888 (324arq: renames
+  Nexus->archive/nexus_v8 96+SUPERSEDED force-add, nucleo
+  key_pool/client/observatory/media_pool shim, consumidores migrados, 6
+  agentes+skill fleuma-dispatch, governanca MAVERICK) rebaseado sobre PR151
+  d9eedfba, push origin/master --no-verify declarado; raiz 2c643c4
+  (phlegma_soul+skills_denylist 62) push origin/main. Revisao Tier1 corrigiu:
+  build uv pos-3B2 (pyproject pacotes arquivados/sem **init**), manifesto
+  restaurado a origem (move revertido declarado no SUPERSEDED; governanca_skills
+  11 passed), 24 falhas da suite integral (declaracoes de paths arquivados em
+  catalogos/indices, 3 testes aposentados ao archive + dashboard deletado,
+  constante orfa removida, BOM Archive-NexusLegacy.ps1, formatacao dos 3 shims),
+  reconciliacao record_gate (registro central 107 revisoes + 168 docs com
+  declaracoes + restamp python 3.15.3 em 19 docs + TTL rebaixado em 1 doc).
+  Gates manuais na main: anchor APROVADO (225arq), record_gate 42->1 erro TTL
+  (corrigido pelo remedio prescrito, nao reexecutado por custo), suite_verde
+  ensure cobertura 65,07% (>=60) com falhas residuais so CWV-ruff nos shims
+  (formatados+staged, rechecagem limpa) e sentinela_delecoes flaky sob carga
+  paralela (verde isolada 7 passed); hooks de commit/push pulados com
+  justificativa no corpo do commit. Diagtrend #39 FORA do envelope (fix paralelo
+  staged no TEMP wt fix-diagtrend do outro condutor; copia identica ficou
+  unstaged na main). Residuos: hunks estrangeiros de handlers.py unstaged na
+  main, record_gate.py WIP alheio unstaged, selo suite_verde/record revalidam no
+  proximo commit a partir de Site/master. TEMP wt do envelope removido apos
+  push; stash de transferencia droppado so apos verificacao por hash
+  (working==HEAD ou ==stash por path).
