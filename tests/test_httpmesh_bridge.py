@@ -9,6 +9,7 @@ Roda com aiohttp.test_utils — sem servidor externo.
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -121,6 +122,89 @@ async def test_descend_expandir_e_retroalimentar(app_com_ponte, auth_headers):
 
     assert gw.request.await_count == 3
     store.ingest.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_descend_respeita_concorrencia(app_com_ponte, auth_headers):
+    """O campo concorrencia limita as chamadas simultaneas de verdade."""
+    gw = app_com_ponte[GOVERNANCE_GATEWAY_KEY]
+    ativas = 0
+    pico = 0
+
+    async def _lenta(method, url, **kwargs):
+        nonlocal ativas, pico
+        ativas += 1
+        pico = max(pico, ativas)
+        await asyncio.sleep(0)
+        ativas -= 1
+
+        class _Resp:
+            ok = True
+            backend = "httpx"
+
+        return _Resp()
+
+    gw.request = _lenta  # type: ignore[method-assign]
+    app_com_ponte[GOVERNANCE_STORE_KEY].ingest = AsyncMock(return_value=1)
+
+    async with TestClient(TestServer(app_com_ponte)) as client:
+        r = await client.post(
+            "/governance/descend",
+            json={
+                "ordem": "testar semaphore",
+                "alvos": [f"http://127.0.0.1:1/{i}" for i in range(12)],
+                "concorrencia": 3,
+            },
+            headers=auth_headers,
+        )
+        body = await r.json()
+        assert r.status == 200
+        assert body["concorrencia"] == 3
+        assert body["sucessos"] == 12
+        assert pico == 3, f"pico de concorrencia foi {pico}, esperado 3"
+
+
+@pytest.mark.asyncio
+async def test_ascend_escala_com_chave_de_idempotencia(app_com_ponte, auth_headers):
+    """Com destino, a subida usa o gateway e protege o POST contra duplicata."""
+    gw = app_com_ponte[GOVERNANCE_GATEWAY_KEY]
+
+    class _Resp:
+        status_code = 202
+        backend = "httpx"
+
+    gw.request = AsyncMock(return_value=_Resp())  # type: ignore[method-assign]
+
+    async with TestClient(TestServer(app_com_ponte)) as client:
+        r = await client.post(
+            "/governance/ascend",
+            json={
+                "pergunta": "soberania Tier 0",
+                "eventos": ["e1", "e2"],
+                "destino": "http://127.0.0.1:1/tier1",
+            },
+            headers=auth_headers,
+        )
+        body = await r.json()
+        assert r.status == 200
+        assert body["escalado"] is True
+        assert body["status_destino"] == 202
+        assert body["backend"] == "httpx+lancedb"
+
+    chamada = gw.request.await_args
+    assert chamada.args == ("POST", "http://127.0.0.1:1/tier1")
+    assert chamada.kwargs["json"]["Idempotency-Key"]
+
+
+@pytest.mark.asyncio
+async def test_lancedb_pre_aquecido_no_startup(app_com_ponte, auth_headers):
+    """A tabela abre no startup, não no primeiro pedido de subida."""
+    store = app_com_ponte[GOVERNANCE_STORE_KEY]
+    assert (await store.health())["inicializado"] is False
+    async with TestClient(TestServer(app_com_ponte)) as client:
+        r = await client.get("/governance/bus", headers=auth_headers)
+        assert r.status == 200
+        assert (await store.health())["inicializado"] is True
 
 
 @pytest.mark.asyncio

@@ -14,6 +14,7 @@ Contrato público (congelado):
     GovernanceStore.query(question, n_results=5) -> list[dict]
     GovernanceStore.ingest(ids, texts, metadatas) -> int
     GovernanceStore.health() -> dict
+    GovernanceStore.warmup() -> None
     GovernanceStore.close() -> None
 
 LanceDB é síncrono: toda chamada passa por asyncio.to_thread, espelhando
@@ -121,6 +122,16 @@ class GovernanceStore:
             "inicializado": self._backend is not None,
             "tabela": getattr(self._backend, "table_name", "nexus_knowledge"),
         }
+
+    async def warmup(self) -> None:
+        """Abre o backend no startup do barramento, fora do caminho da subida.
+
+        Medido: sem isto a primeira subida pagava ~1,4 s de inicialização do
+        LanceDB (abertura da tabela), enquanto as seguintes custavam ~3 ms.
+        O custo é one-time e agora acontece junto com o pre-heating dos pools
+        HTTPX/aiohttp, não na primeira requisição do Tier superior.
+        """
+        await asyncio.to_thread(self._garantir_backend)
 
     def close(self) -> None:
         """LanceDB não mantém pool de conexões; hook simétrico aos demais."""

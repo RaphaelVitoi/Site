@@ -23,6 +23,8 @@ Nenhum handler de `api/v1/handlers.py` é alterado: a ponte é aditiva.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import time
 from typing import Any
 
@@ -75,16 +77,43 @@ async def handle_ascend(request: web.Request) -> web.Response:
             vistos.add(texto)
             denso.append(texto)
     limite = int(corpo.get("max_itens", 12))
-    return web.json_response(
-        {
-            "direcao": "subida",
-            "eventos_recebidos": len(eventos),
-            "contexto_comprimido": denso[:limite],
-            "comprimido_para": len(denso[:limite]),
-            "latencia_ms": round((time.perf_counter() - t0) * 1000, 3),
-            "backend": "lancedb",
-        }
-    )
+    sinal = denso[:limite]
+    resposta: dict[str, Any] = {
+        "direcao": "subida",
+        "eventos_recebidos": len(eventos),
+        "contexto_comprimido": sinal,
+        "comprimido_para": len(sinal),
+        "latencia_ms": round((time.perf_counter() - t0) * 1000, 3),
+        "backend": "lancedb",
+    }
+
+    # A compressão sobe de fato quando há destino declarado. O mensageiro é o
+    # gateway (HTTPX por default); a chave derivada do próprio sinal tornam a
+    # repetição no failover segura, inclusive para POST.
+    destino = str(corpo.get("destino", "")).strip()
+    if destino:
+        chave = hashlib.sha256(
+            json.dumps({"pergunta": pergunta, "sinal": sinal}, sort_keys=True).encode("utf-8")
+        ).hexdigest()[:24]
+        try:
+            escalado = await _gateway(request).request(
+                "POST",
+                destino,
+                json={
+                    "pergunta": pergunta,
+                    "eventos_recebidos": len(eventos),
+                    "contexto_comprimido": sinal,
+                    "Idempotency-Key": chave,
+                },
+            )
+            resposta["escalado"] = True
+            resposta["status_destino"] = escalado.status_code
+            resposta["backend"] = "+".join(sorted({"lancedb", escalado.backend}))
+        except Exception as exc:  # degradado, mas visível — nunca silencioso
+            resposta["escalado"] = False
+            resposta["erro_escalonamento"] = str(exc)[:200]
+
+    return web.json_response(resposta)
 
 
 async def handle_descend(request: web.Request) -> web.Response:
@@ -103,19 +132,23 @@ async def handle_descend(request: web.Request) -> web.Response:
     alvos = corpo.get("alvos") or []
     if not ordem or not alvos:
         return web.json_response({"detail": "informe 'ordem' e 'alvos'"}, status=422)
-    conc = int(corpo.get("concorrencia", 20))
+    gw = _gateway(request)
+    conc = int(corpo.get("concorrencia", gw.config.fanout_default_concurrency))
     if conc < 1:
         return web.json_response({"detail": "concorrencia >= 1"}, status=422)
 
-    # Uma ordem validada -> varias acoes no mesmo event loop.
+    # Uma ordem validada -> varias acoes no mesmo event loop. O semaphore é
+    # aplicado DE VERDADE: `concorrencia` limita as chamadas simultâneas, e o
+    # limiar de in-flight do gateway continua como válvula de pressão abaixo
+    # desse teto (padrão 50 no barramento, 40 no gateway).
+    sem = asyncio.Semaphore(conc)
+
+    async def uma(alvo: Any) -> Any:
+        async with sem:
+            return await gw.request("GET", url=str(alvo))
+
     resultados = await asyncio.gather(
-        *(
-            _gateway(request).request(
-                "GET",
-                url=str(alvo),
-            )
-            for alvo in alvos[:200]
-        ),
+        *(uma(alvo) for alvo in alvos[:200]),
         return_exceptions=True,
     )
 
@@ -144,6 +177,7 @@ async def handle_descend(request: web.Request) -> web.Response:
             "direcao": "descida",
             "ordem": ordem,
             "expandida_para": len(resultados),
+            "concorrencia": conc,
             "sucessos": sucessos,
             "falhas": falhas,
             "retroalimentado_lancedb": True,
@@ -186,6 +220,10 @@ def mount_governance_bus(app: web.Application, config: Config | None = None) -> 
 
     async def _start(app: web.Application) -> None:
         await gateway.start()
+        # Mesmo pre-heating dos pools: abrir a tabela no startup tira ~1,4 s
+        # da primeira subida. Usa o store corrente do app (substituível em
+        # testes), não uma referência capturada na montagem.
+        await app[GOVERNANCE_STORE_KEY].warmup()
 
     app.on_startup.append(_start)
     app.on_cleanup.append(_close_governance)

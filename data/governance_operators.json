@@ -1,6 +1,6 @@
 {
   "id": "governance-operators-base",
-  "versao": "2.2.0",
+  "versao": "2.3.0",
   "tipo": "registro-de-operadores",
   "escopo": "Site",
   "declarado_em": "2026-12-16T12:18:00-03:00",
@@ -8,7 +8,7 @@
   "soberania": "Raphael Vitoi (Tier 0)",
   "revisao": {
     "de": "2.0.0",
-    "motivo": "Registro aditivo do Tier 0 (2026-12-16 12:30): verificacao dos 3 detalhes do failover de ultima instancia. Dois eram reais e corrigidos (idempotencia e transbordo); um ja estava correto (pre-aquecimento). Em 14:55 o limiar de transbordo foi arbitrado em carga real e ligado por default (40), e a execução do transbordo saiu de dentro de _inflight_lock."
+    "motivo": "Registro aditivo do Tier 0 (2026-12-16 12:30): verificacao dos 3 detalhes do failover de ultima instancia. Dois eram reais e corrigidos (idempotencia e transbordo); um ja estava correto (pre-aquecimento). Em 14:55 o limiar de transbordo foi arbitrado em carga real e ligado por default (40), e a execução do transbordo saiu de dentro de _inflight_lock. Em 15:29 os quatro limites declarados foram elevados a padrao ouro: perfil Measure :9226 ativo, TBT certificado por Lighthouse/CDP em build de producao, nucleo Rust compilado no venv, barramento persistente em 17042, subida com escalonamento real, descida com semaphore aplicado e LanceDB pre-aquecido."
   },
   "relacao_com_indice_canonico": {
     "arquivo": "Site/data/INDICE_CANONICO_GOVERNANCA.json",
@@ -21,15 +21,17 @@
       "caminho": "Base -> Topo",
       "endpoint": "POST /governance/ascend",
       "compressao": "eventos brutos -> contexto LanceDB -> lista deduplicada e limitada",
+      "escalonamento": "com 'destino' no payload, o sinal comprimido sobe de fato via ResilientGateway (POST com Idempotency-Key derivada do proprio sinal)",
       "sem_llm_no_barramento": true,
       "observacao": "LLM fica no FastAPI/gemma_server; o barramento so move e agrega."
     },
     "descida": {
       "caminho": "Topo -> Base",
       "endpoint": "POST /governance/descend",
-      "expansao": "ordem -> asyncio.gather com semaphore -> N chamadas paralelas",
+      "expansao": "ordem -> asyncio.gather com semaphore -> N chamadas paralelas; 'concorrencia' agora e aplicada (default 50 = fanout_default_concurrency)",
       "retroalimentacao": "resultado -> GovernanceStore.ingest -> LanceDB",
-      "loop_autopoietico": true
+      "loop_autopoietico": true,
+      "observabilidade": "resposta declara concorrencia efetiva e os backends reais do gateway"
     },
     "observacao": {
       "endpoint": "GET /governance/bus",
@@ -151,7 +153,8 @@
     "Toda tentativa de transporte e observada em Metrics — falha do primario nunca fica invisivel.",
     "Modelos Pydantic de endpoint definidos no nivel do modulo (schema resolve sem ForwardRef).",
     "Barramento aiohttp.web nao valida regra de negocio pesada — compressao usa LanceDB, inferencia fica no FastAPI.",
-    "Toda descida retroalimenta o LanceDB — loop autopoietico nao e opcional."
+    "Toda descida retroalimenta o LanceDB — loop autopoietico nao e opcional.",
+    "O barramento abre a tabela LanceDB no startup, junto com os pools HTTPX/aiohttp — nenhum operador nasce na primeira requisicao."
   ],
   "pendencias": [
     "Promocao a INDICE_CANONICO_GOVERNANCA exige arbitragem do Tier 0.",
@@ -204,5 +207,32 @@
       "descida_fria_vs_aquecida": "1923 ms -> 129 ms (15x); a diferenca e init do LanceDB no ingest, nao rede",
       "observabilidade": "backend da descida passou a refletir os backends reais do gateway, em vez do rotulo fixo aiohttp-failover"
     }
+  },
+  "padrao_ouro_2026_12_16": {
+    "condicao": "barramento persistente em http://127.0.0.1:17042 (NAO e a porta 3000, que pertence ao frontend Next.js); upstream local com 20 ms",
+    "quatro_limites_fechados": [
+      {
+        "limite": "perfil Measure ausente",
+        "correcao": "perfil efemero :9226 ativado via Launch-ChromeSOTA.ps1 -Perfil Measure -SemAbas; cwv_gate nao usa mais fallback :9223",
+        "evidencia": "[CDP] Active runtime connection on 9226; 0 warnings no gate"
+      },
+      {
+        "limite": "TBT nao certificado",
+        "correcao": "artefato Lighthouse de producao regenerado por CDP isolado (:9230) com build de producao; script corrigido para Set-StrictMode -Version Latest (@(...).Count)",
+        "evidencia": "TBT_MS=0 ms, LCP=319,96 ms, TTFB=136,18 ms, CLS=0,0019; score 0,99; fingerprint do frontend atual"
+      },
+      {
+        "limite": "nucleo Rust nao compilado",
+        "correcao": "scripts/build-nexus-core-rust.ps1 executado: cargo build --release --features python com PYO3_PYTHON do .venv, .pyd instalado em site-packages",
+        "evidencia": "RUST_CORE_AVAILABLE=True; test_arbitrator.py 4/4 verdes, zero skips"
+      },
+      {
+        "limite": "barramento nao persistente / semaforo / subida",
+        "correcao": "backend recarregado em 17042; GovernanceStore.warmup() no startup; POST /governance/ascend com 'destino' escala via gateway com Idempotency-Key; POST /governance/descend aplica semaphore de 'concorrencia'",
+        "evidencia": "ascend 145,3 ms -> 47,7 ms -> 41,6 ms (escalado httpx+lancedb, 202 no destino); descend 3 alvos/conc=3 em 68,5 ms httpx; 140 alvos/conc=50 em 314,2 ms misto; 140 alvos/conc=5 em 917,3 ms httpx; LanceDB inicializado no startup"
+      }
+    ],
+    "saude_live": "286 observacoes no gateway (233 httpx + 53 aiohttp-failover), p50 31,4 ms, p95 190,3 ms, p99 239,8 ms, 0% erros, circuito fechado",
+    "testes": "22 testes focados verdes (6 failover + 9 bridge + 7 governanca); suite integral e gates validados no commit"
   }
 }

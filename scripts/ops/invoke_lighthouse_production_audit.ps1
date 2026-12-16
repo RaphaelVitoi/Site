@@ -62,7 +62,7 @@ $candidateChromePaths = @(
     (Join-Path ${env:ProgramFiles} 'Google\Chrome\Application\chrome.exe'),
     (Join-Path ${env:ProgramFiles(x86)} 'Google\Chrome\Application\chrome.exe')
 ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) }
-if ($candidateChromePaths.Count -eq 0) { throw "Nenhum executavel do Chrome ou Chrome Dev encontrado." }
+if (@($candidateChromePaths).Count -eq 0) { throw "Nenhum executavel do Chrome ou Chrome Dev encontrado." }
 $node = Get-Command node.exe -ErrorAction Stop
 $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
 if ($null -eq $npm) { $npm = Get-Command npm -ErrorAction Stop }
