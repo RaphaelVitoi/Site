@@ -299,6 +299,19 @@ Arbitragens de escrita na skill `fractal-delegation` §6.2. Detalhes: entradas
   log: "HEAD is now at 3faa2ce Merge ... into 17cc7c79". Virtus avisada por
   `orca agent send` (request 22bc458e-a069-4d84-9df9-888354c653d3, accepted) com
   o pedido de gate Ars nos dois PRs; merge squash so depois do pass.
+- SUITE DA RAIZ 2026-12-16: baseline 2c643c4 = 16 falhas; 6170ff0 = 9 (zero
+  novas, 7 resolvidas). As 9 vem de 4 defeitos de hospedeiro, nenhum do codigo
+  do repo: (a) ~/.codex/config.toml declara [model_providers.local_ollama] duas
+  vezes (1236 orfa + 1295 integra) e o tomllib.loads do sincronizar_nucleo.py
+  quebra ANTES de classificar -- 6 testes; (b) 16 hooks do
+  ~/.claude/settings.json com command = C:\WINDOWS\System32\cmd.exe, sem
+  argumento e com barra invertida -- 1; (c) plugin google com 19 entradas fora
+  do inventario do nucleo -- 1; (d) 3 junctions de skills entre config/skills e
+  ~/.agents/skills -- 1. Registradas em pendencias/ (e8944ab), nada editado em
+  feudo alheio. ARMADILHA: pendencia com Estado aberta so declara divida se
+  `Alvo` for o nome EXATO de sincronizar_nucleo.alvos(), sem backtick e sem
+  parentese -- o teste test_todo_alvo_declarado_existe_no_gerador compara o
+  valor bruto.
 - RESIDUAIS 2026-12-16 (ordem Tier0 "resolva tudo nos dois repos"): Site
   e79549ba (diagtrend E401/I001, fecha #39), 6932101a (record_gate: manifestos
   transversais viram aviso, sem cascata de ancora), 17cc7c79 (lastro diario
