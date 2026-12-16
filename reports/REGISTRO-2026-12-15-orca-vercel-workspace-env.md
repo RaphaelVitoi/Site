@@ -5,7 +5,7 @@ escopo: Site
 ecossistema: nexus-sota
 autor: Tinsel Alpha Free
 criado_em: "2026-12-15T15:00:00-03:00"
-atualizado_em: "2026-12-15T21:38:55-03:00"
+atualizado_em: "2026-12-15T21:47:34-03:00"
 classes:
   - codigo
   - interno
@@ -42,9 +42,13 @@ verificado:
     Content presente apos db push com file:./prisma/dev.db); correcao: db push
     no path canonico, sem invocar o seed morto, com o porquê documentado no
     codigo"
+  - "snapshot base construido no Vercel Sandbox (commit 44a29a72, opencode
+    1.19.6 da imagem universal, orca-server 1.4.311 sha256-conferido); id
+    gravado em scripts/orca-vm/vercel-state.json; nenhum sandbox temporario
+    vazou nos traps"
 nao_verificado:
-  - "build do snapshot base e do snapshot de auth do OpenCode (passos pagos,
-    dependem dos OKs do Tier 0)"
+  - "snapshot de auth do OpenCode (login interativo do Tier 0 no sandbox, depois
+    snapshot; base ja construida)"
   - "orca vm recipe doctor --provision ponta a ponta (create + validacao do JSON
     + destroy)"
   - "orca vm env doctor --run-setup dentro do ambiente, apos o provisionamento"

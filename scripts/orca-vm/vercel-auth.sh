@@ -58,9 +58,11 @@ cleanup_snapshot() {
 }
 
 if [ "$phase" = "login" ]; then
-  if [ ! -t 0 ]; then
+  if [ ! -t 0 ] && [ "${ORCA_VM_ASSUME_TTY:-}" != "1" ]; then
     echo "Interactive login needs a terminal. Run this script from your own terminal:" >&2
     echo "  scripts/orca-vm/vercel-auth.cmd" >&2
+    echo "If your terminal stdin is a console handle that bash sees as non-tty but" >&2
+    echo "vercel can still drive interactively, retry with ORCA_VM_ASSUME_TTY=1." >&2
     exit 2
   fi
   trap cleanup_snapshot EXIT
@@ -80,9 +82,19 @@ else
   exit 1
 fi
 
-# Verify by structured parse (never a bare grep for 'logged in').
+# Verify by structured parse (never a bare grep for 'logged in'). Handles
+# both credential stores: opencode v2 (`auth list --format json` array with
+# connections) and the v1 line shipped in the sandbox image (auth.json
+# object keyed by provider).
 verdict="$(vercel sandbox exec "$auth" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 60s \
-  -- bash -lc 'if opencode auth list --format json 2>/dev/null | node -e '\''let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const a=JSON.parse(s);process.exit(Array.isArray(a)&&a.some(p=>Array.isArray(p.connections)&&p.connections.length>0)?0:1)}catch{process.exit(1)}})'\''; then echo ORCA_AGENT_LOGGED_IN; else echo ORCA_AGENT_LOGGED_OUT; fi')"
+  -- bash -lc '
+    if opencode auth list --format json 2>/dev/null | node -e "let s=\"\";process.stdin.on(\"data\",d=>s+=d).on(\"end\",()=>{try{const a=JSON.parse(s);process.exit(Array.isArray(a)&&a.some(p=>Array.isArray(p.connections)&&p.connections.length>0)?0:1)}catch{process.exit(1)}})"; then
+      echo ORCA_AGENT_LOGGED_IN
+    elif [ -s "$HOME/.local/share/opencode/auth.json" ] && node -e "let s=\"\";process.stdin.on(\"data\",d=>s+=d).on(\"end\",()=>{try{const a=JSON.parse(s);process.exit(Object.keys(a).length>0?0:1)}catch{process.exit(1)}})" < "$HOME/.local/share/opencode/auth.json"; then
+      echo ORCA_AGENT_LOGGED_IN
+    else
+      echo ORCA_AGENT_LOGGED_OUT
+    fi')"
 case "$verdict" in
   *ORCA_AGENT_LOGGED_IN*) ;;
   *) echo "agent not logged in; refusing to snapshot an unauthenticated machine" >&2; exit 1 ;;
