@@ -204,8 +204,6 @@
       "vram_profile_6gb": "resident_gpu",
       "role": "Despachante Nano sub-10ms para classificacao de intencao e parsing.",
       "consumers": [
-        "agents/dispatcher.py",
-        "engine/llm_api.py",
         "scripts/ops/cwv_gate.ps1"
       ]
     },
@@ -291,9 +289,7 @@
       "vram_profile_6gb": "resident_gpu",
       "role": "FunctionGemma 270M — despacho rapido local de tool-calling estruturado.",
       "consumers": [
-        "llm/system2_local.py",
-        "core/subagents_mesh.py",
-        "llm/antigravity_sdk_bridge.py"
+        "llm/system2_local.py"
       ]
     },
     {
@@ -308,11 +304,9 @@
       "consumers": [
         "llm/translategemma.py",
         "llm/system2_local.py",
-        "llm/antigravity_sdk_bridge.py",
         "llm/laya_bridge.py",
         "memory_rag.py",
-        "api/v1/handlers.py",
-        "scripts/cli/nexus.py"
+        "api/v1/handlers.py"
       ]
     }
   ]
