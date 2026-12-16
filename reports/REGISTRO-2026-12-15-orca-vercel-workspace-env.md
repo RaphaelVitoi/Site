@@ -5,7 +5,7 @@ escopo: Site
 ecossistema: nexus-sota
 autor: Tinsel Alpha Free
 criado_em: "2026-12-15T15:00:00-03:00"
-atualizado_em: "2026-12-15T21:47:34-03:00"
+atualizado_em: "2026-12-16T00:18:31-03:00"
 classes:
   - codigo
   - interno
@@ -46,14 +46,39 @@ verificado:
     1.19.6 da imagem universal, orca-server 1.4.311 sha256-conferido); id
     gravado em scripts/orca-vm/vercel-state.json; nenhum sandbox temporario
     vazou nos traps"
+  - "snapshot de auth construido apos login interativo do Tier 0 (opencode
+    1.19.6, provedor OpenCode, chave inserida no wizard); id autenticado gravado
+    no state; sandbox de auth removido"
+  - "ciclo de vida exercitado em instancia manual: create (boot do autenticado +
+    serve --recipe-json), suspend (stop + auto-snapshot), resume (revive +
+    pairing novo emitido) e destroy, todos exit 0"
+  - "orca vm env doctor --run-setup dentro do ambiente: ok=true, exit 0;
+    setup.run pass; git.push pass apos credential helper global que le GH_TOKEN
+    do ambiente (token efemero via --env, nunca em arquivo); unicos warns sao
+    agent.claude e agent.codex -- a imagem universal vendor pre-instala os dois
+    sem login, e o agente escolhido (OpenCode) esta autenticado; warns aceitos e
+    explicados, nao removidos da imagem"
+  - "orca vm recipe doctor --provision oficial: ok=true, 9 de 9 checks pass,
+    create+destroy executados pelo doctor. Tres causas de falha intermediarias,
+    todas corrigidas: cmd.exe rejeita path com barras (comandos da receita usam
+    backslash); captura via $() do create substituida por log (EOF de pipe
+    segurado por helper); e o passEnv precisou liberar VERCEL_TOKEN -- sem ela o
+    CLI travava em device-auth por 20 min (provado com env minimo: so a variavel
+    restaura a sessao)"
+  - "quota Hobby de Snapshots Storage (402) destravada apagando o snapshot base
+    (7,9 GB) por decisao do Tier 0; o autenticado permanece. Refazer auth
+    exigira reconstruir a base (scripts/orca-vm/vercel-base-snapshot.cmd)"
 nao_verificado:
-  - "snapshot de auth do OpenCode (login interativo do Tier 0 no sandbox, depois
-    snapshot; base ja construida)"
-  - "orca vm recipe doctor --provision ponta a ponta (create + validacao do JSON
-    + destroy)"
-  - "orca vm env doctor --run-setup dentro do ambiente, apos o provisionamento"
-  - "suspend e resume em workspace real via picker (doctor estatico cobre apenas
-    a existencia dos comandos)"
+  - "workspace real via picker apos o merge na master (a receita so aparece como
+    opcao Run on com o orca.yaml no checkout primario; o doctor ja roda em
+    qualquer branch)"
+  - "primeiro create pos-merge: o checkout remoto sai do commit da branch para a
+    master e o ensure-repo reinstala deps uma vez (marcador .orca-env-built
+    difere), comportamento esperado e limitado a uma vez"
+  - "terminais de agente no workspace herdam GH_TOKEN do processo serve para o
+    credential helper (o env doctor manual passou o token via --env do exec; a
+    propagacao para terminais lancados pelo runtime nao foi exercitada sem o
+    teste de workspace do picker)"
 caminhos:
   - orca.yaml
   - .gitignore
@@ -111,9 +136,12 @@ revisoes_de_ancora:
       "Mantido vigente: o bootstrap continua clonando o dev.db do checkout
       principal quando ele existe (caminho local intacto, --check ok=true
       medido); o ramo novo so dispara em missing_source, caso dos clones
-      remotos, e apenas adiciona prisma db push + seed apos npm ci. O item
-      nao_verificado daquele registro (npm ci + uv sync em worktree novo via
-      orca.yaml) segue pendente e nao e encerrado aqui."
+      remotos, e apenas adiciona prisma db push no path canonico apos npm ci (o
+      seed do repo esta morto — ts-node incompatível e Prisma 7 sem adapter — e
+      e no-op de log; nao invocado). O item nao_verificado daquele registro (npm
+      ci + uv sync em worktree novo via orca.yaml) foi exercitado no sandbox via
+      orca vm env doctor --run-setup, mas segue formalmente pendente no registro
+      original ate o workspace via picker apos o merge."
 ---
 
 # Registro 2026-12-15 — ambiente efemero por workspace (Vercel Sandbox)
@@ -126,9 +154,11 @@ revisoes_de_ancora:
   launchers `.cmd` executam o `.sh` irmao sob Git Bash; o estado nao-secreto
   (snapshotId, scope, project, porta, repo, versao e sha256 do servidor Orca)
   fica em `scripts/orca-vm/vercel-state.json`.
-- Repara `scripts/setup` para clone remoto: o bootstrap passa a semear o
-  `frontend/prisma/dev.db` (prisma db push + seed) quando nao ha checkout
-  principal de origem — o dev.db e gitignored e nao existe num clone limpo.
+- Repara `scripts/setup` para clone remoto: o bootstrap passa a criar o
+  `frontend/prisma/dev.db` via `prisma db push` no path canonico quando nao ha
+  checkout principal de origem — o dev.db e gitignored e nao existe num clone
+  limpo (o `npm run seed` morto do repo nao e invocado; ver docstring de
+  `_seed_dev_db` em `scripts/ops/orca_worktree_bootstrap.py`).
 
 ## Decisoes medidas na sessao
 
@@ -136,15 +166,26 @@ revisoes_de_ancora:
   sessao maxima de 45 min — limitacao registrada, nao contornada).
 - Modo: Orca-server. O `orca-ide serve` roda dentro do sandbox a partir do
   tarball oficial de release (versao 1.4.311, sha256 conferido no build).
-- Agente no ambiente: OpenCode (unico CLI instalado no snapshot; assim o env
-  doctor nao acumula warns de outros agentes nao autenticados).
+- Agente no ambiente: OpenCode (escolhido pelo Tier 0 e autenticado no snapshot;
+  a imagem universal da Vercel tambem traz Claude, Codex e Pi, que geram dois
+  warns explicados no env doctor — nao foram removidos).
 - Git: repositorio publico (clone sem token); push usa GH_TOKEN efemero via
   GIT_ASKPASS dentro do sandbox, nunca escrito em arquivo.
 - Scripts remotos sobem com `sandbox write` (bytes exatos), evitando o mangling
   de aspas do wrapper `.cmd` do CLI Vercel sob MSYS2.
 
-## Pendente apos este commit
+## Estado ao fim da sessao de construcao
 
-Build do snapshot base, login interativo do OpenCode (snapshot de auth), loop
-`--provision` e `env doctor --run-setup` dentro do ambiente. Os ids dos
-snapshots entram em `vercel-state.json` em commit seguinte desta branch.
+Snapshot base construido e depois **apagado por decisao do Tier 0** para
+destravar a quota Hobby de Snapshots Storage (402); o snapshot autenticado
+permanece em `vercel-state.json` e e a fonte de todos os creates. Login
+interativo do OpenCode executado pelo Tier 0, snapshot de auth construido, ciclo
+create/suspend/resume/destroy exercitado, `env doctor --run-setup` dentro do
+ambiente verde (`ok=true`, dois warns explicados de agentes da imagem universal)
+e `recipe doctor --provision` oficial verde (9/9).
+
+Limites vivos: sessao de sandbox no plano Hobby limitada a 45 min; cada suspend
+grava um snapshot de ~7,9 GB (a quota volta a apertar com poucos workspaces
+dormentes — apagar snapshots de suspend antigos ou subir de plano); o workspace
+via picker so aparece apos o merge deste `orca.yaml` na master, e o primeiro
+create pos-merge reinstala deps uma vez no remoto.

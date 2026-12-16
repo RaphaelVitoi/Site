@@ -13,6 +13,11 @@ case "$ORCA_PROJECT_ROOT" in
   *:* | *" "*) echo "ORCA_PROJECT_ROOT looks mangled by local path conversion: $ORCA_PROJECT_ROOT" >&2; exit 1 ;;
 esac
 
+# Credential helper that reads GH_TOKEN from the environment at git runtime
+# (the token itself is never written anywhere). Single-quoted on purpose: the
+# $GH_TOKEN reference must land literally in the config, not expand now.
+git config --global credential.helper '!f() { if [ -n "$GH_TOKEN" ]; then echo username=x-access-token; echo "password=$GH_TOKEN"; fi; }; f'
+
 setup_askpass() {
   rm -f /tmp/askpass.sh
   if [ -n "${GH_TOKEN:-}" ]; then

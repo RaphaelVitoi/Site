@@ -61,10 +61,19 @@ cleanup_on_error() {
 trap cleanup_on_error EXIT
 
 echo "Creating sandbox $name from snapshot $snapshot_id..." >&2
-create_output="$(vercel sandbox create --name "$name" --snapshot "$snapshot_id" \
-  --timeout 45m --vcpus 4 --publish-port "$port" \
-  --tag "orca-recipe=$recipe_id" --tag "orca-instance=$instance_id" \
-  ${vercel_args[@]+"${vercel_args[@]}"} 2>&1)"
+# Log file, not $(...): command substitution waits for pipe EOF, which a
+# detached CLI helper can hold open long after create itself finished
+# (observed hang; the same create uncaptured returns in seconds).
+create_log="$(mktemp)"
+if ! vercel sandbox create --name "$name" --snapshot "$snapshot_id" \
+      --timeout 45m --vcpus 4 --publish-port "$port" \
+      --tag "orca-recipe=$recipe_id" --tag "orca-instance=$instance_id" \
+      ${vercel_args[@]+"${vercel_args[@]}"} >"$create_log" 2>&1; then
+  cat "$create_log" >&2
+  echo "sandbox create failed" >&2
+  exit 1
+fi
+create_output="$(cat "$create_log")"
 printf '%s\n' "$create_output" >&2
 
 public_url="$(vercel sandbox domain "$name" "$port" ${vercel_args[@]+"${vercel_args[@]}"} 2>/dev/null \
@@ -101,6 +110,7 @@ esac
 echo "Starting headless Orca runtime..." >&2
 serve_log="$(mktemp)"
 if ! recipe_json="$(vercel sandbox exec "$name" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 90s \
+      --env "GH_TOKEN=$gh_token" \
       --env "ORCA_PORT=$port" \
       --env "ORCA_PROJECT_ROOT=$project_root" \
       --env "ORCA_PAIRING_ADDRESS=$pairing_ws" \

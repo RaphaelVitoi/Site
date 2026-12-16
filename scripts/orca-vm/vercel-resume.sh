@@ -81,6 +81,7 @@ esac
 
 serve_log="$(mktemp)"
 if ! recipe_json="$(vercel sandbox exec "$resource_id" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 90s \
+      --env "GH_TOKEN=$gh_token" \
       --env "ORCA_PORT=$port" \
       --env "ORCA_PROJECT_ROOT=$project_root" \
       --env "ORCA_PAIRING_ADDRESS=$pairing_ws" \

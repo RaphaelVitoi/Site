@@ -14,10 +14,10 @@ setupAgentStartupPolicy: wait-for-setup
 environmentRecipes:
   - id: vercel-sandbox-site
     name: Site no Vercel Sandbox (Orca server)
-    create: ./scripts/orca-vm/vercel-create.cmd
-    suspend: ./scripts/orca-vm/vercel-suspend.cmd
-    resume: ./scripts/orca-vm/vercel-resume.cmd
-    destroy: ./scripts/orca-vm/vercel-destroy.cmd
+    create: .\scripts\orca-vm\vercel-create.cmd
+    suspend: .\scripts\orca-vm\vercel-suspend.cmd
+    resume: .\scripts\orca-vm\vercel-resume.cmd
+    destroy: .\scripts\orca-vm\vercel-destroy.cmd
     timeoutSeconds:
       create: 1800
       suspend: 300
@@ -27,6 +27,7 @@ environmentRecipes:
       - GH_TOKEN
       - GITHUB_TOKEN
       - VERCEL_AUTH_TOKEN
+      - VERCEL_TOKEN
       - ORCA_REPO_REF
       - ORCA_PROJECT_ROOT
 defaultTabs:
