@@ -1320,6 +1320,34 @@ def _extract_agent_read_text(
 MAX_WAIT_CHUNK_S = 300  # NENHUM wait unico acima desse teto (mitigacao KW premortem)
 
 
+def _wait_for_chat_chunk(send_request_id: str, chunk: int) -> dict[str, Any]:
+    try:
+        wait_res = _run_orca(
+            ["agent", "wait", send_request_id, "--timeout", str(chunk), "--json"],
+            timeout=chunk + 30,
+        )
+        return wait_res.get("result", wait_res)
+    except RuntimeError as exc:
+        return {"status": "wait_fallback", "detail": str(exc)}
+
+
+def _read_chat_reply(
+    session_id: str, expected_request_id: str, read_limit: int
+) -> tuple[dict[str, Any], str | None, str]:
+    read_res = _run_orca(["agent", "read", session_id, "--limit", str(read_limit), "--json"])
+    reply_text = _extract_agent_read_text(read_res, expected_request_id=expected_request_id)
+    state = str((read_res.get("result") or {}).get("state") or "").lower()
+    return read_res, reply_text, state
+
+
+def _next_chat_read_limit(current_limit: int) -> int:
+    if current_limit < 20:
+        return 20
+    if current_limit < 100:
+        return 100
+    return current_limit
+
+
 def _wait_and_read_chat(
     session_id: str,
     send_request_id: str,
@@ -1346,39 +1374,26 @@ def _wait_and_read_chat(
         if remaining <= 0:
             break
         chunk = min(MAX_WAIT_CHUNK_S, max(1, int(remaining)))
-        try:
-            wait_res = _run_orca(
-                ["agent", "wait", send_request_id, "--timeout", str(chunk), "--json"],
-                timeout=chunk + 30,
-            )
-            wait_result = wait_res.get("result", wait_res)
-        except RuntimeError as exc:
-            wait_result = {"status": "wait_fallback", "detail": str(exc)}
+        wait_result = _wait_for_chat_chunk(send_request_id, chunk)
 
         # Peek de estado entre fatias: nao declara fim apenas por unproven (polling tolerado).
-        read_res = _run_orca(["agent", "read", session_id, "--limit", str(current_limit), "--json"])
-        reply_text = _extract_agent_read_text(read_res, expected_request_id=expected_request_id)
+        read_res, reply_text, state = _read_chat_reply(session_id, expected_request_id, current_limit)
         if reply_text is not None:
             break
-        state = str((read_res.get("result") or {}).get("state") or "").lower()
         if wait_result.get("status") == "done" and state and state != "working":
             # R3: done sem envelope esperado nao aceita JSON alheio; segue polling/escalando.
             reply_text = _extract_agent_read_text(read_res, expected_request_id=expected_request_id)
             if reply_text is not None:
                 break
         # Escalacao de leitura apos miss: limite atual -> 20 -> 100.
-        if current_limit < 20:
-            current_limit = 20
-        elif current_limit < 100:
-            current_limit = 100
+        current_limit = _next_chat_read_limit(current_limit)
         pause = min(delays[min(attempt, len(delays) - 1)], max(0.5, remaining))
         time.sleep(pause)
         attempt += 1
 
     if reply_text is None:
         # Leitura de borda no deadline, somente envelope com request_id esperado (R3).
-        read_res = _run_orca(["agent", "read", session_id, "--limit", str(current_limit), "--json"])
-        reply_text = _extract_agent_read_text(read_res, expected_request_id=expected_request_id)
+        _, reply_text, _ = _read_chat_reply(session_id, expected_request_id, current_limit)
 
     validation_errors: list[str] = []
     parsed_response: dict[str, Any] | None = None

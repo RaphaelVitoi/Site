@@ -15,6 +15,7 @@ from pathlib import Path
 import statistics
 import subprocess
 import sys
+from typing import NoReturn
 
 LOGP = Path(__file__).resolve().with_name("memtrend.jsonl")
 TIMEOUT_S = 60
@@ -24,7 +25,7 @@ def mb(n):
     return None if n is None else round(float(n) / 1048576, 1)
 
 
-def fail(msg, code=3):
+def fail(msg, code=3) -> NoReturn:
     print(f"diagtrend ERRO: {msg}", file=sys.stderr)
     raise SystemExit(code)
 
@@ -74,15 +75,8 @@ def last_nonempty_line(path):
     return last
 
 
-def main():
-    data = run_orca()
-    if not isinstance(data, dict):
-        fail("payload do orca nao e objeto JSON")
-    app = data.get("result", {}).get("app") if isinstance(data.get("result"), dict) else None
-    if not isinstance(app, dict):
-        fail("JSON sem result.app dict — schema inesperado")
-    hist = parse_history(app.get("history"))
-    stats = {
+def build_stats(hist):
+    return {
         "n": len(hist),
         "first_MB": mb(hist[0]) if hist else None,
         "last_MB": mb(hist[-1]) if hist else None,
@@ -91,6 +85,9 @@ def main():
         "mean_first10_MB": mb(statistics.mean(hist[:10])) if len(hist) >= 10 else None,
         "mean_last10_MB": mb(statistics.mean(hist[-10:])) if len(hist) >= 10 else None,
     }
+
+
+def build_components(app):
     comps = {}
     for k in ("main", "renderer", "other"):
         v = app.get(k)
@@ -100,16 +97,10 @@ def main():
             fail(f"componente {k} nao e dict — schema inesperado")
         else:
             comps[k] = {"mem_MB": mb(v.get("memory")), "priv_MB": mb(v.get("privateMemory"))}
-    now = datetime.now().astimezone()
-    ts = now.strftime("%Y-%m-%dT%H:%M:%S%z")
-    ts = ts[:-2] + ":" + ts[-2:]
-    rec = {
-        "ts": ts,
-        "total_MB": mb(app.get("memory")),
-        "private_MB": mb(app.get("privateMemory")),
-        "components": comps,
-        "history_stats": stats,
-    }
+    return comps
+
+
+def append_if_new(rec, ts):
     if LOGP.exists():
         last = last_nonempty_line(LOGP)
         last_ts = ""
@@ -126,6 +117,32 @@ def main():
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     print(json.dumps(rec, ensure_ascii=False, indent=1))
     print("log:", LOGP)
+
+
+def main():
+    data = run_orca()
+    if not isinstance(data, dict):
+        fail("payload do orca nao e objeto JSON")
+    result = data.get("result")
+    app = None
+    if isinstance(result, dict):
+        app = result.get("app")
+    if not isinstance(app, dict):
+        fail("JSON sem result.app dict — schema inesperado")
+    hist = parse_history(app.get("history"))
+    stats = build_stats(hist)
+    comps = build_components(app)
+    now = datetime.now().astimezone()
+    ts = now.strftime("%Y-%m-%dT%H:%M:%S%z")
+    ts = ts[:-2] + ":" + ts[-2:]
+    rec = {
+        "ts": ts,
+        "total_MB": mb(app.get("memory")),
+        "private_MB": mb(app.get("privateMemory")),
+        "components": comps,
+        "history_stats": stats,
+    }
+    append_if_new(rec, ts)
 
 
 if __name__ == "__main__":

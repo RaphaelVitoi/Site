@@ -101,7 +101,7 @@ export function ModuleExplorer() {
             className={`flex items-center justify-between rounded border px-5 py-4 text-left font-mono text-sm tracking-[0.12em] transition-all duration-300 ${
               activeModule === idx
                 ? 'border-light-text-main bg-light-text-main text-light-canvas'
-                : 'border-light-border bg-transparent text-light-text-muted hover:border-[var(--color-light-text-main)] hover:text-light-text-main'
+                : 'border-light-border bg-transparent text-light-text-muted hover:border-light-text-main hover:text-light-text-main'
             }`}
           >
             <span className="font-bold">MÓDULO 0{m.num}</span>
@@ -137,7 +137,7 @@ export function ModuleExplorer() {
                     key={t}
                     className="flex items-start gap-3 font-serif text-[1.05rem] leading-[1.65] text-light-text-main"
                   >
-                    <div className="mt-2.25 h-1 w-1 shrink-0 rounded-full bg-[var(--color-light-text-accent)]" />
+                    <div className="mt-2.25 h-1 w-1 shrink-0 rounded-full bg-light-text-accent" />
                     {t}
                   </li>
                 ))}
@@ -151,7 +151,7 @@ export function ModuleExplorer() {
                   <Link
                     key={cta.href}
                     href={cta.href}
-                    className="flex items-center min-h-11 gap-2 rounded border border-light-border px-5.5 py-2.5 font-mono text-xs tracking-[0.14em] text-light-text-main uppercase transition-all duration-300 hover:border-[var(--color-light-text-main)] hover:text-light-text-main"
+                    className="flex items-center min-h-11 gap-2 rounded border border-light-border px-5.5 py-2.5 font-mono text-xs tracking-[0.14em] text-light-text-main uppercase transition-all duration-300 hover:border-light-text-main hover:text-light-text-main"
                   >
                     <i className={`fa-solid ${cta.icon} text-light-text-accent`} /> {cta.label}
                   </Link>

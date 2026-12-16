@@ -1,6 +1,7 @@
 .next
 .next-dev
 .next-build
+.test-types
 .turbo
 node_modules/
 coverage/

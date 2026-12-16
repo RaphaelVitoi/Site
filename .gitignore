@@ -281,3 +281,7 @@ frontend/.claude/
 # o diretorio nasceria untracked dentro do repo, reprovando a fase 5 (higiene) do
 # cwv_gate. A alma canonica continua sendo ../SOUL.md, nao este diretorio.
 .workbuddy-ai/
+
+# Residuos de write-probe criados por testes de sandbox (code_mode). Sao estado
+# descartavel de execucao, nao artefato de produto; nunca entram no commit.
+/tmp_test_*/

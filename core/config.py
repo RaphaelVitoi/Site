@@ -139,7 +139,7 @@ def _resolver_modelos(manifesto: dict) -> dict:
     manifesto  o comportamento anterior  em vez de derrubar a configuracao.
     """
     try:
-        from llm.routing_policy import rotear  # noqa: PLC0415
+        from llm.routing_policy import rotear  # noqa: PLC0415  # type: ignore[reportMissingImports]  # pyrefly: ignore[missing-import]
     except Exception:  # noqa: BLE001 - configuracao nao pode falhar por isto
         logger.warning(
             "[ROTEAMENTO] llm.routing_policy indisponivel (arquivado na 3B-2); usando primary_model do manifesto. Stub 3B-2: destino do roteamento por agente fica para a tabela B (prazo: proximo hop que tocar core.config)."

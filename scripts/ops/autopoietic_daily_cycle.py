@@ -69,6 +69,52 @@ def run_pytest(test_files: list[str]) -> tuple[int, str]:
         return 1, f"Erro no pytest: {e}"
 
 
+def _run_logged_sync(phase: int, title: str, script: str) -> bool:
+    logger.info("[FASE %d/3] %s", phase, title)
+    code, output = run_python_script(script, "--write")
+    succeeded = code == 0
+    phase_name = "Jules" if phase == 1 else "Stitch"
+    logger.info("  -> Status %s: %s", phase_name, "CONCLUIDO" if succeeded else "FALHOU")
+    if not succeeded and output:
+        logger.warning("     %s", output)
+    return succeeded
+
+
+def _run_homeostasis_tests() -> tuple[bool, list[str]]:
+    logger.info("[FASE 3/3] Validando Homeostase das Pontes e Governanca...")
+    test_targets = [
+        "tests/test_stitch_bridge.py",
+        "tests/test_jules_bridge.py",
+        "tests/test_governanca_agents.py",
+    ]
+    code, output = run_pytest(test_targets)
+    succeeded = code == 0
+    logger.info("  -> Status Testes: %s", "100% APROVADOS" if succeeded else "FALHAS DETECTADAS")
+    if not succeeded and output:
+        logger.warning("     %s", output)
+    return succeeded, test_targets
+
+
+def _run_control_plane_dry_run() -> dict[str, Any]:
+    try:
+        from control_plane.service import ControlPlaneService
+
+        service = ControlPlaneService()
+        cycles = {
+            bucket_id: service.run_slow_loop_cycle(bucket_id=bucket_id, top_k_per=5, dry_run=True, tier0_present=False)
+            for bucket_id in service.store.list_bucket_ids()
+        }
+        kpis = service.store.compute_kpis()
+        service.close()
+        return {
+            "status": "OK",
+            "buckets_audited": len(cycles),
+            "kpis": kpis,
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {"status": "ERROR", "error": str(exc)}
+
+
 def execute_autopoietic_cycle() -> dict[str, Any]:
     """Executa em serie estrita o ciclo diario nao-concorrente."""
     start_time = time.monotonic()
@@ -77,54 +123,16 @@ def execute_autopoietic_cycle() -> dict[str, Any]:
     logger.info("=== INICIANDO CICLO DIARIO AUTOPOIETICO SOTA v8.0 GOLD ===")
     logger.info("Horario: %s | Repositorio: RaphaelVitoi/Site", now_utc)
 
-    # 1. Fase Jules Cloud
-    logger.info("[FASE 1/3] Sincronizando Google Jules Cloud (Gemini 3.8 Flash & Gemini 4 Neon)...")
-    code_jules, out_jules = run_python_script("scripts/ops/sync_jules_report.py", "--write")
-    jules_ok = code_jules == 0
-    logger.info("  -> Status Jules: %s", "CONCLUIDO" if jules_ok else "FALHOU")
-    if not jules_ok and out_jules:
-        logger.warning("     %s", out_jules)
-
-    # 2. Fase Stitch UI Design
-    logger.info("[FASE 2/3] Sincronizando Google Stitch MCP (Gemini 3.8 Flash & 3.5 Flash-Lite)...")
-    code_stitch, out_stitch = run_python_script("scripts/ops/sync_stitch_report.py", "--write")
-    stitch_ok = code_stitch == 0
-    logger.info("  -> Status Stitch: %s", "CONCLUIDO" if stitch_ok else "FALHOU")
-    if not stitch_ok and out_stitch:
-        logger.warning("     %s", out_stitch)
-
-    # 3. Fase Homeostase & Testes Unitarios de Integracao
-    logger.info("[FASE 3/3] Validando Homeostase das Pontes e Governanca...")
-    test_targets = [
-        "tests/test_stitch_bridge.py",
-        "tests/test_jules_bridge.py",
-        "tests/test_governanca_agents.py",
-    ]
-    code_tests, out_tests = run_pytest(test_targets)
-    tests_ok = code_tests == 0
-    logger.info("  -> Status Testes: %s", "100% APROVADOS" if tests_ok else "FALHAS DETECTADAS")
-    if not tests_ok and out_tests:
-        logger.warning("     %s", out_tests)
-
-    # 4. Fase Control Plane (Loop Lento em dry-run seguro sem mutacao critica)
-    cp_summary: dict[str, Any] = {"status": "SKIPPED"}
-    try:
-        from control_plane.service import ControlPlaneService
-
-        cp_svc = ControlPlaneService()
-        cp_cycles = {
-            b_id: cp_svc.run_slow_loop_cycle(bucket_id=b_id, top_k_per=5, dry_run=True, tier0_present=False)
-            for b_id in cp_svc.store.list_bucket_ids()
-        }
-        cp_kpis = cp_svc.store.compute_kpis()
-        cp_svc.close()
-        cp_summary = {
-            "status": "OK",
-            "buckets_audited": len(cp_cycles),
-            "kpis": cp_kpis,
-        }
-    except Exception as exc:  # noqa: BLE001
-        cp_summary = {"status": "ERROR", "error": str(exc)}
+    jules_ok = _run_logged_sync(
+        1, "Sincronizando Google Jules Cloud (Gemini 3.8 Flash & Gemini 4 Neon)...", "scripts/ops/sync_jules_report.py"
+    )
+    stitch_ok = _run_logged_sync(
+        2,
+        "Sincronizando Google Stitch MCP (Gemini 3.8 Flash & 3.5 Flash-Lite)...",
+        "scripts/ops/sync_stitch_report.py",
+    )
+    tests_ok, test_targets = _run_homeostasis_tests()
+    cp_summary = _run_control_plane_dry_run()
 
     elapsed = time.monotonic() - start_time
     success = jules_ok and stitch_ok and tests_ok

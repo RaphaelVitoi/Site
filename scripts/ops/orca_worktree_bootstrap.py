@@ -222,6 +222,39 @@ def _seed_dev_db(worktree_root: Path, env: dict[str, str], npm_bin: str) -> dict
     }
 
 
+def _install_worktree_dependencies(
+    worktree_root: Path,
+    env: dict[str, str],
+    db_result: dict[str, Any],
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    npm_bin = shutil.which("npm")
+    if not npm_bin:
+        raise FileNotFoundError("npm nao encontrado no PATH")
+    lock_ok = (worktree_root / "package-lock.json").is_file()
+    npm_args = [npm_bin, "ci", "--prefer-offline"] if lock_ok else [npm_bin, "install"]
+    npm_result = _run_install_step(npm_args, worktree_root, env)
+    if npm_result["returncode"] != 0 and lock_ok:
+        npm_result = _run_install_step([npm_bin, "install"], worktree_root, env)
+    install_steps = [npm_result]
+
+    uv_bin = shutil.which("uv")
+    if not uv_bin:
+        raise FileNotFoundError("uv nao encontrado no PATH")
+    install_steps.append(
+        _run_install_step(
+            [uv_bin, "sync", "--frozen", "--all-groups", "--all-extras"],
+            worktree_root,
+            env,
+        )
+    )
+
+    if db_result.get("action") == "missing_source":
+        seeded = _seed_dev_db(worktree_root, env, npm_bin)
+        install_steps.extend(seeded["steps"])
+        db_result = {key: value for key, value in seeded.items() if key != "steps"}
+    return install_steps, db_result
+
+
 def bootstrap_worktree(
     worktree_root: Path,
     *,
@@ -243,30 +276,7 @@ def bootstrap_worktree(
 
     install_steps: list[dict[str, Any]] = []
     if install and not dry_run:
-        npm_bin = shutil.which("npm")
-        if not npm_bin:
-            raise FileNotFoundError("npm nao encontrado no PATH")
-        lock_ok = (wt / "package-lock.json").is_file()
-        npm_args = [npm_bin, "ci", "--prefer-offline"] if lock_ok else [npm_bin, "install"]
-        npm_res = _run_install_step(npm_args, wt, env)
-        if npm_res["returncode"] != 0 and lock_ok:
-            npm_res = _run_install_step([npm_bin, "install"], wt, env)
-        install_steps.append(npm_res)
-
-        uv_bin = shutil.which("uv")
-        if not uv_bin:
-            raise FileNotFoundError("uv nao encontrado no PATH")
-        uv_res = _run_install_step(
-            [uv_bin, "sync", "--frozen", "--all-groups", "--all-extras"],
-            wt,
-            env,
-        )
-        install_steps.append(uv_res)
-
-        if db_result.get("action") == "missing_source":
-            seeded = _seed_dev_db(wt, env, npm_bin)
-            install_steps.extend(seeded["steps"])
-            db_result = {k: v for k, v in seeded.items() if k != "steps"}
+        install_steps, db_result = _install_worktree_dependencies(wt, env, db_result)
 
     post_check = check_worktree(wt)
     steps_ok = all(step["returncode"] == 0 for step in install_steps)

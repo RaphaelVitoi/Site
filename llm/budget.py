@@ -191,7 +191,7 @@ PERPLEXITY_KEYS = _collect_keys(("PERPLEXITY",))
 API_SECRET_TOKEN = ALL_ENV_VARS.get("API_SECRET_TOKEN", "")
 
 
-async def get_openrouter_key_for_tier(tier: int) -> tuple[str | None, int]:
+def get_openrouter_key_for_tier(tier: int) -> tuple[str | None, int]:
     """Obtem chave OpenRouter mais saudavel para o tier solicitado via OpenRouterPoolManager."""
     from llm.key_pool import get_key_pool  # noqa: PLC0415
 

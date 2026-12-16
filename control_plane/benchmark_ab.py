@@ -647,6 +647,27 @@ def _invoke_single_key(prompt: str, model: str, key: str, sha8: str) -> dict[str
     }
 
 
+def _pick_pool_key(pool: Any, model: str, sticky_key: tuple[str, str] | None, idx: int) -> tuple[str, str] | None:
+    if idx == 0 and sticky_key is not None and sticky_key[0]:
+        return sticky_key
+    rec = pool.acquire("gemini_flash_lite", model=model)
+    if rec is None:
+        return None
+    return rec.key, rec.sha8
+
+
+def _record_pool_failure(pool: Any, key: str, model: str, exc: Exception) -> tuple[str, bool]:
+    last_err = str(exc)
+    code = _extract_http_status(last_err)
+    proj_exhausted = code == 429 and "RESOURCE_EXHAUSTED" in last_err.upper()
+    pool.mark_failure(key, status_code=code, model=model, project_scope=proj_exhausted)
+    if proj_exhausted:
+        return last_err, True
+    if code in {429, 503}:
+        time.sleep(0.8)
+    return last_err, False
+
+
 def _try_model_with_pool(
     prompt: str, model: str, sticky_key: tuple[str, str] | None
 ) -> tuple[dict[str, Any] | None, str]:
@@ -654,27 +675,19 @@ def _try_model_with_pool(
     tried_shas: set[str] = set()
     pool = get_key_pool()
     for idx in range(9):
-        if idx == 0 and sticky_key is not None and sticky_key[0]:
-            key, sha8 = sticky_key
-        else:
-            rec = pool.acquire("gemini_flash_lite", model=model)
-            if rec is None:
-                break
-            key, sha8 = rec.key, rec.sha8
+        picked = _pick_pool_key(pool, model, sticky_key, idx)
+        if picked is None:
+            break
+        key, sha8 = picked
         if not key or sha8 in tried_shas:
             continue
         tried_shas.add(sha8)
         try:
             return _invoke_single_key(prompt, model, key, sha8), ""
         except Exception as exc:  # noqa: BLE001
-            last_err = str(exc)
-            code = _extract_http_status(last_err)
-            proj_exhausted = code == 429 and "RESOURCE_EXHAUSTED" in last_err.upper()
-            pool.mark_failure(key, status_code=code, model=model, project_scope=proj_exhausted)
-            if proj_exhausted:
+            last_err, should_break = _record_pool_failure(pool, key, model, exc)
+            if should_break:
                 break
-            if code in {429, 503}:
-                time.sleep(0.8)
     return None, last_err
 
 

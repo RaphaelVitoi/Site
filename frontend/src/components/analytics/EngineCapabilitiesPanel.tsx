@@ -203,6 +203,12 @@ export function EngineCapabilitiesPanel() {
               {filtered.map((cap) => {
                 const badgeTone =
                   AVAILABILITY_BADGE_MAP[cap.runtime_availability] ?? 'border-white/10 bg-white/5 text-text-muted';
+                const probe = weightsProbeByEngine.get(cap.engine_id);
+                let tierStatus = '';
+                if (probe && probe.tier_enabled !== null) {
+                  const tierLabel = probe.tier_enabled ? 'ligado' : 'desligado';
+                  tierStatus = ` · tier local ${tierLabel}`;
+                }
                 return (
                   <tr key={cap.engine_id} className="align-top hover:bg-white/2">
                     <td className="py-2.5 pr-4">
@@ -215,19 +221,13 @@ export function EngineCapabilitiesPanel() {
                       <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] ${badgeTone}`}>
                         {cap.runtime_availability}
                       </span>
-                      {(() => {
-                        const probe = weightsProbeByEngine.get(cap.engine_id);
-                        if (!probe) return null;
-                        return (
-                          <div className="text-text-muted mt-1 text-[10px]">
-                            probe: pacote {probe.package ? 'sim' : 'não'} · weights{' '}
-                            {probe.weights_cached ? 'em cache' : 'não em cache'}
-                            {probe.tier_enabled !== null
-                              ? ` · tier local ${probe.tier_enabled ? 'ligado' : 'desligado'}`
-                              : ''}
-                          </div>
-                        );
-                      })()}
+                      {probe && (
+                        <div className="text-text-muted mt-1 text-[10px]">
+                          probe: pacote {probe.package ? 'sim' : 'não'} · weights{' '}
+                          {probe.weights_cached ? 'em cache' : 'não em cache'}
+                          {tierStatus}
+                        </div>
+                      )}
                     </td>
                     <td className="text-text-muted py-2.5 pr-4">{cap.runtimes.join(', ')}</td>
                     <td className="py-2.5 text-cyan-200">

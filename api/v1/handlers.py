@@ -1763,10 +1763,18 @@ async def handle_chrysalis_validate_plan(request: web.Request) -> web.Response:
         return _internal_error(exc, "handle_chrysalis_validate_plan", status="ERROR")
 
 
+def _hf_hub_dir() -> Path:
+    """Resolve diretorio de cache hub do Hugging Face respeitando overrides oficiais."""
+    hub_override = os.environ.get("HF_HUB_CACHE") or os.environ.get("HUGGINGFACE_HUB_CACHE")
+    if hub_override:
+        return Path(hub_override)
+    hf_home = Path(os.environ.get("HF_HOME") or Path.home() / ".cache" / "huggingface")
+    return hf_home / "hub"
+
+
 def _hf_weights_cached(repo_id: str) -> bool:
     """True quando o snapshot do repo existe no cache HF local (sem rede/carga)."""
-    hf_home = Path(os.environ.get("HF_HOME") or Path.home() / ".cache" / "huggingface")
-    snapshots = hf_home / "hub" / f"models--{repo_id.replace('/', '--')}" / "snapshots"
+    snapshots = _hf_hub_dir() / f"models--{repo_id.replace('/', '--')}" / "snapshots"
     try:
         return snapshots.is_dir() and any(
             snapshot.is_dir() and any(snapshot.iterdir()) for snapshot in snapshots.iterdir()
@@ -1779,7 +1787,8 @@ def _weights_probe(engine_id: str) -> dict[str, Any] | None:
     """Probe barato de pesos por engine: pacote importavel + pesos em cache.
 
     Nao baixa nem carrega modelo — mede apenas presenca local. `tier_enabled`
-    so se aplica ao tier VegaML local (kill-switch CHICO_VEGAML_LOCAL).
+    se aplica aos kill-switches do tier VegaML local (CHICO_VEGAML_LOCAL e
+    CHICO_VEGAML_CASCADE para a cascata).
     """
     if engine_id == "timesfm-forecast":
         return {
@@ -1789,19 +1798,29 @@ def _weights_probe(engine_id: str) -> dict[str, Any] | None:
             "tier_enabled": None,
             "detail": "google/timesfm-2.5-200m-pytorch|google/timesfm-3.0-pytorch",
         }
-    if engine_id in ("vegaml-08b", "vegaml-cascade"):
+    if engine_id == "vegaml-08b":
         return {
             "package": importlib.util.find_spec("vegaml") is not None,
             "weights_cached": _hf_weights_cached("nandakishorm/vega-U"),
             "tier_enabled": os.environ.get("CHICO_VEGAML_LOCAL", "0") == "1",
-            "detail": "nandakishorm/vega-U (reader 0.8B); cascata 4B via CHICO_VEGAML_CASCADE",
+            "detail": "nandakishorm/vega-U (reader 0.8B; kill-switch CHICO_VEGAML_LOCAL)",
+        }
+    if engine_id == "vegaml-cascade":
+        local_on = os.environ.get("CHICO_VEGAML_LOCAL", "0") == "1"
+        cascade_on = os.environ.get("CHICO_VEGAML_CASCADE", "0") == "1"
+        return {
+            "package": importlib.util.find_spec("vegaml") is not None,
+            "weights_cached": _hf_weights_cached("nandakishorm/vega-U"),
+            "tier_enabled": local_on and cascade_on,
+            "detail": "nandakishorm/vega-U + cascata 4B (requer CHICO_VEGAML_LOCAL=1 e CHICO_VEGAML_CASCADE=1)",
         }
     if engine_id == "laya-s1-trained":
         return {
             "package": importlib.util.find_spec("laya") is not None,
-            "weights_cached": _hf_weights_cached("convaiinnovations/laya"),
+            "weights_cached": _hf_weights_cached("convaiinnovations/laya-multilingual")
+            or _hf_weights_cached("convaiinnovations/laya"),
             "tier_enabled": None,
-            "detail": "convaiinnovations/laya (mmBERT-base 322M)",
+            "detail": "convaiinnovations/laya-multilingual|convaiinnovations/laya (mmBERT-base 322M)",
         }
     return None
 
@@ -1832,13 +1851,14 @@ async def handle_engine_capabilities(request: web.Request) -> web.Response:
             found = sum(1 for route in backend_routes if route in registered)
             routes_found += found
             routes_total += len(backend_routes)
+            weights_probe = await asyncio.to_thread(_weights_probe, capability.engine_id)
             per_engine.append(
                 {
                     "engine_id": capability.engine_id,
                     "routes_found": found,
                     "routes_total": len(backend_routes),
                     "runtimes": list(capability.runtimes),
-                    "weights_probe": _weights_probe(capability.engine_id),
+                    "weights_probe": weights_probe,
                 }
             )
         probe = {

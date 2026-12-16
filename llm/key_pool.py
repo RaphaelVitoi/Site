@@ -286,6 +286,25 @@ def collect_media_keys(env_map: dict[str, str], modality: str) -> dict[str, list
     return out
 
 
+def _build_media_groups(env_map: dict[str, str], gcp_id: str) -> dict[str, list[KeyRecord]]:
+    pref = (env_map.get("MEDIA_POOL_PROVIDER") or "auto").strip().lower()
+    media_order = (
+        MEDIA_PROVIDERS
+        if pref not in MEDIA_PROVIDERS
+        else (pref, *(provider for provider in MEDIA_PROVIDERS if provider != pref))
+    )
+    groups: dict[str, list[KeyRecord]] = {}
+    for modality in MEDIA_MODALITIES:
+        per_provider = collect_media_keys(env_map, modality)
+        groups[f"media_{modality}"] = [
+            KeyRecord(key, f"media_{modality}", index, provider, gcp_id if provider == "aistudio" else "")
+            for index, (provider, key) in enumerate(
+                ((provider, key) for provider in media_order for key in per_provider.get(provider, [])), 1
+            )
+        ]
+    return groups
+
+
 class UnifiedKeyPool:
     """Pool unificado das 44+ credenciais com circuit breaker por chave, modelo e projeto GCP."""
 
@@ -299,6 +318,44 @@ class UnifiedKeyPool:
         self.gcp_project_id: str = DEFAULT_GCP_PROJECT_ID
         self.gcp_project_name: str = DEFAULT_GCP_PROJECT_NAME
         self.reload(read_registry=read_registry)
+
+    @staticmethod
+    def _build_groups(env_map: dict[str, str], gcp_id: str, include_auxiliary: bool) -> dict[str, list[KeyRecord]]:
+        or_tiers = collect_openrouter_tier_keys(env_map)
+        gem_flash = collect_gemini_flash_keys(env_map, include_auxiliary=include_auxiliary)
+        dec_ded, dec_fb = collect_decision_keys(env_map)
+        or_ded, seen_od = [], set()
+        for name in DEDICATED_OPENROUTER_VARS:
+            _append_unique(or_ded, seen_od, env_map.get(name, ""))
+        ollama_keys, seen_ol = [], set()
+        for name in ("OLLAMA_API_KEY", "OLLAMA_CLOUD_KEY"):
+            _append_unique(ollama_keys, seen_ol, env_map.get(name, ""), min_len=12)
+        groups: dict[str, list[KeyRecord]] = {
+            f"openrouter_t{tier}": [
+                KeyRecord(key, f"openrouter_t{tier}", index + 1, "openrouter", avg_latency_ms=500.0)
+                for index, key in enumerate(or_tiers[tier])
+            ]
+            for tier in (1, 2, 3, 4)
+        }
+        groups["openrouter_dedicated"] = [
+            KeyRecord(key, "openrouter_dedicated", index + 1, "openrouter", avg_latency_ms=500.0)
+            for index, key in enumerate(or_ded)
+        ]
+        groups["gemini_flash_lite"] = [
+            KeyRecord(key, "gemini_flash_lite", index + 1, "aistudio", gcp_id) for index, key in enumerate(gem_flash)
+        ]
+        groups["gemini_decision"] = [
+            KeyRecord(key, "gemini_decision", index + 1, "aistudio", gcp_id) for index, key in enumerate(dec_ded)
+        ]
+        groups["gemini_decision_fallback"] = [
+            KeyRecord(key, "gemini_decision_fallback", index + 1, "aistudio", gcp_id)
+            for index, key in enumerate(dec_fb)
+        ]
+        groups.update(_build_media_groups(env_map, gcp_id))
+        groups["ollama_cloud"] = [
+            KeyRecord(key, "ollama_cloud", index + 1, "ollama_cloud") for index, key in enumerate(ollama_keys)
+        ]
+        return groups
 
     def reload(self, *, read_registry: bool = True, env_override: dict[str, str] | None = None) -> None:
         env_map: dict[str, str] = dict(env_override) if env_override is not None else dict(os.environ)
@@ -315,49 +372,7 @@ class UnifiedKeyPool:
             or env_map.get("GCP_PROJECT_ID", "").strip()
             or DEFAULT_GCP_PROJECT_NAME
         )
-        or_tiers = collect_openrouter_tier_keys(env_map)
-        gem_flash = collect_gemini_flash_keys(env_map, include_auxiliary=read_registry and env_override is None)
-        dec_ded, dec_fb = collect_decision_keys(env_map)
-        or_ded, seen_od = [], set()
-        for nm in DEDICATED_OPENROUTER_VARS:
-            _append_unique(or_ded, seen_od, env_map.get(nm, ""))
-        ollama_keys, seen_ol = [], set()
-        for nm in ("OLLAMA_API_KEY", "OLLAMA_CLOUD_KEY"):
-            _append_unique(ollama_keys, seen_ol, env_map.get(nm, ""), min_len=12)
-        pref = (env_map.get("MEDIA_POOL_PROVIDER") or "auto").strip().lower()
-        media_order = (
-            MEDIA_PROVIDERS if pref not in MEDIA_PROVIDERS else (pref, *(p for p in MEDIA_PROVIDERS if p != pref))
-        )
-
-        new_groups: dict[str, list[KeyRecord]] = {
-            f"openrouter_t{t}": [
-                KeyRecord(k, f"openrouter_t{t}", i + 1, "openrouter", avg_latency_ms=500.0)
-                for i, k in enumerate(or_tiers[t])
-            ]
-            for t in (1, 2, 3, 4)
-        }
-        new_groups["openrouter_dedicated"] = [
-            KeyRecord(k, "openrouter_dedicated", i + 1, "openrouter", avg_latency_ms=500.0)
-            for i, k in enumerate(or_ded)
-        ]
-        new_groups["gemini_flash_lite"] = [
-            KeyRecord(k, "gemini_flash_lite", i + 1, "aistudio", gcp_id) for i, k in enumerate(gem_flash)
-        ]
-        new_groups["gemini_decision"] = [
-            KeyRecord(k, "gemini_decision", i + 1, "aistudio", gcp_id) for i, k in enumerate(dec_ded)
-        ]
-        new_groups["gemini_decision_fallback"] = [
-            KeyRecord(k, "gemini_decision_fallback", i + 1, "aistudio", gcp_id) for i, k in enumerate(dec_fb)
-        ]
-        for mod in MEDIA_MODALITIES:
-            per_prov = collect_media_keys(env_map, mod)
-            new_groups[f"media_{mod}"] = [
-                KeyRecord(k, f"media_{mod}", idx, prov, gcp_id if prov == "aistudio" else "")
-                for idx, (prov, k) in enumerate(((p, key) for p in media_order for key in per_prov.get(p, [])), 1)
-            ]
-        new_groups["ollama_cloud"] = [
-            KeyRecord(k, "ollama_cloud", i + 1, "ollama_cloud") for i, k in enumerate(ollama_keys)
-        ]
+        new_groups = self._build_groups(env_map, gcp_id, include_auxiliary=read_registry and env_override is None)
 
         by_sha8: dict[str, list[KeyRecord]] = {}
         for recs in new_groups.values():

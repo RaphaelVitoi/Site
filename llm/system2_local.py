@@ -547,19 +547,16 @@ def _flash_lite_fallback(
     """Fallback cloud: gemini-3.5-flash-lite via pool existente (loop compartilhado)."""
 
     async def _run() -> tuple[str, dict]:
-        import aiohttp  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+        from llm.client import complete as fleuma_complete  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
 
-        from llm.gemini import call_gemini_flash_lite  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
-
-        timeout = aiohttp.ClientTimeout(total=60)
-        async with aiohttp.ClientSession(timeout=timeout) as session:
-            return await call_gemini_flash_lite(
-                session=session,
-                user_prompt=prompt,
-                system_prompt=system,
-                workload="triagem",
-                require_json=json_mode,
-            )
+        resp = await fleuma_complete(
+            prompt,
+            system,
+            tier_order=("gemini",),
+            gemini_group="gemini_flash_lite",
+            require_json=json_mode,
+        )
+        return resp.text, resp.usage
 
     inicio = time.perf_counter()
     future = asyncio.run_coroutine_threadsafe(_run(), _shared_fallback_loop())

@@ -41,7 +41,7 @@ export interface IcmSimulationResult {
   concurrency: number;
   mode: IcmParallelismMode;
   simulationId: string;
-  placementDistribution?: number[][] | undefined;
+  placementDistribution?: number[][];
 }
 
 interface WorkerBatchResult {
@@ -210,7 +210,7 @@ export class IcmWorkerPool {
     return {
       equities: meanEquities,
       stdErrorPerPlayer,
-      placementDistribution,
+      ...(placementDistribution !== undefined ? { placementDistribution } : {}),
       iterations: totalIterations,
       seed: baseSeed,
       latencyMs,
@@ -293,7 +293,7 @@ export class IcmWorkerPool {
     return {
       equities: result.equities,
       stdErrorPerPlayer: result.stdErrorPerPlayer,
-      placementDistribution: result.placementDistribution,
+      ...(result.placementDistribution !== undefined ? { placementDistribution: result.placementDistribution } : {}),
       iterations: result.iterations,
       seed: result.seed,
       latencyMs,

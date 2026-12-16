@@ -974,7 +974,7 @@
       "display_name": "Laya System-1 Multilingual Predict (mmBERT-base, 322M)",
       "family": "adapter",
       "implementation_level": "trained-model",
-      "runtime_availability": "code-available",
+      "runtime_availability": "runtime-dependent",
       "runtimes": [
         "python",
         "torch",

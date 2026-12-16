@@ -30,6 +30,7 @@ DEFAULT_GEMINI_REASON_MODEL = "gemini-3.8-flash"
 DEFAULT_OPENROUTER_MODEL = "google/gemma-4-31b-it:free"
 OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+JSON_CONTENT_TYPE = "application/json"
 
 FLEUMA_ROLE_PROFILES: dict[str, tuple[tuple[TierName, ...], str, int]] = {
     "acus": (("local", "gemini", "openrouter"), DEFAULT_GEMINI_FAST_MODEL, 3),
@@ -169,14 +170,14 @@ class FleumaLLMClient:
     ) -> tuple[str, dict[str, Any]]:
         gen_cfg: dict[str, Any] = {"temperature": temperature, "maxOutputTokens": max_tokens}
         if require_json:
-            gen_cfg["responseMimeType"] = "application/json"
+            gen_cfg["responseMimeType"] = JSON_CONTENT_TYPE
         payload: dict[str, Any] = {
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": gen_cfg,
         }
         if system:
             payload["systemInstruction"] = {"parts": [{"text": system}]}
-        headers = {"Content-Type": "application/json", "x-goog-api-key": key}
+        headers = {"Content-Type": JSON_CONTENT_TYPE, "x-goog-api-key": key}
         timeout = make_client_timeout(total=timeout_s, connect=8.0, sock_read=timeout_s)
         try:
             async with self._session_factory().post(
@@ -225,7 +226,7 @@ class FleumaLLMClient:
             payload["response_format"] = {"type": "json_object"}
         headers = {
             "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
+            "Content-Type": JSON_CONTENT_TYPE,
             "HTTP-Referer": "https://github.com/RaphaelVitoi/Site",
             "X-Title": "Fleuma-Site-Client",
         }
@@ -251,6 +252,77 @@ class FleumaLLMClient:
             raise ProviderCallError("openrouter", 502, "empty openrouter response")
         return text, (data.get("usage", {}) if isinstance(data, dict) else {})
 
+    async def _attempt_local_tier(
+        self, model: str, call_kwargs: dict[str, Any]
+    ) -> tuple[LLMResponse | None, list[str]]:
+        t0 = time.monotonic()
+        try:
+            transport = self._transports.get("local") or self._call_local_http
+            text, usage = await transport(model=model, **call_kwargs)
+        except ProviderCallError as exc:
+            return None, [str(exc)]
+        elapsed_ms = round((time.monotonic() - t0) * 1000.0, 1)
+        return LLMResponse(text, "ollama-local", model, "local", elapsed_ms, usage=usage), []
+
+    @staticmethod
+    def _fallback_groups(tier: TierName, openrouter_tier: int, gemini_group: str) -> list[str]:
+        if tier == "gemini" and gemini_group == "gemini_decision":
+            return ["gemini_decision_fallback"]
+        if tier == "openrouter" and openrouter_tier == 3:
+            return ["openrouter_t4"]
+        if tier == "openrouter" and openrouter_tier == 4:
+            return ["openrouter_t3"]
+        return []
+
+    async def _attempt_keyed_tier(
+        self,
+        tier: TierName,
+        *,
+        model: str,
+        group: str,
+        fallback_groups: list[str],
+        transport: TransportFn,
+        max_key_tries: int,
+        call_kwargs: dict[str, Any],
+    ) -> tuple[LLMResponse | None, list[str]]:
+        errs: list[str] = []
+        is_gem = tier == "gemini"
+        for attempt in range(1, max_key_tries + 1):
+            rec = self.pool.acquire(group, model=model, fallback_groups=tuple(fallback_groups))
+            if rec is None:
+                errs.append(f"[{tier}] pool '{group}' sem chaves saudaveis")
+                return None, errs
+            t0 = time.monotonic()
+            try:
+                text, usage = await transport(key=rec.key, model=model, **call_kwargs)
+                elapsed_ms = round((time.monotonic() - t0) * 1000.0, 1)
+                self.pool.mark_success(rec.key, latency_ms=elapsed_ms, model=model)
+                return (
+                    LLMResponse(
+                        text,
+                        tier,
+                        model,
+                        tier,
+                        elapsed_ms,
+                        key_sha8=rec.sha8,
+                        usage=usage,
+                        attempts=attempt,
+                    ),
+                    errs,
+                )
+            except ProviderCallError as exc:
+                self.pool.mark_failure(
+                    rec.key,
+                    status_code=exc.status_code,
+                    retry_after_s=exc.retry_after_s,
+                    model=model,
+                    project_scope=is_gem and exc.project_exhausted,
+                )
+                errs.append(str(exc))
+                if (is_gem and exc.project_exhausted) or (tier == "openrouter" and exc.status_code == 404):
+                    return None, errs
+        return None, errs
+
     async def _attempt_tier(
         self,
         tier: TierName,
@@ -261,52 +333,24 @@ class FleumaLLMClient:
         max_key_tries: int,
         call_kwargs: dict[str, Any],
     ) -> tuple[LLMResponse | None, list[str]]:
-        errs: list[str] = []
         if tier == "local":
-            t0 = time.monotonic()
-            try:
-                text, usage = await (self._transports.get("local") or self._call_local_http)(model=model, **call_kwargs)
-                return LLMResponse(
-                    text, "ollama-local", model, "local", round((time.monotonic() - t0) * 1000.0, 1), usage=usage
-                ), errs
-            except ProviderCallError as exc:
-                return None, [str(exc)]
+            return await self._attempt_local_tier(model, call_kwargs)
 
         is_gem = tier == "gemini"
-        fn = self._transports.get(tier) or (self._call_gemini_http if is_gem else self._call_openrouter_http)
+        transport = self._transports.get(tier)
+        if transport is None:
+            transport = self._call_gemini_http if is_gem else self._call_openrouter_http
         group = gemini_group if is_gem else f"openrouter_t{openrouter_tier}"
-        fb: tuple[str, ...] = (
-            ("gemini_decision_fallback",)
-            if (is_gem and gemini_group == "gemini_decision")
-            else (
-                ("openrouter_t4",)
-                if (not is_gem and openrouter_tier == 3)
-                else (("openrouter_t3",) if (not is_gem and openrouter_tier == 4) else ())
-            )
+        fallback_groups = self._fallback_groups(tier, openrouter_tier, gemini_group)
+        return await self._attempt_keyed_tier(
+            tier,
+            model=model,
+            group=group,
+            fallback_groups=fallback_groups,
+            transport=transport,
+            max_key_tries=max_key_tries,
+            call_kwargs=call_kwargs,
         )
-        for attempt in range(1, max_key_tries + 1):
-            rec = self.pool.acquire(group, model=model, fallback_groups=fb)
-            if rec is None:
-                errs.append(f"[{tier}] pool '{group}' sem chaves saudaveis")
-                return None, errs
-            t0 = time.monotonic()
-            try:
-                text, usage = await fn(key=rec.key, model=model, **call_kwargs)
-                ms = round((time.monotonic() - t0) * 1000.0, 1)
-                self.pool.mark_success(rec.key, latency_ms=ms, model=model)
-                return LLMResponse(text, tier, model, tier, ms, key_sha8=rec.sha8, usage=usage, attempts=attempt), errs
-            except ProviderCallError as exc:
-                self.pool.mark_failure(
-                    rec.key,
-                    status_code=exc.status_code,
-                    retry_after_s=exc.retry_after_s,
-                    model=model,
-                    project_scope=is_gem and exc.project_exhausted,
-                )
-                errs.append(str(exc))
-                if (is_gem and exc.project_exhausted) or (not is_gem and exc.status_code == 404):
-                    return None, errs
-        return None, errs
 
     async def complete(
         self,

@@ -287,17 +287,24 @@ _RETRY_AFTER_RE = re.compile(r"retry_after\s*=\s*(\d+(?:\.\d+)?)")
 
 
 async def _flash_call(session: Any, system: str, user: str, timeout_s: float, max_tokens: int) -> str:
-    from llm.gemini import call_gemini_flash_lite  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+    from llm.client import FleumaLLMClient  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
 
-    try:
-        text, _usage = await call_gemini_flash_lite(
-            session,
+    client = FleumaLLMClient(session_factory=lambda: session)
+
+    async def _call() -> tuple[str, dict[str, Any]]:
+        resp = await client.complete(
             user,
-            system_prompt=system,
+            system,
+            tier_order=("gemini",),
+            gemini_group="gemini_flash_lite",
             require_json=True,
             max_tokens=max_tokens,
-            client_timeout=_timeout(timeout_s),
+            timeout_s=timeout_s,
         )
+        return resp.text, resp.usage
+
+    try:
+        text, _usage = await _call()
         return text or ""
     except RuntimeError as exc:
         err_msg = str(exc)
@@ -306,21 +313,8 @@ async def _flash_call(session: Any, system: str, user: str, timeout_s: float, ma
         match = _RETRY_AFTER_RE.search(err_msg)
         retry_s = float(match.group(1)) if match else 5.0
         await asyncio.sleep(min(60.0, max(2.0, retry_s)))
-        text, _usage = await call_gemini_flash_lite(
-            session,
-            user,
-            system_prompt=system,
-            require_json=True,
-            max_tokens=max_tokens,
-            client_timeout=_timeout(timeout_s),
-        )
+        text, _usage = await _call()
         return text or ""
-
-
-def _timeout(total: float) -> Any:
-    import aiohttp  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
-
-    return aiohttp.ClientTimeout(total=total, sock_connect=10.0)
 
 
 async def _generate_states(session: Any, pack: dict[str, Any], n: int, timeout_s: float, batch: int) -> list[str]:

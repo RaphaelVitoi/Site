@@ -24,7 +24,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # pylint: disable=wrong-import-position
 # ruff: noqa: E402, I001
-import aiofiles
 import aiohttp
 import aiosqlite
 import certifi
@@ -53,13 +52,6 @@ from llm.budget import (
 # pylint: enable=wrong-import-position
 
 console = Console()
-
-
-def _get_runtime():
-    """Import lazy do executor de tarefas para evitar dependencia circular."""
-    import task_executor as te  # pylint: disable=import-outside-toplevel
-
-    return te
 
 
 STATUS_FAIL = "[bold red]FALHA[/]"
@@ -455,23 +447,29 @@ async def _cmd_get_mermaid_graph(manager: QueueManager, status_filter: str) -> N
 async def _fetch_gemini_health(session, key, model, system_prompt, health_prompt, client_timeout):
     # Chave no header, nunca na URL (BK-21, auditoria 2026-09-16).
     lm_url = "https://generativelanguage.googleapis.com/v1beta/models"
-    async with session.get(lm_url, headers={"x-goog-api-key": key}) as lm_resp:
+    headers = {"x-goog-api-key": key}
+    async with session.get(lm_url, headers=headers) as lm_resp:
         if lm_resp.status != 200:
             lm_text = await lm_resp.text()
             return False, False, f"ListModels HTTP {lm_resp.status}: {lm_text[:120]}"
 
+    payload: dict = {
+        "contents": [{"role": "user", "parts": [{"text": health_prompt}]}],
+        "generationConfig": {"maxOutputTokens": 16},
+    }
+    if system_prompt:
+        payload["systemInstruction"] = {"parts": [{"text": system_prompt}]}
     try:
-        from llm.gemini import call_gemini  # noqa: I001
-
-        await call_gemini(
-            session,
-            model,
-            system_prompt,
-            health_prompt,
-            key,
-            client_timeout=client_timeout,
-            require_json=False,
-        )
+        async with session.post(
+            f"{lm_url}/{model}:generateContent",
+            json=payload,
+            headers={**headers, "Content-Type": "application/json"},
+            timeout=client_timeout,
+        ) as gen_resp:
+            if gen_resp.status != 200:
+                gen_text = await gen_resp.text()
+                return True, False, f"generateContent falhou ({model}): HTTP {gen_resp.status} {gen_text[:150]}"
+            await gen_resp.json()
         return True, True, "ListModels+GenerateContent OK"
     except Exception as ge:  # noqa: BLE001
         return True, False, f"generateContent falhou ({model}): {str(ge)[:180]}"
@@ -701,18 +699,25 @@ async def _test_api_key(session, provider, key, provider_id, semaphore):
             elif provider_id == "openrouter":
                 ok, detail = await _check_openrouter_models(session, key)
             else:
-                from llm.anthropic import call_anthropic  # pylint: disable=import-outside-toplevel # noqa: I001
-
-                await call_anthropic(
-                    session,
-                    "claude-haiku-5.5",
-                    "ping",
-                    "ping",
-                    key,
-                    client_timeout=aiohttp.ClientTimeout(total=15),
-                    require_json=False,
-                )
-                ok, detail = True, "Operacional SOTA"
+                anthropic_payload = {
+                    "model": "claude-haiku-5.5",
+                    "max_tokens": 1,
+                    "messages": [{"role": "user", "content": "ping"}],
+                }
+                anthropic_headers = {
+                    "Content-Type": "application/json",
+                    "x-api-key": key,
+                    "anthropic-version": "2023-06-01",
+                }
+                async with session.post(
+                    "https://api.anthropic.com/v1/messages",
+                    json=anthropic_payload,
+                    headers=anthropic_headers,
+                    timeout=aiohttp.ClientTimeout(total=15),
+                ) as anthropic_resp:
+                    anthropic_text = await anthropic_resp.text()
+                    ok = anthropic_resp.status == 200
+                    detail = "Operacional SOTA" if ok else f"HTTP {anthropic_resp.status}: {anthropic_text[:120]}"
 
             if not ok:
                 return (provider, mask, STATUS_FAIL, detail, LATENCY_NA)
@@ -1146,7 +1151,7 @@ async def _cli_autonomy(argv: list, manager: QueueManager) -> None:
     print(f"SUCCESS: Autonomia VITOI 3.2 definida para {mode.upper()} -- {labels.get(mode, '')}")
 
 
-async def _cli_ingest(argv: list, manager: QueueManager) -> None:
+async def _cli_ingest(argv: list, _manager: QueueManager) -> None:
     if len(argv) < 3:
         print("ERROR: O comando ingest requer um caminho de arquivo.")
         sys.exit(1)
@@ -1164,15 +1169,10 @@ async def _cli_ingest(argv: list, manager: QueueManager) -> None:
         if not is_file:
             print("ERROR: [SEC] O alvo especificado nao e um arquivo valido.")
             sys.exit(1)
-        async with aiofiles.open(filepath, encoding="utf-8") as f:
-            content = await f.read()
-        from agents.autonomy import apply_god_mode  # pylint: disable=import-outside-toplevel # noqa: I001
-
-        # Ingestao manual nao tem autor-agente. Antes da BK-01 a identidade era
-        # deduzida da fila e, com a fila parada, caia em @dispatcher; o valor
-        # explicito preserva esse caso sem herdar privilegio de tarefa alheia.
-        await apply_god_mode(content, manager, "@dispatcher")
-        print(f"SUCCESS: Ingestion completed from {filepath}.")
+        # Etapa 3B-2: agents.autonomy foi arquivado; apply_god_mode nao tem
+        # executor vivo. Falha explicita em vez de ImportError.
+        print("ERROR: ingest legado (apply_god_mode) aposentado na Etapa 3B-2; sem executor vivo.")
+        sys.exit(1)
 
         # SOTA: Amnesia Operacional Condicionada
         # Oblitera o arquivo APENAS se ele estiver em zona temporaria (dropzone).
@@ -1219,7 +1219,7 @@ async def _cli_gemini_health(argv: list, manager: QueueManager) -> None:
     )
 
 
-async def _cli_check_keys(_argv: list, _manager: QueueManager) -> None:
+def _cli_check_keys(_argv: list, _manager: QueueManager) -> None:
     from llm.key_pool import get_key_pool  # noqa: PLC0415
 
     pool = get_key_pool()

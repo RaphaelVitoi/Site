@@ -115,11 +115,11 @@ def _read_registry_pair() -> tuple[dict[str, str], dict[str, str]]:
 def _compute_sync_state(u: str | None, m: str | None) -> str:
     if u is not None and m is not None and u == m:
         return "BOTH_EMPTY" if not u else "SYNCED"
-    return (
-        "HKCU_ONLY"
-        if (u is not None and m is None)
-        else ("HKLM_ONLY" if (m is not None and u is None) else "DIFF_VALUES")
-    )
+    if u is not None and m is None:
+        return "HKCU_ONLY"
+    if m is not None and u is None:
+        return "HKLM_ONLY"
+    return "DIFF_VALUES"
 
 
 def _collect_duplicate_anomalies(sha_to_vars: dict[str, list[tuple[str, str]]]) -> list[ObservatoryAnomaly]:
@@ -175,24 +175,18 @@ async def _probe_single(
                     info = (await resp.json(content_type=None)).get("data", {})
                     return "200 OK", True, ms, ("free" if info.get("is_free_tier") else "paid")
             url, ok_note, err_note = _PROBE_ENDPOINTS[kind]
-            req = (
-                session.get(url, params={"pageSize": "1", "key": secret})
-                if kind == "aistudio"
-                else session.get(
-                    url,
-                    headers={
-                        "Authorization": f"Bearer {secret}",
-                        **({"User-Agent": "sota-observatory"} if kind == "github" else {}),
-                    },
-                )
-            )
+            if kind == "aistudio":
+                req = session.get(url, params={"pageSize": "1", "key": secret})
+            else:
+                headers = {"Authorization": f"Bearer {secret}"}
+                if kind == "github":
+                    headers["User-Agent"] = "sota-observatory"
+                req = session.get(url, headers=headers)
             async with req as resp:
                 ms = round((time.monotonic() - t0) * 1000.0, 1)
-                return (
-                    ("200 OK", True, ms, ok_note)
-                    if resp.status == 200
-                    else (f"HTTP {resp.status}", False, ms, err_note)
-                )
+                if resp.status == 200:
+                    return "200 OK", True, ms, ok_note
+                return f"HTTP {resp.status}", False, ms, err_note
         except TimeoutError:
             return "TIMEOUT", False, None, ">8s"
         except aiohttp.ClientError as exc:
@@ -243,128 +237,199 @@ def _lookup_db_stat(primary: str, db_map: dict[str, dict[str, Any]]) -> dict[str
     return None
 
 
+RegistryMeta = tuple[str, str, bool, str | None, str | None, str | None, bool | None, str]
+LiveProbeResult = tuple[str, bool, float | None, str]
+
+
+def _collect_sync_anomalies(name: str, pool: str, is_secret: bool, sync: str) -> list[ObservatoryAnomaly]:
+    if sync == "DIFF_VALUES":
+        return [
+            {
+                "severity": "FAIL" if is_secret else "WARN",
+                "variable": name,
+                "pool": pool,
+                "issue": "Valor HKCU difere de HKLM",
+            }
+        ]
+    if sync in ("HKCU_ONLY", "HKLM_ONLY") and is_secret:
+        return [{"severity": "WARN", "variable": name, "pool": pool, "issue": f"Espelhamento incompleto ({sync})"}]
+    return []
+
+
+def _collect_entry_anomalies(
+    name: str, pool: str, is_secret: bool, fmt_ok: bool | None, sync: str
+) -> list[ObservatoryAnomaly]:
+    found = _collect_sync_anomalies(name, pool, is_secret, sync)
+    if fmt_ok is False:
+        found.append({"severity": "FAIL", "variable": name, "pool": pool, "issue": "Formato invalido para o pool"})
+    return found
+
+
+def _classify_registry_entry(
+    name: str, u: str | None, m: str | None, flt: str
+) -> tuple[str, str, bool, bool | None, str] | None:
+    pool, rx = _classify_pool(name)
+    if flt and flt not in pool.lower() and flt not in name.lower():
+        return None
+    primary = u if (u is not None and u != "") else (m or "")
+    is_secret = _is_secret_var(name, u) or _is_secret_var(name, m)
+    fmt_ok = bool(rx.match(primary)) if (rx and primary) else None
+    sync = _compute_sync_state(u, m)
+    return pool, primary, is_secret, fmt_ok, sync
+
+
+def _collect_registry_metadata(
+    hkcu: dict[str, str], hklm: dict[str, str], pool_filter: str
+) -> tuple[dict[str, str], list[tuple[str, str, str]], list[RegistryMeta], list[ObservatoryAnomaly]]:
+    all_names = sorted({*hkcu.keys(), *hklm.keys()}, key=lambda s: re.sub(r"\d+", lambda m: m.group(0).zfill(4), s))
+    flt = pool_filter.strip().lower()
+    raw_values: dict[str, str] = {}
+    probe_items: list[tuple[str, str, str]] = []
+    meta: list[RegistryMeta] = []
+    anomalies: list[ObservatoryAnomaly] = []
+    sha_to_vars: dict[str, list[tuple[str, str]]] = {}
+
+    for name in all_names:
+        u, m, process_value = hkcu.get(name), hklm.get(name), os.environ.get(name)
+        classified = _classify_registry_entry(name, u, m, flt)
+        if classified is None:
+            continue
+        pool, primary, is_secret, fmt_ok, sync = classified
+        anomalies.extend(_collect_entry_anomalies(name, pool, is_secret, fmt_ok, sync))
+        if is_secret and primary:
+            raw_values[name] = primary
+            probe_items.append((name, pool, primary))
+            sha_to_vars.setdefault(_sha8(primary), []).append((name, pool))
+        meta.append((name, pool, is_secret, u, m, process_value, fmt_ok, sync))
+
+    anomalies.extend(_collect_duplicate_anomalies(sha_to_vars))
+    return raw_values, probe_items, meta, anomalies
+
+
+def _entry_health(
+    name: str,
+    primary: str,
+    fmt_ok: bool | None,
+    live_map: dict[str, LiveProbeResult],
+    db_map: dict[str, dict[str, Any]],
+) -> tuple[str, bool | None, float | None, str]:
+    hint = _ROLE_HINTS.get(name, f"len={len(primary)}" if primary else "empty")
+    live_result = live_map.get(name)
+    if live_result is not None:
+        health_label, health_ok, latency, note = live_result
+        role_hint = f"{hint} \u00b7 {note}" if note else hint
+        return health_label, health_ok, latency, role_hint
+
+    db_stat = _lookup_db_stat(primary, db_map)
+    if db_stat:
+        attempts = int(db_stat.get("attempts", 0))
+        successes = int(db_stat.get("successes", 0))
+        percentage = round(100.0 * successes / attempts) if attempts else 0
+        raw_latency = db_stat.get("avg_latency_ms")
+        latency = round(float(raw_latency), 1) if raw_latency is not None else None
+        return f"DB {percentage}% ({successes}/{attempts})", percentage >= 70, latency, hint
+    return "READY", fmt_ok, None, hint
+
+
+def _process_state(process_value: str | None, primary: str) -> str:
+    if process_value is None:
+        return "UNSET"
+    if process_value == primary:
+        return "MATCH"
+    return "STALE_OR_DIFF"
+
+
+def _build_observatory_entries(
+    meta: list[RegistryMeta],
+    raw_values: dict[str, str],
+    live_map: dict[str, LiveProbeResult],
+    db_map: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    entries = []
+    for name, pool, is_secret, user_value, machine_value, process_value, fmt_ok, sync in meta:
+        if not is_secret:
+            continue
+        primary = raw_values.get(name, "")
+        health_label, health_ok, latency, role_hint = _entry_health(name, primary, fmt_ok, live_map, db_map)
+        entries.append(
+            {
+                "pool": pool,
+                "variable": name,
+                "mask": _mask_value(name, primary or user_value or machine_value),
+                "sha8": _sha8(primary),
+                "sync": sync,
+                "process": _process_state(process_value, primary),
+                "format_valid": fmt_ok,
+                "health_label": health_label,
+                "health_ok": health_ok,
+                "latency_ms": latency,
+                "role_hint": role_hint,
+            }
+        )
+    return entries
+
+
+def _build_pool_summaries(entries: list[dict[str, Any]], has_live: bool) -> list[dict[str, Any]]:
+    summaries = []
+    for pool_name in _POOL_ORDER:
+        pool_entries = [entry for entry in entries if entry["pool"] == pool_name]
+        if not pool_entries:
+            continue
+        latencies = [entry["latency_ms"] for entry in pool_entries if entry["latency_ms"] is not None]
+        ok_count = sum(1 for entry in pool_entries if entry["health_ok"] is True)
+        role_desc, policy = _POOL_POLICIES[pool_name]
+        if has_live:
+            health_label = f"{ok_count}/{len(pool_entries)} OK"
+        elif latencies:
+            health_label = f"DB {ok_count}/{len(pool_entries)} OK"
+        else:
+            health_label = "READY (offline)"
+        summaries.append(
+            {
+                "pool": pool_name,
+                "total_vars": len(pool_entries),
+                "synced": sum(1 for entry in pool_entries if entry["sync"] == "SYNCED"),
+                "invalid_fmt": sum(1 for entry in pool_entries if entry["format_valid"] is False),
+                "role": role_desc,
+                "policy": policy,
+                "health_label": health_label,
+                "avg_latency_ms": round(sum(latencies) / len(latencies), 1) if latencies else None,
+            }
+        )
+    return summaries
+
+
+def _p95_latency(entries: list[dict[str, Any]]) -> float | None:
+    latencies = sorted(entry["latency_ms"] for entry in entries if entry["latency_ms"] is not None)
+    if not latencies:
+        return None
+    index = max(0, min(len(latencies) - 1, int((len(latencies) - 1) * 0.95)))
+    return latencies[index]
+
+
 async def collect_observatory_snapshot(
     manager: QueueManager | None = None, *, live: bool = False, pool_filter: str = ""
 ) -> dict[str, Any]:
     """Coleta snapshot mascarado de pools, Registro Windows, runtime unificado e DB."""
     hkcu, hklm = _read_registry_pair()
-    all_names = sorted({*hkcu.keys(), *hklm.keys()}, key=lambda s: re.sub(r"\d+", lambda m: m.group(0).zfill(4), s))
-    flt = pool_filter.strip().lower()
+    raw_values, probe_items, meta, anomalies = _collect_registry_metadata(hkcu, hklm, pool_filter)
     db_map = await _load_db_health_map(manager)
-    raw_values, probe_items, meta, anomalies, sha_to_vars = {}, [], [], [], {}
-
-    for name in all_names:
-        pool, rx = _classify_pool(name)
-        if flt and flt not in pool.lower() and flt not in name.lower():
-            continue
-        u, m, p = hkcu.get(name), hklm.get(name), os.environ.get(name)
-        primary = u if (u is not None and u != "") else (m or "")
-        is_secret = _is_secret_var(name, u) or _is_secret_var(name, m)
-        fmt_ok = bool(rx.match(primary)) if (rx and primary) else None
-        sync = _compute_sync_state(u, m)
-        if sync == "DIFF_VALUES":
-            anomalies.append(
-                {
-                    "severity": "FAIL" if is_secret else "WARN",
-                    "variable": name,
-                    "pool": pool,
-                    "issue": "Valor HKCU difere de HKLM",
-                }
-            )
-        elif sync in ("HKCU_ONLY", "HKLM_ONLY") and is_secret:
-            anomalies.append(
-                {"severity": "WARN", "variable": name, "pool": pool, "issue": f"Espelhamento incompleto ({sync})"}
-            )
-        if fmt_ok is False:
-            anomalies.append(
-                {"severity": "FAIL", "variable": name, "pool": pool, "issue": "Formato invalido para o pool"}
-            )
-        if is_secret and primary:
-            raw_values[name] = primary
-            probe_items.append((name, pool, primary))
-            sha_to_vars.setdefault(_sha8(primary), []).append((name, pool))
-        meta.append((name, pool, is_secret, u, m, p, fmt_ok, sync))
-
-    anomalies.extend(_collect_duplicate_anomalies(sha_to_vars))
     live_map = await _run_live_probes(probe_items) if live else {}
     runtime_overview = get_key_pool().telemetry_overview()
-
-    entries = []
-    for name, pool, is_secret, u, m, p, fmt_ok, sync in meta:
-        if not is_secret:
-            continue
-        primary = raw_values.get(name, "")
-        hint = _ROLE_HINTS.get(name, f"len={len(primary)}" if primary else "empty")
-        if live_res := live_map.get(name):
-            h_lbl, h_ok, lat, note = live_res
-            role_hint = f"{hint} \u00b7 {note}" if note else hint
-        elif db_stat := _lookup_db_stat(primary, db_map):
-            att, ok_c = int(db_stat.get("attempts", 0)), int(db_stat.get("successes", 0))
-            pct = round(100.0 * ok_c / att) if att else 0
-            raw_lat = db_stat.get("avg_latency_ms")
-            h_lbl, h_ok, lat, role_hint = (
-                f"DB {pct}% ({ok_c}/{att})",
-                pct >= 70,
-                (round(float(raw_lat), 1) if raw_lat is not None else None),
-                hint,
-            )
-        else:
-            h_lbl, h_ok, lat, role_hint = "READY", fmt_ok, None, hint
-        entries.append(
-            {
-                "pool": pool,
-                "variable": name,
-                "mask": _mask_value(name, primary or u or m),
-                "sha8": _sha8(primary),
-                "sync": sync,
-                "process": "UNSET" if p is None else ("MATCH" if p == primary else "STALE_OR_DIFF"),
-                "format_valid": fmt_ok,
-                "health_label": h_lbl,
-                "health_ok": h_ok,
-                "latency_ms": lat,
-                "role_hint": role_hint,
-            }
-        )
-
+    entries = _build_observatory_entries(meta, raw_values, live_map, db_map)
     has_live = bool(live and live_map)
-    summaries = []
-    for p_name in _POOL_ORDER:
-        pe = [e for e in entries if e["pool"] == p_name]
-        if not pe:
-            continue
-        lats = [e["latency_ms"] for e in pe if e["latency_ms"] is not None]
-        ok_cnt = sum(1 for e in pe if e["health_ok"] is True)
-        role_desc, policy = _POOL_POLICIES[p_name]
-        summaries.append(
-            {
-                "pool": p_name,
-                "total_vars": len(pe),
-                "synced": sum(1 for e in pe if e["sync"] == "SYNCED"),
-                "invalid_fmt": sum(1 for e in pe if e["format_valid"] is False),
-                "role": role_desc,
-                "policy": policy,
-                "health_label": (
-                    f"{ok_cnt}/{len(pe)} OK"
-                    if has_live
-                    else (f"DB {ok_cnt}/{len(pe)} OK" if lats else "READY (offline)")
-                ),
-                "avg_latency_ms": round(sum(lats) / len(lats), 1) if lats else None,
-            }
-        )
-
-    all_lats = sorted(e["latency_ms"] for e in entries if e["latency_ms"] is not None)
-    p95 = all_lats[max(0, min(len(all_lats) - 1, int((len(all_lats) - 1) * 0.95)))] if all_lats else None
+    summaries = _build_pool_summaries(entries, has_live)
     return {
         "timestamp": datetime.now(UTC).isoformat(),
         "mode": "live" if live else "offline",
         "total_vars": len(entries),
-        "total_synced": sum(1 for e in entries if e["sync"] == "SYNCED"),
+        "total_synced": sum(1 for entry in entries if entry["sync"] == "SYNCED"),
         "anomalies_count": len(anomalies),
-        "fails_count": sum(1 for a in anomalies if a["severity"] == "FAIL"),
-        "warns_count": sum(1 for a in anomalies if a["severity"] == "WARN"),
-        "p95_latency_ms": p95,
+        "fails_count": sum(1 for anomaly in anomalies if anomaly["severity"] == "FAIL"),
+        "warns_count": sum(1 for anomaly in anomalies if anomaly["severity"] == "WARN"),
+        "p95_latency_ms": _p95_latency(entries),
         "openrouter_runtime_keys": sum(
-            runtime_overview.get(f"openrouter_t{t}", {}).get("total", 0) for t in (1, 2, 3, 4)
+            runtime_overview.get(f"openrouter_t{tier}", {}).get("total", 0) for tier in (1, 2, 3, 4)
         ),
         "runtime_pools": runtime_overview,
         "summaries": summaries,

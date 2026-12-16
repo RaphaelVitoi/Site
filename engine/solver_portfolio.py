@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import importlib.metadata
 import importlib.util
 from math import isfinite
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 from numpy.typing import NDArray
@@ -283,6 +283,49 @@ def solve_lp_highs(
     )
 
 
+def _solve_hero_maximin(mat: NDArray[np.float64]) -> tuple[HighsLpResult, float]:
+    m, n = mat.shape
+    c_hero = np.zeros(m + 1, dtype=np.float64)
+    c_hero[-1] = -1.0
+
+    a_ub_hero = np.hstack([-mat.T, np.ones((n, 1), dtype=np.float64)])
+    a_eq_hero = np.ones((1, m + 1), dtype=np.float64)
+    a_eq_hero[0, -1] = 0.0
+    bounds_hero: Sequence[tuple[float | None, float | None]] = [(0.0, None)] * m + [(None, None)]
+    result = solve_lp_highs(
+        c_hero,
+        a_ub=a_ub_hero,
+        b_ub=np.zeros(n, dtype=np.float64),
+        a_eq=a_eq_hero,
+        b_eq=np.array([1.0], dtype=np.float64),
+        bounds=bounds_hero,
+    )
+    if not result.success or result.objective_value is None:
+        raise RuntimeError(f"HiGHS LP failed on Hero maximin game: {result.message}")
+    return result, result.objective_value
+
+
+def _solve_villain_minimax(mat: NDArray[np.float64]) -> tuple[HighsLpResult, float]:
+    m, n = mat.shape
+    c_vill = np.zeros(n + 1, dtype=np.float64)
+    c_vill[-1] = 1.0
+    a_ub_vill = np.hstack([mat, -np.ones((m, 1), dtype=np.float64)])
+    a_eq_vill = np.ones((1, n + 1), dtype=np.float64)
+    a_eq_vill[0, -1] = 0.0
+    bounds_vill: Sequence[tuple[float | None, float | None]] = [(0.0, None)] * n + [(None, None)]
+    result = solve_lp_highs(
+        c_vill,
+        a_ub=a_ub_vill,
+        b_ub=np.zeros(m, dtype=np.float64),
+        a_eq=a_eq_vill,
+        b_eq=np.array([1.0], dtype=np.float64),
+        bounds=bounds_vill,
+    )
+    if not result.success or result.objective_value is None:
+        raise RuntimeError(f"HiGHS LP failed on Villain minimax game: {result.message}")
+    return result, result.objective_value
+
+
 def solve_zero_sum_game_lp_highs(payoff_matrix: Sequence[Sequence[float]]) -> dict[str, object]:
     """Resolve equilibrio minimax exato de matriz soma-zero via HiGHS LP (crosscheck)."""
     mat = np.asarray(payoff_matrix, dtype=np.float64)
@@ -290,58 +333,99 @@ def solve_zero_sum_game_lp_highs(payoff_matrix: Sequence[Sequence[float]]) -> di
         raise ValueError("payoff_matrix must be a non-empty finite 2D matrix")
 
     m, n = mat.shape
-    # Variaveis: [x_0..x_{m-1}, v] -> min -v s.t. -A^T x + v <= 0, sum(x) = 1, x >= 0
-    c_hero = np.zeros(m + 1, dtype=np.float64)
-    c_hero[-1] = -1.0
-
-    a_ub_hero = np.hstack([-mat.T, np.ones((n, 1), dtype=np.float64)])
-    b_ub_hero = np.zeros(n, dtype=np.float64)
-
-    a_eq_hero = np.ones((1, m + 1), dtype=np.float64)
-    a_eq_hero[0, -1] = 0.0
-    b_eq_hero = np.array([1.0], dtype=np.float64)
-
-    bounds_hero: Sequence[tuple[float | None, float | None]] = [(0.0, None)] * m + [(None, None)]
-    hero_res = solve_lp_highs(
-        c_hero,
-        a_ub=a_ub_hero,
-        b_ub=b_ub_hero,
-        a_eq=a_eq_hero,
-        b_eq=b_eq_hero,
-        bounds=bounds_hero,
-    )
-    if not hero_res.success or hero_res.objective_value is None:
-        raise RuntimeError(f"HiGHS LP failed on Hero maximin game: {hero_res.message}")
-
-    # Dual LP for Villain: min w s.t. A y - w <= 0, sum(y) = 1, y >= 0
-    c_vill = np.zeros(n + 1, dtype=np.float64)
-    c_vill[-1] = 1.0
-    a_ub_vill = np.hstack([mat, -np.ones((m, 1), dtype=np.float64)])
-    b_ub_vill = np.zeros(m, dtype=np.float64)
-    a_eq_vill = np.ones((1, n + 1), dtype=np.float64)
-    a_eq_vill[0, -1] = 0.0
-    b_eq_vill = np.array([1.0], dtype=np.float64)
-    bounds_vill: Sequence[tuple[float | None, float | None]] = [(0.0, None)] * n + [(None, None)]
-    vill_res = solve_lp_highs(
-        c_vill,
-        a_ub=a_ub_vill,
-        b_ub=b_ub_vill,
-        a_eq=a_eq_vill,
-        b_eq=b_eq_vill,
-        bounds=bounds_vill,
-    )
-    if not vill_res.success or vill_res.objective_value is None:
-        raise RuntimeError(f"HiGHS LP failed on Villain minimax game: {vill_res.message}")
-
+    hero_res, hero_value = _solve_hero_maximin(mat)
+    vill_res, villain_value = _solve_villain_minimax(mat)
     return {
         "solver_id": "scipy-highs",
-        "game_value": float(-hero_res.objective_value),
-        "villain_minimax_value": float(vill_res.objective_value),
+        "game_value": -hero_value,
+        "villain_minimax_value": villain_value,
         "hero_strategy": list(hero_res.solution[:m]),
         "villain_strategy": list(vill_res.solution[:n]),
         "assumptions": list(PORTFOLIO_ASSUMPTIONS),
         "limitations": list(PORTFOLIO_LIMITATIONS),
     }
+
+
+def _build_lp_row_constraints(
+    a_ub: Sequence[Sequence[float]] | NDArray[np.float64] | None,
+    b_ub: Sequence[float] | NDArray[np.float64] | None,
+    a_eq: Sequence[Sequence[float]] | NDArray[np.float64] | None,
+    b_eq: Sequence[float] | NDArray[np.float64] | None,
+    k_inf: float,
+) -> tuple[list[np.ndarray], list[np.ndarray], list[np.ndarray]]:
+    blocks: list[np.ndarray] = []
+    row_lo: list[np.ndarray] = []
+    row_hi: list[np.ndarray] = []
+    if a_ub is not None and b_ub is not None:
+        aub = np.asarray(a_ub, dtype=np.float64)
+        bub = np.asarray(b_ub, dtype=np.float64)
+        if not bool(np.all(np.isfinite(aub))) or not bool(np.all(np.isfinite(bub))):
+            raise ValueError("a_ub/b_ub must contain only finite numbers")
+        blocks.append(aub)
+        row_lo.append(np.full(bub.shape[0], -k_inf))
+        row_hi.append(bub)
+    if a_eq is not None and b_eq is not None:
+        aeq = np.asarray(a_eq, dtype=np.float64)
+        beq = np.asarray(b_eq, dtype=np.float64)
+        if not bool(np.all(np.isfinite(aeq))) or not bool(np.all(np.isfinite(beq))):
+            raise ValueError("a_eq/b_eq must contain only finite numbers")
+        blocks.append(aeq)
+        row_lo.append(beq.copy())
+        row_hi.append(beq.copy())
+    return blocks, row_lo, row_hi
+
+
+def _resolve_lp_bounds(
+    bounds: tuple[float | None, float | None] | Sequence[tuple[float | None, float | None]],
+    n_var: int,
+    k_inf: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    if isinstance(bounds, tuple) and len(bounds) == 2 and not isinstance(bounds[0], (list, tuple)):
+        col_lo = np.full(n_var, -k_inf if bounds[0] is None else float(bounds[0]))
+        col_hi = np.full(n_var, k_inf if bounds[1] is None else float(bounds[1]))
+        return col_lo, col_hi
+    seq = list(bounds)  # type: ignore[arg-type]
+    col_lo = np.array([-k_inf if lo is None else float(lo) for lo, _ in seq], dtype=np.float64)
+    col_hi = np.array([k_inf if hi is None else float(hi) for _, hi in seq], dtype=np.float64)
+    return col_lo, col_hi
+
+
+def _configure_lp_matrix(
+    lp: Any,
+    blocks: list[np.ndarray],
+    row_lo: list[np.ndarray],
+    row_hi: list[np.ndarray],
+    highspy: Any,
+) -> None:
+    from scipy.sparse import csc_matrix  # noqa: PLC0415
+
+    if not blocks:
+        lp.num_row_ = 0
+        return
+    asp = csc_matrix(np.vstack(blocks))
+    lp.num_row_ = int(asp.shape[0])
+    lp.row_lower_ = np.concatenate(row_lo)
+    lp.row_upper_ = np.concatenate(row_hi)
+    lp.a_matrix_.format_ = highspy.MatrixFormat.kColwise
+    lp.a_matrix_.start_ = asp.indptr.astype(np.int32)
+    lp.a_matrix_.index_ = asp.indices.astype(np.int32)
+    lp.a_matrix_.value_ = asp.data.astype(np.float64)
+
+
+def _run_highspy_model(lp: Any, highspy: Any) -> tuple[bool, tuple[float, ...], float | None, str]:
+    h = highspy.Highs()
+    h.setOptionValue("output_flag", False)
+    h.passModel(lp)
+    h.run()
+    status = h.getModelStatus()
+    optimal = status == highspy.HighsModelStatus.kOptimal
+    _sol = h.getSolution()
+    _vals = getattr(_sol, "col_value", None)
+    if _vals is None:
+        _vals = getattr(_sol, "colvalue", [])
+    sol = tuple(float(v) for v in _vals) if optimal else ()
+    obj = float(h.getObjectiveValue()) if optimal and isfinite(float(h.getObjectiveValue())) else None
+    return optimal, sol, obj, str(status)
 
 
 def solve_lp_highspy(
@@ -366,70 +450,24 @@ def solve_lp_highspy(
     c_arr = np.asarray(c, dtype=np.float64)
     if c_arr.ndim != 1 or c_arr.shape[0] < 1 or not bool(np.all(np.isfinite(c_arr))):
         raise ValueError("c must be a non-empty finite 1D objective vector")
-    blocks: list[np.ndarray] = []
-    row_lo: list[np.ndarray] = []
-    row_hi: list[np.ndarray] = []
-    if a_ub is not None and b_ub is not None:
-        aub = np.asarray(a_ub, dtype=np.float64)
-        bub = np.asarray(b_ub, dtype=np.float64)
-        if not bool(np.all(np.isfinite(aub))) or not bool(np.all(np.isfinite(bub))):
-            raise ValueError("a_ub/b_ub must contain only finite numbers")
-        blocks.append(aub)
-        row_lo.append(np.full(bub.shape[0], -highspy.kHighsInf))
-        row_hi.append(bub)
-    if a_eq is not None and b_eq is not None:
-        aeq = np.asarray(a_eq, dtype=np.float64)
-        beq = np.asarray(b_eq, dtype=np.float64)
-        if not bool(np.all(np.isfinite(aeq))) or not bool(np.all(np.isfinite(beq))):
-            raise ValueError("a_eq/b_eq must contain only finite numbers")
-        blocks.append(aeq)
-        row_lo.append(beq.copy())
-        row_hi.append(beq.copy())
-
+    k_inf = float(highspy.kHighsInf)
+    blocks, row_lo, row_hi = _build_lp_row_constraints(a_ub, b_ub, a_eq, b_eq, k_inf)
     n_var = c_arr.shape[0]
-    if isinstance(bounds, tuple) and len(bounds) == 2 and not isinstance(bounds[0], (list, tuple)):
-        col_lo = np.full(n_var, -highspy.kHighsInf if bounds[0] is None else float(bounds[0]))
-        col_hi = np.full(n_var, highspy.kHighsInf if bounds[1] is None else float(bounds[1]))
-    else:
-        seq = list(bounds)  # type: ignore[arg-type]
-        col_lo = np.array([-highspy.kHighsInf if lo is None else float(lo) for lo, _ in seq], dtype=np.float64)
-        col_hi = np.array([highspy.kHighsInf if hi is None else float(hi) for _, hi in seq], dtype=np.float64)
-
-    from scipy.sparse import csc_matrix  # noqa: PLC0415
+    col_lo, col_hi = _resolve_lp_bounds(bounds, n_var, k_inf)
 
     lp = highspy.HighsLp()
     lp.num_col_ = int(n_var)
     lp.col_cost_ = c_arr.tolist()
     lp.col_lower_ = col_lo
     lp.col_upper_ = col_hi
-    if blocks:
-        asp = csc_matrix(np.vstack(blocks))
-        lp.num_row_ = int(asp.shape[0])
-        lp.row_lower_ = np.concatenate(row_lo)
-        lp.row_upper_ = np.concatenate(row_hi)
-        lp.a_matrix_.format_ = highspy.MatrixFormat.kColwise
-        lp.a_matrix_.start_ = asp.indptr.astype(np.int32)
-        lp.a_matrix_.index_ = asp.indices.astype(np.int32)
-        lp.a_matrix_.value_ = asp.data.astype(np.float64)
-    else:
-        lp.num_row_ = 0
+    _configure_lp_matrix(lp, blocks, row_lo, row_hi, highspy)
     lp.sense_ = highspy.ObjSense.kMinimize
 
-    h = highspy.Highs()
-    h.setOptionValue("output_flag", False)
-    h.passModel(lp)
-    h.run()
-    optimal = h.getModelStatus() == highspy.HighsModelStatus.kOptimal
-    _sol = h.getSolution()
-    _vals = getattr(_sol, "col_value", None)
-    if _vals is None:
-        _vals = getattr(_sol, "colvalue", [])
-    sol = tuple(float(v) for v in _vals) if optimal else ()
-    obj = float(h.getObjectiveValue()) if optimal and isfinite(float(h.getObjectiveValue())) else None
+    optimal, sol, obj, status = _run_highspy_model(lp, highspy)
     return HighsLpResult(
         success=bool(optimal),
         status=0 if optimal else 1,
-        message=str(h.getModelStatus()),
+        message=status,
         objective_value=obj,
         solution=sol,
         solver_id="highspy",
