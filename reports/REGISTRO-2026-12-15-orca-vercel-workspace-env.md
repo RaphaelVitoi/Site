@@ -5,7 +5,7 @@ escopo: Site
 ecossistema: nexus-sota
 autor: Tinsel Alpha Free
 criado_em: "2026-12-15T15:00:00-03:00"
-atualizado_em: "2026-12-15T21:08:08-03:00"
+atualizado_em: "2026-12-15T21:23:06-03:00"
 classes:
   - codigo
   - interno
@@ -29,6 +29,10 @@ verificado:
     quebrando a resolucao de scripts do npm; correcao na sequencia
     (MSYS_NO_PATHCONV=1 nos scripts locais + guarda de path absoluto nos
     remotos); nenhum sandbox vazou (o trap removeu)"
+  - "segunda tentativa expos o outro lado da conversao: sob MSYS_NO_PATHCONV=1 o
+    node.exe local nao abria o path MSYS do vercel-state.json e os sha256 liam
+    vazios; correcao (cygpath -w explicito nas chamadas locais ao node) provada
+    fora do sandbox: scope, sha256 x64 e porta lidos corretamente do state"
 nao_verificado:
   - "build do snapshot base e do snapshot de auth do OpenCode (passos pagos,
     dependem dos OKs do Tier 0)"

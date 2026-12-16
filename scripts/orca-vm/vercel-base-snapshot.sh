@@ -15,9 +15,15 @@ export MSYS_NO_PATHCONV=1
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_FILE="${SCRIPT_DIR}/vercel-state.json"
 
+native_path() {
+  # node.exe (native Windows) cannot open MSYS paths like /c/Users/...;
+  # MSYS_NO_PATHCONV stops automatic conversion, so convert explicitly.
+  if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
+}
+
 state_value() {
   [ -f "$STATE_FILE" ] || { printf '%s' ""; return; }
-  node -e 'const fs=require("node:fs");try{const d=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const v=d[process.argv[2]];process.stdout.write(v===undefined||v===null?"":String(v))}catch{process.stdout.write("")}' "$STATE_FILE" "$1" 2>/dev/null || printf '%s' ""
+  node -e 'const fs=require("node:fs");try{const d=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const v=d[process.argv[2]];process.stdout.write(v===undefined||v===null?"":String(v))}catch{process.stdout.write("")}' "$(native_path "$STATE_FILE")" "$1" 2>/dev/null || printf '%s' ""
 }
 pick() { # $1 env value, $2 state key, $3 fallback
   if [ -n "${1:-}" ]; then printf '%s' "$1";
@@ -105,5 +111,5 @@ let d={}; try{d=JSON.parse(fs.readFileSync(file,"utf8"))}catch{}
 Object.assign(d,patch);
 fs.writeFileSync(file,JSON.stringify(d,null,2)+"\n");
 process.stdout.write(JSON.stringify(d,null,2)+"\n");
-' "$STATE_FILE" "$base_name" "$snapshot_id" "$scope" "$project" "$port" \
+' "$(native_path "$STATE_FILE")" "$base_name" "$snapshot_id" "$scope" "$project" "$port" \
   "$repo_url" "$repo_ref" "$project_root" "$base_commit" "$opencode_version"

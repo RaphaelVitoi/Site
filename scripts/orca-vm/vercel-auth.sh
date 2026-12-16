@@ -19,9 +19,13 @@ export MSYS_NO_PATHCONV=1
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_FILE="${SCRIPT_DIR}/vercel-state.json"
 
+native_path() {
+  if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
+}
+
 state_value() {
   [ -f "$STATE_FILE" ] || { printf '%s' ""; return; }
-  node -e 'const fs=require("node:fs");try{const d=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const v=d[process.argv[2]];process.stdout.write(v===undefined||v===null?"":String(v))}catch{process.stdout.write("")}' "$STATE_FILE" "$1" 2>/dev/null || printf '%s' ""
+  node -e 'const fs=require("node:fs");try{const d=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const v=d[process.argv[2]];process.stdout.write(v===undefined||v===null?"":String(v))}catch{process.stdout.write("")}' "$(native_path "$STATE_FILE")" "$1" 2>/dev/null || printf '%s' ""
 }
 pick() {
   if [ -n "${1:-}" ]; then printf '%s' "$1";
@@ -99,4 +103,4 @@ d.authSourceSnapshotId=process.argv[3];
 d.authBuiltAt=new Date().toISOString();
 fs.writeFileSync(file,JSON.stringify(d,null,2)+"\n");
 process.stdout.write(JSON.stringify(d,null,2)+"\n");
-' "$STATE_FILE" "$new_id" "$source_snapshot"
+' "$(native_path "$STATE_FILE")" "$new_id" "$source_snapshot"
