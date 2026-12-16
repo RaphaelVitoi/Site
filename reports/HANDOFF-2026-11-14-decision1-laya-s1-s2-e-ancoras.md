@@ -419,6 +419,13 @@ nao_verificado:
   - pyproject.toml mantido fora do commit (cmake>=4.4.5 em working tree sem sincronia correspondente em
     uv.lock cmake 4.4.4)
   - pend-2026-11-12-ollama-cloud-credits permanece aberta (acao externa de faturamento do Tier 0)
+referencias_nao_resolviveis:
+  - llm/gemma_local.py
+  - llm/orchestrator.py
+  - llm/providers.py
+  - tests/test_gemini_decisions.py
+  - tests/test_laya_s1_routing.py
+  - tests/test_system2_local.py
 ---
 
 # HANDOFF -- Decision 1 / Laya S1 & System 2 Local, Settings IDE e Reconciliacao de Ancoras

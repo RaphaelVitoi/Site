@@ -55,6 +55,8 @@ nao_verificado:
     fato consumado)"
   - "GPD em buckets com excedencias <4 (indisponivel declarado; forma de cauda
     nesses buckets segue apoiada na preditiva t com intervalo largo)"
+referencias_nao_resolviveis:
+  - llm/gemini.py
 ---
 
 # Relatorio consolidado — arquitetura de predicao refeita (2026-12-12)

@@ -219,6 +219,8 @@ nao_verificado:
     NAO MEDI o ganho de tempo do recorte. O fingerprint segue hasheando os 776
     arquivos restantes, e o grosso do volume e `public` (163.65 MB), que nao foi
     tocado.
+referencias_nao_resolviveis:
+  - llm/orchestrator.py
 ---
 
 # Auditoria de tipagem, e o recorte do gatilho do Lighthouse

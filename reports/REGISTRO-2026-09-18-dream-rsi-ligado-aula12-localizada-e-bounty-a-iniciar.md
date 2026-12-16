@@ -46,6 +46,8 @@ pendencias:
 pendencias_resolvidas:
   - pend-2026-09-13-recaptura-aula12
   - pend-2026-09-17-modelo-de-bounty-pko
+referencias_nao_resolviveis:
+  - agents/execution.py
 ---
 
 # Dream-RSI ligado ao runtime, Aula 1.2 localizada, e bounty a iniciar

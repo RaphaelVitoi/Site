@@ -7,13 +7,6 @@ autor: claude@opus-5
 criado_em: '2026-09-12T11:18:04-03:00'
 atualizado_em: '2026-09-12T18:45:23-03:00'
 classes: [interno, medido, calibracao, ci, proveniencia]
-referencias_nao_resolviveis:
-  # Este relatorio CITA os dois caminhos para dizer que eles nao resolvem aqui --
-  # e o detector nao distingue citar para apontar de citar para diagnosticar, o
-  # que a docstring dele ja previa. Declarados pelo mesmo motivo do relatorio de
-  # 09-11: moram na raiz multiprojeto, que e outro repositorio.
-  - 'scripts\ops\inventario-extensoes.ps1'
-  - 'relatorios\RELATORIO_DECISAO_SCRIPTS_SEM_CONSUMIDOR_2026-09-10.md'
 pendencias:
   - id: pend-2026-09-12-prs-upstream
     o_que: Abrir os tres PRs upstream das correcoes de submodulo -- branches ja nos forks, corpos redigidos, bloqueado so por o PAT ser fine-grained
@@ -668,6 +661,10 @@ revisoes_de_ancora:
       gerador atual produz um retrato novo, com elegiveis e excluidos, sem
       reescrever o antigo.
 supersede: null
+referencias_nao_resolviveis:
+  - relatorios\RELATORIO_DECISAO_SCRIPTS_SEM_CONSUMIDOR_2026-09-10.md
+  - scripts\ops\inventario-extensoes.ps1
+  - tests/test_backend_hardening.py
 ---
 
 # Auditoria — o CI vermelho que nenhum portão local media

@@ -32,6 +32,8 @@ verificado:
   - "Zero pendencias abertas no corpus e cadeia SHA-256 de calibração validada com 91 registros"
 nao_verificado:
   - "Deploy em cluster de producao Kubernetes/GKE durante esta sessao de desenvolvimento local"
+referencias_nao_resolviveis:
+  - scripts/ops/avaliar_impacto_sessao.py
 ---
 
 # HANDOFF: Encerramento de Sessão, Fortalecimento da Tríade e Homologação SOTA

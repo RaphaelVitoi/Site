@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-11-18-worker-hud-governanca-argon-hydrogen-e-handoff
 tipo: registro
 escopo:
@@ -27,7 +28,7 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  python: "3.14.9"
+  python: "3.15.3"
   so: Windows
   condutor: "Gemini 4 Hydrogen"
   veiculo: antigravity
@@ -47,7 +48,6 @@ verificado:
 nao_verificado:
   - "Record-AgentCalibration.ps1 nao executado por exigir >= 3 sessoes elegiveis
     acumuladas no ledger"
-referencias_nao_resolviveis: []
 revisoes_de_ancora:
   - registro: auditoria-2026-09-03-trabalho-do-gemini-3-8-flash
     caminhos:
@@ -396,6 +396,9 @@ revisoes_de_ancora:
       "Revisado em 2026-11-18. Validacao executavel de autoria em
       test_hook_commit_msg.py aprovada apos atualizacao de CLAUDE.md e
       data/agent_identities.json."
+referencias_nao_resolviveis:
+  - tests/test_worker_startup_shutdown.py
+  - worker/loop.py
 ---
 
 # Registro -- Worker HUD, Governanca Orchestrator (Argon) + Hydrogen e Handoff 2026-11-18

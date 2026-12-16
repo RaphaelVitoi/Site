@@ -1056,6 +1056,8 @@ revisoes_de_ancora:
     caminhos:
       - ".gitignore"
     parecer: "Ignore cirurgico de artefato runtime (data/vegaml_gold_memory-rag.jsonl) e de queue/ nesta rodada; datasets versionados preservados."
+referencias_nao_resolviveis:
+  - scripts/ops/avaliar_impacto_sessao.py
 ---
 
 # HANDOFF — Auditoria de routing/wiring, correcoes integradas e Chrysalis ligado

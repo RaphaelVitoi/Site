@@ -18,8 +18,6 @@ caminhos:
   - CLAUDE.md
   - reports/REGISTRO-2026-12-07-claude-otimizacao-classes-relogio-substrato.md
   - .claude/agent-memory/tinsel-alpha/MEMORY.md
-referencias_nao_resolviveis:
-  - nucleo/rules_ssot/kernel.md
 verificado:
   - localizacao da rule de indexacao em kernel compilado, skills_library/CONTEXT
     e control-plane-protocol (pre-sessao, demanda, semantica, gatilhos)
@@ -504,6 +502,9 @@ revisoes_de_ancora:
       relogio de revisao quinzenal, substrato do harness, justificativa
       warn-only) sem renumeracao nem mudanca de comportamento; cadeia temporal
       preservada; guards verdes."
+referencias_nao_resolviveis:
+  - engine/cognitive.py
+  - nucleo/rules_ssot/kernel.md
 ---
 
 # REGISTRO 2026-12-07 — CLAUDE.md otimizado (classes, relógio, substrato, warn-only)

@@ -206,6 +206,8 @@ verificado:
   - pytest tests/test_laya_bridge.py tests/test_system2_local.py tests/test_ollama_cloud.py -- 47 passed in 23.10s (0 erros, 0 warnings)
 nao_verificado:
   - Suite integral (executada via pre-commit/pre-push via suite_verde.py e npm run sota:audit) antes deste registro ser gravado
+referencias_nao_resolviveis:
+  - tests/test_ollama_cloud.py
 ---
 
 # Reconciliacao de Ancoras, Tipagem `.agents/skills` e Refatoracoes Sonar

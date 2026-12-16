@@ -44,6 +44,8 @@ revisoes_de_ancora:
       - .claude/agent-memory/chico/MEMORY.md
     parecer: >-
       Revisado e mantido valido. A operacao respeita integralmente a soberania de commit e push, mantendo tudo staged e disparando commit apenas sob ordem direta de Raphael Vitoi.
+referencias_nao_resolviveis:
+  - llm/local_llama_client.py
 ---
 
 # REGISTRO: MODELOS LOCAIS LLAMA.CPP (G9V3-3B & LING-3.0-TINY) E SANEAMENTO DE SKILLS

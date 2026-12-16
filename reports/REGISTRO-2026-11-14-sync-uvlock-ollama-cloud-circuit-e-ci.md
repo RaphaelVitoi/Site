@@ -399,6 +399,10 @@ verificado:
 nao_verificado:
   - pend-2026-11-12-ollama-cloud-credits permanece aberta (faturamento externo Tier 0 em https://ollama.com/settings)
   - Novo run remoto de GitHub Actions apos este push
+referencias_nao_resolviveis:
+  - llm/ollama_cloud.py
+  - llm/providers.py
+  - tests/test_ollama_cloud.py
 ---
 
 # Sync uv.lock, Circuit-Breaker HTTP 402 Ollama Cloud e Auditoria CI/Pages

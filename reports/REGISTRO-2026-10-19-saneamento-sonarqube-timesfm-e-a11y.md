@@ -146,6 +146,8 @@ nao_verificado:
   - >-
     Nao foi executado build completo de producao do Next.js (next build), apenas
     lint e typecheck rigoroso da suite frontend.
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
 ---
 
 # Registro: Saneamento SonarQube, Pyright TimesFM, A11y e CLI Nexus

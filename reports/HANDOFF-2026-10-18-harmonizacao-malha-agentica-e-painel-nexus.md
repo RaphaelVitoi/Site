@@ -40,6 +40,8 @@ revisoes_de_ancora:
       - frontend/src/app/(user)/dashboard/page.tsx
     parecer: >-
       Revisado em 2026-10-18 e mantido valido. Integracao visual do NexusWarmupMeshPanel na pagina de dashboard sem alterar a logica de orquestracao preexistente ou fallbacks resilientes.
+referencias_nao_resolviveis:
+  - core/subagents_mesh.py
 ---
 
 # Handoff Oficial: Harmonizacao da Malha Agentica e Painel Nexus de Warmup

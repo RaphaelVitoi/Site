@@ -128,6 +128,8 @@ nao_verificado:
   - 'LiteLLM proxy: NAO instalado (duplicaria roteamento in-process dos pools); opcional se um endpoint OpenAI unificado for necessario'
   - 'HKLM das vars GCP/pool decision: gravado com privilegio de admin nesta sessao; verificacao em novo logon fica pendente'
   - 'Suite pytest completa: executada pelo hook pre-commit/pre-push deste commit'
+referencias_nao_resolviveis:
+  - llm/decision_pool.py
 ---
 
 # Arquitetura System-1/System-2: Gemini Decision 1 + Stitch + Laya + Qwen local Vulkan

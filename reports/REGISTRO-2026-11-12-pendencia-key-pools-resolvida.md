@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-11-12-pendencia-key-pools-resolvida
 tipo: registro
 escopo: >-
@@ -19,7 +20,7 @@ classes:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  python: "3.14.9"
+  python: "3.15.3"
   so: Windows
 caminhos:
   - reports/HANDOFF-2026-11-10-model-line-consolidation.md
@@ -57,6 +58,8 @@ nao_verificado:
   - "escopo OAuth do ADC/Supabase -- pendencia separada
     pend-2026-11-11-reauth-oauth-scopes, permanece aberta (fluxo interativo Tier
     0)"
+referencias_nao_resolviveis:
+  - llm/providers.py
 ---
 
 # Encerramento da pend-2026-11-10-key-pools-api (2026-11-12)

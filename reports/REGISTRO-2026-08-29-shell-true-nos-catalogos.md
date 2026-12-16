@@ -20,6 +20,8 @@ nao_verificado:
     execucao; a garantia aqui e de versionamento, nao de imutabilidade em disco
   - nao reescrevi as chamadas para lista-sem-shell, que seria a remocao da
     supressao em vez do registro dela
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
 ---
 
 # Por que `shell=True` fica, e por que precisa de registro

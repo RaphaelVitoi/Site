@@ -1,4 +1,5 @@
 ---
+
 id: handoff-2026-11-24-laya-053-regex-20261123-schemathesis-4341
 tipo: handoff
 escopo:
@@ -39,7 +40,7 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  python: "3.14.9"
+  python: "3.15.3"
   so: Windows
   condutor: Gemini 4 Hydrogen
   planejador_orchestrator: Gemini 4 Neon
@@ -61,7 +62,8 @@ nao_verificado:
   - "CLI Pyrefly nao instalado localmente; alerta Pyrefly em llm/laya_bridge.py sanado por remocao de str() redundante sobre variavel ja estreitada para str"
   - "suite_verde.py integral -- executada sobre o tree-sha final em stage pelos portoes pre-commit e pre-push"
   - "CI remoto GitHub Actions apos push"
-referencias_nao_resolviveis: []
+referencias_nao_resolviveis:
+  - tests/test_routing_policy.py
 ---
 
 # Handoff -- Sessao 2026-11-24 (`laya 0.5.3`, `regex 2026.11.23`, `schemathesis 4.34.1`, Reconciliacao GTX 1060 & Saude da Malha)

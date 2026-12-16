@@ -27,7 +27,7 @@ from engine.pmev_operators import (
     PMevCompositionResult,
 )
 from engine.pmev_spec import AbsorptionState, Measured, TournamentState
-from llm.free_router import SOTAUnifiedFreeRouter
+from llm.client import FleumaLLMClient, fleuma_client
 
 logger = logging.getLogger(__name__)
 
@@ -60,8 +60,8 @@ class PMevSynthesisReport:
 class PMevTripartitePipeline:
     """Orquestrador tripartite PMev com isolamento de calculo e arbitragem teorica."""
 
-    def __init__(self, free_router: SOTAUnifiedFreeRouter | None = None) -> None:
-        self.router = free_router or SOTAUnifiedFreeRouter()
+    def __init__(self, free_router: FleumaLLMClient | Any | None = None) -> None:
+        self.router = free_router or fleuma_client
 
     # --------------------------------------------------------------------------
     # CAMADA 1: Extracao e Sanitizacao de Estado

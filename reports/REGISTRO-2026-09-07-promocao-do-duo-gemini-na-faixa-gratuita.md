@@ -190,6 +190,9 @@ nao_verificado:
     da cota gratuita, o 3.8 volta a encabecar e o teto de 50 RPD reaparece por
     uma porta que esta promocao nao fecha. Nao medi se isso acontece hoje; quem
     for mexer em cadeia de fallback precisa saber disso antes.
+referencias_nao_resolviveis:
+  - llm/free_router.py
+  - llm/routing_policy.py
 ---
 
 # Registro: o duo Gemini promovido, e o auditor que nunca saía 0

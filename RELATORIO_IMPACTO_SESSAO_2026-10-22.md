@@ -4,6 +4,8 @@ type: executive
 status: active
 owner: site-governance
 updated_at: 2026-10-30
+referencias_nao_resolviveis:
+  - tests/test_llm_layer_sota.py
 ---
 
 # 📊 RELATÓRIO DE IMPACTO — Sessão de Atualização & Otimização SOTA v8.0 GOLD

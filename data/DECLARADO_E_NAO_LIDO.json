@@ -33,12 +33,12 @@
   "removidos_em_2026_08_29": [
     {
       "nome": "DO_PS1_PATH",
-      "onde": "task_executor.py",
+      "onde": "archive/nexus_v8/task_executor.py",
       "por_que": "nenhum leitor; task_executor nao invoca do.ps1 em lugar nenhum"
     },
     {
       "nome": "DO_PS1_THRESHOLD",
-      "onde": "task_executor.py",
+      "onde": "archive/nexus_v8/task_executor.py",
       "por_que": [
         "Pior que codigo morto: lia os.environ e prometia ao operador uma",
         "variavel de ambiente que nao governava nada. Quem a define acredita ter",
@@ -83,20 +83,11 @@
         "inventar convencao."
       ],
       "registro": "registro-2026-08-29-a-fila-que-roda",
-      "tambem_em": [
-        "core/arbitrator.py",
-        "database/queue_manager.py",
-        "worker/loop.py"
-      ]
-    },
-    {
-      "nome": "DEFAULT_GEMINI_FAST_MODEL",
-      "onde": "core/config.py",
-      "veredito": "a investigar -- default de modelo sem leitor"
+      "tambem_em": ["core/arbitrator.py", "database/queue_manager.py", "archive/nexus_v8/worker/loop.py"]
     },
     {
       "nome": "DIR_CLAUDE",
-      "onde": "scripts/cli/nexus.py",
+      "onde": "archive/nexus_v8/scripts/cli/nexus.py",
       "veredito": "nome enganoso alem de morto",
       "medido": [
         "`DIR_CLAUDE = BASE_DIR / DIR_CEREBRO_NAME` -- o nome diz `claude` e o",
@@ -107,7 +98,7 @@
     },
     {
       "nome": "AGENT_PROMPTER",
-      "onde": "agents/execution.py",
+      "onde": "archive/nexus_v8/agents/execution.py",
       "veredito": "constante morta; o agente NAO esta morto",
       "medido": [
         "1 ocorrencia, que e a propria definicao -- os irmaos tem de 3 a 7.",
@@ -124,12 +115,12 @@
     },
     {
       "nome": "ALTERNATIVE_VOICE_PTBR",
-      "onde": "scripts/cli/nexus_voice.py",
+      "onde": "archive/nexus_v8/scripts/cli/nexus_voice.py",
       "veredito": "a investigar"
     },
     {
       "nome": "GEMINI_VOICE_FEMALE",
-      "onde": "scripts/cli/nexus_voice.py",
+      "onde": "archive/nexus_v8/scripts/cli/nexus_voice.py",
       "veredito": "a investigar"
     },
     {
@@ -139,7 +130,7 @@
     },
     {
       "nome": "GEMINI_4_CARBON",
-      "onde": "llm/routing_policy.py",
+      "onde": "archive/nexus_v8/llm/routing_policy.py",
       "veredito": "catalogado no trio de apice Tier 1; nenhum escalonamento o cita ainda -- entrada em rota e decisao do Tier 0",
       "medido": [
         "Adicionado em 2026-11-10 junto com o Gemini 4 Carbon no registro de",
@@ -178,9 +169,7 @@
   ],
   "fora_de_escopo": {
     "motivo": "codigo de terceiro, vendorizado; nao se corrige aqui",
-    "prefixos": [
-      ".gemini/.agents/skills/"
-    ]
+    "prefixos": [".gemini/.agents/skills/"]
   },
   "nao_verificado": [
     "nao foi medido se cada constante pendente ja teve leitor no passado",

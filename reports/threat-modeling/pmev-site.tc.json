@@ -18,11 +18,7 @@
       "metadata": [
         {
           "key": "custom:evidencia",
-          "value": [
-            ".mcp.json",
-            "mcp-bridge/server.py",
-            "engine/jules_mcp_server.py"
-          ]
+          "value": [".mcp.json", "mcp-bridge/server.py", "engine/jules_mcp_server.py"]
         },
         {
           "key": "custom:medido_em",
@@ -37,10 +33,7 @@
       "metadata": [
         {
           "key": "custom:evidencia",
-          "value": [
-            "engine/gemma_server.py",
-            "api/v1/server.py"
-          ]
+          "value": ["engine/gemma_server.py", "api/v1/server.py"]
         },
         {
           "key": "custom:medido_em",
@@ -73,10 +66,7 @@
       "metadata": [
         {
           "key": "custom:evidencia",
-          "value": [
-            "frontend/src/app/api/sota/pmev-heatmap/route.ts",
-            "api/v1/middleware.py"
-          ]
+          "value": ["frontend/src/app/api/sota/pmev-heatmap/route.ts", "api/v1/middleware.py"]
         },
         {
           "key": "custom:medido_em",
@@ -91,10 +81,7 @@
       "metadata": [
         {
           "key": "custom:evidencia",
-          "value": [
-            "wasm-equity/lib.rs",
-            "frontend/src/lib/engine/generated/vitoi_equity_engine.js"
-          ]
+          "value": ["wasm-equity/lib.rs", "frontend/src/lib/engine/generated/vitoi_equity_engine.js"]
         },
         {
           "key": "custom:medido_em",
@@ -135,7 +122,7 @@
           "value": [
             "api/v1/middleware.py",
             "tests/test_fronteira_produto_operador.py",
-            "tests/test_backend_hardening.py"
+            "archive/nexus_v8/tests/test_backend_hardening.py"
           ]
         },
         {
@@ -152,10 +139,7 @@
       "metadata": [
         {
           "key": "custom:evidencia",
-          "value": [
-            "api/v1/middleware.py",
-            "tests/test_backend_hardening.py"
-          ]
+          "value": ["api/v1/middleware.py", "archive/nexus_v8/tests/test_backend_hardening.py"]
         },
         {
           "key": "custom:medido_em",
@@ -192,9 +176,7 @@
       "metadata": [
         {
           "key": "custom:evidencia",
-          "value": [
-            "reports/REGISTRO-2026-09-16-injecao-de-argumento-no-mcp-bridge.md"
-          ]
+          "value": ["reports/REGISTRO-2026-09-16-injecao-de-argumento-no-mcp-bridge.md"]
         },
         {
           "key": "custom:medido_em",
@@ -229,9 +211,7 @@
       "metadata": [
         {
           "key": "custom:evidencia",
-          "value": [
-            "wasm-equity/lib.rs"
-          ]
+          "value": ["wasm-equity/lib.rs"]
         },
         {
           "key": "custom:medido_em",
@@ -308,10 +288,7 @@
       "metadata": [
         {
           "key": "STRIDE",
-          "value": [
-            "E",
-            "T"
-          ]
+          "value": ["E", "T"]
         },
         {
           "key": "Priority",
@@ -326,14 +303,8 @@
       "prerequisites": "com acesso a uma sessao que chama a tool execute_sota_task do nexus-bridge",
       "threatAction": "induzir uma descricao iniciada por traco que o PowerShell le como parametro do do.ps1",
       "threatImpact": "apagar caminhos (-Obliterate) ou executar comandos (-Execute) com os privilegios do agente",
-      "impactedGoal": [
-        "integridade",
-        "disponibilidade"
-      ],
-      "impactedAssets": [
-        "workspace local",
-        "malha MCP"
-      ],
+      "impactedGoal": ["integridade", "disponibilidade"],
+      "impactedAssets": ["workspace local", "malha MCP"],
       "statement": "A conteudo externo lido por um agente LLM com acesso a uma sessao que chama a tool execute_sota_task do nexus-bridge can induzir uma descricao iniciada por traco que o PowerShell le como parametro do do.ps1, which leads to apagar caminhos (-Obliterate) ou executar comandos (-Execute) com os privilegios do agente, resulting in reduced integridade, disponibilidade of workspace local, malha MCP",
       "status": "threatResolved"
     },
@@ -343,10 +314,7 @@
       "metadata": [
         {
           "key": "STRIDE",
-          "value": [
-            "E",
-            "D"
-          ]
+          "value": ["E", "D"]
         },
         {
           "key": "Priority",
@@ -361,13 +329,8 @@
       "prerequisites": "com acesso as rotas publicas sota/pmev-heatmap ou sota/timesfm-forecast do Next",
       "threatAction": "enviar corpos arbitrarios que o Next repassa ao backend assinados com a credencial de servico",
       "threatImpact": "consumir o limite de requisicoes compartilhado e a CPU do backend em nome do servico",
-      "impactedGoal": [
-        "disponibilidade"
-      ],
-      "impactedAssets": [
-        "backend de calculo",
-        "credencial de servico"
-      ],
+      "impactedGoal": ["disponibilidade"],
+      "impactedAssets": ["backend de calculo", "credencial de servico"],
       "statement": "An usuario anonimo da internet com acesso as rotas publicas sota/pmev-heatmap ou sota/timesfm-forecast do Next can enviar corpos arbitrarios que o Next repassa ao backend assinados com a credencial de servico, which leads to consumir o limite de requisicoes compartilhado e a CPU do backend em nome do servico, resulting in reduced disponibilidade of backend de calculo, credencial de servico",
       "status": "threatResolved"
     },
@@ -377,9 +340,7 @@
       "metadata": [
         {
           "key": "STRIDE",
-          "value": [
-            "E"
-          ]
+          "value": ["E"]
         },
         {
           "key": "Priority",
@@ -394,14 +355,8 @@
       "prerequisites": "com um JWT valido do Supabase",
       "threatAction": "chamar rotas de operador do backend, como leitura de arquivos, fila e estado global",
       "threatImpact": "ler o disco do projeto ou alterar estado do host com identidade de produto",
-      "impactedGoal": [
-        "confidencialidade",
-        "integridade"
-      ],
-      "impactedAssets": [
-        "backend de calculo",
-        "arquivos do projeto"
-      ],
+      "impactedGoal": ["confidencialidade", "integridade"],
+      "impactedAssets": ["backend de calculo", "arquivos do projeto"],
       "statement": "An usuario autenticado do site com um JWT valido do Supabase can chamar rotas de operador do backend, como leitura de arquivos, fila e estado global, which leads to ler o disco do projeto ou alterar estado do host com identidade de produto, resulting in reduced confidencialidade, integridade of backend de calculo, arquivos do projeto",
       "status": "threatResolved"
     },
@@ -411,9 +366,7 @@
       "metadata": [
         {
           "key": "STRIDE",
-          "value": [
-            "D"
-          ]
+          "value": ["D"]
         },
         {
           "key": "Priority",
@@ -428,12 +381,8 @@
       "prerequisites": "com acesso as rotas de calculo de produto",
       "threatAction": "disparar solves multiway e arvores de perspectiva em rajada",
       "threatImpact": "esgotar CPU do backend e degradar a resposta para os demais usuarios",
-      "impactedGoal": [
-        "disponibilidade"
-      ],
-      "impactedAssets": [
-        "backend de calculo"
-      ],
+      "impactedGoal": ["disponibilidade"],
+      "impactedAssets": ["backend de calculo"],
       "statement": "An usuario autenticado ou cliente automatizado com acesso as rotas de calculo de produto can disparar solves multiway e arvores de perspectiva em rajada, which leads to esgotar CPU do backend e degradar a resposta para os demais usuarios, resulting in reduced disponibilidade of backend de calculo",
       "status": "threatIdentified"
     },
@@ -443,10 +392,7 @@
       "metadata": [
         {
           "key": "STRIDE",
-          "value": [
-            "I",
-            "E"
-          ]
+          "value": ["I", "E"]
         },
         {
           "key": "Priority",
@@ -461,14 +407,8 @@
       "prerequisites": "com rota ate a porta 11434 da estacao",
       "threatAction": "usar a API do Ollama sem autenticacao",
       "threatImpact": "consumir GPU e CPU da estacao e baixar ou apagar modelos locais",
-      "impactedGoal": [
-        "disponibilidade",
-        "integridade"
-      ],
-      "impactedAssets": [
-        "estacao de desenvolvimento",
-        "modelos locais"
-      ],
+      "impactedGoal": ["disponibilidade", "integridade"],
+      "impactedAssets": ["estacao de desenvolvimento", "modelos locais"],
       "statement": "A dispositivo na mesma rede local com rota ate a porta 11434 da estacao can usar a API do Ollama sem autenticacao, which leads to consumir GPU e CPU da estacao e baixar ou apagar modelos locais, resulting in reduced disponibilidade, integridade of estacao de desenvolvimento, modelos locais",
       "status": "threatIdentified"
     },
@@ -478,9 +418,7 @@
       "metadata": [
         {
           "key": "STRIDE",
-          "value": [
-            "I"
-          ]
+          "value": ["I"]
         },
         {
           "key": "Priority",
@@ -495,13 +433,8 @@
       "prerequisites": "",
       "threatAction": "ler dados pessoais versionados por descuido, como memorias de agente e inventario de ambiente",
       "threatImpact": "exposicao de dados pessoais do operador e material de reconhecimento do ambiente",
-      "impactedGoal": [
-        "confidencialidade"
-      ],
-      "impactedAssets": [
-        "memoria de agentes",
-        "dados pessoais do operador"
-      ],
+      "impactedGoal": ["confidencialidade"],
+      "impactedAssets": ["memoria de agentes", "dados pessoais do operador"],
       "statement": "A qualquer pessoa com acesso ao repositorio publico can ler dados pessoais versionados por descuido, como memorias de agente e inventario de ambiente, which leads to exposicao de dados pessoais do operador e material de reconhecimento do ambiente, resulting in reduced confidencialidade of memoria de agentes, dados pessoais do operador",
       "status": "threatIdentified"
     },
@@ -511,9 +444,7 @@
       "metadata": [
         {
           "key": "STRIDE",
-          "value": [
-            "T"
-          ]
+          "value": ["T"]
         },
         {
           "key": "Priority",
@@ -528,12 +459,8 @@
       "prerequisites": "com acesso ao bundle WASM no proprio navegador",
       "threatAction": "alterar entradas ou memoria do motor de calculo local",
       "threatImpact": "resultados incorretos exibidos apenas para o proprio usuario",
-      "impactedGoal": [
-        "integridade"
-      ],
-      "impactedAssets": [
-        "resultados do motor PMev"
-      ],
+      "impactedGoal": ["integridade"],
+      "impactedAssets": ["resultados do motor PMev"],
       "statement": "An usuario com cliente modificado com acesso ao bundle WASM no proprio navegador can alterar entradas ou memoria do motor de calculo local, which leads to resultados incorretos exibidos apenas para o proprio usuario, resulting in reduced integridade of resultados do motor PMev",
       "status": "threatIdentified"
     }

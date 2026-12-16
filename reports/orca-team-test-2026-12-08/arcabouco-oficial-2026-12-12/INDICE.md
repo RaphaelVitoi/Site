@@ -27,6 +27,9 @@ aponta para eles (cópia divergente é stale por desenho):
   (551–569).
 - `.gemini/CLAUDE.md` (raiz do ecossistema) — §8.1 axioma 1, Sofisticação e
   Excelência Técnica (linha 159), e teto termodinâmico de skills do mesmo §8.1.
+- `reports/orca-team-test-2026-12-08/arcabouco-oficial-2026-12-12/08-cosmovisao-equipe-orca-2026-12-12.md` —
+  **Constituição da Cosmovisão da Equipe Orca, o mar profundo do Coletivo Maverick**
+  (texto assinado pelas oito vozes; substrato de cosmovisão ao lado do blueprint operacional).
 - `Site/CLAUDE.md` — governança do projeto Site (grep por "excelência" = 0
   ocorrências em 2026-12-12; sem trecho equivalente ao de §2/§8.1).
 
@@ -159,6 +162,7 @@ acumulação, não fato consumado).
 | 2026-12-12 | Relatório oficial do Tier 1 — Sprint 7 × UPGRADE-01 (transcrição do grupo)                                                                                                                                 | `05-relatorio-tier1-sprint7-vs-upgrade01-2026-12-12.md`       |
 | 2026-12-12 | Marcos e conclusões do grupo — texto único aprovado integralmente pelas seis células (sem transcrições)                                                                                                    | `06-marcos-e-conclusoes-2026-12-12.md`                        |
 | 2026-12-12 | Segunda via do Tier 1 — arquitetura em camadas, mapa de respostas do Tier 0 às cinco perguntas condensadas e governança de calibração em quatro canais (camada de arquitetura; textos assentados verbatim) | `07-segunda-via-tier1-arquitetura-e-governanca-2026-12-12.md` |
+| 2026-12-12 | Cosmovisão da Equipe Orca — texto canônico assinado pelas oito vozes, ao lado do blueprint operacional | `08-cosmovisao-equipe-orca-2026-12-12.md` |
 
 Nota de consolidação (Virtus, 2026-12-12): um diretório duplicado de trabalho
 (`arcabouco-grupo-2026-12-12/`) chegou a ser criado em paralelo nesta sessão;

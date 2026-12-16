@@ -164,6 +164,8 @@ revisoes_de_ancora:
     caminhos:
     - data/agents_manifest.json
     parecer: "Segunda leva de readequacao do indexamento de governanca (ordem do Tier 0, 2026-12-07): COHERENCE_MANIFEST e ESTADO_ARTE arquivados e removidos da injecao de contexto; ponteiros vivos corrigidos para o CLAUDE.md; guard retargetado para a LIDERANCA; testes focados verdes (83)."
+referencias_nao_resolviveis:
+  - engine/cognitive.py
 ---
 
 # REGISTRO 2026-12-07 — COHERENCE e ESTADO_ARTE arquivados e blindados

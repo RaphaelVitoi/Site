@@ -52,6 +52,11 @@ supersede:
   - relatorio-2026-08-29-impacto-quantitativo-qualitativo-sota-v8-gold
   - relatorio-handoff-20260830-teoria-dos-jogos-pmev-sota-v8-gold
   - validacao-2026-08-28-arquitetura-de-memoria
+referencias_nao_resolviveis:
+  - scripts/cli/nexus_voice.py
+  - tests/test_cli_nexus.py
+  - tests/test_clippy_and_handoff.py
+  - tests/test_nexus_voice.py
 ---
 
 # RELATÓRIO OFICIAL DE AUDITORIA, SESSÃO & PROTOCOLO DE HANDOFF SOTA v8.0 GOLD

@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-11-08-elevacao-dependencias-regex-e-laya
 tipo: registro
 escopo: Site -- elevacao de dependencias regex para 2026.11.8 e laya para 0.4.30
@@ -27,7 +28,7 @@ config_medida:
   branch: master
   data_das_medicoes: '2026-11-08'
   toolchain: uv lock + uv sync + pytest + record_gate.py
-  python: 3.14.9
+  python: 3.15.3
   so: Windows
 caminhos:
   - pyproject.toml
@@ -263,6 +264,8 @@ revisoes_de_ancora:
       - pyproject.toml
       - uv.lock
     parecer: 'Reconciliacao em 2026-11-08: elevacao cirurgica de regex para 2026.11.8 e laya para 0.4.30 sem alteracao de contratos publicos ou persistencia.'
+referencias_nao_resolviveis:
+  - tests/test_laya_s1_routing.py
 ---
 
 # Registro 2026-11-08 — Elevacao de dependencias regex e laya

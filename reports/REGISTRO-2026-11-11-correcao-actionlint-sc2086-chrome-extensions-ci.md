@@ -16,6 +16,8 @@ revisoes_de_ancora:
     caminhos:
       - .github/workflows/chrome-extensions-ci.yml
     parecer: "Correcao 2026-11-11: quoting de variaveis no step 'Package extensions' (SC2086). Nenhuma mudanca de comportamento — basename, mkdir, cp, zip recebem os mesmos argumentos, apenas citados. Auditoria dependabot/code-scanning inalterada."
+referencias_nao_resolviveis:
+  - llm/routing_policy.py
 ---
 
 # Correcao actionlint SC2086 — chrome-extensions-ci.yml

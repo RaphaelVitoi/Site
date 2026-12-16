@@ -433,7 +433,40 @@ revisoes_de_ancora:
 
 pendencias_resolvidas:
   - pend-2026-11-13-reconciliacao-ancoras-registros
-
+referencias_nao_resolviveis:
+  - agents/autonomy.py
+  - agents/context_builder.py
+  - agents/execution.py
+  - core/subagents_mesh.py
+  - engine/cognitive.py
+  - engine/llm_api.py
+  - llm/adapters.py
+  - llm/anthropic.py
+  - llm/antigravity_sdk_bridge.py
+  - llm/decision_pool.py
+  - llm/free_router.py
+  - llm/gemini.py
+  - llm/gemini_pool.py
+  - llm/ollama_cloud.py
+  - llm/orchestrator.py
+  - llm/providers.py
+  - llm/routing.py
+  - llm/routing_policy.py
+  - scripts/cli/nexus.py
+  - scripts/ops/avaliar_impacto_sessao.py
+  - tests/test_antigravity_sdk_bridge.py
+  - tests/test_architectural_stress_and_failover.py
+  - tests/test_backend_hardening.py
+  - tests/test_cli_nexus.py
+  - tests/test_decision_pool.py
+  - tests/test_free_router_concurrency.py
+  - tests/test_gemini_decisions.py
+  - tests/test_gemini_pool.py
+  - tests/test_gpt6_astra.py
+  - tests/test_llm_layer_sota.py
+  - tests/test_model_registry.py
+  - tests/test_openrouter_pools.py
+  - tests/test_system2_local.py
 ---
 
 # Dossiê dos 304 registros não-VIGENTE — contexto para arbitragem registro a registro

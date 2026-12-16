@@ -39,6 +39,11 @@ nao_verificado:
   - o experimento de alocacao NAO foi rodado com a maquina carregada; o estado
     foi destruido antes de eu pensar em medi-lo
 supersede: null
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - scripts/cli/nexus.py
+  - tests/test_cli_nexus.py
+  - tests/test_guard_memoria.py
 ---
 
 # HANDOFF — diagnóstico de memória da estação de trabalho

@@ -667,6 +667,13 @@ revisoes_de_ancora:
       - uv.lock
     parecer: >-
       Revisado em 2026-11-15. Commit de saneamento SonarLint/CodeQL: refatoracoes de complexidade e correcoes de lint sem mudanca de contrato nos caminhos ancorados.
+referencias_nao_resolviveis:
+  - agents/execution.py
+  - core/subagents_mesh.py
+  - llm/local_llama_client.py
+  - llm/providers.py
+  - tests/test_llm_ollama_integracao_real.py
+  - tests/test_mesh_integrations.py
 ---
 
 # Registro — Saneamento SonarLint, CodeQL e Portoes (2026-11-15)

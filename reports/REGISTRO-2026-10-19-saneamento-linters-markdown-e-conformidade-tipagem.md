@@ -113,6 +113,8 @@ revisoes_de_ancora:
       - .vscode/settings.json
     parecer: >-
       Revisado em 2026-10-19 e mantido valido. Configuracoes da IDE sincronizadas no workspace mantendo as regras rigorosas de formatacao e linter do protocolo SOTA v8.0 GOLD.
+referencias_nao_resolviveis:
+  - tests/test_roteamento_especialidade.py
 ---
 
 # Registro de Saneamento de Linters, Diagnosticos e Reconciliacao de Ancoras

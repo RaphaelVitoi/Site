@@ -20,7 +20,6 @@ config_medida:
   toolchain: git diff + record_gate.py
 caminhos:
   - reports/REGISTRO-2026-11-11-revisao-ancoras-routing-policy-datas.md
-referencias_nao_resolviveis: []
 revisoes_de_ancora:
   - registro: handoff-2026-10-20-harmonizacao-tier1-gemini-38
     caminhos: [llm/routing_policy.py]
@@ -46,6 +45,9 @@ revisoes_de_ancora:
   - registro: registro-2026-10-24-auditoria-geral-saneamento-e-reconciliacao
     caminhos: [llm/routing_policy.py]
     parecer: 'Delta e exclusivamente o campo ancorado_em (metadado de decaimento). Nenhuma rota, modelo citado ou fallback alterado; a substancia ancorada pelo registro permanece integra.'
+referencias_nao_resolviveis:
+  - llm/routing_policy.py
+  - tests/test_gpt6_astra.py
 ---
 
 # REGISTRO — Revisão de âncoras: `llm/routing_policy.py`

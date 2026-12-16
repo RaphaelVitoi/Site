@@ -46,12 +46,6 @@ nao_verificado:
   - "Registros historicos que citam Strata (RECORD_INDEX, REGISTRO-2026-10-*,
     RELATORIO_IMPACTO_*) foram mantidos como trilha de auditoria imutavel; a
     aposentadoria esta registrada neste handoff e no goldfish report"
-referencias_nao_resolviveis:
-  - llm/strata_client.py
-  - scripts/ops/strata_local_node.py
-  - .agents/skills/strata-inference-engine/SKILL.md
-  - tests/test_strata_client.py
-  - scripts/ops/Start-StrataNode.ps1
 revisoes_de_ancora:
   - registro: auditoria-2026-10-08-integralidade-backend
     caminhos:
@@ -481,6 +475,13 @@ referencias:
   - review: reports/reviews/goldfish_review_20261113.md
   - registro: reports/REGISTRO-2026-11-12-arquitetura-s1-s2-llama-vulkan.md
   - registro: reports/REGISTRO-2026-10-06-strata-moe-125b-e-dashboard-nexus.md
+referencias_nao_resolviveis:
+  - .agents/skills/strata-inference-engine/SKILL.md
+  - engine/llm_api.py
+  - llm/strata_client.py
+  - scripts/ops/Start-StrataNode.ps1
+  - scripts/ops/strata_local_node.py
+  - tests/test_strata_client.py
 ---
 
 # HANDOFF — Aposentadoria do eixo Strata e fecho de sessao (2026-11-13)

@@ -144,6 +144,8 @@ nao_verificado:
   - nenhum clone limpo com download LFS foi realizado
   - o scan verificado do plugin Claude Security nao rodou pois o workflow exigido nao esta exposto nesta sessao
 supersede: null
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
 ---
 
 # Auditoria comparativa — integridade do Site e integração Antigravity

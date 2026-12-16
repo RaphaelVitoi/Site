@@ -763,17 +763,20 @@ async def _s1_probe_flash_lite(
     state: Any,
     questions: dict[str, Any],
 ) -> dict[str, Any]:
-    from llm.gemini import call_gemini_flash_lite  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+    from llm.client import FleumaLLMClient, fleuma_client  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
 
     system, user = _s1_probe_prompts(state, questions)
     t0 = time.perf_counter()
-    text, usage = await call_gemini_flash_lite(
-        session,
+    client = FleumaLLMClient(session_factory=lambda: session) if session is not None else fleuma_client
+    resp = await client.complete(
         user,
-        system_prompt=system,
+        system,
+        tier_order=("gemini",),
+        model_overrides={"gemini": _S1_FLASH_MODEL},
         require_json=True,
-        client_timeout=aiohttp.ClientTimeout(total=90),
+        timeout_s=90.0,
     )
+    text, usage = resp.text, resp.usage
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     answers = _s1_probe_parse_answers(text)
     out: dict[str, Any] = {

@@ -44,6 +44,8 @@ nao_verificado:
   - o comportamento do roteador sob carga real de IDE, com streaming e tool calling
   - nenhuma chamada a provedor de nuvem foi feita; as chaves deste ambiente seguem revogadas
 supersede: null
+referencias_nao_resolviveis:
+  - llm/routing_policy.py
 ---
 
 # Disco, uma extensão, e um roteador que trocava de motor sem avisar

@@ -17,6 +17,8 @@ nao_verificado:
   - nao medi taxa de sucesso real por modelo por classe; nao ha serie historica
   - nao verifiquei se llm/routing.py (paradigma competitivo) tem lacuna analoga
 supersede: null
+referencias_nao_resolviveis:
+  - llm/routing_policy.py
 ---
 
 # POSTULADO-002 — `estimar_roi` nao distingue ganho relevante de ganho irrelevante

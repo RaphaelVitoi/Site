@@ -212,6 +212,11 @@ verificado:
 nao_verificado:
   - Subida real dos containers Docker de infra/docker-compose.yml (Docker Desktop ausente no PATH desta estacao)
   - Consulta Cypher direta em Neo4j Aura Query API v2 (OAuth2 Control Plane validado; senha Basic de banco NEO4J_AURA_PASSWORD opcional nao fornecida)
+referencias_nao_resolviveis:
+  - core/subagents_mesh.py
+  - llm/free_router.py
+  - llm/local_llama_client.py
+  - llm/providers.py
 ---
 
 # Registro de Upgrade da Malha Agentica, Rotacao HKCU/HKLM e Integracoes SOTA

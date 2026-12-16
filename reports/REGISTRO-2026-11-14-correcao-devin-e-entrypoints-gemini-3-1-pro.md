@@ -994,6 +994,9 @@ nao_verificado:
   - O historico antigo em docs/reports/AUDITORIA_SISTEMA_20260328.md,
     docs/tasks/RELATORIO_VERIFICACAO_AUDITORIA_20260328.md, reports/ e
     docs/archive/ foi preservado intacto sem reescrita retroativa
+referencias_nao_resolviveis:
+  - llm/adapters.py
+  - tests/test_model_registry.py
 ---
 
 # REGISTRO - Correcao Devin (Pragmatica) e Entrypoints/Escopo do Gemini 3.1 Pro (2026-11-14)

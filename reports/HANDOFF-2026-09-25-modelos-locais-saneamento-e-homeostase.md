@@ -45,6 +45,8 @@ revisoes_de_ancora:
       - llm/local_llama_client.py
       - scripts/ops/Start-LocalLlama.ps1
     parecer: "Revisado e mantido valido. Calibracao de VRAM e sanitizacao concluidas com 100% de paridade."
+referencias_nao_resolviveis:
+  - llm/local_llama_client.py
 ---
 
 # RELATORIO OFICIAL DE HANDOFF: CLUSTER LOCAL LLAMA.CPP, SANEAMENTO DE SKILLS E HOMEOSTASE PLENA

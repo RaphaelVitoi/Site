@@ -1,0 +1,512 @@
+"""Motor unificado de pools de credenciais, higiene SSOT e circuit breaker (Fleuma / Site).
+
+Centraliza leitura de os.environ + Registro Windows (HKCU/HKLM), fingerprint sha8,
+mascaramento sem segredo em claro, SSOT ``data/credential_registry.json`` e rotacao
+das 44+ chaves com circuit breaker 401/403 (revogacao), 402 (1800s), 429 (chave, modelo
+e projeto GCP compartilhado 913870412920) e 5xx (15s).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from functools import lru_cache
+import hashlib
+import json
+import logging
+import os
+from pathlib import Path
+import re
+import sys
+import threading
+import time
+from typing import Any
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_COOLDOWN_429_S: float = 60.0
+DEFAULT_COOLDOWN_429_DECISION_S: float = 45.0
+DEFAULT_COOLDOWN_402_S: float = 1800.0
+DEFAULT_COOLDOWN_5XX_S: float = 15.0
+DEFAULT_GCP_PROJECT_ID: str = "projects/913870412920"
+DEFAULT_GCP_PROJECT_NAME: str = "original-498419"
+
+REGISTRY_PATH: Path = Path(__file__).resolve().parents[1] / "data" / "credential_registry.json"
+RE_OPENROUTER_TIER = re.compile(r"^OPENROUTER_TIER(?P<tier>[1-4])_KEY_(?P<idx>\d+)$")
+NAMED_OPENROUTER_KEY_VARS: tuple[str, ...] = (
+    "OPENROUTER_ANTIGRAVITY_KEY",
+    "OPENROUTER_DEVIN_KEY",
+    "OPENROUTER_HERMES_KEY",
+    "OPENROUTER_GEMINI_IMAGE_KEY",
+    "OPENROUTER_GEMINI_TRANSLATE_KEY",
+    "OPENROUTER_GEMINI_TTS_KEY",
+    "OPENROUTER_GEMINI_VIDEO_KEY",
+)
+DEDICATED_OPENROUTER_VARS: tuple[str, ...] = (
+    "OPENROUTER_ANTIGRAVITY_KEY",
+    "OPENROUTER_DEVIN_KEY",
+    "OPENROUTER_HERMES_KEY",
+)
+AUXILIARY_GEMINI_KEY_VARS: tuple[str, ...] = (
+    "GEMINI_IMAGE_KEY",
+    "GEMINI_TRANSLATE_KEY",
+    "GEMINI_TTS_KEY",
+    "GEMINI_VIDEO_KEY",
+)
+DECISION_FALLBACK_VARS: tuple[str, ...] = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_API_KEY")
+MEDIA_MODALITIES: tuple[str, ...] = ("tts", "video", "image", "translate")
+MEDIA_PROVIDERS: tuple[str, ...] = ("aistudio", "openrouter")
+MEDIA_PROVIDER_TEMPLATES: dict[str, str] = {"aistudio": "GEMINI_{MOD}_KEY", "openrouter": "OPENROUTER_GEMINI_{MOD}_KEY"}
+MEDIA_PROVIDER_FALLBACKS: dict[str, tuple[str, ...]] = {
+    "aistudio": ("GEMINI_API_KEY", "GOOGLE_API_KEY"),
+    "openrouter": ("OPENROUTER_API_KEY",),
+}
+_PLACEHOLDERS: tuple[str, ...] = ("SUA_CHAVE", "YOUR_KEY", "PLACEHOLDER")
+
+
+def key_sha8(secret: str) -> str:
+    """Fingerprint deterministico de 8 hex chars (zero exposicao do segredo)."""
+    return hashlib.sha256(secret.encode("utf-8")).hexdigest()[:8] if secret else ""
+
+
+def is_real_key_value(value: str, *, min_len: int = 12) -> bool:
+    v = (value or "").strip()
+    return len(v) >= min_len and not any(m in v.upper() for m in _PLACEHOLDERS)
+
+
+def normalize_model_key(model: str | None) -> str:
+    return model.strip().lower().removeprefix("models/") if model else ""
+
+
+def mask_secret(_name: str, value: str | None, *, is_secret: bool = True) -> str:
+    if value is None:
+        return "<unset>"
+    if not value:
+        return "<empty>"
+    if not is_secret:
+        return value
+    return f"{value[:10]}...{value[-4:]}" if len(value) >= 20 else f"<masked len={len(value)}>"
+
+
+@lru_cache(maxsize=1)
+def load_credential_registry() -> dict[str, Any]:
+    """Carrega o SSOT canonico de credenciais (data/credential_registry.json)."""
+    return json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
+
+
+def read_winreg_hive(root: int, subkey: str, *, ignore_vars: frozenset[str] = frozenset()) -> dict[str, str]:
+    out: dict[str, str] = {}
+    if sys.platform != "win32":
+        return out
+    try:
+        import winreg  # noqa: PLC0415
+
+        with winreg.OpenKey(root, subkey) as reg_key:
+            idx = 0
+            while True:
+                try:
+                    name, val, _ = winreg.EnumValue(reg_key, idx)
+                    idx += 1
+                    if name and name not in ignore_vars:
+                        out[name] = "" if val is None else str(val)
+                except OSError:
+                    break
+    except (ImportError, OSError):
+        pass
+    return out
+
+
+def read_registry_pair(*, ignore_vars: frozenset[str] = frozenset()) -> tuple[dict[str, str], dict[str, str]]:
+    if sys.platform != "win32":
+        return {}, {}
+    try:
+        import winreg  # noqa: PLC0415
+
+        return (
+            read_winreg_hive(winreg.HKEY_CURRENT_USER, "Environment", ignore_vars=ignore_vars),
+            read_winreg_hive(
+                winreg.HKEY_LOCAL_MACHINE,
+                r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment",
+                ignore_vars=ignore_vars,
+            ),
+        )
+    except ImportError:
+        return {}, {}
+
+
+def read_windows_registry_env(env_map: dict[str, str], *, prefixes: tuple[str, ...] | None = None) -> None:
+    """Mescla HKCU -> HKLM em ``env_map`` sem sobrescrever ``os.environ``."""
+    hkcu, hklm = read_registry_pair()
+    for hive in (hkcu, hklm):
+        for name, val in hive.items():
+            if val and (prefixes is None or name.upper().startswith(prefixes)):
+                env_map.setdefault(name, val)
+
+
+@dataclass
+class KeyRecord:
+    """Estado de saude, latencia EMA (0.7/0.3) e circuit breaker de uma chave."""
+
+    key: str
+    group: str
+    index: int
+    provider: str = ""
+    project_id: str = ""
+    attempts: int = 0
+    successes: int = 0
+    failures: int = 0
+    consecutive_failures: int = 0
+    avg_latency_ms: float = 250.0
+    blocked_until: float = 0.0
+    model_blocked_until: dict[str, float] = field(default_factory=dict)
+    is_revoked: bool = False
+    sha8: str = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.sha8 = key_sha8(self.key)
+
+    def is_available(self, now: float, model: str | None = None) -> bool:
+        if self.is_revoked or now < self.blocked_until:
+            return False
+        norm = normalize_model_key(model)
+        return not (norm and now < self.model_blocked_until.get(norm, 0.0))
+
+    def health_score(self, now: float, model: str | None = None) -> float:
+        if self.is_revoked:
+            return -1000.0
+        if not self.is_available(now, model=model):
+            return -500.0
+        if self.attempts == 0:
+            return 80.0
+        rate = (self.successes / self.attempts) * 100.0
+        return max(0.0, rate - min(self.avg_latency_ms / 100.0, 30.0) - min(self.consecutive_failures * 15.0, 50.0))
+
+    def record_success(self, latency_ms: float | None = None, model: str | None = None) -> None:
+        self.attempts += 1
+        self.successes += 1
+        self.consecutive_failures = 0
+        self.blocked_until = 0.0
+        if norm := normalize_model_key(model):
+            self.model_blocked_until.pop(norm, None)
+        if latency_ms is not None:
+            self.avg_latency_ms = (self.avg_latency_ms * 0.7) + (latency_ms * 0.3)
+
+    def record_failure(
+        self,
+        now: float,
+        *,
+        status_code: int = 500,
+        retry_after_s: float = 0.0,
+        default_429_s: float = DEFAULT_COOLDOWN_429_S,
+        model: str | None = None,
+    ) -> None:
+        self.attempts += 1
+        self.failures += 1
+        self.consecutive_failures += 1
+        norm = normalize_model_key(model)
+        if status_code in (401, 403):
+            self.is_revoked = True
+        elif status_code == 402:
+            self.blocked_until = max(self.blocked_until, now + DEFAULT_COOLDOWN_402_S)
+        elif status_code == 429:
+            until = now + (retry_after_s if retry_after_s > 0 else default_429_s)
+            if norm:
+                self.model_blocked_until[norm] = max(self.model_blocked_until.get(norm, 0.0), until)
+            else:
+                self.blocked_until = max(self.blocked_until, until)
+        elif status_code >= 500:
+            self.blocked_until = max(self.blocked_until, now + DEFAULT_COOLDOWN_5XX_S)
+
+
+def _append_unique(target: list[str], seen: set[str], raw: str, *, min_len: int = 12) -> None:
+    val = (raw or "").strip()
+    if is_real_key_value(val, min_len=min_len) and val not in seen:
+        target.append(val)
+        seen.add(val)
+
+
+def collect_openrouter_tier_keys(env_map: dict[str, str]) -> dict[int, list[str]]:
+    pools: dict[int, list[str]] = {1: [], 2: [], 3: [], 4: []}
+    numbered = [
+        (int(m.group("tier")), int(m.group("idx")), val.strip())
+        for name, val in env_map.items()
+        if is_real_key_value(val) and (m := RE_OPENROUTER_TIER.match(name.upper()))
+    ]
+    for tier, _idx, val in sorted(numbered, key=lambda x: (x[0], x[1])):
+        if val not in pools[tier]:
+            pools[tier].append(val)
+    known = {k for ks in pools.values() for k in ks}
+    _append_unique(pools[1 if not pools[1] else 4], known, env_map.get("OPENROUTER_API_KEY", ""))
+    for var_name in NAMED_OPENROUTER_KEY_VARS:
+        _append_unique(pools[4], known, env_map.get(var_name, ""))
+    return pools
+
+
+def collect_gemini_flash_keys(env_map: dict[str, str], *, include_auxiliary: bool = False) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for i in range(1, 21):
+        for prefix in ("GEMINI_API_KEY_", "GEMINI_FLASH_KEY_", "GEMINI_KEY_"):
+            _append_unique(out, seen, env_map.get(f"{prefix}{i}", ""), min_len=20)
+    _append_unique(out, seen, env_map.get("GEMINI_API_KEY", ""), min_len=20)
+    if include_auxiliary:
+        for var_name in AUXILIARY_GEMINI_KEY_VARS:
+            _append_unique(out, seen, env_map.get(var_name, ""), min_len=20)
+    return out
+
+
+def collect_decision_keys(env_map: dict[str, str]) -> tuple[list[str], list[str]]:
+    ded: list[str] = []
+    seen_d: set[str] = set()
+    for i in range(1, 10):
+        _append_unique(ded, seen_d, env_map.get(f"DECISION_API_{i}", ""), min_len=20)
+    fb: list[str] = []
+    seen_f: set[str] = set()
+    for name in DECISION_FALLBACK_VARS:
+        _append_unique(fb, seen_f, env_map.get(name, ""), min_len=20)
+    return ded, fb
+
+
+def collect_media_keys(env_map: dict[str, str], modality: str) -> dict[str, list[str]]:
+    mod = modality.strip().lower()
+    if mod not in MEDIA_MODALITIES:
+        raise ValueError(f"Modalidade invalida '{modality}'. Aceitas: {MEDIA_MODALITIES}")
+    out: dict[str, list[str]] = {}
+    for prov, tmpl in MEDIA_PROVIDER_TEMPLATES.items():
+        base = tmpl.format(MOD=mod.upper())
+        ded: list[str] = []
+        seen: set[str] = set()
+        for nm in (base, *(f"{base}_{i}" for i in range(1, 6))):
+            _append_unique(ded, seen, env_map.get(nm, ""), min_len=20)
+        if not ded:
+            for fb in MEDIA_PROVIDER_FALLBACKS[prov]:
+                for nm in (fb, *(f"{fb}_{i}" for i in range(1, 6))):
+                    _append_unique(ded, seen, env_map.get(nm, ""), min_len=20)
+        out[prov] = ded
+    return out
+
+
+class UnifiedKeyPool:
+    """Pool unificado das 44+ credenciais com circuit breaker por chave, modelo e projeto GCP."""
+
+    def __init__(self, *, read_registry: bool = True, clock: Callable[[], float] = time.monotonic) -> None:
+        self._lock = threading.RLock()
+        self._clock = clock
+        self._groups: dict[str, list[KeyRecord]] = {}
+        self._by_sha8: dict[str, list[KeyRecord]] = {}
+        self._cursors: dict[str, int] = {}
+        self._project_blocked_until: dict[tuple[str, str], float] = {}
+        self.gcp_project_id: str = DEFAULT_GCP_PROJECT_ID
+        self.gcp_project_name: str = DEFAULT_GCP_PROJECT_NAME
+        self.reload(read_registry=read_registry)
+
+    def reload(self, *, read_registry: bool = True, env_override: dict[str, str] | None = None) -> None:
+        env_map: dict[str, str] = dict(env_override) if env_override is not None else dict(os.environ)
+        if read_registry and env_override is None:
+            read_windows_registry_env(env_map)
+        gcp_id = (
+            env_map.get("GEMINI_PROJECT_ID", "").strip()
+            or env_map.get("GCP_PROJECT_NUMBER", "").strip()
+            or env_map.get("GOOGLE_CLOUD_PROJECT_NUMBER", "").strip()
+            or DEFAULT_GCP_PROJECT_ID
+        )
+        gcp_name = (
+            env_map.get("GEMINI_PROJECT_NAME", "").strip()
+            or env_map.get("GCP_PROJECT_ID", "").strip()
+            or DEFAULT_GCP_PROJECT_NAME
+        )
+        or_tiers = collect_openrouter_tier_keys(env_map)
+        gem_flash = collect_gemini_flash_keys(env_map, include_auxiliary=read_registry and env_override is None)
+        dec_ded, dec_fb = collect_decision_keys(env_map)
+        or_ded, seen_od = [], set()
+        for nm in DEDICATED_OPENROUTER_VARS:
+            _append_unique(or_ded, seen_od, env_map.get(nm, ""))
+        ollama_keys, seen_ol = [], set()
+        for nm in ("OLLAMA_API_KEY", "OLLAMA_CLOUD_KEY"):
+            _append_unique(ollama_keys, seen_ol, env_map.get(nm, ""), min_len=12)
+        pref = (env_map.get("MEDIA_POOL_PROVIDER") or "auto").strip().lower()
+        media_order = (
+            MEDIA_PROVIDERS if pref not in MEDIA_PROVIDERS else (pref, *(p for p in MEDIA_PROVIDERS if p != pref))
+        )
+
+        new_groups: dict[str, list[KeyRecord]] = {
+            f"openrouter_t{t}": [
+                KeyRecord(k, f"openrouter_t{t}", i + 1, "openrouter", avg_latency_ms=500.0)
+                for i, k in enumerate(or_tiers[t])
+            ]
+            for t in (1, 2, 3, 4)
+        }
+        new_groups["openrouter_dedicated"] = [
+            KeyRecord(k, "openrouter_dedicated", i + 1, "openrouter", avg_latency_ms=500.0)
+            for i, k in enumerate(or_ded)
+        ]
+        new_groups["gemini_flash_lite"] = [
+            KeyRecord(k, "gemini_flash_lite", i + 1, "aistudio", gcp_id) for i, k in enumerate(gem_flash)
+        ]
+        new_groups["gemini_decision"] = [
+            KeyRecord(k, "gemini_decision", i + 1, "aistudio", gcp_id) for i, k in enumerate(dec_ded)
+        ]
+        new_groups["gemini_decision_fallback"] = [
+            KeyRecord(k, "gemini_decision_fallback", i + 1, "aistudio", gcp_id) for i, k in enumerate(dec_fb)
+        ]
+        for mod in MEDIA_MODALITIES:
+            per_prov = collect_media_keys(env_map, mod)
+            new_groups[f"media_{mod}"] = [
+                KeyRecord(k, f"media_{mod}", idx, prov, gcp_id if prov == "aistudio" else "")
+                for idx, (prov, k) in enumerate(((p, key) for p in media_order for key in per_prov.get(p, [])), 1)
+            ]
+        new_groups["ollama_cloud"] = [
+            KeyRecord(k, "ollama_cloud", i + 1, "ollama_cloud") for i, k in enumerate(ollama_keys)
+        ]
+
+        by_sha8: dict[str, list[KeyRecord]] = {}
+        for recs in new_groups.values():
+            for rec in recs:
+                by_sha8.setdefault(rec.sha8, []).append(rec)
+        with self._lock:
+            self.gcp_project_id, self.gcp_project_name = gcp_id, gcp_name
+            self._groups, self._by_sha8 = new_groups, by_sha8
+            for g in new_groups:
+                self._cursors.setdefault(g, 0)
+
+    def _is_project_blocked(self, project_id: str, now: float, model: str | None = None) -> bool:
+        if not project_id:
+            return False
+        if now < self._project_blocked_until.get((project_id, "*"), 0.0):
+            return True
+        norm = normalize_model_key(model)
+        return bool(norm and now < self._project_blocked_until.get((project_id, norm), 0.0))
+
+    def mark_project_cooldown(
+        self, project_id: str | None = None, *, cooldown_s: float = DEFAULT_COOLDOWN_429_S, model: str | None = None
+    ) -> None:
+        pid, scope, now = project_id or self.gcp_project_id, normalize_model_key(model) or "*", self._clock()
+        with self._lock:
+            self._project_blocked_until[(pid, scope)] = max(
+                self._project_blocked_until.get((pid, scope), 0.0), now + cooldown_s
+            )
+        logger.warning("[KEY POOL] Cooldown projeto GCP (%s, escopo=%s) ativo por %.1fs.", pid, scope, cooldown_s)
+
+    def is_project_available(self, project_id: str | None = None, model: str | None = None) -> bool:
+        with self._lock:
+            return not self._is_project_blocked(project_id or self.gcp_project_id, self._clock(), model=model)
+
+    def group_keys(self, group: str) -> list[str]:
+        with self._lock:
+            return [r.key for r in self._groups.get(group, ())]
+
+    def total_keys(self, group: str | None = None) -> int:
+        with self._lock:
+            return len(self._groups.get(group, ())) if group is not None else len(self._by_sha8)
+
+    def available_count(self, group: str, *, model: str | None = None) -> int:
+        now = self._clock()
+        with self._lock:
+            return sum(
+                1
+                for r in self._groups.get(group, ())
+                if r.is_available(now, model=model) and not self._is_project_blocked(r.project_id, now, model=model)
+            )
+
+    def acquire(
+        self, group: str, *, model: str | None = None, fallback_groups: tuple[str, ...] = (), adaptive: bool = True
+    ) -> KeyRecord | None:
+        now = self._clock()
+        with self._lock:
+            for g in (group, *fallback_groups):
+                recs = self._groups.get(g, ())
+                avail = [
+                    r
+                    for r in recs
+                    if r.is_available(now, model=model) and not self._is_project_blocked(r.project_id, now, model=model)
+                ]
+                if not avail:
+                    continue
+                cur = self._cursors.get(g, 0) % len(avail)
+                if adaptive:
+                    rotated = sorted(
+                        ((i, avail[(cur + i) % len(avail)]) for i in range(len(avail))),
+                        key=lambda it: (-round(it[1].health_score(now, model=model), 3), it[0]),
+                    )
+                    chosen = rotated[0][1]
+                else:
+                    chosen = avail[cur]
+                self._cursors[g] = (cur + 1) % max(1, len(recs))
+                return chosen
+        return None
+
+    def mark_success(self, key: str, *, latency_ms: float | None = None, model: str | None = None) -> None:
+        with self._lock:
+            for rec in self._by_sha8.get(key_sha8(key), ()):
+                rec.record_success(latency_ms=latency_ms, model=model)
+
+    def mark_failure(
+        self,
+        key: str,
+        *,
+        status_code: int = 500,
+        retry_after_s: float = 0.0,
+        model: str | None = None,
+        project_scope: bool = False,
+    ) -> None:
+        now, affected = self._clock(), set()
+        with self._lock:
+            for rec in self._by_sha8.get(key_sha8(key), ()):
+                d429 = (
+                    DEFAULT_COOLDOWN_429_DECISION_S
+                    if rec.group.startswith("gemini_decision")
+                    else DEFAULT_COOLDOWN_429_S
+                )
+                rec.record_failure(
+                    now, status_code=status_code, retry_after_s=retry_after_s, default_429_s=d429, model=model
+                )
+                if project_scope and status_code == 429 and rec.project_id:
+                    affected.add(rec.project_id)
+        for pid in affected:
+            self.mark_project_cooldown(
+                pid, cooldown_s=retry_after_s if retry_after_s > 0 else DEFAULT_COOLDOWN_429_S, model=model
+            )
+
+    def telemetry(self, group: str | None = None, *, model: str | None = None) -> list[dict[str, Any]]:
+        now = self._clock()
+        with self._lock:
+            groups = (group,) if group is not None else tuple(self._groups.keys())
+            return [
+                {
+                    "group": r.group,
+                    "index": r.index,
+                    "provider": r.provider,
+                    "sha8": r.sha8,
+                    "attempts": r.attempts,
+                    "successes": r.successes,
+                    "failures": r.failures,
+                    "avg_latency_ms": round(r.avg_latency_ms, 1),
+                    "available": r.is_available(now, model=model)
+                    and not self._is_project_blocked(r.project_id, now, model=model),
+                    "is_revoked": r.is_revoked,
+                    "health_score": round(r.health_score(now, model=model), 1),
+                }
+                for g in groups
+                for r in self._groups.get(g, ())
+            ]
+
+    def telemetry_overview(self) -> dict[str, dict[str, int]]:
+        now = self._clock()
+        with self._lock:
+            return {
+                g: {
+                    "total": len(recs),
+                    "available": sum(
+                        1 for r in recs if r.is_available(now) and not self._is_project_blocked(r.project_id, now)
+                    ),
+                    "revoked": sum(1 for r in recs if r.is_revoked),
+                }
+                for g, recs in self._groups.items()
+            }
+
+
+unified_key_pool = UnifiedKeyPool()
+
+
+def get_key_pool() -> UnifiedKeyPool:
+    return unified_key_pool

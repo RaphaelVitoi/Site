@@ -42,7 +42,7 @@ def test_nenhuma_constante_de_modelo_duplicada_entre_modulos():
     sem nenhum sinal."""
     por_modulo = {
         p.relative_to(RAIZ).as_posix(): _constantes_de_modelo(p)
-        for p in (RAIZ / "core" / "config.py", RAIZ / "task_executor.py")
+        for p in (RAIZ / "core" / "config.py", RAIZ / "archive" / "nexus_v8" / "task_executor.py")
     }
     vistos: dict[str, tuple[str, str]] = {}
     for modulo, consts in por_modulo.items():

@@ -1202,17 +1202,38 @@ async def _cli_query(argv: list, _manager: QueueManager) -> None:
 
 async def _cli_gemini_health(argv: list, manager: QueueManager) -> None:
     window_minutes = int(argv[2]) if len(argv) > 2 else 1440
+    from llm.key_observatory import collect_observatory_snapshot  # noqa: PLC0415
+
+    snapshot = await collect_observatory_snapshot(manager, live=False)
     print(
         json.dumps(
-            await _cmd_run_gemini_health(manager, window_minutes),
+            {
+                "source": "llm.key_observatory.collect_observatory_snapshot",
+                "window_minutes": window_minutes,
+                "snapshot": snapshot,
+            },
             indent=2,
             ensure_ascii=True,
+            default=str,
         )
     )
 
 
-async def _cli_check_keys(_argv: list, manager: QueueManager) -> None:
-    await _cmd_verify_keys(manager)
+async def _cli_check_keys(_argv: list, _manager: QueueManager) -> None:
+    from llm.key_pool import get_key_pool  # noqa: PLC0415
+
+    pool = get_key_pool()
+    print(
+        json.dumps(
+            {
+                "source": "llm.key_pool.get_key_pool",
+                "telemetry_overview": pool.telemetry_overview(),
+            },
+            indent=2,
+            ensure_ascii=True,
+            default=str,
+        )
+    )
 
 
 _AUDIT_BOOL_FLAGS: dict[str, str] = {
@@ -1413,27 +1434,6 @@ def _cli_ai_simulate(argv: list, _manager: QueueManager) -> None:
         print(f"Subcomando AI desconhecido: {subcmd}")
 
 
-def _cli_voice(argv: list, manager: QueueManager) -> None:  # noqa: ARG001 - contrato comum dos handlers _cli_*
-    from scripts.cli.nexus_voice import speak_text
-
-    text = (
-        argv[2]
-        if len(argv) > 2 and not argv[2].startswith("-")
-        else "Sistema SOTA v7.0 GOLD operando com sintese de voz padrao ouro em portugues do Brasil sob governanca de Raphael Vitoi."
-    )
-    voice = "pt-BR-FranciscaNeural"
-    if "--voice" in argv:
-        idx = argv.index("--voice")
-        if idx + 1 < len(argv):
-            voice = argv[idx + 1]
-    elif "-v" in argv:
-        idx = argv.index("-v")
-        if idx + 1 < len(argv):
-            voice = argv[idx + 1]
-    no_play = "--no-play" in argv
-    speak_text(text, voice=voice, play=not no_play)
-
-
 # Registro canonico de comandos do fallback CLI. Vive no nivel do modulo para
 # que testes de contrato (tests/test_task_dispatch_contract.py) possam
 # verificar que todo comando invocado por do.ps1/task_executor resolve de
@@ -1450,19 +1450,16 @@ _COMMAND_HANDLERS = {
     "db-key-health": _cli_db_key_health,
     "db-fallback-stats": _cli_db_fallback_stats,
     "fallback-stats": _cli_db_fallback_stats,
-    "nexus-fallback": _cli_db_fallback_stats,
     "db-fallback-prune": _cli_db_fallback_prune,
     "fallback-prune": _cli_db_fallback_prune,
     "db-fallback-prune-legacy": _cli_db_fallback_prune_legacy,
     "fallback-prune-legacy": _cli_db_fallback_prune_legacy,
     "db-rate-limits": _cli_db_rate_limits,
     "rate-limits": _cli_db_rate_limits,
-    "nexus-rate-limits": _cli_db_rate_limits,
     "watchdog": _cli_watchdog,
     "watchdog-stats": _cli_watchdog,
     "db-route-health": _cli_db_route_health,
     "route-health": _cli_db_route_health,
-    "nexus-route-health": _cli_db_route_health,
     "get": _cli_get,
     "db-retry": _cli_retry,
     "retry": _cli_retry,
@@ -1477,7 +1474,6 @@ _COMMAND_HANDLERS = {
     "db-get-agent-report": _cli_db_get_agent_report,
     "db-mermaid-graph": _cli_db_mermaid_graph,
     "db-commands": _cli_db_commands,
-    "autonomy": _cli_autonomy,
     "ingest": _cli_ingest,
     "query": _cli_query,
     "gemini-health": _cli_gemini_health,
@@ -1488,10 +1484,7 @@ _COMMAND_HANDLERS = {
     "nexus-audit-keys": _cli_audit_keys,
     "skills": _cli_skills,
     "health": _cli_health,
-    "worker": _cli_worker,
-    "worker-api": _cli_worker,
     "ai-simulate": _cli_ai_simulate,
-    "voice": _cli_voice,
 }
 
 

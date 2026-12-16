@@ -141,7 +141,9 @@ def _resolver_modelos(manifesto: dict) -> dict:
     try:
         from llm.routing_policy import rotear  # noqa: PLC0415
     except Exception:  # noqa: BLE001 - configuracao nao pode falhar por isto
-        logger.warning("[ROTEAMENTO] llm.routing_policy indisponivel; usando primary_model do manifesto.")
+        logger.warning(
+            "[ROTEAMENTO] llm.routing_policy indisponivel (arquivado na 3B-2); usando primary_model do manifesto. Stub 3B-2: destino do roteamento por agente fica para a tabela B (prazo: proximo hop que tocar core.config)."
+        )
         return {f"@{n}": d.get("primary_model") for n, d in manifesto.items()}
 
     resolvido, sem_rota, sem_modelo = {}, [], []
@@ -298,6 +300,25 @@ def _reload_agents_manifest() -> bool:
     # pylint: disable=global-statement
     global AGENTS_MANIFEST, INTENT_MAP, AGENT_ROUTING_MAP, AGENT_COLOR_MAP, VALID_AGENTS, AGENT_SOURCE
     global AGENT_MODEL_MAP
+    if not PATH_AGENTS_MANIFEST.exists():
+        logger.warning(
+            "[RESILIENCIA] %s ausente (manifesto aposentado). Aplicando fallback de emergencia.",
+            PATH_AGENTS_MANIFEST,
+        )
+        intent_map_disk = load_json_config(PATH_INTENTMAP, {})
+        AGENT_SOURCE = str(PATH_INTENTMAP)
+        AGENT_ROUTING_MAP = dict.fromkeys(intent_map_disk, "fast_operations")
+        AGENT_COLOR_MAP = dict.fromkeys(intent_map_disk, "white")
+        VALID_AGENTS = list(intent_map_disk.keys())
+        AGENTS_MANIFEST = {
+            name.lstrip("@"): {"routing_pattern": data.get("pattern")} for name, data in intent_map_disk.items()
+        }
+        INTENT_MAP = {f"@{n}": {"pattern": d.get("routing_pattern", "")} for n, d in AGENTS_MANIFEST.items()}
+        logger.info(
+            "[HOT-RELOAD] Agents Manifest ausente; fallback intentmap. %d agentes sincronizados.",
+            len(VALID_AGENTS),
+        )
+        return bool(VALID_AGENTS)
     try:
         mtime = PATH_AGENTS_MANIFEST.stat().st_mtime
         if _CONFIG_MTIME.get("agents_manifest") != mtime:

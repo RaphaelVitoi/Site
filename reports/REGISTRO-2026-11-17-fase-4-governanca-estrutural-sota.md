@@ -46,7 +46,6 @@ nao_verificado:
   - "Portao completo de pre-commit (sota:audit + suite integral) executado no commit desta fase; verificacao focada anterior: 40/40 governanca/skills, 6/6 catalogo, pyright 0 erros no teste novo"
   - "Fase 5 do plano de auditoria (coverage gate, benchmark de claims, caracterizacao de contratos) segue planejada, nao executada"
   - "docs/ e .claude/ podem conter outras copias historicas do roster de tiers em relatorios datados; sao registro do passado e nao foram reescritos -- apenas ponteiros vivos foram corrigidos"
-referencias_nao_resolviveis: []
 revisoes_de_ancora:
   - registro: auditoria-2026-09-03-trabalho-do-gemini-3-8-flash
     caminhos:
@@ -196,6 +195,8 @@ revisoes_de_ancora:
     caminhos:
       - docs/GOVERNANCA_PIRAMIDAL_SOTA.md
     parecer: "Revisado em 2026-11-17. Fase 4 da auditoria SOTA de governanca: docs/GOVERNANCA_PIRAMIDAL_SOTA.md teve drift reconciliado -- nomes de agentes inexistentes (@arquiteto/@cientista/@guardiao/@redator) substituidos por ponteiro ao roster canonico em data/agents_manifest.json, contagens versionadas em prosa (testes/rotas) removidas do no do Quality Gate, linha de tabela com celula quebrada reconstruida, exemplo de assinatura atualizado para a anatomia vigente de 5 campos, e tag Ollama nao inventariada marcada como pendente de validacao. A secao 1 passou a declarar que o roster de membros vive em data/model_catalog.json. A matriz de especialidades/mitigacoes, que e o objeto deste documento, permanece."
+referencias_nao_resolviveis:
+  - engine/cognitive.py
 ---
 
 # Fase 4 — Governança estrutural (auditoria SOTA)

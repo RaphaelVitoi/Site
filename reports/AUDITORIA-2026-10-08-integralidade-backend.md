@@ -19,8 +19,6 @@ caminhos:
   - requirements.txt
   - scripts/ops/avaliar_impacto_sessao.py
   - worker/loop.py
-referencias_nao_resolviveis:
-  - math/rio_extended.py
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
@@ -46,6 +44,13 @@ verificado:
 nao_verificado:
   - "execucao distribuida multi-worker sob alta concorrencia sustentada (100+ reqs/s) em cluster fisico heterogeneo"
   - "comportamento sob corrupcao permanente de disco no arquivo fisico tasks.db do SQLite"
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - llm/openrouter_pool.py
+  - math/rio_extended.py
+  - scripts/ops/avaliar_impacto_sessao.py
+  - tests/test_auditoria_backend_remediation_2026_10.py
+  - worker/loop.py
 ---
 
 # Relatorio Oficial de Auditoria: Integralidade do Backend

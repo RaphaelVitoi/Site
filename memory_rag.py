@@ -20,9 +20,7 @@ import unicodedata
 import aiofiles
 import orjson
 
-from llm.budget import GEMINI_KEYS, OPENROUTER_KEYS
-from llm.gemini import call_gemini
-from llm.openrouter import call_openrouter
+from llm.client import fleuma_client
 from llm.session import get_global_http_session
 from memory.rag.embeddings import (
     DEFAULT_MRL_DIM,
@@ -743,36 +741,23 @@ class MemoryRAG:
         await self._purge_obsolete_memories(all_generated_ids)
 
     async def _fetch_expanded_query(self, session, system_prompt: str, user_prompt: str) -> str:
-        if GEMINI_KEYS:
-            try:
-                logger.info("[RAG] Tentando expansao de query via Gemini (Free Tier)...")
-                response, _ = await call_gemini(
-                    session,
-                    "gemini-3.5-flash-lite",
-                    system_prompt,
-                    user_prompt,
-                    GEMINI_KEYS[0],
-                )
-                return response
-            except Exception as e:  # noqa: BLE001
-                logger.warning(
-                    f"[RAG] Falha na expansao via Gemini (Free Tier): {e}. Tentando fallback para OpenRouter."
-                )
-
-        if OPENROUTER_KEYS:
-            try:
-                logger.info("[RAG] Tentando expansao de query via OpenRouter (Fallback)...")
-                response, _ = await call_openrouter(
-                    session,
-                    "google/gemini-3.5-flash-lite",
-                    system_prompt,
-                    user_prompt,
-                    OPENROUTER_KEYS[0],
-                )
-                return response
-            except Exception as e:  # noqa: BLE001
-                logger.warning(f"[RAG] Falha na expansao via OpenRouter: {e}.")
-        return ""
+        _ = session  # preservado por retrocompatibilidade de assinatura; sessao gerida por fleuma_client
+        try:
+            resp = await fleuma_client.complete(
+                user_prompt,
+                system_prompt,
+                tier_order=("gemini", "openrouter"),
+                model_overrides={
+                    "gemini": "gemini-3.5-flash-lite",
+                    "openrouter": "google/gemini-3.5-flash-lite",
+                },
+                openrouter_tier=3,
+                max_tokens=512,
+            )
+            return resp.text
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"[RAG] Falha na expansao de query via fleuma_client (Gemini->OpenRouter): {e}.")
+            return ""
 
     async def _expand_query(self, question: str) -> list[str]:
         """Usa um LLM rapido para gerar variacoes e palavras-chave da pergunta original."""
@@ -1199,34 +1184,24 @@ class MemoryRAG:
             return await self._zero_latency_lexical_fallback()
 
     async def _extract_causal_graph(self, session, system_prompt: str, user_prompt: str) -> str:
-        if GEMINI_KEYS:
-            try:
-                logger.info("[RAG] Forjando Grafo Causal (Knowledge Graph) via Gemini...")
-                response, _ = await call_gemini(
-                    session,
-                    "gemini-3.5-flash-lite",
-                    system_prompt,
-                    user_prompt,
-                    GEMINI_KEYS[0],
-                )
-                return response
-            except Exception as e:  # noqa: BLE001
-                logger.warning(f"[RAG] Falha na forja do Grafo Causal via Gemini: {e}")
-
-        if OPENROUTER_KEYS:
-            try:
-                logger.info("[RAG] Forjando Grafo Causal via OpenRouter (Fallback)...")
-                response, _ = await call_openrouter(
-                    session,
-                    "google/gemini-3.5-flash-lite",
-                    system_prompt,
-                    user_prompt,
-                    OPENROUTER_KEYS[0],
-                )
-                return response
-            except Exception as e:  # noqa: BLE001
-                logger.warning(f"[RAG] Falha na forja do Grafo Causal via OpenRouter: {e}")
-        return '{"nodes": [], "edges": []}'
+        _ = session  # preservado por retrocompatibilidade de assinatura; sessao gerida por fleuma_client
+        try:
+            resp = await fleuma_client.complete(
+                user_prompt,
+                system_prompt,
+                tier_order=("gemini", "openrouter"),
+                model_overrides={
+                    "gemini": "gemini-3.5-flash-lite",
+                    "openrouter": "google/gemini-3.5-flash-lite",
+                },
+                openrouter_tier=3,
+                max_tokens=1536,
+                require_json=True,
+            )
+            return resp.text
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"[RAG] Falha na forja do Grafo Causal via fleuma_client: {e}")
+            return '{"nodes": [], "edges": []}'
 
     async def query_causal_graph(self, question: str, n_results: int = 5) -> str:
         """SOTA: Extrai relacoes causais dinamicas (A -> B) para o Knowledge Graph."""

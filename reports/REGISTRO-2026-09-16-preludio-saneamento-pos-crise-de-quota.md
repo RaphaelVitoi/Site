@@ -156,6 +156,9 @@ pendencias:
 # Declarado em 2026-12-09: caminho arquivado pela auditoria de routing (archive/auditoria-routing-2026-12-09/); a citação histórica permanece como registro.
 referencias_nao_resolviveis:
   - engine/avatars/query_current.py
+  - scripts/cli/nexus.py
+  - tests/test_backend_hardening.py
+  - tests/test_routing_policy.py
 ---
 
 # Prelúdio — saneamento pós-crise de quota

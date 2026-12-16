@@ -1,4 +1,5 @@
 ---
+
 id: auditoria-2026-11-09-governanca-contexto-memoria-routing-cosmovisao
 tipo: auditoria
 escopo: governanca-contexto-memoria-routing-cosmovisao
@@ -20,7 +21,7 @@ config_medida:
   branch: master
   data_das_medicoes: '2026-11-09'
   toolchain: pytest + uv + record_gate.py
-  python: 3.14.9
+  python: 3.15.3
   so: Windows
 caminhos:
   - .claude/ARQUITETURA/HOLOGRAPHIC_ROUTING_PROTOCOL.md
@@ -33,6 +34,8 @@ caminhos:
   - memory/project/project_site_identity.md
   - reports/AUDITORIA-2026-11-09-governanca-contexto-memoria-routing-cosmovisao.md
   - task_log.md
+referencias_nao_resolviveis:
+  - llm/routing_policy.py
 ---
 
 # Auditoria  Governanca, Contexto, Memoria, Routing e Cosmovisao

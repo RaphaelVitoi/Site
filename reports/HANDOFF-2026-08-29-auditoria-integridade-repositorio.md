@@ -45,6 +45,8 @@ revisoes_de_ancora:
   - registro: auditoria-cwv-lighthouse-2026-09-01
     caminhos: [scripts/ops/cwv_gate.ps1]
     parecer: A ancora do handoff foi reavaliada no baseline atual; suas metricas permanecem limitadas a data original.
+referencias_nao_resolviveis:
+  - llm/routing_policy.py
 ---
 
 # HANDOFF — auditoria de integridade, qualidade e publicacao

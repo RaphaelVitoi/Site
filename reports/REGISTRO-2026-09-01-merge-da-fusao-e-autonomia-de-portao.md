@@ -151,6 +151,12 @@ revisoes_de_ancora:
       - scripts/cli/nexus.py
     parecer: >-
       Arrasto de merge, arquivo identico a origin/master. A correcao do guard que o registro ancora permanece como esta no lado remoto.
+referencias_nao_resolviveis:
+  - agents/context_builder.py
+  - agents/execution.py
+  - agents/prompts.py
+  - engine/cognitive.py
+  - worker/loop.py
 ---
 
 # Merge da fusao, e a vaga de warning que a autonomia exigia

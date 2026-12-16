@@ -43,6 +43,8 @@ decisoes:
   - não renovar a data da aprovação humana enquanto a decisão de 15/09 permanece válida até 15/10
   - aprovação de revisão humana de itens incompletos não dispensa nem cacheia a execução do axe em commits futuros
   - nenhuma das cinco pendências ativas foi declarada resolvida
+referencias_nao_resolviveis:
+  - tests/test_dashboard_notifications.py
 ---
 
 # Auditoria — relatório Terra 5.6 e gate CWV/A11y

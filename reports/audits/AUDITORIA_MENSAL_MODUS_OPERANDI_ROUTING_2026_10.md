@@ -33,6 +33,8 @@ nao_verificado:
   - "as rotas suspeitas foram CONTADAS, nao revalidadas: reconsulta ao fornecedor e ato humano e continua pendente."
   - "conteudo nao lido dos manuais ausentes: Site/MODUS_OPERANDI.md"
 supersede: null
+referencias_nao_resolviveis:
+  - llm/routing_policy.py
 ---
 # RELATORIO DE AUDITORIA MENSAL: MODUS OPERANDI & ROUTING SOTA v8.0 GOLD
 

@@ -16,6 +16,18 @@ def _should_use_winloop() -> bool:
     return os.environ.get("NEXUS_DISABLE_WINLOOP", "").strip().lower() not in {"1", "true", "yes"}
 
 
+def _silence_proactor_reset(loop: asyncio.AbstractEventLoop, context: dict[str, Any]) -> None:
+    """Silencia WinError 10054 inofensivo durante _call_connection_lost no Windows."""
+    exc = context.get("exception")
+    if isinstance(exc, (ConnectionResetError, OSError)) and getattr(exc, "winerror", None) == 10054:
+        return
+    handle_str = str(context.get("handle", ""))
+    message_str = str(context.get("message", ""))
+    if "_call_connection_lost" in handle_str or "_call_connection_lost" in message_str:
+        return
+    loop.default_exception_handler(context)
+
+
 def run_asyncio[T](coro: Coroutine[Any, Any, T]) -> T:
     """Executa uma corrotina raiz com winloop (libuv) no Windows quando disponivel."""
     if _should_use_winloop():

@@ -14,6 +14,7 @@ from typing import Any, cast
 from api.v1.server import start_api_server
 from database.queue_manager import QueueManager
 from monitoring.watchdog import system_watchdog
+from utils.event_loop import _silence_proactor_reset
 import task_executor as _task_executor
 from worker.loop import start_worker  # type: ignore[attr-defined]
 
@@ -79,18 +80,6 @@ def _install_shutdown_handlers(
                 logger.warning("Nao foi possivel restaurar handler de %s: %s", signum.name, error)
 
     return restore
-
-
-def _silence_proactor_reset(loop: asyncio.AbstractEventLoop, context: dict[str, Any]) -> None:
-    """Silencia WinError 10054 inofensivo durante _call_connection_lost no Windows."""
-    exc = context.get("exception")
-    if isinstance(exc, (ConnectionResetError, OSError)) and getattr(exc, "winerror", None) == 10054:
-        return
-    handle_str = str(context.get("handle", ""))
-    message_str = str(context.get("message", ""))
-    if "_call_connection_lost" in handle_str or "_call_connection_lost" in message_str:
-        return
-    loop.default_exception_handler(context)
 
 
 def _install_exception_handler(loop: asyncio.AbstractEventLoop) -> Callable[[], None]:

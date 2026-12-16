@@ -77,6 +77,12 @@ verificado:
 nao_verificado:
   - "Record-AgentCalibration.ps1 nao executado por exigir quorum minimo (>= 3) de sessoes elegiveis acumuladas no ledger apos o lastro de referencia"
   - "Ollama Cloud API endpoint remoto em modo offline sem sonda externa paga completa em todos os provedores pagos; sonda HTTP live executada especificamente no Tier 1 OpenRouter e sockets locais"
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - llm/ollama_cloud.py
+  - llm/openrouter_pool.py
+  - llm/orchestrator.py
+  - llm/providers.py
 ---
 
 # Handoff -- Sessao 2026-11-18 (Observatorio de Chaves/Pools, Paridade 87/87 HKCU/HKLM, Roteamento Bidirecional e Calibracao 9.5)

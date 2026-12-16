@@ -24,6 +24,11 @@ nao_verificado:
   - "Inferência remota real do microserviço Laya :8192 (serviço fora do ar na
     medição)"
   - "Comportamento sob carga concorrente de predict_batch"
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - llm/decision_pool.py
+  - llm/orchestrator.py
+  - llm/routing_policy.py
 ---
 
 # Auditoria — arquitetura System-1 do ecossistema

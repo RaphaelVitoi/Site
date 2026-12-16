@@ -66,6 +66,9 @@ revisoes_de_ancora:
       - tests/test_subagents_mesh.py
     parecer: >-
       Revisado em 2026-10-10 e mantido valido. Expansao de testes unitarios de subagentes com verificacao da resolucao robusta de tiers (resolve_subagent_tier) e cobertura da inferencia real assincrona.
+referencias_nao_resolviveis:
+  - tests/test_agents_sota.py
+  - tests/test_subagents_mesh.py
 ---
 
 # REGISTRO: Evolucao da Malha Agentica SOTA v8.0 GOLD

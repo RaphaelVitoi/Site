@@ -57,7 +57,6 @@ verificado:
 nao_verificado:
 - Push do submodulo skills/exa-mcp-server (59495ce) para o remoto fork (Repository not found); gitlink
   do repositorio pai mantido em 1a4349d
-referencias_nao_resolviveis: []
 revisoes_de_ancora:
 - registro: plan-dependency-boundary-reconciliation-2026-09-01
   caminhos:
@@ -824,6 +823,11 @@ revisoes_de_ancora:
     nas rotas sota/key-pools, sota/nexus-mesh e NexusKeyPoolsPanel, validadas com eslint, tsc e Jest.
     Removida conversao redundante str() em show_toast (utils/os_integration.py) mantendo truncamento e
     envio seguro por ambiente.
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - llm/openrouter_pool.py
+  - llm/providers.py
+  - llm/routing.py
 ---
 
 # Registro -- Saneamento SonarLint/Ruff/Pyrefly e Elevacao de Dependencias (2026-11-18)

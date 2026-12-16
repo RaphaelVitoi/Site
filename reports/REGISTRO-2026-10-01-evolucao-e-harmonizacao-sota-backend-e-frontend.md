@@ -25,6 +25,7 @@ revisoes_de_ancora:
 referencias_nao_resolviveis:
   - frontend/src/components/simulator/hooks/useMounted.ts
   - frontend/src/hooks/useLlamaEngine.ts
+  - worker/startup.py
 ---
 
 # REGISTRO — Evolucao e Harmonizacao SOTA do Backend e Frontend

@@ -16,9 +16,9 @@
     "escrita": "database/queue_manager.py :: update_task_metadata",
     "concorrencia": "BEGIN EXCLUSIVE, com merge cirurgico do JSON",
     "consumidores": [
-      "agents/execution.py",
-      "agents/context_builder.py",
-      "llm/orchestrator.py"
+      "archive/nexus_v8/agents/execution.py",
+      "archive/nexus_v8/agents/context_builder.py",
+      "archive/nexus_v8/llm/orchestrator.py"
     ],
     "nota": [
       "E esta a memoria de trabalho em producao. Qualquer segundo mecanismo",
@@ -45,8 +45,8 @@
         "origem_medida": "gerado via smoke test `test_notepad()` com escrita atomica",
         "consumidores_de_texto": [
           "do.ps1",
-          "engine/cognitive.py",
-          "scripts/cli/commands/agent_audit_routine.py"
+          "archive/nexus_v8/engine/cognitive.py",
+          "archive/nexus_v8/scripts/cli/commands/agent_audit_routine.py"
         ],
         "achado": [
           "O artefato `memory/notepad_active.md` e consumido textualmente por 3",

@@ -101,6 +101,8 @@ revisoes_de_ancora:
       ativos tem cota. O que muda e o mecanismo. O proprio registro tinha
       caminhos incompleto -- alterou tests/test_gpt6_astra.py sem declara-lo --
       e o campo foi acrescentado nesta sessao.
+referencias_nao_resolviveis:
+  - tests/test_gpt6_astra.py
 ---
 
 # Prelúdio: Jules, Astra e a correção da delegação

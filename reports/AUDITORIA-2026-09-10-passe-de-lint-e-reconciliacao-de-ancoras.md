@@ -273,6 +273,8 @@ revisoes_de_ancora:
       de estilo de import, marcador de lista ou anotacao de tipo. A preservacao do
       comportamento nao e presumida: pytest fechou 1073 aprovados e jest 381, com o
       conjunto completo do passe em stage. Revisado: permanece valido sem alteracao.
+referencias_nao_resolviveis:
+  - agents/fallback.py
 ---
 
 # Passe de lint sobre o codigo da sessao Astra, e a reconciliacao de ancoras

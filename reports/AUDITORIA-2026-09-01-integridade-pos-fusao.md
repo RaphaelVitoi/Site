@@ -93,6 +93,10 @@ revisoes_de_ancora:
       - engine/cognitive.py
     parecer: >-
       Aquele registro fixou que a identidade do agente passa a ser lida de .claude/agents/, e essa linha nao e tocada aqui. As quatro linhas alteradas neste commit sao da lista `docs_to_read` de contexto infra -- COSMOVISAO, CEREBRO, ESTADO_ARTE e GLOBAL_INSTRUCTIONS -- que apontavam para subpastas intermediarias que a fusao consolidou. O achado ancorado segue valido e no mesmo arquivo.
+referencias_nao_resolviveis:
+  - agents/prompts.py
+  - engine/cognitive.py
+  - worker/loop.py
 ---
 
 # Auditoria de integridade pos-fusao

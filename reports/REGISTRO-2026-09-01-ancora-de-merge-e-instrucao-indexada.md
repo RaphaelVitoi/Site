@@ -127,7 +127,8 @@ revisoes_de_ancora:
       - scripts/ops/record_gate.py
     parecer: >-
       O achado deste registro e a resolucao de skill e de referencia por ponto de partida (checagem G6, referencia morta em documento que prescreve). Essa checagem continua varrendo TODO arquivo em stage: a subtracao introduzida aqui age apenas sobre `tocados`, o conjunto usado pela obrigacao de ancora, e apenas num merge.---
-
+referencias_nao_resolviveis:
+  - agents/prompts.py
 ---
 
 # Ancora num merge: a obrigacao e do que a resolucao decidiu

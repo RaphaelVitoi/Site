@@ -26,6 +26,8 @@ verificado:
 nao_verificado:
   - "cobertura de ancora e opcao de adocao, nao obrigacao: 14 caminhos vivos
     ficaram sem registro VIGENTE (lista no corpo)"
+referencias_nao_resolviveis:
+  - scripts/cli/nexus_voice.py
 ---
 
 # Registro — os 26 OBSOLETO auditados um a um, e a garantia de que aviso nunca é silenciado

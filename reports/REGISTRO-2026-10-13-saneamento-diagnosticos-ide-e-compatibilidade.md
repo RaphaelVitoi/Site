@@ -127,6 +127,10 @@ revisoes_de_ancora:
       - api/v1/middleware.py
     parecer: >-
       Revisado em 2026-10-13 e mantido valido. Limpeza de int() redundante no rate limit preservando rotas de probe e warmup.
+referencias_nao_resolviveis:
+  - llm/gemini_pool.py
+  - llm/orchestrator.py
+  - llm/routing_policy.py
 ---
 
 # REGISTRO: Saneamento Integral de Diagnósticos da IDE, Tipagem e Compatibilidade

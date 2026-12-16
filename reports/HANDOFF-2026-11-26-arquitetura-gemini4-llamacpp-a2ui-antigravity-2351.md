@@ -1,4 +1,5 @@
 ---
+
 id: handoff-2026-11-26-arquitetura-gemini4-llamacpp-a2ui-antigravity-2351
 tipo: handoff
 escopo:
@@ -58,7 +59,7 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  python: 3.14.9
+  python: 3.15.3
   so: Windows
   condutor: Gemini 4 Hydrogen
   veiculo: antigravity
@@ -79,9 +80,6 @@ verificado:
 nao_verificado:
   - reports/agent-calibration/daily/2026-11-25.md gerado fora da sessao mantido
     sem stage
-referencias_nao_resolviveis:
-  - memoria/HERMES.md
-  - tests/test_nucleo_compartilhado.py
 revisoes_de_ancora:
   - registro: taxonomia-canonica-de-documentacao-e-relatorios
     caminhos:
@@ -3894,6 +3892,15 @@ revisoes_de_ancora:
       Cache 4096, Long Decode 1M, Decision 1), FunctionGemma 270M, Laya 0.5.4,
       llama.cpp 1.0 b12651, Google A2UI 1.0, Antigravity 2.35.1 e assinaturas
       Solo/Duo do Gemini 4 Carbon preservam invariantes SOTA.
+referencias_nao_resolviveis:
+  - core/subagents_mesh.py
+  - llm/adapters.py
+  - llm/gemini.py
+  - llm/local_llama_client.py
+  - llm/ollama_cloud.py
+  - llm/routing_policy.py
+  - memoria/HERMES.md
+  - tests/test_nucleo_compartilhado.py
 ---
 
 # Handoff -- Gemini 4 Architecture, llama.cpp b12651, A2UI 1.0, Antigravity 2.35.1 & Calibracao 9.5

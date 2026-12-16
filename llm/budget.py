@@ -90,13 +90,13 @@ GEMINI_KEYS = _collect_keys(
 def _collect_all_gemini_keys() -> list[str]:
     keys = list(dict.fromkeys(GEMINI_PRO_KEYS + GEMINI_FLASH_KEYS + GEMINI_KEYS))
     try:
-        from llm.gemini_pool import gemini_pool_manager  # noqa: PLC0415
+        from llm.key_pool import get_key_pool  # noqa: PLC0415
 
-        for k in gemini_pool_manager._keys:
+        for k in get_key_pool().group_keys("gemini_flash_lite"):
             if k not in keys:
                 keys.append(k)
     except Exception as exc:
-        logger.debug("Falha ao coletar chaves adicionais do gemini_pool_manager: %s", exc)
+        logger.debug("Falha ao coletar chaves adicionais do key_pool: %s", exc)
     return keys
 
 
@@ -105,9 +105,9 @@ GEMINI_ALL_KEYS = _collect_all_gemini_keys()
 
 
 def _collect_openrouter_tier_keys(tier: int, prefix: str) -> list[str]:
-    from llm.openrouter_pool import openrouter_pool_manager  # noqa: PLC0415
+    from llm.key_pool import get_key_pool  # noqa: PLC0415
 
-    pool_keys = openrouter_pool_manager.get_pool_keys(tier)
+    pool_keys = get_key_pool().group_keys(f"openrouter_t{tier}")
     if pool_keys:
         return pool_keys
     return _collect_keys((prefix,))
@@ -193,9 +193,10 @@ API_SECRET_TOKEN = ALL_ENV_VARS.get("API_SECRET_TOKEN", "")
 
 async def get_openrouter_key_for_tier(tier: int) -> tuple[str | None, int]:
     """Obtem chave OpenRouter mais saudavel para o tier solicitado via OpenRouterPoolManager."""
-    from llm.openrouter_pool import openrouter_pool_manager  # noqa: PLC0415
+    from llm.key_pool import get_key_pool  # noqa: PLC0415
 
-    return await openrouter_pool_manager.get_key_for_tier(tier)
+    rec = get_key_pool().acquire(f"openrouter_t{tier}")
+    return (rec.key, rec.index) if rec is not None else (None, 0)
 
 
 # Cache para resultados da WebSearch (bounded: max 256 entradas)
@@ -336,9 +337,9 @@ async def _block_gemini_model_key(model: str, key: str):
 
 
 def _gemini_key_pool_for_model(model: str) -> list[str]:
-    from llm.gemini_pool import gemini_pool_manager  # noqa: PLC0415
+    from llm.key_pool import get_key_pool  # noqa: PLC0415
 
-    pool_keys = [k for k in gemini_pool_manager._keys if _is_real_key_value(k)]
+    pool_keys = [k for k in get_key_pool().group_keys("gemini_flash_lite") if _is_real_key_value(k)]
     model_l = model.lower()
     if "pro" in model_l:
         extra = GEMINI_PRO_KEYS + GEMINI_KEYS + GEMINI_FLASH_KEYS
@@ -346,9 +347,7 @@ def _gemini_key_pool_for_model(model: str) -> list[str]:
         extra = GEMINI_FLASH_KEYS + GEMINI_KEYS + GEMINI_PRO_KEYS
     else:
         extra = GEMINI_KEYS + GEMINI_PRO_KEYS + GEMINI_FLASH_KEYS
-    combined = list(dict.fromkeys(pool_keys + extra))
-    gemini_pool_manager.ensure_keys(combined)
-    return combined
+    return list(dict.fromkeys(pool_keys + extra))
 
 
 def _is_semantic_gemini_error(err: Exception) -> bool:

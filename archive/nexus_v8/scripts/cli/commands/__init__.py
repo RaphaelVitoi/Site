@@ -13,7 +13,6 @@ from scripts.cli.commands.agent_audit_routine import (
     routine_app,
     voice_app,
 )
-from scripts.cli.commands.antigravity import antigravity_app
 from scripts.cli.commands.control_and_code_mode import code_mode_app, control_plane_app
 from scripts.cli.commands.core import (
     _build_calibration_panel,
@@ -118,7 +117,6 @@ __all__ = [
     "_vram_total_do_log_do_ollama",
     "_warnings_da_fase",
     "agent_app",
-    "antigravity_app",
     "audit_app",
     "code_mode_app",
     "control_plane_app",

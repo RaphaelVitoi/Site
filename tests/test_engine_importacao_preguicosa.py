@@ -19,10 +19,8 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[1]
 PESADOS = (
-    "engine.cognitive",
     "engine.timesfm_engine",
     "engine.game_theory_solvers",
-    "engine.llm_api",
     "agents",
     "database",
     "numpy",

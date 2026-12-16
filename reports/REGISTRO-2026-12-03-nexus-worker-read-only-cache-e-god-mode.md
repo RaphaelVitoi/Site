@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-12-03-nexus-worker-read-only-cache-e-god-mode
 tipo: registro
 escopo:
@@ -50,7 +51,7 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  python: 3.14.9
+  python: 3.15.3
   so: Windows
   condutor: Devin (SWE-2 Flash)
   veiculo: devin-desktop
@@ -666,6 +667,12 @@ revisoes_de_ancora:
     caminhos:
       - .gitignore
     parecer: "Revisado em 2026-12-03 (Devin SWE-2 Flash): este commit toca .gitignore - .gitignore: regra morta .cerebro/agent-memory/**/*.html removida com comentario registrando a abolicao; nenhuma regra ativa alterada. Invariantes ancorados por este registro preservados; evidencias em REGISTRO-2026-12-03-nexus-worker-read-only-cache-e-god-mode e .claude/goldfish/."
+referencias_nao_resolviveis:
+  - agents/context_builder.py
+  - agents/execution.py
+  - agents/prompts.py
+  - llm/orchestrator.py
+  - scripts/cli/nexus.py
 ---
 
 # REGISTRO — Nexus Worker: read-only, cache de compressao e God Mode

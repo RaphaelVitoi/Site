@@ -32,6 +32,9 @@ nao_verificado:
   - nao executado git push real contra o remote origin/master na sessao
   - nao disparado fluxo interativo humano de colagem no navegador
 supersede: null
+referencias_nao_resolviveis:
+  - tests/test_cli_nexus.py
+  - tests/test_clippy_and_handoff.py
 ---
 
 # AUDITORIA & CANONIZAÇÃO: PROTOCOLOS SOTA v8.0 GOLD

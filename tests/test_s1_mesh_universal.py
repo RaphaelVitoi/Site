@@ -110,7 +110,22 @@ def test_mcp_tool_interceptor_telemetry_ledger(tmp_path: Path) -> None:
 
 
 def test_avaliar_impacto_sessao_benchmark_regime() -> None:
-    from scripts.ops.avaliar_impacto_sessao import medir_interceptador_mcp
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "avaliar_impacto_sessao_arquivado",
+        Path(__file__).resolve().parent.parent
+        / "archive"
+        / "nexus_v8"
+        / "scripts"
+        / "ops"
+        / "avaliar_impacto_sessao.py",
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    medir_interceptador_mcp = mod.medir_interceptador_mcp
 
     res = medir_interceptador_mcp(forcar_benchmark=True)
     assert res["fonte"] == "benchmark_regime"

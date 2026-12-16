@@ -118,7 +118,8 @@ def test_runtime_getattr() -> None:
     """Valida delegacao dinamica de atributos no core.runtime."""
     assert runtime.VALID_AGENTS == ["@maverick", "@chico"]
     assert isinstance(runtime.PID_FILE, Path)
-    assert isinstance(runtime.SYSTEM_PROMPT_CACHE, dict)
+    with pytest.raises(AttributeError):
+        _ = runtime.SYSTEM_PROMPT_CACHE
     with pytest.raises(AttributeError):
         _ = runtime.NONEXISTENT_ATTR
 

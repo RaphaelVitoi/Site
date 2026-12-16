@@ -86,7 +86,6 @@ nao_verificado:
   / sockets locais
 - Fechamento automatico via Record-AgentCalibration.ps1 (exige >= 3 sessoes elegiveis
   acumuladas no ledger)
-referencias_nao_resolviveis: []
 revisoes_de_ancora:
 - registro: auditoria-2026-08-31-integridade-e-integracao-antigravity
   caminhos:
@@ -1200,6 +1199,12 @@ revisoes_de_ancora:
     (11 pools), chave legada OLLAMA_CLOUD_KEY e CLI audit-keys; validado com ruff,
     pyright, eslint, tsc, 81 pytest de pools/roteamento, 10 pytest de skills, 2
     Jest e Quality Gate CWV/A11y/CVE verde.
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - llm/ollama_cloud.py
+  - llm/openrouter_pool.py
+  - llm/orchestrator.py
+  - llm/providers.py
 ---
 
 # Auditoria SOTA: Paridade HKCU/HKLM, Pools de Chaves, Observatorio e Roteamento Bidirecional

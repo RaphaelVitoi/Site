@@ -424,10 +424,15 @@ revisoes_de_ancora:
   caminhos:
   - scripts/cli/nexus.py
   parecer: 'Revisado em 2026-12-07 -- import http.client preservado como reexport e supressao de tipo declarada; CLI, comandos e contratos publicos intactos'
-
 referencias_nao_resolviveis:
-- pendencias/vscode/2026-12-05-recorrencia-debugmcp-streamablehttp.md
-- pendencias/antigravity-2.0/2026-12-06-recorrencia-mcp-config-14-servidores.md
+  - agents/autonomy.py
+  - agents/context_builder.py
+  - agents/execution.py
+  - llm/orchestrator.py
+  - llm/routing.py
+  - pendencias/antigravity-2.0/2026-12-06-recorrencia-mcp-config-14-servidores.md
+  - pendencias/vscode/2026-12-05-recorrencia-debugmcp-streamablehttp.md
+  - tests/test_autonomy_scope_adapters.py
 ---
 
 # Auditoria de lint, staged e raiz multiproject — 2026-12-07

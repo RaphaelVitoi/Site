@@ -98,6 +98,9 @@ nao_verificado:
   - "Probes de rede ao vivo contra API externa para gemini-4-neon (mantido
     VerificationStatus.NAO_VERIFICADO ate medicao oficial de billing/endpoint)"
   - "CI remoto do GitHub Actions apos o push desta entrega"
+referencias_nao_resolviveis:
+  - llm/adapters.py
+  - llm/routing_policy.py
 ---
 
 # Handoff -- Sessao 2026-11-21 (Deps SOTA, Integracoes ROI, Gemini 4 Neon / Duo Orchestrator e Calibracao 9.8)

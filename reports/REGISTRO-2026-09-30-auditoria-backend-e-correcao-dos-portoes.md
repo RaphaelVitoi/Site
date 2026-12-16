@@ -47,7 +47,8 @@ revisoes_de_ancora:
       Revisado em 2026-09-30 e mantido valido. Consolidacao do handoff de gemma4 mantendo a proveniencia e aprendizados sistemicos.
 referencias_nao_resolviveis:
   - frontend/src/utils/supabase/server.ts
-  # caminho(s) citado(s) historicamente; removido(s) na Fase 2 da auditoria SOTA (2026-11-17) como codigo morto/fluxo residual
+  - llm/openrouter_pool.py
+  - scripts/ops/avaliar_impacto_sessao.py
 ---
 
 # REGISTRO — Auditoria de backend e correção dos portões que a medição expôs

@@ -137,6 +137,9 @@ revisoes_de_ancora:
     parecer: >-
       O ledger e append-only e esta alteracao e UM registro anexado, sequence 18.
       A integridade de Ollama e auto-diagnostico permanece valida.
+referencias_nao_resolviveis:
+  - llm/free_router.py
+  - tests/test_free_router_concurrency.py
 ---
 
 # HANDOFF — Orquestrador de API Keys Free & Calibração de Sessão

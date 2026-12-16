@@ -53,6 +53,8 @@ revisoes_de_ancora:
     caminhos:
       - tests/test_lancedb_chroma_dual_rag.py
     parecer: "Ancora reconferida em 2026-12-02. A blindagem ASCII e o saneamento de linters do arquivo nao foram alterados; o marcador acrescentado e ASCII e passa no ruff."
+referencias_nao_resolviveis:
+  - tests/test_llm_ollama_integracao_real.py
 ---
 
 ## O que falhou

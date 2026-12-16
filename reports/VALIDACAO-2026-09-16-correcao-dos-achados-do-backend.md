@@ -34,6 +34,9 @@ pendencias_resolvidas:
   - pend-2026-09-16-god-mode-superficie-de-escrita
   - pend-2026-09-16-jwt-anon-key
   - pend-2026-09-16-arbitrador-dependencias
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - llm/gemini.py
 ---
 
 # Correção dos achados da auditoria de backend — 2026-09-16

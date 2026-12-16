@@ -27,11 +27,7 @@
   },
   "chaves_de_contexto_do_manifesto": {
     "_por_que_existe_esta_lista": "A primeira medicao procurou UMA chave ('contextFileName') e produziu falso negativo: o manifesto de extensao declara seu arquivo de contexto por pelo menos tres grafias. Um detector que conheca so uma delas trata arquivo legitimo de plugin como copia concorrente de governanca.",
-    "conhecidas": [
-      "contextFileName",
-      "contextPath",
-      "context"
-    ],
+    "conhecidas": ["contextFileName", "contextPath", "context"],
     "predicado_estrutural": "existe gemini-extension.json irmao cujo TEXTO cita o nome do arquivo - independente da chave. E o unico predicado que nao depende de conhecer a grafia."
   },
   "familias": [
@@ -45,8 +41,8 @@
           "bytes_medidos": 40028,
           "papel": "canonico multiprojeto",
           "consumidores": [
-            "codigo: Site/scripts/cli/commands/agent_audit_routine.py:29 (BASE_DIR.parent)",
-            "codigo: Site/scripts/routines/audit_monthly_modus_operandi_and_routing.py:279",
+            "codigo: Site/archive/nexus_v8/scripts/cli/commands/agent_audit_routine.py:29 (BASE_DIR.parent)",
+            "codigo: Site/archive/nexus_v8/scripts/routines/audit_monthly_modus_operandi_and_routing.py:279",
             "codigo: antigravity/scratch/sota_hygiene.py:321 (lista de protecao)"
           ],
           "no_corpus_do_rag": false,
@@ -57,7 +53,7 @@
           "bytes_medidos": 12836,
           "papel": "governanca do projeto Site - consolidado em 2026-09-01",
           "consumidores": [
-            "codigo: Site/scripts/routines/audit_monthly_modus_operandi_and_routing.py:280"
+            "codigo: Site/archive/nexus_v8/scripts/routines/audit_monthly_modus_operandi_and_routing.py:280"
           ],
           "no_corpus_do_rag": true,
           "nota_rag": "consolidado de MODUSOPERANDI/ em 2026-09-01 pela reorganizacao SOTA v8.0 GOLD"
@@ -66,9 +62,7 @@
           "caminho": "antigravity/.claude/MODUS_OPERANDI.md",
           "bytes_medidos": 4616,
           "papel": "canonico do projeto irmao",
-          "consumidores": [
-            "codigo: antigravity/task_executor.py:604"
-          ],
+          "consumidores": ["codigo: antigravity/task_executor.py:604"],
           "no_corpus_do_rag": false
         },
         {
@@ -89,18 +83,14 @@
           "caminho": "CLAUDE.md",
           "bytes_medidos": 4796,
           "papel": "canonico multiprojeto",
-          "consumidores": [
-            "convencao: Claude Code carrega por nome + localizacao"
-          ],
+          "consumidores": ["convencao: Claude Code carrega por nome + localizacao"],
           "no_corpus_do_rag": false
         },
         {
           "caminho": "Site/CLAUDE.md",
           "bytes_medidos": 5657,
           "papel": "governanca do projeto Site",
-          "consumidores": [
-            "convencao: carregado com cwd=Site"
-          ],
+          "consumidores": ["convencao: carregado com cwd=Site"],
           "no_corpus_do_rag": true,
           "nota_rag": "entrou em 2026-08-28."
         },
@@ -108,9 +98,7 @@
           "caminho": "Site/.claude/GOVERNANCA/CLAUDE.md",
           "bytes_medidos": 3483,
           "papel": "registro de propositos - consolidado em 2026-09-01",
-          "consumidores": [
-            "manifesto: rag_ingestion_manifest.json, fonte .claude"
-          ],
+          "consumidores": ["manifesto: rag_ingestion_manifest.json, fonte .claude"],
           "no_corpus_do_rag": true,
           "nota_rag": "consolidado de PROPOSITOS/ em 2026-09-01 pela reorganizacao SOTA v8.0 GOLD"
         },
@@ -148,36 +136,28 @@
           "caminho": "Site/GEMINI.md",
           "bytes_medidos": 5548,
           "papel": "contexto do projeto Site",
-          "consumidores": [
-            "convencao"
-          ],
+          "consumidores": ["convencao"],
           "no_corpus_do_rag": true
         },
         {
           "caminho": "antigravity/GEMINI.md",
           "bytes_medidos": 8342,
           "papel": "contexto do projeto irmao",
-          "consumidores": [
-            "convencao"
-          ],
+          "consumidores": ["convencao"],
           "no_corpus_do_rag": false
         },
         {
           "caminho": "antigravity-cli/GEMINI.md",
           "bytes_medidos": 3489,
           "papel": "contexto do componente",
-          "consumidores": [
-            "convencao"
-          ],
+          "consumidores": ["convencao"],
           "no_corpus_do_rag": false
         },
         {
           "caminho": "antigravity-ide/GEMINI.md",
           "bytes_medidos": 4067,
           "papel": "contexto do componente",
-          "consumidores": [
-            "convencao"
-          ],
+          "consumidores": ["convencao"],
           "no_corpus_do_rag": false
         },
         {
@@ -198,9 +178,7 @@
           "caminho": "AGENTS.md",
           "bytes_medidos": 1685,
           "papel": "ponteiro para o CLAUDE.md da raiz",
-          "consumidores": [
-            "convencao: agentes que procuram AGENTS.md"
-          ],
+          "consumidores": ["convencao: agentes que procuram AGENTS.md"],
           "no_corpus_do_rag": false,
           "criado_em": "2026-08-28"
         },
@@ -208,9 +186,7 @@
           "caminho": "Site/AGENTS.md",
           "bytes_medidos": 1801,
           "papel": "ponteiro para Site/CLAUDE.md",
-          "consumidores": [
-            "convencao"
-          ],
+          "consumidores": ["convencao"],
           "no_corpus_do_rag": true,
           "guarda": "tests/test_governanca_agents.py"
         }
@@ -225,9 +201,7 @@
           "caminho": "FUNDAMENTOS_SOTA.md",
           "bytes_medidos": 3143,
           "papel": "canonico multiprojeto, sem homonimo",
-          "consumidores": [
-            "codigo: antigravity/scratch/sota_hygiene.py:323 (lista de protecao)"
-          ],
+          "consumidores": ["codigo: antigravity/scratch/sota_hygiene.py:323 (lista de protecao)"],
           "no_corpus_do_rag": false
         }
       ]
@@ -236,28 +210,12 @@
   "regra_de_nomeacao": {
     "enunciado": "Basename de governanca so pode se repetir quando cada copia e exigida, na propria localizacao, por consumidor de tipo 'convencao' ou 'manifesto' - isto e, uma por RAIZ DE ESCOPO. Copia adicional fora de raiz de escopo tem de ser declarada nesta familia com papel explicito, ou receber prefixo de escopo (<escopo>-GEMINI.md).",
     "por_que_nao_e_proibicao_simples": "Proibir o homonimo por completo quebraria as duas coisas que dependem do nome exato: a convencao de runtime (CLAUDE.md, GEMINI.md em raiz de escopo) e as extensoes (arquivo de contexto declarado por manifesto).",
-    "raizes_de_escopo_reconhecidas": [
-      ".",
-      "Site",
-      "antigravity",
-      "antigravity-cli",
-      "antigravity-ide"
-    ],
+    "raizes_de_escopo_reconhecidas": [".", "Site", "antigravity", "antigravity-cli", "antigravity-ide"],
     "fora_do_alcance_da_regra": {
-      "vendorizado": [
-        "Site/core/vendor/**",
-        "config/plugins/**"
-      ],
-      "submodulo": [
-        "Site/skills/**"
-      ],
-      "espelho_de_extensao": [
-        "extensions/**",
-        "antigravity-cli/plugins/**"
-      ],
-      "backup": [
-        "remediacao_backup_aplicado/**"
-      ],
+      "vendorizado": ["Site/core/vendor/**", "config/plugins/**"],
+      "submodulo": ["Site/skills/**"],
+      "espelho_de_extensao": ["extensions/**", "antigravity-cli/plugins/**"],
+      "backup": ["remediacao_backup_aplicado/**"],
       "razao": "nao sao artefatos autorais desta casa; renomea-los quebraria upstream, submodulo ou o carregamento do CLI."
     },
     "guarda": "Site/tests/test_indice_canonico.py"

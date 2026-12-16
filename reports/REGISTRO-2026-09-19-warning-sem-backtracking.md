@@ -40,6 +40,8 @@ revisoes_de_ancora:
       foi regenerado pelo portao SOTA v8.0 GOLD com 0 erros e 0 warnings em todas
       as 5 fases. LCP 603ms, CLS 0, TBT 32.496ms — todos PASS.
 supersede: null
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
 ---
 
 # Contagem de warnings sem backtracking

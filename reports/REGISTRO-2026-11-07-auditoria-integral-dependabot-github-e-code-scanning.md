@@ -264,6 +264,9 @@ verificado:
   - 'Bateria inteira da suite Python (2092+ testes) verde registrada e Quality Gate CWV aprovado nas 5 fases'
 nao_verificado:
   - 'Execucao assincrona posterior das actions no cluster remoto do GitHub apos o push'
+referencias_nao_resolviveis:
+  - llm/gemini_pool.py
+  - llm/openrouter_pool.py
 ---
 # Auditoria Integral: Dependabot, GitHub Security Alerts e Code Scanning (SOTA v8.0 GOLD)
 

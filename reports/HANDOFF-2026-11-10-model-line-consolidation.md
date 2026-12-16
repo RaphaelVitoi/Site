@@ -1463,9 +1463,14 @@ nao_verificado:
     vazias, pendencia Tier 0"
   - "CI remoto do push -- gates locais nao sao CI"
 referencias_nao_resolviveis:
-  - frontend/src/lib/ai/mesh-router.ts
   - core/agent_clustering.py
-  # caminho(s) citado(s) historicamente; removido(s) na Fase 2 da auditoria SOTA (2026-11-17) como codigo morto/fluxo residual
+  - engine/llm_api.py
+  - frontend/src/lib/ai/mesh-router.ts
+  - llm/adapters.py
+  - llm/anthropic.py
+  - llm/providers.py
+  - llm/routing.py
+  - llm/routing_policy.py
 ---
 
 # HANDOFF 2026-11-10 — Consolidação da malha de modelos + fechamento operacional

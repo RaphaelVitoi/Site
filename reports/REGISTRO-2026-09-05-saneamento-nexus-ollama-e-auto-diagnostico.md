@@ -211,6 +211,8 @@ revisoes_de_ancora:
   - reports/agent-calibration/feedback-ledger.jsonl
   parecer: Ledger append-only com anexo do sequence 15 (feedback 8.0) preservando
     cadeia SHA-256 intacta.
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
 ---
 
 

@@ -63,6 +63,8 @@ revisoes_de_ancora:
       - CLAUDE.md
     parecer: >-
       Revisado e mantido valido. A skill site-session-handoff passa a indexar compulsoriamente a nova skill session-impact-evaluator, mantendo toda a governanca original de pre-commit e proveniencia.
+referencias_nao_resolviveis:
+  - scripts/ops/avaliar_impacto_sessao.py
 ---
 
 # REGISTRO DE INSTITUCIONALIZACAO DA SKILL DE AVALIACAO FACTUAL DE IMPACTO

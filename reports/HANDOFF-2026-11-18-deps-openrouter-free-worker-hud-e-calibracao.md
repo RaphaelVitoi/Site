@@ -41,6 +41,15 @@ verificado:
 nao_verificado:
   - "Fechamento do ciclo automatico de calibracao (Record-AgentCalibration.ps1
     exige >= 3 sessoes elegiveis; pendente)"
+referencias_nao_resolviveis:
+  - core/subagents_mesh.py
+  - engine/llm_api.py
+  - llm/free_router.py
+  - llm/orchestrator.py
+  - llm/providers.py
+  - llm/routing.py
+  - tests/test_worker_startup_shutdown.py
+  - worker/loop.py
 ---
 
 # Handoff -- Sessao 2026-11-18 (Deps, Disjuntor 404 OpenRouter :free, Worker HUD, Governanca Argon/Hydrogen e Calibracao 8.5)

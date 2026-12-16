@@ -13,8 +13,7 @@ import logging
 
 from api.v1.server import start_api_server
 from database.queue_manager import QueueManager
-from utils.event_loop import run_asyncio
-from worker.startup import _silence_proactor_reset
+from utils.event_loop import _silence_proactor_reset, run_asyncio
 
 
 async def main():

@@ -246,7 +246,7 @@ revisoes_de_ancora:
     Bolt (Gemini 3.8 Flash).
 referencias_nao_resolviveis:
   - frontend/src/lib/ai/mesh-router.ts
-  # caminho(s) citado(s) historicamente; removido(s) na Fase 2 da auditoria SOTA (2026-11-17) como codigo morto/fluxo residual
+  - scripts/cli/nexus.py
 ---
 
 

@@ -258,7 +258,6 @@ from scripts.cli.commands.agent_audit_routine import (  # noqa: E402
     routine_app,
     voice_app,
 )
-from scripts.cli.commands.antigravity import antigravity_app  # noqa: E402
 from scripts.cli.commands.control_and_code_mode import code_mode_app, control_plane_app  # noqa: E402
 from scripts.cli.commands.core import (  # noqa: E402
     _build_calibration_panel,
@@ -367,7 +366,6 @@ __all__ = [
     "_vram_total_do_log_do_ollama",
     "_warnings_da_fase",
     "agent_app",
-    "antigravity_app",
     "app",
     "asyncio",
     "audit_app",
@@ -412,9 +410,6 @@ app.add_typer(control_plane_app)
 app.add_typer(code_mode_app)
 app.add_typer(triad_app, name="triad")
 app.add_typer(web_app, name="web")
-app.add_typer(antigravity_app, name="antigravity")
-
-
 # ==========================================
 # ENTRYPOINT TYPER
 # ==========================================

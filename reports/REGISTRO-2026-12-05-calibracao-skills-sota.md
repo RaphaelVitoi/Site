@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-12-05-calibracao-skills-sota
 tipo: registro
 escopo: Auditoria, poda de skills obsoletas (17->14 locais), fusao Stitch upload, telemetria JSONL em
@@ -50,7 +51,7 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  python: 3.14.9
+  python: 3.15.3
   so: Windows
   condutor: Gemini 4 Hydrogen
   orquestrador: Gemini 4 Neon
@@ -387,6 +388,8 @@ revisoes_de_ancora:
   parecer: 'Revisado em 2026-12-05 (Gemini 4 Hydrogen + Gemini 4 Neon): calibracao ICM, poda de 3 skills
     obsoletas (.agents/skills), fusao Stitch, telemetria JSONL e Ensure-SiteHealthy validados com testes
     e portoes verdes sem regressao.'
+referencias_nao_resolviveis:
+  - tests/test_skills_library_icm.py
 ---
 
 # Registro — Calibracao SOTA da Frota de Skills e Roteamento ICM

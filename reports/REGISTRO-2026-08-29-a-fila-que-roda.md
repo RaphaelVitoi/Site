@@ -20,6 +20,8 @@ verificado:
 nao_verificado:
   - "nao executei a fila em carga para observar a ordem de saida; a prova aqui e de leitura de chamadores, nao de comportamento"
   - "nao verifiquei se o core Rust (nexus_core_rust) reimplementa a formula com outras constantes -- so que recebe as duas do Python"
+referencias_nao_resolviveis:
+  - worker/loop.py
 ---
 
 # A fila que roda nao e a fila que estava documentada

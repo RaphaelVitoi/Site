@@ -41,6 +41,10 @@ nao_verificado:
   - os conectores de nuvem (Drive, OneDrive, Dropbox) nao tiveram o estado de
     autenticacao verificado; a sessao e nao-interativa e nao roda OAuth
 supersede: null
+referencias_nao_resolviveis:
+  - llm/routing_policy.py
+  - scripts/cli/nexus.py
+  - worker/loop.py
 ---
 
 # HANDOFF — roteamento, memória e o guard

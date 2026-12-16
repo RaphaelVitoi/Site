@@ -464,6 +464,8 @@ revisoes_de_ancora:
       parametrizacao ou contrato verificado foi alterado, logo nada do que este registro afirma
       depende do que mudou. Suite completa apos a alteracao: 1086 testes passando, 1 pulado com
       motivo declarado, portao de qualidade com 0 erros e 0 warnings.
+referencias_nao_resolviveis:
+  - llm/free_router.py
 ---
 
 # Auditoria da campanha de lint em 31 testes e 1 arquivo de producao

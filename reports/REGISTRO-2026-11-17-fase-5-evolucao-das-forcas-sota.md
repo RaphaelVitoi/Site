@@ -48,7 +48,6 @@ nao_verificado:
   - "Primeira execucao de suite_verde com --cov: a arvore de conteudo mudou nesta fase, entao o portao local medira cobertura limpa no commit -- se o Linux do CI/Cloud Build medir abaixo de 60 por delta de plataforma, o piso precisa ser recalibrado com o numero medido la (nao ha como medir Linux nesta maquina)"
   - "Timeout do job python-test-and-lint no GitHub Actions (10min, serial): o tracing de cobertura ja era pago antes (--cov=engine); ampliar a fonte nao muda o custo de tracing, mas a suite serial + relatorio maior pode aproximar o teto -- observar a primeira execucao"
   - "memory/notepad_memory.py e memory/replay_buffer.py medem 0% (227 stmts) e mcp-bridge/server.py 38% -- lacunas reais registradas para fases futuras de cobertura, nao bloqueantes para o piso"
-referencias_nao_resolviveis: []
 revisoes_de_ancora:
   - registro: auditoria-2026-09-01-formatacao-ruff-e-ancoras
     caminhos:
@@ -357,6 +356,8 @@ revisoes_de_ancora:
     caminhos:
       - scripts/ops/suite_verde.py
     parecer: "Revisado em 2026-11-17. Fase 5 da auditoria SOTA: rodar_suite passou a invocar 'pytest -q --cov', fazendo o portao medir a superficie declarada no pyproject e reprovar abaixo de fail_under=60. O mecanismo de marcador por arvore de conteudo, o paralelismo xdist e o --dist loadfile foram preservados -- a suite so e remediada quando o conteudo muda. Os contratos que este documento atestou nos caminhos ancorados permanecem validos."
+referencias_nao_resolviveis:
+  - tests/test_task_dispatch_contract.py
 ---
 
 # Fase 5 -- Evolucao das forcas (ultima fase da auditoria SOTA)

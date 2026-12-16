@@ -126,8 +126,11 @@ nao_verificado:
     devolve 401.
 referencias_nao_resolviveis:
   - data/python_cve_acceptances.json
-  - tests/test_cwv_gate_porta_cdp.py
+  - llm/adapters.py
+  - llm/free_router.py
   - reports/REGISTRO-2026-09-09-upgrade-pwsh-e-harmonizacao.md
+  - scripts/cli/nexus.py
+  - tests/test_cwv_gate_porta_cdp.py
 ---
 
 # Conclusao das frentes abertas -- plano de implementacao

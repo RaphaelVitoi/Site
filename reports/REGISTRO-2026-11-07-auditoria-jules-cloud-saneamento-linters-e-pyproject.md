@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-11-07-auditoria-jules-cloud-saneamento-linters-e-pyproject
 tipo: registro
 escopo: Site -- resolucao de 6 sessoes Jules Cloud em standby, remocao de version em .coderabbit.yaml, saneamento de linter/tipagem em llm/ e test_lancedb_chroma_dual_rag, configuracoes .vscode e otimizacao de pyproject.toml
@@ -23,7 +24,7 @@ config_medida:
   branch: master
   data_das_medicoes: 2026-11-07
   toolchain: uv >=0.13.6 + ruff >=0.17.4 + pyright >=1.1.414 + pytest 9.2.0 + git 2.53.0
-  python: 3.14.9
+  python: 3.15.3
   so: Windows
 classes:
   - interno
@@ -138,7 +139,11 @@ revisoes_de_ancora:
       - uv.lock
     parecer: 'Caminhos revisados em 2026-11-07: saneamento de linters Ruff/Pyright, dependencias opcionais dev, settings IDE e telemetria Jules sem regressao nos contratos estabelecidos.'
 referencias_nao_resolviveis:
+  - llm/local_engine_client.py
+  - llm/providers.py
+  - llm/splash_client.py
   - llm/strata_client.py
+  - scripts/ops/avaliar_impacto_sessao.py
   - tests/test_strata_client.py
 ---
 

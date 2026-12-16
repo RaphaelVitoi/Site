@@ -43,6 +43,8 @@ revisoes_de_ancora:
   - registro: auditoria-cwv-lighthouse-2026-09-01
     caminhos: [package.json]
     parecer: O manifesto foi reavaliado no baseline atual; as comparacoes permanecem ligadas a sua janela historica.
+referencias_nao_resolviveis:
+  - core/subagents_mesh.py
 ---
 
 # Relatório de Impacto Quantitativo e Qualitativo: SOTA v8.0 GOLD

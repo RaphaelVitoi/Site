@@ -34,7 +34,7 @@ from control_plane.config import (
 )
 from control_plane.service import CheckpointEvalOptions, CheckpointTelemetry, ControlPlaneService
 from control_plane.thermostat import VerbalizedSamplingResponse
-from llm.gemini_pool import GeminiWorkload, gemini_pool_manager
+from llm.key_pool import get_key_pool
 from llm.model_registry import custo_estimado
 
 logger = logging.getLogger(__name__)
@@ -596,20 +596,28 @@ def _extract_http_status(msg: str) -> int:
 
 
 def _probe_single_model(model: str) -> bool:
+    pool = get_key_pool()
     tried: set[str] = set()
     for _ in range(3):
-        key, sha8 = gemini_pool_manager.get_key_for_workload(GeminiWorkload.GENERAL, model=model)
-        if not key or sha8 in tried:
+        rec = pool.acquire("gemini_flash_lite", model=model)
+        if rec is None or rec.sha8 in tried:
             continue
-        tried.add(sha8)
+        tried.add(rec.sha8)
         t0 = time.perf_counter()
         try:
-            resp = _get_client(key, sha8).models.generate_content(model=model, contents="Reply OK")
-            gemini_pool_manager.mark_success(sha8, (time.perf_counter() - t0) * 1000.0)
+            resp = _get_client(rec.key, rec.sha8).models.generate_content(model=model, contents="Reply OK")
+            pool.mark_success(rec.key, latency_ms=(time.perf_counter() - t0) * 1000.0, model=model)
             if getattr(resp, "text", None) is not None:
                 return True
         except Exception as exc:  # noqa: BLE001
-            gemini_pool_manager.mark_failure(sha8, status_code=_extract_http_status(str(exc)), model=model)
+            msg = str(exc)
+            code = _extract_http_status(msg)
+            pool.mark_failure(
+                rec.key,
+                status_code=code,
+                model=model,
+                project_scope=(code == 429 and "RESOURCE_EXHAUSTED" in msg.upper()),
+            )
     return False
 
 
@@ -622,7 +630,7 @@ def _invoke_single_key(prompt: str, model: str, key: str, sha8: str) -> dict[str
     t0 = time.perf_counter()
     resp = _get_client(key, sha8).models.generate_content(model=model, contents=prompt)
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
-    gemini_pool_manager.mark_success(sha8, elapsed_ms)
+    get_key_pool().mark_success(key, latency_ms=elapsed_ms, model=model)
     usage = getattr(resp, "usage_metadata", None)
     tok_in = int(getattr(usage, "prompt_token_count", 0) or 0)
     tok_out = int(getattr(usage, "candidates_token_count", 0) or 0)
@@ -644,11 +652,15 @@ def _try_model_with_pool(
 ) -> tuple[dict[str, Any] | None, str]:
     last_err = "no_keys_available"
     tried_shas: set[str] = set()
+    pool = get_key_pool()
     for idx in range(9):
         if idx == 0 and sticky_key is not None and sticky_key[0]:
             key, sha8 = sticky_key
         else:
-            key, sha8 = gemini_pool_manager.get_key_for_workload(GeminiWorkload.GENERAL, model=model)
+            rec = pool.acquire("gemini_flash_lite", model=model)
+            if rec is None:
+                break
+            key, sha8 = rec.key, rec.sha8
         if not key or sha8 in tried_shas:
             continue
         tried_shas.add(sha8)
@@ -657,7 +669,10 @@ def _try_model_with_pool(
         except Exception as exc:  # noqa: BLE001
             last_err = str(exc)
             code = _extract_http_status(last_err)
-            gemini_pool_manager.mark_failure(sha8, status_code=code, model=model)
+            proj_exhausted = code == 429 and "RESOURCE_EXHAUSTED" in last_err.upper()
+            pool.mark_failure(key, status_code=code, model=model, project_scope=proj_exhausted)
+            if proj_exhausted:
+                break
             if code in {429, 503}:
                 time.sleep(0.8)
     return None, last_err

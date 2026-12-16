@@ -60,6 +60,8 @@ revisoes_de_ancora:
       Tier 0, o catalogo mantinha o tier PADRAO e nao o EFETIVO, e o hook de commit-msg
       acusou a divergencia. A promessa de conferir a autoria so se sustenta com o valor
       real. Solar-Pro4 e google-labs-jules[bot] seguem em Tier 2.
+referencias_nao_resolviveis:
+  - agents/autonomy.py
 ---
 
 # Handoff — contraste, headings e identidade de condutor

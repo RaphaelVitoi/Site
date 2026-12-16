@@ -687,6 +687,8 @@ revisoes_de_ancora:
       bump @next/bundle-analyzer 16.5.1 (ordem do Tier 0, 2026-12-08);
       py_compile/ruff, pytest do avaliador e smoke do analyzer verdes; next
       16.5.0 intocado."
+referencias_nao_resolviveis:
+  - scripts/ops/avaliar_impacto_sessao.py
 ---
 
 # REGISTRO 2026-12-08 — S1940 x2 e @next/bundle-analyzer 16.5.1

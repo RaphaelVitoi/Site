@@ -476,6 +476,15 @@ nao_verificado:
   - Inspecao visual interativa da janela GUI de LlamaApp.exe apos o encerramento das medicoes via HTTP/props
   - Execucao individual de cada binario auxiliar CLI empacotado em engine/llama_cpp/ alem de llama-server,
     llama-bench e llama-cli
+referencias_nao_resolviveis:
+  - core/subagents_mesh.py
+  - llm/antigravity_sdk_bridge.py
+  - llm/local_engine_client.py
+  - llm/local_llama_client.py
+  - llm/providers.py
+  - llm/routing_policy.py
+  - scripts/cli/nexus.py
+  - tests/test_antigravity_sdk_bridge.py
 ---
 
 # Registro -- Integracao do Router llama.cpp 1.0 (:9931) e Binarios Vulkan b12387

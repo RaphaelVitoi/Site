@@ -65,6 +65,10 @@ revisoes_de_ancora:
       de alias em vez de suplantar o mapeamento deste registro. A precedencia de alias
       exato preserva a medicao de 2026-09-03, em que os seis modelos qwen instalados
       resolviam errado.
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - llm/orchestrator.py
+  - scripts/cli/nexus.py
 ---
 
 # Handoff — Expurgo de Modelos Obsoletos, Harmonização Qwen e Calibração

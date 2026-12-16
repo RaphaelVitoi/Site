@@ -40,6 +40,9 @@ nao_verificado:
     de leitura + scripts de inventario)"
   - "plugins/*.json (consumidor nao medido nesta passada)"
 supersede: null
+referencias_nao_resolviveis:
+  - scripts/cli/commands/ops.py
+  - scripts/cli/nexus.py
 ---
 
 # AUDITORIA — Routing & Wiring (consumidores × fontes × escopo)

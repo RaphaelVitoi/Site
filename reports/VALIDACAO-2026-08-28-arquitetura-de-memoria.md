@@ -15,8 +15,6 @@ caminhos:
   - scripts/utils/ingest_rag.py
   - scripts/mcp_dynamic_server.py
   - llm/session.py
-referencias_nao_resolviveis:
-  - math/rio_extended.py
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
@@ -56,6 +54,17 @@ nao_verificado:
     conjunto de consultas com resposta esperada nesta base, entao nao ha como
     afirmar que o ranking melhorou -- so que o corpus deixou de ser picado
 supersede: null
+referencias_nao_resolviveis:
+  - agents/context_builder.py
+  - agents/execution.py
+  - core/subagents_mesh.py
+  - engine/cognitive.py
+  - engine/llm_api.py
+  - llm/anthropic.py
+  - llm/gemini.py
+  - llm/orchestrator.py
+  - math/rio_extended.py
+  - tests/test_routing_policy.py
 ---
 
 # VALIDAÇÃO — a engenharia de memória proposta, contra esta base

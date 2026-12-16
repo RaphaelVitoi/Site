@@ -58,7 +58,6 @@ nao_verificado:
   - "Imagem Docker final nao reconstruida nesta fase; a poda reflete no proximo build (uv sync --frozen instala so deps default)"
   - "Skills de computer-use que dependem dos extras nao exercitadas -- necessitam 'uv sync --extra computer-use'"
   - "Fases 4-5 do plano de auditoria seguem planejadas, nao executadas"
-referencias_nao_resolviveis: []
 revisoes_de_ancora:
   - registro: auditoria-2026-09-12-o-ci-vermelho-que-nenhum-portao-local-media
     caminhos:
@@ -513,6 +512,10 @@ revisoes_de_ancora:
       - pyproject.toml
       - requirements.txt
     parecer: "Revisado em 2026-11-17. Fase 3 da auditoria SOTA do backend: shell=True substituido por execucao argv nos dois catalogos do nexus.py (divida do registro-2026-08-29-shell-true-nos-catalogos quitada), bound/TTL aplicado ao estado global mutavel (USUARIOS_DE_SESSAO, SYSTEM_PROMPT_CACHE, blocklists de telemetria em llm/budget.py e core/config.py, poda de loops mortos em _TELEMETRY_LOCKS), fallback de credencial do proxy Gemma :17043 documentado como contrato intencional, handlers.py decomposto em handlers_game_theory.py e handlers_files.py com re-exports de compatibilidade, dependencias sem nenhum import Python movidas para extras (computer-use/analytics/embeddings) com requirements.txt e uv.lock ressincronizados, e compose.yml revisado sem alteracao de mounts (necessidade medida). As mudancas nao alteram os contratos que este documento atestou nos caminhos ancorados; onde o manifesto/lock foi tocado, a sincronizacao foi verificada por suite e guards executaveis."
+referencias_nao_resolviveis:
+  - agents/autonomy.py
+  - engine/llm_api.py
+  - llm/providers.py
 ---
 
 # Fase 3 — Backend estrutural (auditoria SOTA)

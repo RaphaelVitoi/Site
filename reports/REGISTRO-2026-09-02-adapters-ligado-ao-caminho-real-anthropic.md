@@ -106,6 +106,13 @@ revisoes_de_ancora:
       ledger como estado de continuidade do PMev e nao afirma nota, media nem
       contagem de sessoes. A prioridade que ele fixou -- a recaptura do HRC --
       segue aberta e nao e afetada por correcao de calibracao.
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - llm/adapters.py
+  - llm/anthropic.py
+  - llm/routing_policy.py
+  - tests/test_adapters_anthropic_http.py
+  - tests/test_model_registry.py
 ---
 
 # `adapters.py` ligado ao caminho real da Anthropic

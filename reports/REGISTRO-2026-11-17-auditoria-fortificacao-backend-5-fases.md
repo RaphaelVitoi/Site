@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-11-17-auditoria-fortificacao-backend-5-fases
 tipo: registro
 escopo: "Site -- Auditoria e fortificacao sistemica de 5 fases no backend (seguranca CRIT/HIGH/MED/LOW/WARN/INFO, autopoiese SQLite/pools, ciclo de vida LLM/bridges, observabilidade e suite de regressao)"
@@ -58,7 +59,7 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  python: "3.14.9"
+  python: "3.15.3"
   so: Windows
   condutor: "Gemini (Antigravity 2.32.2)"
   veiculo: antigravity
@@ -75,7 +76,6 @@ verificado:
 nao_verificado:
   - "Execucao completa irrestrita de todo tests/ sob pytest-xdist nao reexecutada apos timeout anterior >6 min; cobertura integral das 22 suites backend e hybrid_router validada"
   - "Reconstrucao de imagem Docker e testes de carga/integracao externa com provedores reais nao executados nesta entrega"
-referencias_nao_resolviveis: []
 revisoes_de_ancora:
   - registro: auditoria-2026-08-31-protocolos-handoff-git-clippy-e-relatorios
     caminhos:
@@ -566,6 +566,15 @@ revisoes_de_ancora:
     caminhos:
       - database/lab_manager.py
     parecer: "Revisado em 2026-11-17. Fortificacao sistemica de 5 fases do backend (Site): mascaramento HMAC-SHA256 de segredos e SecretMaskingFilter em handlers do root logger; bloqueio de image_path HTTP e protecao SSRF/path-traversal sem fallback para cwd; validacao estrita read_json_object (HTTP 400), sanitizacao HTTP 500 com error_id e remocao de CORS wildcard no hybrid_router; locks por event loop com protecao contra reuso de id(), migracao idempotente Task.model/subagents, retencao SQLite e falhas fechadas em dependencias orfas; isolamento de sessoes HTTP, timeout de socket/drenagem e limpeza no teardown; hibernacao, rotacao rapida 429, bridges Jules/R/Gemma e cache atomico; AuditEngine ancorado em BASE_DIR, log economico rotacionado e Watchdog com auto-cura/dedup. Contratos preservados e verificados por 365 testes em 22 suites (0 erros, 0 warnings), ruff e pyright."
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - llm/gemini_pool.py
+  - llm/openrouter_pool.py
+  - llm/orchestrator.py
+  - llm/providers.py
+  - tests/test_auditoria_fortificacao_5_fases.py
+  - worker/loop.py
+  - worker/startup.py
 ---
 
 # REGISTRO -- Auditoria e Fortificacao do Backend (5 Fases)

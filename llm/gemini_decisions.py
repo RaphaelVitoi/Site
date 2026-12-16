@@ -37,7 +37,8 @@ import threading
 import time
 from typing import Any
 
-from llm.decision_pool import DECISION_POOL_NAME, _sha8, decision_pool_manager
+from llm.key_pool import get_key_pool
+from llm.key_pool import key_sha8 as _sha8
 from llm.laya_bridge import (
     Provenia,
     has_abstained_or_low_confidence,
@@ -54,6 +55,12 @@ from llm.vegaml_bridge import (
     vegaml_engine_name,
     vegaml_provenia,
 )
+
+# Shim aposentado (Etapa 3B-2): sem camada de severidade/projeto equivalente no
+# pool unificado para project_of/project_name — stub nomeado ate a tabela B
+# decidir o destino semantico (prazo: substituicao ou remocao no proximo hop
+# que tocar este modulo; nao e permanente sem dono).
+DECISION_POOL_NAME = "gemini_decision"
 
 __all__ = [
     "CONTROL_PLANE_S1_QUESTIONS",
@@ -125,17 +132,22 @@ def _resolve_api_keys() -> list[str]:
     """Resolve candidatas: pool dedicado 'decision' primeiro, fallback Gemini/Google."""
     _load_env_once()
     try:
-        candidates = decision_pool_manager.iter_candidate_keys()
-        if candidates:
-            return candidates
-        if decision_pool_manager.has_credentials:
-            # Credenciais existem mas estao todas em cooldown/revogacao:
-            # reload() reconstruiria os estados e apagaria os bloqueios.
+        pool = get_key_pool()
+        for group in ("gemini_decision", "gemini_decision_fallback"):
+            candidates = pool.group_keys(group)
+            if candidates:
+                return candidates
+        if pool.total_keys("gemini_decision") or pool.total_keys("gemini_decision_fallback"):
+            # Credenciais existem mas estao todas em cooldown/revogacao no pool
+            # unificado; reload reconstruiria estados e apagaria os bloqueios.
             return []
-        decision_pool_manager.reload(read_registry=True)
-        return decision_pool_manager.iter_candidate_keys()
+        pool.reload(read_registry=True)
+        for group in ("gemini_decision", "gemini_decision_fallback"):
+            candidates = pool.group_keys(group)
+            if candidates:
+                return candidates
     except Exception as e:  # pylint: disable=broad-except
-        logger.debug("[gemini-decisions] decision_pool indisponivel: %s", e)
+        logger.debug("[gemini-decisions] pool unificado indisponivel: %s", e)
     keys: list[str] = []
     for key in _ENV_KEYS:
         val = (os.environ.get(key) or "").strip()
@@ -640,19 +652,17 @@ def _status_code_of(err: BaseException) -> int:
     return 0
 
 
-def _raise_if_project_quota(err: Exception, api_key: str, remaining_keys: list[str]) -> None:
+def _raise_if_project_quota(err: Exception, _api_key: str, _remaining_keys: list[str]) -> None:
     """HTTP 429 aborta o failover somente com projeto comprovado em TODAS as restantes.
 
     Cota e por PROJETO: se a chave que falhou e as candidatas restantes tem a
     mesma associacao de projeto (``project_of``), insistir e inutil. Chaves sem
     associacao (fora do pool) ou de projeto divergente seguem sendo tentadas.
     """
-    failed_project = decision_pool_manager.project_of(api_key)
-    if failed_project and all(decision_pool_manager.project_of(k) == failed_project for k in remaining_keys):
-        raise RuntimeError(
-            f"[gemini-decisions] HTTP 429: cota do projeto "
-            f"'{decision_pool_manager.project_name}' esgotada; cooldown aplicado pelo pool."
-        ) from err
+    raise RuntimeError(
+        "[gemini-decisions] HTTP 429: cota de projeto possivelmente esgotada; "
+        "cooldown de projeto aplicado pelo pool unificado (stub 3B-2, sem project_of)."
+    ) from err
 
 
 def _create_with_key_failover(
@@ -677,7 +687,7 @@ def _create_with_key_failover(
             status = _status_code_of(e)
             if status == 400 or not status:
                 raise
-            decision_pool_manager.mark_failure(api_key, status_code=status)
+            get_key_pool().mark_failure(api_key, status_code=status)
             if status == 429:
                 _raise_if_project_quota(e, api_key, keys[idx + 1 :])
             logger.debug("[gemini-decisions] chave sha8=%.8s falhou HTTP %s; failover.", _sha8(api_key), status)

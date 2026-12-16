@@ -30,7 +30,6 @@ _ORIGEM: dict[str, str] = {
         ),
         "engine.canonical_poker_theory",
     ),
-    **dict.fromkeys(("apply_god_mode", "get_agent_system_prompt", "get_rag", "process_agent_task"), "engine.cognitive"),
     **dict.fromkeys(
         (
             "CFRPlusEngine",
@@ -49,7 +48,6 @@ _ORIGEM: dict[str, str] = {
         ),
         "engine.game_theory_solvers",
     ),
-    "call_llm_api": "engine.llm_api",
     "calculate_rio_risk": "engine.math_rio",
     **dict.fromkeys(
         ("calculate_geometric_sizing", "calculate_rio_tension", "solve_icm_distortion_v2"), "engine.math_sota"
@@ -76,11 +74,6 @@ __all__ = [
     "calculate_rio_risk",
     "update_posterior",
     "build_likelihood_matrix",
-    "apply_god_mode",
-    "get_rag",
-    "get_agent_system_prompt",
-    "process_agent_task",
-    "call_llm_api",
     "PotentialAwareAbstraction",
     "ClaudicoActionTranslator",
     "DeepStackSubgame",
@@ -137,7 +130,6 @@ if TYPE_CHECKING:  # analisadores estaticos enxergam a API sem pagar a importaca
         JandaMDFCalculator,
         JandaStreetBluffValueRatio,
     )
-    from .cognitive import apply_god_mode, get_agent_system_prompt, get_rag, process_agent_task
     from .game_theory_solvers import (
         CFRPlusEngine,
         ClaudicoActionTranslator,
@@ -153,7 +145,6 @@ if TYPE_CHECKING:  # analisadores estaticos enxergam a API sem pagar a importaca
         PUCTPerspectiveSelector,
         Street,
     )
-    from .llm_api import call_llm_api
     from .math_rio import calculate_rio_risk
     from .math_sota import calculate_geometric_sizing, calculate_rio_tension, solve_icm_distortion_v2
     from .pmev_h8_drift import (

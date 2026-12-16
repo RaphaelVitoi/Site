@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-11-24-laya-053-regex-20261123-schemathesis-4341
 tipo: registro
 escopo: Site -- elevacao laya>=0.5.3, regex>=2026.11.23 e schemathesis>=4.34.1 (jsonschema-rs==0.63.1),
@@ -37,7 +38,7 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  python: 3.14.9
+  python: 3.15.3
   so: Windows
   condutor: Gemini 4 Hydrogen
   planejador_orchestrator: Gemini 4 Neon
@@ -78,7 +79,6 @@ nao_verificado:
   realizada por inspecao estatica e pyright
 - suite_verde.py integral -- executada sobre o tree-sha final em stage pelos portoes pre-commit e pre-push
 - CI remoto GitHub Actions pos-push
-referencias_nao_resolviveis: []
 revisoes_de_ancora:
 - registro: auditoria-2026-09-02-integridade-do-projeto-e-piso-de-transformers
   caminhos:
@@ -944,6 +944,8 @@ revisoes_de_ancora:
     e schemathesis.toml), reconciliacao de hardware GTX 1060 6GB em data/TETOS_DE_MEMORIA.json, data/ollama_models.json
     e tests/test_routing_policy.py, saneamento Pyrefly/Pyright, regularizacao saude_da_malha.py (daily
     2026-11-24) e suites verdes (136+107 pytest, ruff, pyright 0 erros, cwv_gate 5 fases).
+referencias_nao_resolviveis:
+  - tests/test_routing_policy.py
 ---
 
 # Registro -- Elevacao `laya 0.5.3`, `regex 2026.11.23`, `schemathesis 4.34.1`, Reconciliacao GTX 1060 6GB & Saude da Malha (2026-11-24)

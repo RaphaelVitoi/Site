@@ -49,6 +49,8 @@ revisoes_de_ancora:
     caminhos:
       - frontend/src/components/ui/layout/Header.tsx
     parecer: O registro permanece evidencia datada do refinamento de superficie e header; a estilizacao e contratos visuais do Header.tsx permanecem intactos, recebendo apenas ajuste no tratamento de resposta da API do Gemma.
+referencias_nao_resolviveis:
+  - tests/test_model_registry.py
 ---
 
 # REGISTRO: Resolucao de Health Check do Oraculo Gemma e Estabilidade em Dev

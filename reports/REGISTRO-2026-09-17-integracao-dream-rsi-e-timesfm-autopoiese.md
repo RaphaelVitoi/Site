@@ -36,6 +36,8 @@ nao_verificado:
   - execucao de simulacao distribuida de GPU CUDA/Triton com kernels reais do KernelBench -- executado em modo analitico CPU local
   - pesos completos de 500M baixados do Hugging Face (operou sob inferencia analitica ultrarrapida local de 0.15ms)
   - cwv_gate.ps1 Fases 1 e 2 com Chrome DevTools -- escopo estritamente backend e orquestracao nesta sessao
+referencias_nao_resolviveis:
+  - tests/test_dream_rsi_integration.py
 ---
 
 # REGISTRO: Integracao SOTA do Google Dream-RSI e Google TimesFM 2.5/3.0 no Ecossistema

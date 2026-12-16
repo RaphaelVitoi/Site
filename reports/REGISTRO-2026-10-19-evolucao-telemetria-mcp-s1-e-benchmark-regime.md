@@ -87,6 +87,8 @@ revisoes_de_ancora:
       - scripts/ops/avaliar_impacto_sessao.py
     parecer: >-
       Revisado em 2026-10-19. Tipagem estrita mantida em 100% PEP 585/604 e Zero-Any em todas as funcoes de telemetria e metricas.
+referencias_nao_resolviveis:
+  - scripts/ops/avaliar_impacto_sessao.py
 ---
 
 # Registro: Evolucao da Telemetria MCP S1 e Benchmark de Regime com Warmup Descartavel

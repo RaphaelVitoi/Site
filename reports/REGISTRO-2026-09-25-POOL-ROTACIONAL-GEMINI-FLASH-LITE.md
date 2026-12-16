@@ -36,6 +36,8 @@ revisoes_de_ancora:
   - registro: registro-2026-09-24-blindagem-ascii-e-harmonizacao-scripts
     caminhos: [llm/gemini.py]
     parecer: "Integracao aditiva de pool rotacional adaptativo inteligente com circuit breaker e suporte prioritario ao modelo gemini-3.5-flash-lite. Nenhuma interface existente foi quebrada."
+referencias_nao_resolviveis:
+  - llm/gemini.py
 ---
 
 # REGISTRO FORMAL — POOL ROTACIONAL ADAPTATIVO GEMINI 3.5 FLASH-LITE

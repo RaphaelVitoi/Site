@@ -120,6 +120,9 @@ verificado:
 nao_verificado:
   - "Modos opcionais remotos (--devin-session / --devin-generate) nao
     exercitados nesta sessao por se tratar de evolucao do avaliador local"
+referencias_nao_resolviveis:
+  - scripts/ops/avaliar_impacto_sessao.py
+  - tests/test_session_impact_evaluator.py
 ---
 
 # REGISTRO - Evolucao da skill `session-impact-evaluator` (2026-11-14)

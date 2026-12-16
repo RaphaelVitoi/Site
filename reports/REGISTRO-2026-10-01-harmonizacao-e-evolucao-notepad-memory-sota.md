@@ -10,6 +10,9 @@ verificado:
   - python scripts/ops/record_gate.py -- (APROVADO, registros e origens integros)
 nao_verificado:
   - execucao de laco online de reinforcement learning (desacoplamento intencional de replay_buffer.py mantido)
+referencias_nao_resolviveis:
+  - engine/cognitive.py
+  - scripts/cli/nexus.py
 ---
 
 # REGISTRO — Harmonizacao e Evolucao do Notepad Memory SOTA

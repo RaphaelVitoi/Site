@@ -34,13 +34,14 @@ verificado:
 nao_verificado:
   - Leitura integral das 3804 hand histories brutas das redes de poker.
   - Execucao dos binarios de simulacao GTO+ e Piosolver.
-referencias_nao_resolviveis:
-  - Midias de gravacoes pesadas de video (MP4) mantidas em storage de nuvem.
 auditoria_integrada:
   autoria_teorica_e_direcao: Raphael Vitoi
   auditoria_paralela: Hermes
   auditoria_de_integracao: Sol (Codex)
   limite: Inventarios de Drive e discos sao evidencias declaradas pela execucao de origem e nao foram reexecutados nesta integracao.
+referencias_nao_resolviveis:
+  - Midias de gravacoes pesadas de video (MP4) mantidas em storage de nuvem.
+  - engine/llm_api.py
 ---
 
 # Curadoria Canônica Master: Acervo Google Drive de Poker & PMev

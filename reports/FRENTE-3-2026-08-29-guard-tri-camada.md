@@ -43,6 +43,9 @@ nao_verificado:
     medido para calibra-lo
   - nenhuma chamada real a provedor de LLM
 supersede: null
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
+  - tests/test_guard_memoria.py
 ---
 
 # FRENTE 3 — o guard tri-camada

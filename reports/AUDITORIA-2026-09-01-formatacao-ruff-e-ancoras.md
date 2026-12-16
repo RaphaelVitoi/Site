@@ -215,6 +215,14 @@ verificado:
 - integridade_sintatica
 nao_verificado: nenhuma -- formatacao e reconciliacao estatica executadas integralmente
 supersede: null
+referencias_nao_resolviveis:
+  - core/subagents_mesh.py
+  - llm/routing_policy.py
+  - tests/test_architectural_stress_and_failover.py
+  - tests/test_cli_nexus.py
+  - tests/test_frente4_autoridade_de_roteamento.py
+  - tests/test_guard_memoria.py
+  - tests/test_routing_policy.py
 ---
 
 # Auditoria: formatacao ruff do repositorio e revisao das ancoras atingidas

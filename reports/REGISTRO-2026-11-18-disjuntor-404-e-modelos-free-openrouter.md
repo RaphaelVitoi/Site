@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-11-18-disjuntor-404-e-modelos-free-openrouter
 tipo: registro
 escopo:
@@ -36,7 +37,7 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  python: "3.14.9"
+  python: "3.15.3"
   so: Windows
   condutor: "Gemini 4 Hydrogen"
   veiculo: antigravity
@@ -55,7 +56,6 @@ verificado:
 nao_verificado:
   - "suite_verde.py e cwv_gate.ps1 serao executados integralmente pelo hook
     .husky/pre-commit no ato do commit"
-referencias_nao_resolviveis: []
 revisoes_de_ancora:
   - registro: relatorio-fusao-cerebro-claude-quality-gate-2026-09-01
     caminhos:
@@ -522,6 +522,15 @@ revisoes_de_ancora:
       inclusionai/ling-3.2-flash:free), blindagem :free -> openrouter e
       reconciliacao de 4 avisos SUSPEITO. Ruff, Pyright (0 erros), 74 testes
       pytest e 6/6 chamadas live aprovados."
+referencias_nao_resolviveis:
+  - core/subagents_mesh.py
+  - engine/llm_api.py
+  - llm/free_router.py
+  - llm/orchestrator.py
+  - llm/providers.py
+  - llm/routing.py
+  - tests/test_openrouter_pools.py
+  - tests/test_task_routing.py
 ---
 
 # REGISTRO -- Disjuntor HTTP 404, Modelos :free Ativos OpenRouter e Reconciliacao

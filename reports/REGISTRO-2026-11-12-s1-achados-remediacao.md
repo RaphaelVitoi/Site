@@ -145,6 +145,8 @@ revisoes_de_ancora:
     parecer:
       "Revisado: ASCII puro preservado nos novos trechos de handle_s1_decide;
       ruff verde."
+referencias_nao_resolviveis:
+  - tests/test_backend_hardening.py
 ---
 
 # Registro — remediação dos achados System-1 (2026-11-12)

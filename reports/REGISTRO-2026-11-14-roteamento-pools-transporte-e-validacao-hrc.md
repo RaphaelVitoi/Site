@@ -777,6 +777,16 @@ nao_verificado:
   - Suite completa pytest e frontend Next.js build nao reexecutados integralmente apos correcao pontual
     de lint em llm/providers.py
   - Execucao live de scripts/validation/hrc-native-read.mjs contra instalacao local do HRC e JDK
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - llm/gemini.py
+  - llm/gemini_pool.py
+  - llm/gemma_local.py
+  - llm/openrouter.py
+  - llm/openrouter_pool.py
+  - llm/orchestrator.py
+  - llm/providers.py
+  - llm/routing_policy.py
 ---
 
 # Reconciliacao de Ancoras -- Roteamento, Pools, Transporte HTTP e Validacao HRC

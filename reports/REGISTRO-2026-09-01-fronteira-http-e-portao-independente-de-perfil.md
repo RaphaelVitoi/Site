@@ -55,6 +55,9 @@ revisoes_de_ancora:
     da venv e verificador SRI) do perfil do usuario para a raiz do proprio repositorio.
     Nenhuma fase, limite ou criterio de aprovacao do portao muda, e o achado ancorado
     segue valido no mesmo arquivo.
+referencias_nao_resolviveis:
+  - tests/test_backend_hardening.py
+  - tests/test_cli_nexus.py
 ---
 
 # REGISTRO: fronteira HTTP endurecida e portao de qualidade independente de perfil

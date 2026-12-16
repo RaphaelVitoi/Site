@@ -238,6 +238,10 @@ nao_verificado:
   - 'Chaves coladas em chat durante o provisionamento: rotacao no AI Studio/OpenRouter fica a cargo do operador'
   - 'Validacao de quota/throughput real por chave: apenas autenticacao (HTTP 200) foi medida; throughput depende de uso'
   - 'Suite pytest completa e gates de commit: executados pelo hook pre-commit deste commit'
+referencias_nao_resolviveis:
+  - llm/decision_pool.py
+  - llm/gemini_pool.py
+  - tests/test_openrouter_pools.py
 ---
 
 # Reposicao de pools de chaves e documentacao consolidada (2026-11-12)

@@ -98,6 +98,8 @@ verificado:
 nao_verificado:
   - Analise semantica LLM do SkillSpector sem --no-llm (requer provedor/chave LLM configurado para SkillSpector)
   - Suite completa integral do repositorio Site fora do escopo direcionado
+referencias_nao_resolviveis:
+  - tests/test_mcp_addon_routing.py
 ---
 
 # Registro de Harmonizacao SOTA, Champions e Hardening

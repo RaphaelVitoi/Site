@@ -21,8 +21,6 @@ caminhos:
   - engine/cognitive.py
   - agents/context_builder.py
   - memory_rag.py
-referencias_nao_resolviveis:
-  - nucleo/nucleo_compartilhado.json
 verificado:
   - git log de .claude/project-context.md (ultimo toque 2026-11-26, 3215dcd5)
     comparado ao CLAUDE.md (rev. ate 2026-12-05)
@@ -129,6 +127,11 @@ revisoes_de_ancora:
     caminhos:
     - agents/context_builder.py
     parecer: "Transferencia de fonte de contexto do project-context arquivado para o CLAUDE.md vigente (blindagem por ordem do Tier 0, 2026-12-07); mesmo mecanismo de truncamento e contratos preservados; testes focados verdes (65)."
+referencias_nao_resolviveis:
+  - agents/context_builder.py
+  - engine/cognitive.py
+  - llm/routing_policy.py
+  - nucleo/nucleo_compartilhado.json
 ---
 
 # REGISTRO 2026-12-07 — project-context arquivado e blindado

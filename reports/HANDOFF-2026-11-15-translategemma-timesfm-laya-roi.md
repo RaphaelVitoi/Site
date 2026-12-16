@@ -1316,6 +1316,9 @@ nao_verificado:
   - "Fine-tuning multi-epoca CUDA de Laya LoRA (--calibrate-only utilizado em CPU para calibracao de temperaturas sem overfitting)"
   - "Chamadas cloud reais pagas de TranslateGemma no fallback Aistudio/OpenRouter (cobertas por mocks em tests/test_translategemma.py)"
   - "tests/test_ordem_headings.py:277 (test_o_axe_confirma_a_hierarquia_no_dom) reportado como 1 skipped no suite_verde.py por condicao de DOM renderizado no alvo do teste"
+referencias_nao_resolviveis:
+  - llm/openrouter_pool.py
+  - scripts/ops/avaliar_impacto_sessao.py
 ---
 
 # Handoff Oficial -- Sessao `dee6e961-2afd-455c-b785-0e2341aa78d9`

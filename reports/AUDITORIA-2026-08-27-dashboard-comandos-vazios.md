@@ -33,6 +33,8 @@ nao_verificado:
   - o loop interativo do dashboard nao foi exercitado; so o caminho --once.
   - nenhuma chamada real a provedor de LLM (chaves revogadas neste ambiente).
 supersede: null
+referencias_nao_resolviveis:
+  - tests/test_roteamento_perfil.py
 ---
 
 # AUDITORIA — comandos vazios no Dashboard Executivo

@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-12-06-fase1-modularizacao-e-deps
 tipo: registro
 escopo: Site -- Fase 1 (Onda 1A CLI nexus.py + do.ps1, Onda 1B worker/routines L0_DET + 79.31% cov, Onda 1C LanceDB-first
@@ -51,7 +52,7 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  python: 3.14.9
+  python: 3.15.3
   so: Windows
   condutor: Gemini 4 Neon
   veiculo: antigravity
@@ -1305,6 +1306,10 @@ revisoes_de_ancora:
     para entrypoint fino (8 submodulos em scripts/cli/commands/) preservando arvore Typer e re-exportacoes de testes; lockfile
     atualizado apenas para lancedb 0.42.1, z3-solver 5.5.0.0, types-psutil 7.2.2.20261206 e types-PyYAML 6.0.12.20261206.
     Invariantes, fechamento Dockerfile e suites de contrato preservados com 0 erros.'
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
+  - worker/loop.py
+  - worker/routines.py
 ---
 
 # Registro Fase 1 -- Modularizacao Core, Daemon L0_DET, LanceDB-First e Dependencias

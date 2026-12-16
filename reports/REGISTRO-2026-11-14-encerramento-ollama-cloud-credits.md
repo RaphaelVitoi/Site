@@ -20,6 +20,9 @@ verificado:
   - Confirmacao em llm/providers.py -- circuit-breaker HTTP 402 (billing_cooldown_remaining_s) protege chamadas explicitas sem afetar router local :9931 ou Ollama :11434
 nao_verificado:
   - Reativacao futura de billing em ollama.com -- fora de escopo por decisao do Tier 0 de encerrar a pendencia
+referencias_nao_resolviveis:
+  - llm/ollama_cloud.py
+  - llm/providers.py
 ---
 
 # Encerramento -- pend-2026-11-12-ollama-cloud-credits

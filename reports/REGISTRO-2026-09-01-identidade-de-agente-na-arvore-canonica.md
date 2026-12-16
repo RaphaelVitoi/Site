@@ -43,6 +43,10 @@ revisoes_de_ancora:
     muda e a leitura de identidade, que nunca tinha sido repontada, e a diretriz de
     escrita, que mandava o agente gravar na arvore despriorizada. O registro de 2026-08-28
     segue valido como medicao daquela data.'
+referencias_nao_resolviveis:
+  - agents/context_builder.py
+  - agents/prompts.py
+  - engine/cognitive.py
 ---
 
 # Identidade de agente na arvore canonica

@@ -216,6 +216,8 @@ revisoes_de_ancora:
       A evidencia daquele dia mediu portao fechado em 2 de 3 sessoes distintas,
       e a medicao permanece reproduzivel: a variavel removida nao entrava em
       nenhuma contagem publicada. Nenhum numero daquele dia se move.
+referencias_nao_resolviveis:
+  - worker/startup.py
 ---
 
 # Auditoria de trabalho assistido -- Gemini 3.8 Flash na instancia do IDE

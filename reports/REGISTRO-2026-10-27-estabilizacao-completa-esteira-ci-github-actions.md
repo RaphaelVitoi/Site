@@ -78,6 +78,9 @@ revisoes_de_ancora:
       - tests/test_timesfm_agent_calibration.py
     parecer: >-
       Revisado em 2026-10-27. Resiliencia de I/O e deteccao de pesos locais no runner de testes.
+referencias_nao_resolviveis:
+  - tests/test_gemini_pool.py
+  - tests/test_timesfm_agent_calibration.py
 ---
 
 # Registro: Estabilizacao Completa da Esteira CI/CD GitHub Actions

@@ -313,7 +313,7 @@
           "tipo": "cloud-agent",
           "status": "vigente",
           "nota": "Servida via Hermes Agent — harness/condutor, nao identidade de modelo",
-          "fonte": "llm/openrouter_pool.py"
+          "fonte": "llm/key_pool.py"
         },
         {
           "nome": "Hermes Agent",

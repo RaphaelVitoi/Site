@@ -63,6 +63,11 @@ nao_verificado:
   - FRENTE 2 -- os 111 arquivos sem frontmatter nao foram convertidos em
     registro; continuam fora do indice, contados e declarados
 supersede: handoff-2026-08-27-governanca-e-portoes
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - llm/anthropic.py
+  - llm/openrouter.py
+  - scripts/cli/nexus.py
 ---
 
 # HANDOFF — 2026-08-28

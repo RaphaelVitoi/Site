@@ -39,6 +39,9 @@ revisoes_de_ancora:
       - scripts/cli/nexus.py
     parecer: >-
       Revisado. A inclusao dos atalhos [A] e [P] e refinamentos visuais do painel nao impactam nem alteram as rotinas de parsing de warnings ou contagem de erros de subprocessos. Blindagem sem backtracking preservada.
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
+  - tests/test_dashboard_notifications.py
 ---
 
 # REGISTRO DE REFINO DE TELEMETRIA VRAM E HARMONIZACAO DOS ATALHOS DO CEO DASHBOARD

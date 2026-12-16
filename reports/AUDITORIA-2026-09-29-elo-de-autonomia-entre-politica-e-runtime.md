@@ -56,6 +56,8 @@ pendencias:
     o_que: Repor a lista de protecao antes de ligar autonomy.yaml ao runtime. protected_paths contem `governance` e `scripts`, o que bloqueia a propria manutencao de governanca -- inclusive o KERNEL.md §3 que mediu a lacuna. Repor e empresa maior que religar
     dono: Tier 0
     prazo: 2026-10-06
+referencias_nao_resolviveis:
+  - agents/autonomy.py
 ---
 
 # Auditoria do elo de autonomia entre a política declarada e o runtime

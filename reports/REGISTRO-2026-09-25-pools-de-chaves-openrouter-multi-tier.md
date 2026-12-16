@@ -30,6 +30,8 @@ revisoes_de_ancora:
       - llm/budget.py
     parecer: >-
       Revisado e mantido valido. A remocao anterior dos orfaos e a definicao canonica de orcamento permanecem intactas. Foram adicionados os pools particionados OPENROUTER_TIER1_KEYS a TIER4_KEYS e o helper get_openrouter_key_for_tier sem reintroduzir literais duplicados ou estruturas orfas.
+referencias_nao_resolviveis:
+  - llm/openrouter_pool.py
 ---
 
 # Pools de Chaves OpenRouter Particionados por Tier com Circuit Breaker Adaptativo

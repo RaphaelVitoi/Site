@@ -72,6 +72,8 @@ revisoes_de_ancora:
       Revisado e mantido valido. O handoff da modelagem PMev SOTA v8 GOLD segue
       preservado sem qualquer interferencia; a memoria de Chico ganha sintese de
       resiliencia de AST binding do LSP.
+referencias_nao_resolviveis:
+  - worker/loop.py
 ---
 
 # Registro: Saneamento de worker/loop.py e Desambiguacao de AST Binding do LSP

@@ -243,6 +243,8 @@ revisoes_de_ancora:
       - core/subagents_mesh.py
     parecer: >-
       Revisado em 2026-10-18 e mantido valido. Extracao de constantes de modelo e isolamento de chamada HTTP Ollama em core/subagents_mesh.py reduzindo complexidade cognitiva sem alterar contratos da malha.
+referencias_nao_resolviveis:
+  - scripts/routines/audit_monthly_modus_operandi_and_routing.py
 ---
 
 # REGISTRO DE EXECUCAO SOTA: RESOLUCAO INTEGRAL DE ALERTAS SONARQUBE

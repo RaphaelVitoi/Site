@@ -163,6 +163,18 @@ revisoes_de_ancora:
       Revisado e mantido valido. A atualizacao de dependencias assegura zero
       vulnerabilidades no npm audit, preservando a governanca e o baseline
       qualitativo.
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - llm/adapters.py
+  - llm/free_router.py
+  - llm/gemini.py
+  - tests/test_adapters_anthropic_http.py
+  - tests/test_adapters_gemini_http.py
+  - tests/test_free_router_concurrency.py
+  - tests/test_gpt6_astra.py
+  - tests/test_llm_layer_sota.py
+  - tests/test_model_registry.py
+  - tests/test_routing_policy.py
 ---
 
 # Registro: Adaptação da Família Gemini Flash 3.x e Saneamento de Amostragem

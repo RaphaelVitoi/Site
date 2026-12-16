@@ -198,6 +198,8 @@ nao_verificado:
     caminho corrigido, portanto, nao esta medido -- so o comportamento anterior
     esta. O artefato produzido antes da correcao e valido e foi verificado por
     fingerprint.
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
 ---
 
 # Registro: a procedência do TimesFM, e o JSON que o Rich partia

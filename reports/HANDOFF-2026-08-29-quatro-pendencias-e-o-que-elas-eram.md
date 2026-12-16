@@ -30,6 +30,8 @@ nao_verificado:
   - "record_anchor_gate.ps1 continua lendo a arvore na linha 134; a correcao gemea nao foi feita"
   - "o N818 nao foi corrigido -- e achado da auditoria concorrente, nao meu, e mexe na autoridade de roteamento"
   - "nao houve execucao de ponta a ponta com a fila real sob carga, nem carga de modelo local"
+referencias_nao_resolviveis:
+  - llm/routing_policy.py
 ---
 
 # Handoff -- quatro pendencias, e o que elas eram de fato

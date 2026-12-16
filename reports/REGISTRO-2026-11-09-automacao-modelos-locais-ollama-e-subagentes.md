@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-11-09-automacao-modelos-locais-ollama-e-subagentes
 tipo: registro
 escopo: antigravity-ollama-local-models-warmup-subagents
@@ -26,11 +27,8 @@ config_medida:
   branch: master
   data_das_medicoes: '2026-11-09'
   toolchain: pytest + uv + ruff + record_gate.py
-  python: 3.14.9
+  python: 3.15.3
   so: Windows
-referencias_nao_resolviveis:
-  - scripts/ops/antigravity_sdk_bridge.py
-  - tests/test_antigravity_bridge_root.py
 caminhos:
   - llm/__init__.py
   - llm/antigravity_sdk_bridge.py
@@ -105,6 +103,10 @@ revisoes_de_ancora:
       - scripts/cli/nexus.py
       - tests/test_antigravity_sdk_bridge.py
     parecer: 'Reconciliacao em 2026-11-09: automacao e integracao de modelos locais otimizados Ollama (:11434) com a ponte Antigravity SDK e comandos nexus sem quebra de contratos preexistentes.'
+referencias_nao_resolviveis:
+  - llm/antigravity_sdk_bridge.py
+  - scripts/ops/antigravity_sdk_bridge.py
+  - tests/test_antigravity_bridge_root.py
 ---
 
 # REGISTRO: Automacao e Integracao de Modelos Locais Otimizados Ollama com Antigravity SDK Mesh

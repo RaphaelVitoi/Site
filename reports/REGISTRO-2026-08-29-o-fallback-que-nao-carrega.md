@@ -22,6 +22,9 @@ nao_verificado:
   - "nao carreguei o gemma4:e4b para confirmar em execucao que ele nao entra na placa; a prova aqui e aritmetica sobre os dois JSON declarados"
   - "nao verifiquei se o Ollama faz offload parcial para RAM, o que mudaria carrega/nao-carrega para carrega-devagar; isso nao altera o defeito de degradar para algo MAIOR"
   - "nao escolhi modelo substituto -- a tabela e do operador"
+referencias_nao_resolviveis:
+  - llm/routing_policy.py
+  - tests/test_routing_policy.py
 ---
 
 # O aviso foi atravessado, nao respondido

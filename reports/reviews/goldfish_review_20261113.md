@@ -19,13 +19,21 @@ nao_verificado:
   - "Execucao real do servidor Strata upstream neste hardware (conclusao NO-GO
     derivada de codigo e requisitos, nao de tentativa de boot)"
 referencias_nao_resolviveis:
-  - scripts/ops/Start-StrataNode.ps1
-  - llm/strata_client.py
-  - scripts/ops/strata_local_node.py
-  - tests/test_strata_client.py
   - .agents/skills/strata-inference-engine/SKILL.md
   - config/strata/strata-config.template.json
+  - engine/llm_api.py
   - llama-swap/config.yaml
+  - llm/antigravity_sdk_bridge.py
+  - llm/local_engine_client.py
+  - llm/orchestrator.py
+  - llm/providers.py
+  - llm/routing.py
+  - llm/strata_client.py
+  - scripts/cli/nexus.py
+  - scripts/ops/Start-StrataNode.ps1
+  - scripts/ops/strata_local_node.py
+  - tests/test_cli_nexus.py
+  - tests/test_strata_client.py
   - tools/llama-swap/config.yaml
 ---
 

@@ -43,6 +43,13 @@ nao_verificado:
   - "Nao foram disparadas inferencias reais de tokens em APIs de producao
     externa"
 supersede: null
+referencias_nao_resolviveis:
+  - core/subagents_mesh.py
+  - llm/routing_policy.py
+  - tests/test_frente4_autoridade_de_roteamento.py
+  - tests/test_gemma4_mesh_integration.py
+  - tests/test_routing_policy.py
+  - tests/test_subagents_mesh.py
 ---
 
 # Relatório de Handoff & Status: Malha Agêntica e Autoridade de Roteamento

@@ -32,6 +32,8 @@ verificado:
 nao_verificado:
   - execucao com chamadas externas de LLM em producao tarifada
 supersede: handoff-2026-08-30-resolucao-coderabbit-linters-e-malha-sota
+referencias_nao_resolviveis:
+  - tests/test_architectural_stress_and_failover.py
 ---
 
 # HANDOFF SOTA — Sanitização de Linters, Configurações Ruff e Homeostase Total

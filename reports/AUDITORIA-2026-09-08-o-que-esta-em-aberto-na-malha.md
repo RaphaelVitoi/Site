@@ -141,7 +141,8 @@ nao_verificado:
     Nao medi se o build regenera next-env.d.ts na forma de build. A alternancia
     esta provada no historico; o mecanismo exato que a produz e inferencia a
     partir dela.
-referencias_nao_resolviveis: []
+referencias_nao_resolviveis:
+  - llm/routing_policy.py
 ---
 
 # O que esta em aberto na malha -- auditoria de amplitude

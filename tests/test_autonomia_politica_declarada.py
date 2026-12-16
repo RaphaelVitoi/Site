@@ -5,7 +5,7 @@ de politica e uma lista de `protected_paths`. A auditoria perguntou se o runtime
 consome esse arquivo -- a resposta e **nao**, e a resposta importa mais que o
 defeito:
 
-- `agents/autonomy.py` nao importa `yaml` e nao menciona `autonomy.yaml`.
+- `archive/nexus_v8/agents/autonomy.py` (aposentadoria Nexus 3B-2) nao importa `yaml` e nao menciona `autonomy.yaml`.
 - As duas listas que *sao* aplicadas -- `forbidden_tokens` e
   `state_changing_commands` -- existem **hardcoded** dentro de
   `_validate_command`, como literais Python.
@@ -43,7 +43,7 @@ import yaml
 
 RAIZ = Path(__file__).resolve().parent.parent
 YAML_POLICY = RAIZ / "governance" / "autonomy.yaml"
-AUTONOMY_PY = RAIZ / "agents" / "autonomy.py"
+AUTONOMY_PY = RAIZ / "archive" / "nexus_v8" / "agents" / "autonomy.py"
 
 # As duas listas que o runtime REALMENTE aplica. Toda lista no YAML que nao
 # estiver aqui nao e aplicada por ninguem -- e a lista completa do que e
@@ -119,7 +119,7 @@ def test_lista_declarada_e_lista_aplicada_nao_divergem(nome: str) -> None:
     assert sorted(declarado) == sorted(aplicado), (
         f"divergencia em `{nome}`.\n"
         f"  governance/autonomy.yaml: {declarado}\n"
-        f"  agents/autonomy.py     : {aplicado}\n"
+        f"  archive/nexus_v8/agents/autonomy.py: {aplicado}\n"
         "A lista aplicada e a que vale. Ou corrija o YAML para casar, ou "
         "corrija o codigo \u2014 mas nao deixe as duas divergentes: o YAML nao "
         "e lido por ninguem, e quem edita o YAML edita um documento inerte."
@@ -153,7 +153,7 @@ def test_o_yaml_nao_e_consumido_e_por_iso_nao_pode_ser_tratado_como_politica() -
         for no in ast.walk(arvore)
     )
     assert not usa_yaml, (
-        "agents/autonomy.py passou a usar YAML. Se a intencao e carregar "
+        "archive/nexus_v8/agents/autonomy.py passou a usar YAML. Se a intencao e carregar "
         "autonomy.yaml, revise antes: (1) `protected_paths` inclui "
         "`governance` e `scripts` \u2014 ativa-lo bloqueia manutencao de "
         "governanca; (2) o modo `sandbox` nao chama `_validate_command`, "

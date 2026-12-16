@@ -74,6 +74,8 @@ revisoes_de_ancora:
       (via data/npm_cve_acceptances.json) espelhando o mecanismo formal ja existente para Python,
       resolvendo o advisory nao-corrigivel de desenvolvimento GHSA-vfj7-8cjw-p6xm (braces).
       As verificacoes de A11y, Core Web Vitals, SRI e higiene de repositorio permanecem 100% integras.
+referencias_nao_resolviveis:
+  - worker/startup.py
 ---
 
 # Registro: Metricas HTTP Prometheus, Correlacao X-Request-Id e Graceful Shutdown

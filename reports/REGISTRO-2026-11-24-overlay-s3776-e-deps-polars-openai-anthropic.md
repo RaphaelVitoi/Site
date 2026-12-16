@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-11-24-overlay-s3776-e-deps-polars-openai-anthropic
 tipo: registro
 escopo: Site -- refatoracao SonarLint S3776 e YAML multilinha em sync_local_skills_overlay.py,
@@ -24,7 +25,7 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  python: 3.14.9
+  python: 3.15.3
   so: Windows
   condutor: Gemini 4 Neon
   veiculo: antigravity
@@ -45,7 +46,6 @@ verificado:
 - Smoke import Python -- polars==2.2.0, openai==3.59.0, anthropic==2.13.0
 nao_verificado:
 - Reexecucao remota dos workflows de CI no GitHub Actions apos push para origin/master
-referencias_nao_resolviveis: []
 revisoes_de_ancora:
 - registro: auditoria-2026-09-02-integridade-do-projeto-e-piso-de-transformers
   caminhos:
@@ -722,6 +722,8 @@ revisoes_de_ancora:
     (complexidade <=5), suporte a YAML multilinha (>-) e descoberta em ~/.gemini/config/skills,
     cobertura em test_skills_library_icm.py e elevacao de polars>=2.2.0, openai>=3.59.0
     e anthropic>=2.13.0 em pyproject.toml e uv.lock.'
+referencias_nao_resolviveis:
+  - tests/test_skills_library_icm.py
 ---
 
 # Registro -- Refatoracao S3776 no Overlay ICM e Elevacao polars/openai/anthropic

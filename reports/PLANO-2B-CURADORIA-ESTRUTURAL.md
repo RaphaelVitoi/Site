@@ -7,10 +7,6 @@ autor: claude@opus-5
 criado_em: 2026-08-27T18:35-03:00
 commit: 4cce6758
 classes: [interno, medido]
-referencias_nao_resolviveis:
-  - superpowers/CLAUDE.md
-  - hooks/session-start.js
-  - implementation\_plan.md
 config_medida:
   raiz: C:/Users/rapha/.gemini
   data_das_medicoes: 2026-08-27
@@ -126,6 +122,13 @@ nao_verificado:
   - FRENTE 5 -- nenhuma referencia em CODIGO foi varrida, so em markdown. O
     caminho citado em .py e .ps1 ficou fora desta passagem.
 supersede: null
+referencias_nao_resolviveis:
+  - hooks/session-start.js
+  - implementation\_plan.md
+  - llm/routing.py
+  - llm/routing_policy.py
+  - superpowers/CLAUDE.md
+  - tests/test_roteamento_perfil.py
 ---
 
 # PLANO 2-B — Curadoria estrutural de `~/.gemini`

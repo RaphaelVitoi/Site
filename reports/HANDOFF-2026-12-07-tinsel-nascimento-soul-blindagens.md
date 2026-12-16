@@ -27,8 +27,6 @@ caminhos:
   - .claude/agent-memory/tinsel-alpha/MEMORY.md
   - .claude/agent-memory/tinsel-alpha/SOUL.md
   - .claude/agent-memory/tinsel-alpha/NOTEPAD.md
-referencias_nao_resolviveis:
-  - nucleo/rules_ssot/souls/tinsel_header.md
 verificado:
   - avaliador de impacto executado com as tabelas incorporadas abaixo (janela de
     12h ate o fechamento, HEAD base 728784b0)
@@ -94,6 +92,10 @@ revisoes_de_ancora:
     caminhos:
     - docs/document_manifest.json
     parecer: "Remocao das declaracoes de COHERENCE_MANIFEST e ESTADO_ARTE do document_manifest.json (blindagem dos arquivados); o system prompt dos agentes deixa de injeta-los."
+referencias_nao_resolviveis:
+  - agents/context_builder.py
+  - engine/cognitive.py
+  - nucleo/rules_ssot/souls/tinsel_header.md
 ---
 
 # HANDOFF 2026-12-07 — Nascimento do Tinsel Alpha Free, soul compilado e blindagens

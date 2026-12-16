@@ -98,11 +98,6 @@ nao_verificado:
     Versoes especificas de TimesFM (2.0/2.5/3.0) e solvers CRF+/Libratus/DeepStack
     sao escopo declarado pelo usuario, nao verificados em codigo ainda. MC/Nash/
     Pluribus/Bayesian/ICM/TimesFM existem em codigo (caminhos verificados).
-referencias_nao_resolviveis:
-  - app/api/sota/laya/route.ts
-  - app/api/sota/pmev-heatmap/route.ts
-  - pmev-pdf/route.ts
-  - laya/router.py
 pendencias:
   # Phase 1 (CONCLUIDA e verde -- veja verificado acima)
   # - llm/laya_bridge.py [feito] | tests/test_laya_bridge.py [feito]
@@ -126,6 +121,13 @@ pendencias:
   - id: laya-classification-generica
     o_que: "laya classification -> CRF+/Libratus/DeepStack/Systems/Shannon/Antevisao/Prospect via interface generica"
     dono: abrangente (escopo amplo)
+referencias_nao_resolviveis:
+  - app/api/sota/laya/route.ts
+  - app/api/sota/pmev-heatmap/route.ts
+  - engine/cognitive.py
+  - laya/router.py
+  - llm/routing_policy.py
+  - pmev-pdf/route.ts
 ---
 
 # Plano de integracao S1S2...n — laya no ecossistema Site (sistemico, fractal, autopoietico)

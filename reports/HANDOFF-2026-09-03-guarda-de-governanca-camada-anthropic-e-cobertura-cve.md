@@ -155,6 +155,8 @@ revisoes_de_ancora:
       do PMev e ancora o handoff como ponteiro de estado, nao como fonte do
       formalismo. Nenhuma afirmacao teorica dele depende do conteudo do handoff,
       e esta sessao nao tocou no contrato de evidencia nem nos sete pares.
+referencias_nao_resolviveis:
+  - llm/adapters.py
 ---
 
 # Handoff — guarda de governança, camada Anthropic e cobertura de CVE

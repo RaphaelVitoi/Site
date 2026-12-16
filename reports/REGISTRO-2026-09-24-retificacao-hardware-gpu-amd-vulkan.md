@@ -46,6 +46,9 @@ revisoes_de_ancora:
       - reports/HOMOLOGACAO-2026-09-24-laya-gpu.md
     parecer: >-
       Revisado. Retificada a declaracao de hardware para eliminar mencao impropria a GPU NVIDIA. O host local opera factualmente GPU AMD Radeon RX 570 Series sob Vulkan/llama.cpp, enquanto o PyTorch no Windows roda em CPU override.
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
+  - tests/test_vram_vulkan.py
 ---
 
 # REGISTRO DE RETIFICACAO DE DECLARACAO DE HARDWARE: GPU AMD RADEON RX 570 E BACKEND VULKAN / LLAMA.CPP

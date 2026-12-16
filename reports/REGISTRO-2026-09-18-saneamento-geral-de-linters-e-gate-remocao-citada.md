@@ -44,6 +44,8 @@ verificado:
 nao_verificado:
   - suite de e2e cwv_gate completa
 pendencias_resolvidas: []
+referencias_nao_resolviveis:
+  - tests/test_dream_rsi_integration.py
 ---
 
 # Registro: Saneamento Geral de Linters e Guard de Remocao Citada (G6b)

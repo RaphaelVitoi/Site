@@ -44,6 +44,8 @@ revisoes_de_ancora:
 # Declarado em 2026-12-09: caminho arquivado pela auditoria de routing (archive/auditoria-routing-2026-12-09/); a citação histórica permanece como registro.
 referencias_nao_resolviveis:
   - core/agent_clustering.py
+  - llm/routing_policy.py
+  - tests/test_subagents_mesh.py
 ---
 
 # Harmonizacao da Malha de Subagentes, Clustering SOTA e Expansao de Testes

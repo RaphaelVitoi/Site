@@ -81,6 +81,9 @@ def test_agents_nao_reintroduz_as_referencias_mortas():
 def test_o_diretorio_de_agentes_citado_existe_de_fato():
     """A referencia morta do fork so foi possivel porque ninguem conferia o caminho."""
     assert (RAIZ / ".claude" / "agents").is_dir(), ".claude/agents sumiu; o CLAUDE.md secao 3 passou a mentir"
+    fleuma = RAIZ / ".claude" / "agents" / "fleuma"
+    assert fleuma.is_dir(), ".claude/agents/fleuma sumiu; a Etapa 1 (Fleuma) nao esta populada"
+    assert len(list(fleuma.glob("*.md"))) == 6, "perfis declarativos da Fleuma != 6"
     assert not (RAIZ / ".Codex" / "agents").exists(), (
         ".Codex/agents passou a existir: reavaliar qual caminho o CLAUDE.md secao 3 deve citar"
     )

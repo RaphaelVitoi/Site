@@ -68,6 +68,8 @@ revisoes_de_ancora:
       contra 127.0.0.1:11434, medidos, e a tabela de resolucao foi reprovada com os
       26 aliases do manifesto conferindo tag instalada. O que continua aberto e apenas
       o que este registro nunca cobriu: provedores externos e producao multi-host.
+referencias_nao_resolviveis:
+  - engine/llm_api.py
 ---
 
 # Handoff: Fechamento do Ciclo de Medicao CWV e Cacheabilidade

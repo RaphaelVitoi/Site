@@ -55,6 +55,8 @@ revisoes_de_ancora:
       precificacao e faixas de acesso. Este registro cumpre integralmente essa
       delegacao, atualiza o teste de cota por assinatura e ajusta o teste do Astra
       em tests/test_gpt6_astra.py para refletir que a delegacao foi concluida.
+referencias_nao_resolviveis:
+  - tests/test_model_registry.py
 ---
 
 # Resolução da Delegação do Gemini 3.5 Flash-Lite (via Gemini 3.6 Flash Low)

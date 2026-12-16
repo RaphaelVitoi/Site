@@ -57,6 +57,15 @@ nao_verificado:
     fallback da classe LOCAL e gemma4:e4b, que por medicao anterior nao cabe na
     VRAM desta maquina. E decisao sobre a TABELA, do operador
 supersede: null
+referencias_nao_resolviveis:
+  - core/subagents_mesh.py
+  - llm/orchestrator.py
+  - llm/routing.py
+  - llm/routing_policy.py
+  - scripts/routines/audit_monthly_modus_operandi_and_routing.py
+  - tests/test_frente4_autoridade_de_roteamento.py
+  - tests/test_routing_policy.py
+  - worker/loop.py
 ---
 
 # FRENTE 4 — a autoridade de roteamento

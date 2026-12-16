@@ -52,7 +52,10 @@ revisoes_de_ancora:
       - reports/REGISTRO-2026-09-29-saneamento-lint-e-calibracao.md
     parecer: >-
       Este registro foi consolidado: as duas copias de `revisoes_de_ancora` foram unidas em uma. Veredito e itens revisados anteriormente seguem intactos. Revisado em 2026-09-29; diff: +7/-0 linhas.
-
+referencias_nao_resolviveis:
+  - agents/context_builder.py
+  - llm/gemini.py
+  - llm/local_llama_client.py
 ---
 
 # Registro: Saneamento de Lint, Tipagem, Integridade de Seguranca Local e Calibracao

@@ -67,6 +67,14 @@ nao_verificado:
     de producao que escalone ou caia para fallback. Nao foi criado um -- inventar
     consumidor para justificar mecanismo e o mesmo defeito ao contrario.
 supersede: null
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - llm/anthropic.py
+  - llm/openrouter.py
+  - llm/routing.py
+  - llm/routing_policy.py
+  - scripts/cli/nexus.py
+  - tests/test_cli_nexus.py
 ---
 
 # HANDOFF — Sessao de 2026-08-27: governanca, portoes e ancoras

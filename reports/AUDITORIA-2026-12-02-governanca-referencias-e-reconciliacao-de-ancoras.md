@@ -233,6 +233,8 @@ revisoes_de_ancora:
   - registro: "validacao-2026-09-12-a-identidade-de-autoria-deixa-de-ser-prosa"
     caminhos: ["CLAUDE.md"]
     parecer: "Ancora reconferida em 2026-12-02. O registro declara .husky/commit-msg, CLAUDE.md, scripts/ops/record_gate.py, tests/test_hook_commit_msg.py, tests/test_record_index.py; este commit toca CLAUDE.md. Natureza da mudanca: revisao dos ponteiros e caminhos de governanca do Site (correcao de referencia, caminho de artefato e teto editorial), sem remover regra. Citacoes medidas -- no Site: §7; nao encontrados: §1.1.1, §3.1, §8.2, §9.2. As secoes nao encontradas sao citacao historica do registro, nao endereco vivo; nao foram renumeradas nem reescritas. Revisao de ancora, nao de merito; o registro historico nao foi reescrito."
+referencias_nao_resolviveis:
+  - agents/autonomy.py
 ---
 
 # AUDITORIA — documentos de referência e governança do `Site`

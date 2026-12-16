@@ -58,6 +58,15 @@ pendencias:
     o_que: Bloquear extracao de tarefa com dependencia fora de completed ou cancelled (BK-04)
     dono: Tier 0
     prazo: 2026-09-30
+referencias_nao_resolviveis:
+  - agents/autonomy.py
+  - agents/execution.py
+  - engine/cognitive.py
+  - engine/llm_api.py
+  - llm/gemini.py
+  - llm/providers.py
+  - tests/test_agents_sota.py
+  - worker/loop.py
 ---
 
 # Auditoria do backend — 2026-09-16

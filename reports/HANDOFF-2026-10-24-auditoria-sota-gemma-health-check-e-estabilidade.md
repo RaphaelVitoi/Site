@@ -33,6 +33,8 @@ verificado:
   - "Reconciliacao de safe.directory no Git para eliminacao de dubious ownership"
 nao_verificado:
   - "Execucao em live streaming com pesos locais Gemma carregados na porta 17043"
+referencias_nao_resolviveis:
+  - tests/test_model_registry.py
 ---
 
 # HANDOFF: Auditoria SOTA, Resolucao de Health Check Gemma e Homeostase Global

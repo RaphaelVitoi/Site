@@ -48,6 +48,8 @@ supersede:
 # Declarado em 2026-12-09: caminho arquivado pela auditoria de routing (archive/auditoria-routing-2026-12-09/); a citação histórica permanece como registro.
 referencias_nao_resolviveis:
   - core/agent_clustering.py
+  - tests/test_cli_nexus.py
+  - tests/test_clippy_and_handoff.py
 ---
 
 # RELATORIO OFICIAL DE AUDITORIA, SESSAO & PROTOCOLO DE HANDOFF SOTA v8.0 GOLD

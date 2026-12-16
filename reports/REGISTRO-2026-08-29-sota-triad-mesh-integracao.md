@@ -29,6 +29,8 @@ verificado:
   - conformidade estrita com Pure ASCII e PEP 585/604 verificada
 nao_verificado:
   - chamadas reais de rede a APIs pagas durante os testes unitarios (mocks e contratos estruturais utilizados)
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
 ---
 
 # Registro de Integracao: SOTA Triad Mesh (Exa + Stitch + Google Jules)

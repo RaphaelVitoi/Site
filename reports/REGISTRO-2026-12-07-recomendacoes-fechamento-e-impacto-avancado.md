@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-12-07-recomendacoes-fechamento-e-impacto-avancado
 tipo: registro
 escopo:
@@ -23,7 +24,7 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  interpretador: ".venv/Scripts/python.exe 3.14.9"
+  interpretador: ".venv/Scripts/python.exe 3.15.3"
   so: Windows
   condutor: WorkBuddy / Hy4 Flash [Tier 1b]
   modelo: hy4-flash
@@ -165,6 +166,9 @@ revisoes_de_ancora:
       "Revisado em 2026-12-07: camada de fechamento avancada -- impacto
       antes/depois, ROI declarado, conclusao condensada e recomendacoes
       ranqueadas. Contrato publico e invariantes preservados."
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
+  - tests/test_vram_vulkan.py
 ---
 
 # Recomendações de fechamento executadas e impacto avançado

@@ -10,7 +10,6 @@ from typing import Any
 from aiohttp.test_utils import make_mocked_request
 import numpy as np
 import pytest
-from typer.testing import CliRunner
 
 from api.v1.handlers import handle_translate
 from engine.timesfm_engine import (
@@ -21,10 +20,8 @@ from engine.timesfm_engine import (
     _build_3p0_covariates_arrays,
 )
 from llm import translategemma as tg
-from llm.antigravity_sdk_bridge import LOCAL_OPTIMIZED_MODELS
 from llm.laya_bridge import normalize_state_with_translategemma
 from llm.system2_local import SYSTEM2_TIERS, resolve_model
-from scripts.cli.nexus import app as nexus_cli_app
 from scripts.ops.treinar_laya_s1_lora import (
     _build_calibration_pairs,
     carregar_dados_treinamento,
@@ -182,7 +179,7 @@ def test_translate_image_vision_payload_base64(tmp_path: Path, monkeypatch: pyte
 def test_system2_tier_and_manifest_consumers_harmonized() -> None:
     assert SYSTEM2_TIERS["translate"] == "translategemma_4b"
     assert resolve_model("translategemma_4b") == "translategemma:4b"
-    assert LOCAL_OPTIMIZED_MODELS["translategemma"] == "translategemma:4b"
+    assert tg.TRANSLATEGEMMA_DEFAULT_MODEL == "translategemma:4b"
 
     manifest = json.loads((REPO_ROOT / "data" / "ollama_models.json").read_text(encoding="utf-8"))
     entry = next(m for m in manifest["models"] if m["alias"] == "translategemma_4b")
@@ -251,20 +248,6 @@ async def test_api_handle_translate_validation_and_success(monkeypatch: pytest.M
     assert body["status"] == "SUCCESS"
     assert body["text"] == "Pressao ICM no turn."
     assert body["provenia"]["model_used"] == "translategemma:4b"
-
-
-@pytest.mark.unit
-def test_cli_nexus_translate_json(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tg, "_ollama_model_fits_ram", lambda _m: True)
-    monkeypatch.setattr(tg, "ollama_online", lambda: True)
-    monkeypatch.setattr(tg, "_call_ollama_translate", lambda **_kw: ("Fold with negative PMev.", 8.1))
-
-    runner = CliRunner()
-    res = runner.invoke(nexus_cli_app, ["translate", "Foldar com PMev negativo.", "--tgt", "en", "--json"])
-    assert res.exit_code == 0, res.output
-    data = json.loads(res.stdout)
-    assert data["text"] == "Fold with negative PMev."
-    assert data["provenia"]["cost_usd"] == 0.0
 
 
 @pytest.mark.unit

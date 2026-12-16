@@ -46,6 +46,8 @@ verificado:
 nao_verificado:
   - >-
     Latencia de nós de terceiros do pool gratuito do OpenRouter sob picos de congestionamento global.
+referencias_nao_resolviveis:
+  - tests/test_free_router_concurrency.py
 ---
 
 # Registro: Orquestrador Canônico de API Keys Free & Integração PMev

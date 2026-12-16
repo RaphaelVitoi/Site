@@ -95,6 +95,8 @@ revisoes_de_ancora:
     parecer: >-
       Revisado. Blindagem ASCII aplicada aos modulos com regexes e testes preservados
       integralmente via unicode escapes para evitar falsos positivos no Sonar.
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
 ---
 
 # REGISTRO DE HARMONIZACAO, BLINDAGEM ASCII E OTIMIZACAO DE SCRIPTS SOTA v8.0 GOLD

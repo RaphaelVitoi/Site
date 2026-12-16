@@ -1,4 +1,5 @@
 ---
+
 id: handoff-2026-12-01-cosmovisao-modus-operandi-skills-hygiene
 tipo: handoff
 escopo:
@@ -61,7 +62,7 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  python: 3.14.9
+  python: 3.15.3
   so: Windows
   condutor: Gemini 4 Hydrogen
   orquestrador: Gemini 4 Neon
@@ -358,6 +359,8 @@ revisoes_de_ancora:
       - .claude/agents/bibliotecario.md
       - .claude/agents/chico.md
     parecer: "Revisado em 2026-12-01 (Gemini 4 Hydrogen): integracao da Secao XI/Indice E em COSMOVISAO.md, poda de 8 skills aposentadas pelo Tier 0 e limpeza de configuracao/referencias sem regressao dos contratos anteriores."
+referencias_nao_resolviveis:
+  - tests/test_skills_library_icm.py
 ---
 
 # HANDOFF SOTA: Cosmovisao (Indice E), Poda de 8 Skills e Higiene de Governanca

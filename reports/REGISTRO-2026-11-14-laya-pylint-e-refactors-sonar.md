@@ -579,6 +579,10 @@ verificado:
 nao_verificado:
   - Re-execucao de CWV/Axe no npm run sota:audit apos a edicao final de _execute_cli_prompt por ausencia do runtime CDP em 9222/9223/9226 (medicao verde de 5 fases obtida antes dessa extracao)
   - Execucao em nuvem externa dos workflows GitHub Actions apos git push
+referencias_nao_resolviveis:
+  - core/subagents_mesh.py
+  - llm/antigravity_sdk_bridge.py
+  - llm/routing_policy.py
 ---
 
 # Registro -- Elevacao laya 0.4.32, pylint 4.1.4 e Refatoracoes S3776

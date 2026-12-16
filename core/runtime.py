@@ -25,10 +25,6 @@ def __getattr__(name: str) -> Any:
         return getattr(_config, name)
     if name == "PID_FILE":
         return _config.PATH_PID_FILE
-    if name == "SYSTEM_PROMPT_CACHE":
-        from llm.budget import SYSTEM_PROMPT_CACHE  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
-
-        return SYSTEM_PROMPT_CACHE
     raise AttributeError(
         f"module '{__name__}' tem Friccao Zero e delegou a prop '{name}', que tambem nao existe no config."
     )
@@ -54,10 +50,15 @@ async def get_rag_async() -> Any:
 
 
 async def start_worker_and_api() -> Any:
-    """Inicia o Worker e o Servidor de API."""
-    from worker.startup import start_worker_and_api as _start_worker_and_api  # noqa: PLC0415
+    """Unwired na Etapa 3B: o worker legado foi desconectado de core.runtime.
 
-    return await _start_worker_and_api()
+    O entrypoint direto e `main.py` (API-only). Manter esta funcao como stub
+    nomeado preserva o reexport de core/__init__ sem importar worker.startup.
+    """
+    raise RuntimeError(
+        "core.runtime.start_worker_and_api unwired (Etapa 3B): worker.startup removido; "
+        "use o entrypoint API-only em main.py"
+    )
 
 
 def _maybe_reload_config() -> bool:

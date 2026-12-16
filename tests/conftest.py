@@ -50,7 +50,8 @@ _guardar_interpretador_do_repo()
 def _isola_env_servico_laya(monkeypatch):
     """Sem o servico Laya HTTP ambientado, o predict e hermetico por teste.
 
-    A cadeia llm.orchestrator importa llm.antigravity_sdk_bridge, que chama
+    A cadeia llm.orchestrator (a aposentar nesta fase 3B-2) importa
+    llm.antigravity_sdk_bridge (arquivado na 3B-1), que chamava
     load_dotenv(.env) na importacao -- e o .env do Site declara
     LAYA_SERVICE_URL. Sem este isolamento, o ramo opt-in de
     laya_predict (servico quando a env esta declarada) dispara nos testes

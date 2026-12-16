@@ -59,6 +59,8 @@ revisoes_de_ancora:
       - tests/test_llm_ollama_integracao_real.py
     parecer: >-
       Revisado e mantido valido. Ampliacao defensiva de timeout de consulta ao daemon Ollama sob carga, preservando integralmente contratos de resolucao de tags e esquemas.
+referencias_nao_resolviveis:
+  - tests/test_llm_ollama_integracao_real.py
 ---
 
 # Registro: Refinamento SOTA do Frontend (Header, Layout, Superficies e Performance)

@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-11-24-scrypt-sonarlint-codeql-schemathesis-exa
 tipo: registro
 escopo: Site -- conciliacao scrypt (os.urandom(16), n=16384, dklen=32) em fingerprints
@@ -31,7 +32,7 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  python: 3.14.9
+  python: 3.15.3
   so: Windows
   condutor: Gemini 4 Hydrogen
   veiculo: antigravity
@@ -50,7 +51,6 @@ verificado:
   validado (vitest 13 arquivos / 158 testes) e publicado em fork
 nao_verificado:
 - Reanalise remota do CodeQL Advanced Setup apos push para origin/master
-referencias_nao_resolviveis: []
 revisoes_de_ancora:
 - registro: plan-dependency-boundary-reconciliation-2026-09-01
   caminhos:
@@ -1083,6 +1083,10 @@ revisoes_de_ancora:
     bump de schemathesis>=4.34.2, constante _PYTEST_LOG_CLI_OFF em suite_verde.py,
     blindagem ASCII em test_sota_deps_roi_2026_11.py e gitlink skills/exa-mcp-server
     434d7e2.'
+referencias_nao_resolviveis:
+  - llm/decision_pool.py
+  - llm/gemini_pool.py
+  - llm/openrouter_pool.py
 ---
 
 # Registro -- Conciliacao scrypt/CodeQL/SonarLint, Schemathesis 4.34.2 e Submodulo exa-mcp-server

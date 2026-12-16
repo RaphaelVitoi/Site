@@ -1,4 +1,5 @@
 ---
+
 id: registro-2026-11-12-ollama-cloud-provider
 tipo: registro
 escopo: >-
@@ -19,7 +20,7 @@ classes:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-  python: "3.14.9"
+  python: "3.15.3"
   so: Windows
 caminhos:
   - llm/ollama_cloud.py
@@ -128,6 +129,11 @@ nao_verificado:
     ambas as chaves testadas retornaram o mesmo 402"
   - "escopo fine-grained do HF_TOKEN em repositorios gated especificos -- whoami
     OK; download de modelo gated nao exercitado"
+referencias_nao_resolviveis:
+  - llm/ollama_cloud.py
+  - llm/orchestrator.py
+  - llm/providers.py
+  - llm/routing.py
 ---
 
 # Provider Ollama Cloud na malha SOTA (2026-11-12)

@@ -121,6 +121,8 @@ nao_verificado:
   - "Quorum de calibracao automatica (2/3 sessoes distintas elegiveis) e TimesFM
     (2/4 pontos) ainda insuficientes; nenhuma microcalibracao foi aberta no
     ledger"
+referencias_nao_resolviveis:
+  - scripts/ops/avaliar_impacto_sessao.py
 ---
 
 # HANDOFF — Sessao 2026-11-14 (`Gemini 4 Hydrogen`, `antigravity`)

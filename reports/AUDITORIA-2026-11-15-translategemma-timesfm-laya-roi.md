@@ -34,6 +34,8 @@ verificado:
 nao_verificado:
   - "Efeitos de treinamento completo multi-epoca com GPU CUDA para Laya LoRA (--calibrate-only utilizado em CPU para evitar overfitting em 100 trios)"
   - "Consumo vivo de fallback cloud Aistudio/OpenRouter de TranslateGemma fora de mocks unitarios (evitado gasto desnecessario mantendo custo zero no Ollama local)"
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
 ---
 
 # Auditoria Tecnica e de ROI -- Sessao `dee6e961-2afd-455c-b785-0e2341aa78d9`

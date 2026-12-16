@@ -27,6 +27,10 @@ verificado:
   - ruff check e record_gate 100% limpos com zero erros
 nao_verificado:
   - execucao do dashboard sob ambientes sem suporte a msvcrt / terminal interativo (comportamento degrada com aviso seguro)
+referencias_nao_resolviveis:
+  - scripts/cli/nexus.py
+  - tests/test_cli_nexus.py
+  - tests/test_dashboard_notifications.py
 ---
 
 # Notificacoes, Status Dinamico e Recomendacoes Acionaveis no Dashboard

@@ -28,8 +28,6 @@ caminhos:
   - worker/loop.py
   - tests/test_auditoria_backend_remediation_2026_10.py
   - uv.lock
-referencias_nao_resolviveis:
-  - math/rio_extended.py
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
@@ -55,6 +53,9 @@ verificado:
 nao_verificado:
   - "execucao continuada de mais de 24 horas sob estresse extremo de I/O em disco fisico fragmentado"
   - "teste de alta concorrencia com mais de 50 processos fisicos de workers simultaneos"
+referencias_nao_resolviveis:
+  - llm/openrouter_pool.py
+  - math/rio_extended.py
 ---
 
 # Relatorio Oficial de Handoff — Auditoria e Remediacao Integral do Backend

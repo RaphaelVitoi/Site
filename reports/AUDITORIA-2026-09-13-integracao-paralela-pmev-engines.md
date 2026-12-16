@@ -41,6 +41,9 @@ git:
   commit: null
   push: null
   decisao_tier_0: deixar alteracoes na IDE sem commit e sem push
+referencias_nao_resolviveis:
+  - engine/llm_api.py
+  - llm/routing_policy.py
 ---
 
 # Auditoria integrada — curadoria PMev, composição teórica e engines

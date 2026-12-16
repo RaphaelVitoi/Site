@@ -32,7 +32,7 @@
         "Zero CVEs críticos ou altos",
         "Nenhuma dependência vulnerável no package-lock.json ou requirements.txt"
       ],
-      "command": "python scripts/cli/nexus.py ops security",
+      "command": "python archive/nexus_v8/scripts/cli/nexus.py ops security",
       "sla_seconds": 10.0
     },
     "audit_sri": {
@@ -53,7 +53,7 @@
         "100% dos arquivos protegidos livres de caracteres de controle ou corrupção UTF-8",
         "Idempotência de normalização ASCII"
       ],
-      "command": "python scripts/cli/nexus.py ops check-ascii",
+      "command": "python archive/nexus_v8/scripts/cli/nexus.py ops check-ascii",
       "sla_seconds": 3.0
     },
     "audit_cwv": {

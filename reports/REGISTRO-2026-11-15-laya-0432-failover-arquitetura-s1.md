@@ -381,6 +381,15 @@ verificado:
 nao_verificado:
   - Precificacao oficial publica de gemini-4-hydrogen ($1.00/$5.00 em llm/model_registry.py segue marcado como nao_verificado ate publicacao formal do card de billing Google)
   - Criacao/uso ao vivo de cachedContents com chave de faturamento paga -- medido ao vivo em 2026-11-15 que gemini-4-* (hydrogen/argon/carbon) ainda retorna HTTP 400 (Explicit caching is not supported) e as chaves atuais em Free Tier retornam HTTP 429 (TotalCachedContentStorageTokensPerModelFreeTier limit=0) em gemini-3.8-flash e gemini-3.1-pro-preview
+referencias_nao_resolviveis:
+  - llm/adapters.py
+  - llm/gemini.py
+  - llm/routing.py
+  - llm/routing_policy.py
+  - tests/test_adapters_gemini_http.py
+  - tests/test_gemini_decisions.py
+  - tests/test_model_registry.py
+  - tests/test_system2_local.py
 ---
 
 # Integracao SOTA 4 Camadas + `laya 0.4.32` + Failover Bidirecional S1 + Runtime `gemini-4-hydrogen`

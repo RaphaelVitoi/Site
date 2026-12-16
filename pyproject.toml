@@ -120,7 +120,7 @@ requires = ["setuptools>=84.2.1", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["core", "control_plane", "code_mode", "database", "engine", "utils", "api", "agents", "llm", "worker", "cli", "monitoring", "governance", "conductor", "memory", "memory.rag", "scripts", "scripts.cli", "scripts.cli.commands"]
+packages = ["core", "control_plane", "code_mode", "database", "engine", "utils", "api", "llm", "cli", "monitoring", "memory.rag", "scripts", "scripts.cli"]
 
 
 [project.optional-dependencies]
