@@ -187,6 +187,37 @@ def _run_install_step(cmd: list[str], cwd: Path, env: dict[str, str]) -> dict[st
     }
 
 
+def _seed_dev_db(worktree_root: Path, env: dict[str, str], npm_bin: str) -> dict[str, Any]:
+    """Cria `frontend/prisma/dev.db` do zero (`prisma db push` + seed).
+
+    Um clone remoto efemero (sandbox) nao tem o dev.db do checkout principal
+    (arquivo gitignored): sem esta etapa, `check_worktree` reprova todo setup
+    remoto. So roda quando nao ha fonte local para clonar (`missing_source`).
+    """
+    seed_env = dict(env)
+    seed_env["DATABASE_URL"] = "file:./dev.db"
+    steps = [
+        _run_install_step(
+            [npm_bin, "--workspace", "frontend", "exec", "--", "prisma", "db", "push"],
+            worktree_root,
+            seed_env,
+        ),
+        _run_install_step(
+            [npm_bin, "--workspace", "frontend", "run", "seed"],
+            worktree_root,
+            seed_env,
+        ),
+    ]
+    db_path = worktree_root / "frontend" / "prisma" / DEV_DB_FILENAME
+    ok = all(step["returncode"] == 0 for step in steps) and _sqlite_has_content_table(db_path)
+    return {
+        "action": "seeded" if ok else "seed_failed",
+        "dst": str(db_path),
+        "has_content_table": _sqlite_has_content_table(db_path),
+        "steps": steps,
+    }
+
+
 def bootstrap_worktree(
     worktree_root: Path,
     *,
@@ -227,6 +258,11 @@ def bootstrap_worktree(
             env,
         )
         install_steps.append(uv_res)
+
+        if db_result.get("action") == "missing_source":
+            seeded = _seed_dev_db(wt, env, npm_bin)
+            install_steps.extend(seeded["steps"])
+            db_result = {k: v for k, v in seeded.items() if k != "steps"}
 
     post_check = check_worktree(wt)
     steps_ok = all(step["returncode"] == 0 for step in install_steps)

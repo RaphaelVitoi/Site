@@ -8,6 +8,8 @@
 # nao e fonte versionavel e nao deve bloquear suite_verde (marcador de arvore).
 # Os datasets data/vegaml_pseudo_*.jsonl versionados permanecem rastreados.
 data/vegaml_gold_memory-rag.jsonl
+# Marcador de build do ambiente efemero Orca/Vercel (vive so no sandbox).
+.orca-env-built
 node_modules/
 .venv/
 .venv-laya-gpu/
