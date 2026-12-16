@@ -91,6 +91,7 @@ async def test_descend_expandir_e_retroalimentar(app_com_ponte, auth_headers):
 
     class _Resp:
         ok = True
+        backend = "httpx"
 
     gw.request = AsyncMock(return_value=_Resp())
     store.ingest = AsyncMock(return_value=1)
@@ -115,6 +116,8 @@ async def test_descend_expandir_e_retroalimentar(app_com_ponte, auth_headers):
         assert body["expandida_para"] == 3
         assert body["sucessos"] == 3
         assert body["retroalimentado_lancedb"] is True
+        # O backend reportado vem do gateway, nao de rotulo fixo no handler.
+        assert body["backend"] == "httpx"
 
     assert gw.request.await_count == 3
     store.ingest.assert_awaited_once()
