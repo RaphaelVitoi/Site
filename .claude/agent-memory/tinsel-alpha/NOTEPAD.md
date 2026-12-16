@@ -3,7 +3,7 @@ title: "NOTEPAD (memoria de trabalho) - @tinsel-alpha"
 type: memory
 status: active
 owner: site-governance
-updated_at: 2026-12-09
+updated_at: 2026-12-16
 ---
 
 # NOTEPAD — memória de trabalho do Tinsel Alpha Free
@@ -15,6 +15,54 @@ updated_at: 2026-12-09
 
 ## Âncora da sessão
 
+- **2026-12-16 — Auditoria integral quinzenal + ERRATA de re-medição (condutor
+  opencode/muse-ember-1.1-free, ses_da31c10c6ffeG6aDZblVkUKt1Z).** A 1ª versão
+  caducou em ~10 min (sessão alheia entrou em stage); re-medido e erratado no
+  próprio relatório: A1 caducada (processo do dono), monocracia restringida ao
+  escopo da auditoria, A4/A2/A3/A5 seguem com escopo exato; kernel tem
+  consumidor direto adicional (`hook_trilogy_post_compact.py`) que o grep
+  inicial só-no-Site subcontou — premissa caducada parcial da bateria 5. Falha
+  de método cara de redescobrir: audiência do dia ≠ estado do código; re-medir
+  na véspera da leitura, não na véspera da escrita. ERRATA 2 (por apontamento do
+  Tier 0): a auditoria mediu documentos e não a COMPRESSÃO — malha de 20
+  agentes + Nexus comprimida na equipe de 6 Orca. Medido: agents/ e worker/ com
+  0 .py (só **pycache**), 16 módulos llm legados arquivados por desenho
+  (Archive-NexusLegacy; routing_policy.py incluso — A2 era sintoma), substrato
+  vivo em ~/.orca/bots/<nome>/ (não em ~/.gemini/.orca), fila de coordenação
+  fora do repo (SQLite do app, 258MB). Manifesto de 20 + gerados em sincronia
+  entre si, lidos por nenhum runtime. ERRATA 3 (escopo): o ecossistema não é a
+  equipe Orca — constituições definem produto (:17042 health 109/12), engines,
+  RECORD_INDEX 927, ledger RL 102, gateways, calibração (§8.3 aberta), harnesses
+  (§1.5) e paridade MEDIDA 2026-11-28 sem OpenCode (A11 novo); kernel se declara
+  NÃO-canônico (guards verdes). Pirâmide de governança: funciona onde exercitada
+  (gate Ars), decorativa onde não (fronteira Tier1→Virtus bypassável; 2 desvios
+  normalizados pela ordem do Tier 0); soberania é declarativa no kernel (1
+  linha), autoridade é procedimental. **RECOMENDAÇÕES GUARDADAS (ordem do Tier
+  0, 2026-12-16 — antes da próxima quinzena):** (R1) auditoria começa por
+  inventário de runtime — quem está acordado, onde mora o substrato
+  (`~/.orca/bots/<nome>/`, não no repo), qual fila carrega o trabalho (SQLite do
+  app Orca, fora do record_gate); (R2) manifesto de 20 + `.claude/agents/*.md`
+  tratados como HISTÓRICO (sincronia entre si ≠ runtime; nenhum processo os lê)
+  — nota de compressão com endereço único p/ marcar isso sem apagar nada (achado
+  A8); (R3) guard mínimo do canal Orca: bots vivos × manifesto de substratos
+  (achado A9); (R4) gate com stage vazio = vacuous — stagear temporário e limpar
+  para medir de verdade; (R5) handoff deve anexar estado derivado
+  (VIGENTE/SUSPEITO/OBSOLETO) de cada fonte injetada; (R6) fallback do RAG com
+  log do caminho tentado quando nenhum core_file existe; (R7) destilar MEMORY.md
+  do condutor (1148 linhas/79KB) antes da próxima sessão longa. Bateria rodada e
+  medida: record_gate staged real (âncoras dos 2 arquivos alheios pendentes por
+  desenho do portão), anchor aprovado, limites 6/6, rules_ssot 7/7, guards
+  87/87, malha 1 info. Consumidores: kernel/módulos 0 leitura direta em *.py
+  (vivo via compilação sync_rules_ssot); GLOBAL lido por memory_rag (falha
+  silenciosa) e pelo handoff (injeção sem checar vigência); padrão
+  snapshot-congelado de 2026-12-07 NÃO reproduzido. 1 referência morta real
+  (`llm/routing_policy.py` em 2 docs). Catálogos consistentes (24×24, gerados 0
+  fora), 0 pendências/TTL. Relatório:
+  `reports/REGISTRO-2026-12-16-auditoria-integral-quinzenal.md` (sem commit —
+  proibido pelo prompt; a árvore ganhou escrita alheia durante a auditoria,
+  monocracia re-medida). Fato caro: gate com stage vazio responde "nada a
+  verificar" (vacuoso) — auditoria quinzenal deve stagear temporário e limpar
+  para medir de verdade.
 - **2026-12-09 — Auditoria de routing/wiring + Chrysalis ligado ao runtime
   (ses_da31c10c6ffeG6aDZblVkUKt1Z).** Auditoria completa (55 páginas, 39→37
   APIs, ~55 endpoints Nexus, 30 capacidades, Prisma, engines TS/Py/WASM)
