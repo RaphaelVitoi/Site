@@ -8,9 +8,13 @@ falhas de orca/parse/schema sao erros explicitos com exit code != 0 (nada anexad
 Valores null de memoria persistem como null no log (nunca viram 0.0).
 """
 
-import json, math, statistics, subprocess, sys
 from datetime import datetime
+import json
+import math
 from pathlib import Path
+import statistics
+import subprocess
+import sys
 
 LOGP = Path(__file__).resolve().with_name("memtrend.jsonl")
 TIMEOUT_S = 60
