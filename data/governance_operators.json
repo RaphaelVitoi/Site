@@ -1,6 +1,6 @@
 {
   "id": "governance-operators-base",
-  "versao": "2.1.0",
+  "versao": "2.2.0",
   "tipo": "registro-de-operadores",
   "escopo": "Site",
   "declarado_em": "2026-12-16T12:18:00-03:00",
@@ -8,7 +8,7 @@
   "soberania": "Raphael Vitoi (Tier 0)",
   "revisao": {
     "de": "2.0.0",
-    "motivo": "Registro aditivo do Tier 0 (2026-12-16 12:30): verificacao dos 3 detalhes do failover de ultima instancia. Dois eram reais e corrigidos (idempotencia e transbordo); um ja estava correto (pre-aquecimento)."
+    "motivo": "Registro aditivo do Tier 0 (2026-12-16 12:30): verificacao dos 3 detalhes do failover de ultima instancia. Dois eram reais e corrigidos (idempotencia e transbordo); um ja estava correto (pre-aquecimento). Em 14:55 o limiar de transbordo foi arbitrado em carga real e ligado por default (40), e a execução do transbordo saiu de dentro de _inflight_lock."
   },
   "relacao_com_indice_canonico": {
     "arquivo": "Site/data/INDICE_CANONICO_GOVERNANCA.json",
@@ -176,15 +176,25 @@
         "ponto": "gatilho_de_concorrencia",
         "estado_antes": "AUSENTE",
         "estado_depois": "CORRIGIDO",
-        "regra": "contador _inflight com lock; acima de httpx_inflight_threshold o gateway transborda para aiohttp antes do PoolTimeout.",
-        "config": "httpx_inflight_threshold=0 (desligado por default; ligar por carga real)"
+        "regra": "contador _inflight com lock; acima de httpx_inflight_threshold o gateway transborda para aiohttp antes do PoolTimeout. A decisão é tomada sob lock, mas a chamada aiohttp executa FORA dele — mantê-la dentro serializava os transbordos.",
+        "config": "httpx_inflight_threshold=40 (ligado por default, arbitrado em carga real em 2026-12-16)"
       }
     ],
     "diversidade_de_implementacao": "httpcore (HTTPX) e aiohttp sao pilhas TCP/HTTP independentes — travamento no pool de uma nao derruba a outra. Preservado.",
     "testes": {
       "arquivo": "tests/test_httpmesh_failover_seguro.py",
-      "casos": 5,
+      "casos": 6,
       "resultado": "verde"
+    },
+    "arbitragem_do_limiar_2026_12_16": {
+      "condicao": "upstream aiohttp.web local com 20 ms de latência; gateway.start() no startup; limiares 0/40/70/90; concorrência 40/90/140; 3x concorrencia em chamadas por rodada",
+      "comportamento_esperado": "HTTPX titular abaixo do limiar; aiohttp entra por pressão de in-flight antes do PoolTimeout, sem depender de circuito aberto",
+      "conc_40": "limiar 40 não transbordou (in-flight nunca atingiu 40): 120 httpx, 485 ms — sem regressão em carga normal",
+      "conc_90": "limiar 0: 469 ms, p50 140, p99 196, 270 httpx | limiar 40: 340 ms, p50 60, p99 228, 84 httpx + 186 aiohttp, zero erros",
+      "conc_140": "limiar 0: 1545 ms, p50 500, p99 738, 420 httpx | limiar 40: 597 ms, p50 50, p99 586, 60 httpx + 360 aiohttp, zero erros",
+      "decisao": "40 — melhor p50/p95 em 90 e 140 concorrentes; 70 e 90 tiveram total equivalente em 140, mas p50 65/87 ms e p95 226/255 ms contra 50/199 ms",
+      "correcao_de_lock": "a chamada aiohttp saiu de dentro de _inflight_lock; com o bug, conc=140/limiar=40 media 1989 ms e p50 582 ms contra 1125 ms e p50 321 ms sem transbordo",
+      "regressao": "tests/test_httpmesh_failover_seguro.py::test_transbordo_nao_serializa_no_lock fixa a execução concorrente dos transbordos"
     },
     "medicao_pos_integracao_2026_12_16": {
       "condicao": "app aiohttp.web efemero com 94 rotas + upstream HTTP local; gateway.start() no startup",

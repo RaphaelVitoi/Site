@@ -228,15 +228,23 @@ class ResilientGateway:
 
         # Transbordo preventivo: se o pool do HTTPX está sob pressão, vai
         # direto para a pilha independente antes de esperar PoolTimeout.
+        # Decisão sob lock, execução FORA dele. Manter a chamada aiohttp dentro
+        # do lock serializava todos os transbordos: medido em 140 concorrentes,
+        # p50 subia de 321 ms para 582 ms. O contador não é incrementado no
+        # transbordo, então não há decremento a fazer neste ramo.
         if limite > 0:
             async with self._inflight_lock:
-                if self._inflight >= limite:
-                    resp = await self._aiohttp_call(metodo, alvo, json=json, params=params)
-                    self.metrics.observe(resp.latencia_ms, "aiohttp-failover", erro=not resp.ok)
-                    return resp
-                self._inflight += 1
+                transbordar = self._inflight >= limite
+                if not transbordar:
+                    self._inflight += 1
         else:
+            transbordar = False
             self._inflight += 1
+
+        if transbordar:
+            resp = await self._aiohttp_call(metodo, alvo, json=json, params=params)
+            self.metrics.observe(resp.latencia_ms, "aiohttp-failover", erro=not resp.ok)
+            return resp
 
         try:
             # Circuito aberto: só aiohttp (pilha separada).

@@ -9,6 +9,7 @@ se o duplo motor aguenta fogo real:
 
 from __future__ import annotations
 
+import asyncio
 from unittest.mock import AsyncMock
 
 import httpx
@@ -106,6 +107,42 @@ async def test_transbordo_preventivo_para_aiohttp():
         gw._aiohttp_call.assert_awaited_once()
         assert gw._inflight == 1  # transbordo não incrementou
     finally:
+        await gw.aclose()
+
+
+@pytest.mark.asyncio
+async def test_transbordo_nao_serializa_no_lock():
+    """Transbordos concorrentes entram juntos: decisão sob lock, chamada fora dele."""
+    gw = ResilientGateway(Config(httpx_inflight_threshold=1))
+    await gw.start()
+    entraram = 0
+    todas_entraram = asyncio.Event()
+    liberar = asyncio.Event()
+
+    async def _lento(*_args: object, **_kwargs: object) -> object:
+        nonlocal entraram
+        entraram += 1
+        if entraram == 5:
+            todas_entraram.set()
+        await liberar.wait()
+        return _resposta()
+
+    try:
+        gw._aiohttp_call = AsyncMock(side_effect=_lento)  # type: ignore[method-assign]
+        gw._inflight = 1  # todos os cinco transbordam
+        tarefas = [asyncio.create_task(gw.request("GET", f"http://test/{i}")) for i in range(5)]
+        try:
+            await asyncio.wait_for(todas_entraram.wait(), timeout=0.5)
+            serializado = False
+        except TimeoutError:
+            serializado = True
+        liberar.set()
+        respostas = await asyncio.gather(*tarefas)
+        assert not serializado, "transbordo executou dentro de _inflight_lock"
+        assert len(respostas) == 5
+        assert entraram == 5
+    finally:
+        liberar.set()
         await gw.aclose()
 
 

@@ -39,7 +39,11 @@ class Config(BaseSettings):
     httpx_http2: bool = False
     # Transbordo preventivo: acima de N chamadas HTTPX em voo, usa aiohttp
     # direto antes de esperar PoolTimeout. 0 desliga o transbordo.
-    httpx_inflight_threshold: int = 0
+    # 40 é o default arbitrado em 2026-12-16: abaixo dele o HTTPX permanece
+    # titular; em 90 concorrentes o total cai 469 -> 340 ms e em 140 cai
+    # 1545 -> 597 ms (p50 500 -> 50 ms), zero erros. Ver REGISTRO-2026-12-16-
+    # arbitragem-do-limiar-de-transbordo.md.
+    httpx_inflight_threshold: int = 40
     # Failover seguro de mutações: quando True, metodos que alteram estado
     # não repetem no aiohttp sem Idempotency-Key. ConnectTimeout é sempre
     # seguro (não chegou ao servidor); ReadTimeout em POST não é.
