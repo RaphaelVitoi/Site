@@ -286,3 +286,36 @@ Arbitragens de escrita na skill `fractal-delegation` §6.2. Detalhes: entradas
   proximo commit a partir de Site/master. TEMP wt do envelope removido apos
   push; stash de transferencia droppado so apos verificacao por hash
   (working==HEAD ou ==stash por path).
+
+- CI/PR FINAL 2026-12-16: master 395b1145 verde em SOTA + CodeQL (runs
+  49731072279/49731072457). PR150 #36: d5bfea2d (lock da raiz) + 7b6d59f3
+  (commit vazio de synchronize) => run 49733119240 success nos 10 checks,
+  mergeStateStatus CLEAN. PR144 #29: synchronize forcado com commit vazio
+  4b217757 sobre 33eca712 (git commit-tree, sem worktree) => run 49733257513
+  success nos 5 jobs. ARMADILHA MEDIDA: o merge ref de um PR nao e recalculado
+  ao reabrir o PR nem quando o master avanca sozinho -- ele congela no instante
+  em que o run nasce, e o run herda falha de master antiga; a unica forma de
+  recomputar e um evento synchronize (commit vazio serve). Evidencia no proprio
+  log: "HEAD is now at 3faa2ce Merge ... into 17cc7c79". Virtus avisada por
+  `orca agent send` (request 22bc458e-a069-4d84-9df9-888354c653d3, accepted) com
+  o pedido de gate Ars nos dois PRs; merge squash so depois do pass.
+- RESIDUAIS 2026-12-16 (ordem Tier0 "resolva tudo nos dois repos"): Site
+  e79549ba (diagtrend E401/I001, fecha #39), 6932101a (record_gate: manifestos
+  transversais viram aviso, sem cascata de ancora), 17cc7c79 (lastro diario
+  12-15, ledger RL seq99 Ars spot-check pass + seq100 Fio curadoria pass
+  remendos=2, cosmovisao Orca que era referencia morta do INDICE, NOTEPAD),
+  395b1145 (manifesto ollama sem consumidores arquivados pelo 3B2; CI master
+  reprovava test_translategemma nos 3 interpretadores por
+  llm/antigravity_sdk_bridge.py). PR150 #36: o lock e da RAIZ (npm workspaces),
+  nao de frontend/ -- regenerado com npm install --package-lock-only
+  (react-virtual 3.15.0/virtual-core 3.21.0 dentro do lock) e validado com npm
+  ci --ignore-scripts exit 0 (1347 pacotes); push d5bfea2d no branch dependabot.
+  Raiz 6170ff0: kernel enxuto com referencia §V.1 do canonico (a antiga §11.2
+  nao existia), Coletivo MAVERICK na cosmovisao, FUNDAMENTOS RP generalizado
+  a(BF-1)/(a*BF+1-a) e RIO com fonte executavel, limites remedidos em 2026-12-16
+  (test_limites 6/6). #31 superseded: agents/autonomy.py e probes foram ao
+  archive no 6747e888 -- o teste nao roda mais, nao ha fix a commitar. #29:
+  @dependabot rebase comentado no PR144. Intocado por outro condutor ativo
+  (Antigravity/codex desde 01:35): api/v1/handlers.py +
+  data/engine_capabilities.json. TEMP wts fix-diagtrend e pr150-lock removidos,
+  branch fix/ruff-diagtrend-imports deletada.
