@@ -10,6 +10,7 @@ Nao toca em data/lancedb (producao) — usa tmp_path.
 
 from __future__ import annotations
 
+import inspect
 import json
 from pathlib import Path
 from typing import Any
@@ -17,8 +18,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from httpmesh import Config, GovernanceStore
-from httpmesh.app import create_app
+from httpmesh import Config, GovernanceStore, ResilientGateway
+from httpmesh.app import create_app, lifespan
 
 RAIZ = Path(__file__).resolve().parent.parent
 MANIFESTO = RAIZ / "data" / "governance_operators.json"
@@ -98,7 +99,7 @@ async def test_governance_store_valida_entradas(store_temp: GovernanceStore):
 
 @pytest.mark.asyncio
 async def test_governance_store_health_sem_abrir_tabela(store_temp: GovernanceStore):
-    h = await store_temp.health()
+    h = store_temp.health()
     assert h["operador"] == "lancedb"
     assert h["inicializado"] is False
     assert h["tabela"] == "nexus_knowledge"
@@ -135,3 +136,30 @@ def test_governance_query_endpoint_valida_body():
         r = c.post("/governance/query", json={"pergunta": "governanca", "n_resultados": 1})
         assert r.status_code == 200
         assert r.json()["n_resultados"] >= 0
+
+
+def test_gateway_start_e_store_health_sao_sincronos():
+    """S7503: start e health nao usam nenhum recurso assincrono."""
+    assert not inspect.iscoroutinefunction(ResilientGateway.start)
+    assert not inspect.iscoroutinefunction(GovernanceStore.health)
+
+
+@pytest.mark.asyncio
+async def test_lifespan_fecha_pools_mesmo_com_excecao_no_corpo(monkeypatch: pytest.MonkeyPatch):
+    """S9152: o cleanup do lifespan roda em finally, nao apenas no caminho feliz."""
+    fechados: list[bool] = []
+    close_original = GovernanceStore.close
+
+    def _close_espiao(self: GovernanceStore) -> None:
+        fechados.append(True)
+        close_original(self)
+
+    monkeypatch.setattr(GovernanceStore, "close", _close_espiao)
+    app = create_app(Config())
+    with pytest.raises(RuntimeError, match="falha no corpo"):
+        async with lifespan(app):
+            raise RuntimeError("falha no corpo")
+    assert fechados == [True]
+    assert app.state.gateway._fechado is True
+    assert app.state.gateway._httpx is None
+    assert app.state.gateway._aiohttp is None

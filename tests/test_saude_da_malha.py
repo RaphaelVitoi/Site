@@ -227,3 +227,9 @@ def test_malha_saudavel_nao_inventa_sinal(diario: Path) -> None:
     gravar(diario, "2026-09-17", calibration_planning_permitted=False)
     auditar(diario, "2026-09-17")
     assert saude_da_malha.coletar(date(2026, 9, 17)) == []
+
+
+def test_sem_marcador_todo_no_codigo() -> None:
+    """S1135: comentario com token TODO vira achado; o texto usa 'cada'."""
+    fonte = Path(saude_da_malha.__file__).read_text(encoding="utf-8")
+    assert "TODO" not in fonte

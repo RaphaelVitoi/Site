@@ -46,13 +46,15 @@ async def lifespan(app: FastAPI):
     """Pools únicos por processo — a reutilização é o ROI medido."""
     config: Config = app.state.config
     gateway = ResilientGateway(config)
-    await gateway.start()
+    gateway.start()
     app.state.gateway = gateway
     # Quarto operador: base de governança. Lazy — abre tabela no 1º uso.
     app.state.store = GovernanceStore(config=config)
-    yield
-    await gateway.aclose()
-    app.state.store.close()
+    try:
+        yield
+    finally:
+        await gateway.aclose()
+        app.state.store.close()
 
 
 def create_app(config: Config | None = None) -> FastAPI:
@@ -77,7 +79,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 "failover_e_fanout": "aiohttp",
                 "base_vetorial": "lancedb",
             },
-            "governanca": await store.health(),
+            "governanca": store.health(),
         }
 
     @app.post("/governance/query")
@@ -94,7 +96,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     @app.get("/governance/health")
     async def governance_health() -> dict[str, Any]:
         store: GovernanceStore = app.state.store
-        return await store.health()
+        return store.health()
 
     @app.get("/metrics")
     async def metrics() -> dict[str, Any]:

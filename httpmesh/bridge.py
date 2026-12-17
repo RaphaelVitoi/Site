@@ -200,7 +200,7 @@ async def handle_bus_health(request: web.Request) -> web.Response:
                 "barramento_e_fanout": "aiohttp",
                 "memoria": "lancedb",
             },
-            "lancedb": await store.health(),
+            "lancedb": store.health(),
             "gateway": gw.metrics.snapshot(),
             "circuito": gw.circuit.snapshot(),
         }
@@ -219,7 +219,7 @@ def mount_governance_bus(app: web.Application, config: Config | None = None) -> 
     gateway = ResilientGateway(cfg)
 
     async def _start(app: web.Application) -> None:
-        await gateway.start()
+        gateway.start()
         # Mesmo pre-heating dos pools: abrir a tabela no startup tira ~1,4 s
         # da primeira subida. Usa o store corrente do app (substituível em
         # testes), não uma referência capturada na montagem.

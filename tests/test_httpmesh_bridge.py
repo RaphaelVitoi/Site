@@ -200,11 +200,11 @@ async def test_ascend_escala_com_chave_de_idempotencia(app_com_ponte, auth_heade
 async def test_lancedb_pre_aquecido_no_startup(app_com_ponte, auth_headers):
     """A tabela abre no startup, não no primeiro pedido de subida."""
     store = app_com_ponte[GOVERNANCE_STORE_KEY]
-    assert (await store.health())["inicializado"] is False
+    assert (store.health())["inicializado"] is False
     async with TestClient(TestServer(app_com_ponte)) as client:
         r = await client.get("/governance/bus", headers=auth_headers)
         assert r.status == 200
-        assert (await store.health())["inicializado"] is True
+        assert (store.health())["inicializado"] is True
 
 
 @pytest.mark.asyncio

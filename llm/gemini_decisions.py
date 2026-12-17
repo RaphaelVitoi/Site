@@ -236,17 +236,39 @@ _MEDIA_RESOLUTIONS: dict[str, frozenset[str]] = {
 }
 
 
+_MEDIA_TYPE_KINDS: dict[str, str] = {
+    "image": "image",
+    "img": "image",
+    "video": "video",
+    "audio": "audio",
+    "pdf": "pdf",
+    "document": "pdf",
+}
+_MEDIA_MIME_KINDS: tuple[tuple[str, str], ...] = (
+    ("image/", "image"),
+    ("video/", "video"),
+    ("audio/", "audio"),
+    ("application/pdf", "pdf"),
+)
+
+
+def _media_kind_for_type(raw_type: Any) -> str | None:
+    return _MEDIA_TYPE_KINDS.get(str(raw_type or "").strip().lower())
+
+
+def _media_kind_for_mime(mime: Any) -> str | None:
+    normalized = str(mime or "").strip().lower()
+    for prefix, kind in _MEDIA_MIME_KINDS:
+        if normalized.startswith(prefix):
+            return kind
+    return None
+
+
 def _media_kind_for_resolution(obj: dict[Any, Any]) -> str | None:
     """Identifica image/video/pdf/audio para validar ``resolution`` (Decision 2)."""
-    part_type = str(obj.get("type") or "").strip().lower()
-    if part_type in ("image", "img"):
-        return "image"
-    if part_type == "video":
-        return "video"
-    if part_type == "audio":
-        return "audio"
-    if part_type in ("pdf", "document"):
-        return "pdf"
+    direct = _media_kind_for_type(obj.get("type"))
+    if direct is not None:
+        return direct
     for candidate in (
         obj,
         obj.get("inline_data"),
@@ -257,18 +279,32 @@ def _media_kind_for_resolution(obj: dict[Any, Any]) -> str | None:
     ):
         if not isinstance(candidate, dict):
             continue
-        mime = str(candidate.get("mime_type") or candidate.get("mimetype") or "").strip().lower()
-        if mime.startswith("image/"):
-            return "image"
-        if mime.startswith("video/"):
-            return "video"
-        if mime.startswith("audio/"):
-            return "audio"
-        if mime.startswith("application/pdf"):
-            return "pdf"
+        kind = _media_kind_for_mime(candidate.get("mime_type") or candidate.get("mimetype"))
+        if kind is not None:
+            return kind
     if obj.get("image_url"):
         return "image"
     return None
+
+
+def _validar_resolution_de_dict(obj: dict[Any, Any]) -> None:
+    raw = obj.get("resolution")
+    if raw is None:
+        return
+    kind = _media_kind_for_resolution(obj)
+    if kind == "audio":
+        raise ValueError("Decisions API: audio nao aceita 'resolution'.")
+    if kind is not None:
+        allowed = _MEDIA_RESOLUTIONS[kind]
+        value = str(raw).strip().lower()
+        if value not in allowed:
+            raise ValueError(f"Decisions API: resolution={raw!r} invalida para {kind}; use {sorted(allowed)}.")
+        return
+    if _dict_direto_tem_midia(obj):
+        raise ValueError(
+            "Decisions API: 'resolution' em bloco de midia sem tipo reconhecivel "
+            "(use type image/video/audio/pdf ou mime_type de midia)."
+        )
 
 
 def _validar_resolutions_de_midia(obj: Any, depth: int = 0) -> None:
@@ -281,21 +317,7 @@ def _validar_resolutions_de_midia(obj: Any, depth: int = 0) -> None:
         return
     if not isinstance(obj, dict):
         return
-    if "resolution" in obj and obj.get("resolution") is not None:
-        raw = obj.get("resolution")
-        kind = _media_kind_for_resolution(obj)
-        if kind == "audio":
-            raise ValueError("Decisions API: audio nao aceita 'resolution'.")
-        if kind is not None:
-            allowed = _MEDIA_RESOLUTIONS[kind]
-            value = str(raw).strip().lower()
-            if value not in allowed:
-                raise ValueError(f"Decisions API: resolution={raw!r} invalida para {kind}; use {sorted(allowed)}.")
-        elif _dict_direto_tem_midia(obj):
-            raise ValueError(
-                "Decisions API: 'resolution' em bloco de midia sem tipo reconhecivel "
-                "(use type image/video/audio/pdf ou mime_type de midia)."
-            )
+    _validar_resolution_de_dict(obj)
     for value in obj.values():
         _validar_resolutions_de_midia(value, depth + 1)
 
@@ -554,6 +576,38 @@ def _top_probability(probabilities: dict[str, float | None]) -> float | None:
     return max(valores) if valores else None
 
 
+def _probabilities_from(data: dict[Any, Any]) -> dict[str, float | None]:
+    return {str(k): _float_or_none(v) for k, v in dict(data.get("probabilities") or {}).items()}
+
+
+def _preencher_noul(data: dict[Any, Any], out: dict[str, Any]) -> None:
+    noul = _float_or_none(data.get("noul"))
+    out["noul"] = noul
+    if out["confidence"] is None and noul is not None:
+        out["confidence"] = max(0.0, min(1.0, max(noul, 1.0 - noul)))
+
+
+def _preencher_choice(data: dict[Any, Any], out: dict[str, Any]) -> None:
+    out["choice"] = data.get("choice")
+    probs = _probabilities_from(data)
+    out["probabilities"] = probs
+    top = _top_probability(probs)
+    if top is not None:
+        out["top_probability"] = top
+    if out["confidence"] is None and top is not None:
+        out["confidence"] = top
+
+
+def _preencher_score(data: dict[Any, Any], out: dict[str, Any]) -> None:
+    out["score"] = _float_or_none(data.get("score"))
+    out["legend"] = {str(k): str(v) for k, v in dict(data.get("legend") or {}).items()}
+    probs = _probabilities_from(data)
+    out["probabilities"] = probs
+    top = _top_probability(probs)
+    if top is not None:
+        out["top_probability"] = top
+
+
 def _answer_from_gemini(raw: Any) -> dict[str, Any]:
     """Normaliza um Answer do SDK (union noul/choice/score) para dict estavel.
 
@@ -565,27 +619,11 @@ def _answer_from_gemini(raw: Any) -> dict[str, Any]:
     qtype = str(data.get("type") or "").lower()
     out: dict[str, Any] = {"type": qtype, "confidence": _float_or_none(data.get("confidence"))}
     if qtype == "noul":
-        noul = _float_or_none(data.get("noul"))
-        out["noul"] = noul
-        if out["confidence"] is None and noul is not None:
-            out["confidence"] = max(0.0, min(1.0, max(noul, 1.0 - noul)))
+        _preencher_noul(data, out)
     elif qtype == "choice":
-        out["choice"] = data.get("choice")
-        probs = {str(k): _float_or_none(v) for k, v in dict(data.get("probabilities") or {}).items()}
-        out["probabilities"] = probs
-        top = _top_probability(probs)
-        if top is not None:
-            out["top_probability"] = top
-        if out["confidence"] is None and top is not None:
-            out["confidence"] = top
+        _preencher_choice(data, out)
     elif qtype == "score":
-        out["score"] = _float_or_none(data.get("score"))
-        out["legend"] = {str(k): str(v) for k, v in dict(data.get("legend") or {}).items()}
-        probs = {str(k): _float_or_none(v) for k, v in dict(data.get("probabilities") or {}).items()}
-        out["probabilities"] = probs
-        top = _top_probability(probs)
-        if top is not None:
-            out["top_probability"] = top
+        _preencher_score(data, out)
     else:
         out["raw"] = data
     return out

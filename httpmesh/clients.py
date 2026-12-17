@@ -82,13 +82,13 @@ class ResilientGateway:
         self._inflight_lock = asyncio.Lock()
 
     async def __aenter__(self) -> ResilientGateway:
-        await self.start()
+        self.start()
         return self
 
     async def __aexit__(self, *_: object) -> None:
         await self.aclose()
 
-    async def start(self) -> None:
+    def start(self) -> None:
         """Instancia os pools uma vez — reutilização é a fonte do ROI."""
         if self._httpx is not None:
             return
@@ -149,7 +149,7 @@ class ResilientGateway:
     ) -> GatewayResponse:
         """Primário com retry limitado. 5xx conta como falha de upstream."""
         if self._httpx is None:
-            await self.start()
+            self.start()
         tentativas = self.config.httpx_retries + 1
         ultima: Exception | None = None
         backend_tentativa = "httpx"  # primeira; retries viram httpx-retry
@@ -191,7 +191,7 @@ class ResilientGateway:
     ) -> GatewayResponse:
         """Failover / alta concorrência — cliente distinto, pool próprio."""
         if self._aiohttp is None:
-            await self.start()
+            self.start()
         t0 = time.perf_counter()
         assert self._aiohttp is not None
         async with self._aiohttp.request(method, url, json=json, params=params) as r:

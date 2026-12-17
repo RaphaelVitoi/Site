@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ast
+from pathlib import Path
 from typing import Any, cast
 
 import pytest
@@ -266,3 +268,82 @@ def test_control_plane_respeita_limiar_noul_configuravel(
     assert decide_control_plane("estado")["needs_long_decode"] is False
     monkeypatch.setenv("CHICO_DECISION_NOUL_THRESHOLD", "0.5")
     assert decide_control_plane("estado")["needs_long_decode"] is True
+
+
+# --------------------------------------------------------------------------- complexidade cognitiva (S3776)
+
+_LIMITE_COMPLEXIDADE_COGNITIVA = 15
+
+
+def _complexidade_cognitiva(node: ast.AST) -> int:
+    """Aproxima a metrica Sonar (S3776) para funcoes Python."""
+
+    def _if(n: ast.If, nesting: int, is_elif: bool) -> int:
+        total = 1 + (0 if is_elif else nesting)
+        total += walk(n.test, nesting)
+        for stmt in n.body:
+            total += walk(stmt, nesting + 1)
+        if n.orelse:
+            if len(n.orelse) == 1 and isinstance(n.orelse[0], ast.If):
+                total += _if(n.orelse[0], nesting, is_elif=True)
+            else:
+                total += 1 + nesting
+                for stmt in n.orelse:
+                    total += walk(stmt, nesting + 1)
+        return total
+
+    def walk(n: ast.AST, nesting: int) -> int:
+        if isinstance(n, ast.If):
+            return _if(n, nesting, is_elif=False)
+        if isinstance(n, (ast.For, ast.AsyncFor, ast.While)):
+            total = 1 + nesting
+            total += walk(n.iter if isinstance(n, (ast.For, ast.AsyncFor)) else n.test, nesting)
+            for stmt in n.body:
+                total += walk(stmt, nesting + 1)
+            if n.orelse:
+                total += 1 + nesting
+                for stmt in n.orelse:
+                    total += walk(stmt, nesting + 1)
+            return total
+        if isinstance(n, ast.Try):
+            total = sum(walk(stmt, nesting) for stmt in n.body)
+            for handler in n.handlers:
+                total += 1 + nesting
+                total += sum(walk(stmt, nesting + 1) for stmt in handler.body)
+            total += sum(walk(stmt, nesting) for stmt in n.orelse)
+            total += sum(walk(stmt, nesting) for stmt in n.finalbody)
+            return total
+        if isinstance(n, ast.BoolOp):
+            return 1 + sum(walk(v, nesting) for v in n.values)
+        if isinstance(n, ast.IfExp):
+            return 1 + nesting + walk(n.test, nesting + 1) + walk(n.body, nesting) + walk(n.orelse, nesting)
+        if isinstance(n, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            total = 0
+            for gen in n.generators:
+                total += walk(gen.iter, nesting)
+                total += walk(gen.target, nesting)
+            if isinstance(n, ast.DictComp):
+                total += walk(n.key, nesting) + walk(n.value, nesting)
+            else:
+                total += walk(n.elt, nesting)
+            return total
+        if isinstance(n, ast.Lambda):
+            return walk(n.body, nesting)
+        if isinstance(n, ast.Call):
+            total = walk(n.func, nesting)
+            total += sum(walk(a, nesting) for a in n.args)
+            total += sum(walk(k.value, nesting) for k in n.keywords)
+            return total
+        return sum(walk(child, nesting) for child in ast.iter_child_nodes(n))
+
+    return walk(node, 0)
+
+
+@pytest.mark.parametrize(
+    "nome",
+    ["_media_kind_for_resolution", "_validar_resolutions_de_midia", "_answer_from_gemini"],
+)
+def test_funcoes_de_midia_e_resposta_abaixo_do_limite_de_complexidade(nome: str) -> None:
+    arvore = ast.parse(Path(gd.__file__).read_text(encoding="utf-8"))
+    funcao = next(node for node in ast.walk(arvore) if isinstance(node, ast.FunctionDef) and node.name == nome)
+    assert _complexidade_cognitiva(funcao) <= _LIMITE_COMPLEXIDADE_COGNITIVA

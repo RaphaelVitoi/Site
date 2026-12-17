@@ -48,7 +48,7 @@ TAREFAS_CRITICAS = ("NexusSOTA-AgentCalibrationDailyEvaluation",)
 # medido em 2026-12-05 (ver docstring de `_xml_da_tarefa`). O sandbox encerra o
 # processo com SIGTERM -- que NAO e OSError/SubprocessError -- antes do
 # `try/except` de `_estado_da_tarefa` poder agir. Isso travava o pre-commit de
-# TODO commit do repo, inclusive o gate de registro, desde 2026-12-05.
+# cada commit do repo, inclusive o gate de registro, desde 2026-12-05.
 # Opt-in explicito para sessoes onde o binario e realmente executavel:
 #   SOTA_SCHTASKS_ENABLED=1  -> consulta o estado (comportamento historico)
 #   ausente / 0              -> devolve None; o chamador usa o XML como fallback

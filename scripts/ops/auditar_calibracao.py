@@ -167,7 +167,7 @@ def _eventos(registros: list[dict], apos: int) -> list[dict]:
 
 def _resolver_corte(dia_local: date, registros: list[dict], seq_ultima: int) -> tuple[date | None, int]:
     """Determina a data da ultima auditoria escrita e a sequencia de corte no ledger."""
-    anteriores = sorted(p for p in DIARIO.glob("????-??-??.md") if p.stem != dia_local.isoformat())
+    anteriores = sorted(p for p in DIARIO.glob("????-??-??.md") if p.stem < dia_local.isoformat())
     if not anteriores:
         return None, seq_ultima
     ultima_auditoria = date.fromisoformat(anteriores[-1].stem)
@@ -376,12 +376,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[AUDITORIA NAO EXECUTADA] {erro}", file=sys.stderr)
         return 1
 
+    # --data identifica o dia auditado: o .md sai com aquela data, para a auditoria
+    # retroativa de um lastro reconstruido nao sobrescrever o relatorio corrente.
+    dia_local = dia_lastro or date.today()
     cadeia = ler_cadeia(registros)
-    texto = montar(date.today(), args.autor or "(nao declarado)", lastro_dia, lastro, cadeia, registros)
+    texto = montar(dia_local, args.autor or "(nao declarado)", lastro_dia, lastro, cadeia, registros)
     if args.stdout or not args.escrever:
         print(texto)
     else:
-        arquivo = escrever(texto, date.today())
+        arquivo = escrever(texto, dia_local)
         print(f"[AUDITORIA] {_curto(arquivo)} -- {cadeia.registros} registros, {len(cadeia.quebras)} quebra(s)")
     return 2 if cadeia.quebras else 0
 

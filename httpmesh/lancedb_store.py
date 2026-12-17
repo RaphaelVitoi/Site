@@ -114,7 +114,7 @@ class GovernanceStore:
 
         return await asyncio.to_thread(_gravar)
 
-    async def health(self) -> dict[str, Any]:
+    def health(self) -> dict[str, Any]:
         """Saude do operador vetorial — sem abrir tabela se ainda nao abriu."""
         return {
             "operador": "lancedb",

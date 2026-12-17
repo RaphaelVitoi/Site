@@ -101,7 +101,7 @@ def test_auditoria_declara_o_veredito_do_portao(ambiente: tuple[Path, Path]) -> 
     codigo = auditar_calibracao.main(["--data", "2026-12-04", "--autor", "DeepSeek V4.1 Flash", "--escrever"])
 
     assert codigo == 0
-    texto = (diario / f"{date.today().isoformat()}.md").read_text(encoding="utf-8")
+    texto = (diario / "2026-12-04.md").read_text(encoding="utf-8")
     assert "dados insuficientes -- nenhuma calibracao planejada" in texto
     assert "2 de 3 sessoes distintas elegiveis" in texto
     assert "sessao-a" in texto
@@ -109,7 +109,8 @@ def test_auditoria_declara_o_veredito_do_portao(ambiente: tuple[Path, Path]) -> 
     assert "seq 107" in texto
     # Autor e data local no frontmatter: registro sem proveniencia nao e registro.
     assert "autor: 'DeepSeek V4.1 Flash'" in texto
-    assert f"data_local: {date.today().isoformat()}" in texto
+    assert "data_local: 2026-12-04" in texto
+    assert "id: agent-calibration-daily-2026-12-04" in texto
 
 
 def test_portao_aberto_muda_o_veredito(ambiente: tuple[Path, Path]) -> None:
@@ -127,7 +128,7 @@ def test_portao_aberto_muda_o_veredito(ambiente: tuple[Path, Path]) -> None:
 
     auditar_calibracao.main(["--data", "2026-12-04", "--autor", "x", "--escrever"])
 
-    texto = (diario / f"{date.today().isoformat()}.md").read_text(encoding="utf-8")
+    texto = (diario / "2026-12-04.md").read_text(encoding="utf-8")
     assert "portao ABERTO" in texto
     assert "dados insuficientes" not in texto
 
@@ -162,7 +163,7 @@ def test_quebra_de_encadeamento_e_declarada_e_muda_o_codigo(ambiente: tuple[Path
     codigo = auditar_calibracao.main(["--data", "2026-12-04", "--autor", "x", "--escrever"])
 
     assert codigo == 2
-    texto = (diario / f"{date.today().isoformat()}.md").read_text(encoding="utf-8")
+    texto = (diario / "2026-12-04.md").read_text(encoding="utf-8")
     assert "Quebra de encadeamento nas sequencias [109]" in texto
 
 
@@ -188,6 +189,59 @@ def test_schema_de_ledger_desconhecido_falha_fechado(ambiente: tuple[Path, Path]
 
     assert auditar_calibracao.main(["--data", "2026-12-04", "--autor", "x", "--escrever"]) == 1
     assert list(diario.glob("*.md")) == []
+
+
+def test_auditoria_retroativa_grava_o_md_do_dia_auditado(ambiente: tuple[Path, Path]) -> None:
+    """--data AAAA-MM-DD reaudita o lastro daquele dia e grava <dia>.md, sem tocar o .md de hoje.
+
+    Regressao de 2026-12-17: o backfill da tarefa gerou 2026-12-16.json reconstruido
+    sem .md proprio; auditar sob demanda precisa escrever o arquivo da data pedida,
+    e nao sobrescrever o relatorio do dia corrente.
+    """
+    diario, ledger = ambiente
+    gravar_lastro(diario, "2026-12-04")
+    gravar_lastro(diario, "2026-12-05")
+    gravar_ledger(ledger)
+    hoje_md = diario / f"{date.today().isoformat()}.md"
+    hoje_md.write_text("relatorio do dia corrente\n", encoding="utf-8")
+
+    codigo = auditar_calibracao.main(["--data", "2026-12-04", "--autor", "x", "--escrever"])
+
+    assert codigo == 0
+    assert (diario / "2026-12-04.md").is_file()
+    assert "lastro de 2026-12-04" in (diario / "2026-12-04.md").read_text(encoding="utf-8")
+    if date.today().isoformat() != "2026-12-04":
+        assert hoje_md.read_text(encoding="utf-8") == "relatorio do dia corrente\n"
+
+
+def test_auditoria_retroativa_ignora_relatorios_posteriores_ao_dia_auditado(ambiente: tuple[Path, Path]) -> None:
+    """A corte de eventos de um dia passado usa o relatorio anterior a ele, nao um futuro."""
+    diario, ledger = ambiente
+    gravar_lastro(diario, "2026-12-04")
+    gravar_ledger(ledger)
+    (diario / "2026-12-03.md").write_text("auditoria anterior\n", encoding="utf-8")
+    (diario / "2026-12-17.md").write_text("auditoria posterior\n", encoding="utf-8")
+
+    auditar_calibracao.main(["--data", "2026-12-04", "--autor", "x", "--escrever"])
+
+    texto = (diario / "2026-12-04.md").read_text(encoding="utf-8")
+    assert "ultima auditoria escrita (2026-12-03)" in texto
+    assert "2026-12-17" not in texto
+
+
+def test_sem_data_audita_o_lastro_mais_recente_na_data_corrente(ambiente: tuple[Path, Path]) -> None:
+    """Disparo diario sem --data continua escrevendo o .md de hoje sobre o lastro mais recente."""
+    diario, ledger = ambiente
+    hoje = date.today().isoformat()
+    gravar_lastro(diario, hoje)
+    gravar_ledger(ledger)
+
+    codigo = auditar_calibracao.main(["--autor", "x", "--escrever"])
+
+    assert codigo == 0
+    texto = (diario / f"{hoje}.md").read_text(encoding="utf-8")
+    assert f"id: agent-calibration-daily-{hoje}" in texto
+    assert f"lastro de {hoje}" in texto
 
 
 def test_escrever_sem_autor_e_rejeitado(ambiente: tuple[Path, Path]) -> None:

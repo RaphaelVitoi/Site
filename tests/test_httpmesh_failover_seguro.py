@@ -37,7 +37,7 @@ def _resposta() -> object:
 async def test_failover_mutacao_sem_idempotencia_falha_fechado():
     """ReadTimeout em POST sem Idempotency-Key NÃO repete no aiohttp."""
     gw = ResilientGateway(Config(cb_failure_threshold=99, exigir_idempotencia_no_failover=True))
-    await gw.start()
+    gw.start()
     try:
         err = UpstreamError("read timeout")
         err.__cause__ = httpx.ReadTimeout("chegou ao servidor, demorou para responder")
@@ -55,7 +55,7 @@ async def test_failover_mutacao_sem_idempotencia_falha_fechado():
 async def test_failover_connect_timeout_repete_em_mutacao():
     """ConnectTimeout prova que não chegou — repetir é seguro."""
     gw = ResilientGateway(Config(cb_failure_threshold=99))
-    await gw.start()
+    gw.start()
     try:
         err = UpstreamError("connect timeout")
         err.__cause__ = httpx.ConnectTimeout("não conectou")
@@ -73,7 +73,7 @@ async def test_failover_connect_timeout_repete_em_mutacao():
 async def test_failover_mutacao_com_idempotency_key_repete():
     """Com Idempotency-Key explícita, repetir é seguro por contrato."""
     gw = ResilientGateway(Config(cb_failure_threshold=99))
-    await gw.start()
+    gw.start()
     try:
         err = UpstreamError("read timeout")
         err.__cause__ = httpx.ReadTimeout("leu demais")
@@ -95,7 +95,7 @@ async def test_failover_mutacao_com_idempotency_key_repete():
 async def test_transbordo_preventivo_para_aiohttp():
     """Acima do limiar de in-flight, nem tenta o HTTPX."""
     gw = ResilientGateway(Config(httpx_inflight_threshold=1))
-    await gw.start()
+    gw.start()
     try:
         gw._httpx_call = AsyncMock()  # type: ignore[method-assign]
         gw._aiohttp_call = AsyncMock(return_value=_resposta())  # type: ignore[method-assign]
@@ -114,7 +114,7 @@ async def test_transbordo_preventivo_para_aiohttp():
 async def test_transbordo_nao_serializa_no_lock():
     """Transbordos concorrentes entram juntos: decisão sob lock, chamada fora dele."""
     gw = ResilientGateway(Config(httpx_inflight_threshold=1))
-    await gw.start()
+    gw.start()
     entraram = 0
     todas_entraram = asyncio.Event()
     liberar = asyncio.Event()
