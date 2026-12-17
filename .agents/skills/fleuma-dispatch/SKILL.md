@@ -39,3 +39,16 @@ description: >-
 2. **Camada Decisão / Flash-Lite:** pools Gemini (`Flash-Lite` / `Decision`) para `Acies`, `Crux` e arbitragem `+ROI`.
 3. **Camada Escalonamento Leve:** pools OpenRouter `T3/T4` em fallback ou quota local saturada.
 4. **Regra de Invariante:** nunca criar daemon residente, nunca contornar hooks/gates, nunca fazer commit/push sem ordem explícita de **Raphael Vitoi (Tier 0)**.
+
+## 4. Casa Nod e Ponte MCP (`fleuma-bridge`)
+
+A **casa** da Equipe Fleuma é o **Nod** (app desktop local): biblioteca de skills, tarefas/agendas, Vault e conexões. O **braço** continua efêmero e roda no `Site` via `fleuma-bridge`; o Nod apenas dispara o pulso e recebe o devolutório — não vira daemon nem guarda memória da Fleuma.
+
+- **Conexão MCP:** servidor `fleuma-bridge` no gateway compartilhado (`http://127.0.0.1:8933/servers/fleuma-bridge/mcp`), registrado no Nod como conexão MCP local pelo setup idempotente da casa (`--apply`).
+- **Ferramentas expostas:**
+  - `fleuma_status`: confirma o roster canônico (`phlegma`, `scintilla`, `acies`, `cauter`, `crux`, `cinis`), os perfis de cascata e a política.
+  - `fleuma_contract`: valida Target Lock (1-4 arquivos do `Site`) e prova allowlist; devolve o contrato congelado sem chamar LLM nem editar arquivos.
+  - `fleuma_pulse`: executa o pulso efêmero (`10-90 s`) e devolve `verdict` Tri-State (`SUCESSO` / `FRÁGIL` / `FALHOU`), `devolutorio`, `cinza_fertil`, `timeline`, `changed_files` e `rolled_back`.
+- **Política da ponte:** repositório fixo `Site`; no máximo `4` arquivos; orçamento `10-90 s`; prova somente por argv allowlist (`pytest`, `python -m pytest`, `ruff check`, `python -m ruff check`, sem shell); `commit`/`push` proibidos no pulso; nenhuma memória persistente.
+- **Uso:** chamar `fleuma_status` para conferir a ponte; chamar `fleuma_contract` para congelar o contrato; chamar `fleuma_pulse` uma única vez; se o veredito for `FRÁGIL` ou `FALHOU`, relatar o `error` e escalar para Orca Azul ou Tier 1. `Cinis` entrega o devolutório e encerra a sessão.
+- **Bot:** opcionalmente um único bot `Phlegma` no Nod como interface de contenção (dispara pulsos e lê o devolutório). Os seis nós **não** viram seis bots persistentes; bots Nod têm memória própria e não substituem o pulso.

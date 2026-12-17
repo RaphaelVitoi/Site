@@ -49,11 +49,12 @@ TAREFAS_CRITICAS = ("NexusSOTA-AgentCalibrationDailyEvaluation",)
 # processo com SIGTERM -- que NAO e OSError/SubprocessError -- antes do
 # `try/except` de `_estado_da_tarefa` poder agir. Isso travava o pre-commit de
 # cada commit do repo, inclusive o gate de registro, desde 2026-12-05.
-# Opt-in explicito para sessoes onde o binario e realmente executavel:
+# Caminho principal desde 2026-12-17: COM (`Schedule.Service`) via pywin32, que
+# le estado e ultima execucao sem binario externo (medido ~0,15 s no venv).
+# `schtasks` segue opt-in para sessoes onde o binario e realmente executavel:
 #   SOTA_SCHTASKS_ENABLED=1  -> consulta o estado (comportamento historico)
-#   ausente / 0              -> devolve None; o chamador usa o XML como fallback
-# Nao e workaround de sandbox: e desativar uma dependencia morta que o proprio
-# arquivo ja declarava inalcacancavel em TODA sessao.
+#   ausente / 0              -> nao invoca o binario; o chamador usa COM e, se
+#                               falhar, o XML como fallback
 SCHTASKS_HABILITADO = os.environ.get("SOTA_SCHTASKS_ENABLED", "0").strip().lower() in {
     "1",
     "true",
@@ -118,13 +119,42 @@ def _ultima_auditoria() -> date | None:
     return None
 
 
+# Enumeracao de TASK_STATE do Task Scheduler (Schedule.Service).
+_ESTADOS_TAREFA_COM = {0: "Unknown", 1: "Disabled", 2: "Queued", 3: "Ready", 4: "Running"}
+
+
+def _estado_via_com(nome: str) -> tuple[str, str] | None:
+    """(estado, ultimo_inicio) pela API COM do Task Scheduler, sem binario externo.
+
+    Medido em 2026-12-17: `schtasks.exe` segue na blacklist do sandbox, mas o
+    objeto COM `Schedule.Service` responde estado, ultima execucao e resultado
+    em ~0,15 s com o pywin32 ja instalado no venv. Falha aberta: sem pywin32 ou
+    com erro COM devolve None, e o chamador cai no fallback XML.
+    """
+    try:
+        import win32com.client  # type: ignore[import-not-found]  # Record-Id: registro-2026-12-17-fleuma-casa-nod-e-pulso
+    except ImportError:
+        return None
+    try:
+        servico = win32com.client.Dispatch("Schedule.Service")
+        servico.Connect()
+        tarefa = servico.GetFolder("\\").GetTask(nome)
+        situacao = _ESTADOS_TAREFA_COM.get(int(tarefa.State), f"State{tarefa.State}")
+        return situacao, str(tarefa.LastRunTime)
+    except Exception:  # noqa: BLE001 -- COM levanta com_error e variantes; falha aberta  # Record-Id: registro-2026-12-17-fleuma-casa-nod-e-pulso
+        return None
+
+
 def _estado_da_tarefa(nome: str) -> tuple[str, str] | None:
     """(estado, ultimo_resultado) da tarefa agendada, ou None quando nao da para consultar.
 
-    Por padrao NAO invoca `schtasks`: o binario esta na blacklist do ambiente e
-    o SIGTERM do sandbox bypassa o try/except. `_sinais_de_tarefas` ja trata
-    `None` com o fallback XML -- ver docstring de `_xml_da_tarefa`.
+    Caminho principal: COM (`_estado_via_com`), que nao depende de binario
+    barrado. `schtasks` continua opt-in porque o SIGTERM do sandbox bypassa o
+    try/except. Se ambos falharem, `_sinais_de_tarefas` usa o fallback XML.
     """
+    estado = _estado_via_com(nome)
+    if estado is not None:
+        return estado
     if not SCHTASKS_HABILITADO:
         return None
     try:
@@ -266,7 +296,8 @@ def _sinais_de_tarefas() -> list[Sinal]:
                         grave=False,
                         titulo=f"Tarefa '{nome}' registrada, estado de execucao nao conferivel",
                         detalhe=(
-                            f"schtasks indisponivel nesta sessao; definicao lida em {_curto(xml)}. "
+                            f"consulta de estado indisponivel nesta sessao (COM/schtasks); "
+                            f"definicao lida em {_curto(xml)}. "
                             "Registro e gatilho provados; ultima execucao e resultado NAO verificados."
                         ),
                     )

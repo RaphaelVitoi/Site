@@ -189,6 +189,19 @@ class TestTarefaAgendada:
         assert sinal.grave
         assert "Register-AgentCalibrationDailyTask" in sinal.acao
 
+    def test_estado_da_tarefa_usa_com_quando_schtasks_esta_desabilitado(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Medido em 2026-12-17: COM responde estado sem o binario barrado."""
+        monkeypatch.setattr(saude_da_malha, "SCHTASKS_HABILITADO", False)
+        monkeypatch.setattr(
+            saude_da_malha,
+            "_estado_via_com",
+            lambda _nome: ("Ready", "2026-12-17 04:56:25+00:00"),
+        )
+        assert saude_da_malha._estado_da_tarefa("Qualquer") == (
+            "Ready",
+            "2026-12-17 04:56:25+00:00",
+        )
+
     def test_tarefa_pronta_nao_gera_ruido(self, diario: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """Tarefa pronta: silencio legitimo."""
         gravar(diario, "2026-09-17")

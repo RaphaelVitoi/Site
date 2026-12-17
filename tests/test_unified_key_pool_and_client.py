@@ -149,7 +149,7 @@ async def test_client_3_tier_cascade_local_to_gemini_to_openrouter() -> None:
         pool=pool,
         transports={"local": fake_local, "gemini": fake_gemini, "openrouter": fake_openrouter},
     )
-    resp = await client.pulse("acus", "diagnosticar regressao")
+    resp = await client.pulse("scintilla", "diagnosticar regressao")
 
     assert resp.text == "veredito-tier3"
     assert resp.tier == "openrouter"
@@ -191,12 +191,27 @@ async def test_client_all_six_fleuma_roles_and_pmev_contract() -> None:
         return f"gemini:{kwargs['model']}", {"totalTokenCount": 90}
 
     client = FleumaLLMClient(pool=pool, transports={"local": fake_local, "gemini": fake_gemini})
-    assert set(FLEUMA_ROLE_PROFILES.keys()) == {"acus", "scalpellum", "silex", "limen", "acies", "scintilla"}
-    r_acus = await client.pulse("@acus", "triage")
+    assert set(FLEUMA_ROLE_PROFILES.keys()) == {
+        "phlegma",
+        "scintilla",
+        "acies",
+        "cauter",
+        "crux",
+        "cinis",
+    }
+    r_scintilla = await client.pulse("@scintilla", "focus")
     r_acies = await client.pulse("@acies", "audit")
-    assert r_acus.tier == "local"
+    r_crux = await client.pulse("crux", "proof")
+    r_cauter = await client.pulse("cauter", "patch")
+    assert r_scintilla.tier == "local"
     assert r_acies.tier == "gemini"
-    assert r_acies.model == "gemini-3.8-flash"
+    assert r_crux.tier == "gemini"
+    assert r_cauter.tier == "local"
+    assert r_acies.model == "gemini-3.5-flash-lite"
+    assert r_crux.model == "gemini-3.5-flash-lite"
+    for legacy in ("@acus", "scalpellum", "silex", "limen", "inexistente"):
+        with pytest.raises(ValueError, match="papel Fleuma desconhecido"):
+            await client.pulse(legacy, "triage")
 
     pmev = await client.execute_by_complexity("spot ICM", "sys PMev", complexity_score=5)
     assert pmev["provider"] == "gemini"

@@ -492,6 +492,18 @@ Agregar significa:
   emenda nesta secao) antes de extinguir a instancia, preservando a autopoiese
   da Secao 11.3, item 3 e o cuidado (`agape`) que move a chama contida
   (`phlego`).
+- **2026-12-17 (Casa e braco da Equipe Fleuma, ordem do Tier 0):** a Equipe
+  Fleuma ganhou casa e braco executaveis sem trair a efemeridade. O **Nod** e a
+  casa (skill `fleuma-dispatch` instalada e conexao MCP local `fleuma-bridge`
+  pelo gateway compartilhado `:8933`, registrada de forma idempotente por
+  `scripts/ops/fleuma_nod_setup.py`); o **pulso efemero** e o braco
+  (`engine/fleuma_pulse.py` + CLI `scripts/ops/fleuma_pulse.py`, ponte
+  `engine/fleuma_bridge.py`/`engine/fleuma_mcp_server.py`, roster canonico em
+  `llm/client.py`), com Target Lock de 1-4 arquivos, orcamento `10-90 s`, prova
+  allowlist sem shell, rollback e veredito Tri-State. Os seis nos nao viram seis
+  bots persistentes (no maximo um `Phlegma` opcional como interface de
+  contencao); o que permanece e a cinza fertil devolvida por `Cinis`, nao a
+  instancia.
 
 ---
 

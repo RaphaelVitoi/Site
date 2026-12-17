@@ -32,14 +32,25 @@ OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 JSON_CONTENT_TYPE = "application/json"
 
+# Roster canonico da Equipe Fleuma (Vermelho) -- ver .claude/agents/fleuma/ e
+# .agents/skills/fleuma-dispatch/SKILL.md. Os nomes legados (acus, scalpellum,
+# silex, limen) foram aposentados: papel fora do roster e erro explicito, nunca
+# fallback silencioso para outro perfil.
+#   phlegma  (V1 contencao)   -> decisao/arbitragem: Gemini -> OpenRouter T4 -> local
+#   scintilla(V2 foco)        -> leitura focal:        local -> Gemini -> OpenRouter T3
+#   acies    (V3 rigor)       -> diagnostico:          Gemini -> OpenRouter T4 -> local
+#   cauter   (V4 incisao)     -> diff cirurgico:       local -> Gemini -> OpenRouter T3
+#   crux     (V5 prova)       -> prova independente:   Gemini -> OpenRouter T4 -> local
+#   cinis    (V6 dissolucao)  -> devolutario leve:     local -> Gemini -> OpenRouter T3
 FLEUMA_ROLE_PROFILES: dict[str, tuple[tuple[TierName, ...], str, int]] = {
-    "acus": (("local", "gemini", "openrouter"), DEFAULT_GEMINI_FAST_MODEL, 3),
-    "scalpellum": (("local", "gemini", "openrouter"), DEFAULT_GEMINI_FAST_MODEL, 3),
-    "silex": (("local", "gemini", "openrouter"), DEFAULT_GEMINI_FAST_MODEL, 3),
-    "limen": (("local", "gemini", "openrouter"), DEFAULT_GEMINI_FAST_MODEL, 4),
-    "acies": (("gemini", "openrouter", "local"), DEFAULT_GEMINI_REASON_MODEL, 4),
-    "scintilla": (("gemini", "openrouter", "local"), DEFAULT_GEMINI_REASON_MODEL, 4),
+    "phlegma": (("gemini", "openrouter", "local"), DEFAULT_GEMINI_FAST_MODEL, 4),
+    "scintilla": (("local", "gemini", "openrouter"), DEFAULT_GEMINI_FAST_MODEL, 3),
+    "acies": (("gemini", "openrouter", "local"), DEFAULT_GEMINI_FAST_MODEL, 4),
+    "cauter": (("local", "gemini", "openrouter"), DEFAULT_GEMINI_FAST_MODEL, 3),
+    "crux": (("gemini", "openrouter", "local"), DEFAULT_GEMINI_FAST_MODEL, 4),
+    "cinis": (("local", "gemini", "openrouter"), DEFAULT_GEMINI_FAST_MODEL, 3),
 }
+FLEUMA_ROSTER: tuple[str, ...] = tuple(FLEUMA_ROLE_PROFILES)
 
 _RE_RETRY_AFTER = re.compile(r"retry[_-]?after\s*[=:]\s*(\d+(?:\.\d+)?)", re.IGNORECASE)
 _PROJECT_QUOTA_MARKERS = (
@@ -405,10 +416,19 @@ class FleumaLLMClient:
         max_tokens: int = 2048,
         temperature: float = 0.2,
         require_json: bool = False,
+        timeout_s: float = 45.0,
+        max_key_tries: int = 2,
     ) -> LLMResponse:
-        tiers, gem_model, or_tier = FLEUMA_ROLE_PROFILES.get(
-            agent_role.strip().lower().lstrip("@"), FLEUMA_ROLE_PROFILES["acus"]
-        )
+        """Executa um no da Equipe Fleuma com o perfil canonico do papel.
+
+        Papel fora do roster (inclusive os nomes legados ``acus``, ``scalpellum``,
+        ``silex``, ``limen``) levanta ``ValueError`` -- nunca cai em fallback
+        silencioso, que mascarava qual no realmente respondeu.
+        """
+        role = agent_role.strip().lower().lstrip("@")
+        if role not in FLEUMA_ROLE_PROFILES:
+            raise ValueError(f"papel Fleuma desconhecido: {agent_role!r}; roster canonico={list(FLEUMA_ROSTER)}")
+        tiers, gem_model, or_tier = FLEUMA_ROLE_PROFILES[role]
         return await self.complete(
             prompt,
             system,
@@ -418,6 +438,8 @@ class FleumaLLMClient:
             max_tokens=max_tokens,
             temperature=temperature,
             require_json=require_json,
+            timeout_s=timeout_s,
+            max_key_tries=max_key_tries,
         )
 
     async def execute_by_complexity(
