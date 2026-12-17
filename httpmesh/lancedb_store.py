@@ -56,7 +56,7 @@ class GovernanceStore:
 
     def _garantir_backend(self) -> Any:
         if self._backend is None:
-            from memory_rag import DeterministicHashEmbedding, LanceDBBackend  # type: ignore[import-not-found]
+            from memory_rag import DeterministicHashEmbedding, LanceDBBackend  # noqa: PLC0415 - lazy medido: nao abre tabela no import  # type: ignore[import-not-found]
 
             self._emb_fn = DeterministicHashEmbedding()
             self._backend = LanceDBBackend(

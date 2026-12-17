@@ -7,7 +7,7 @@ os limiares abaixo são DEFAULTs operacionais medidos no benchmark deste pacote,
 
 from __future__ import annotations
 
-from pydantic import Field, field_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 

@@ -12,9 +12,9 @@ from __future__ import annotations
 import asyncio
 from unittest.mock import AsyncMock
 
+from aiohttp import web
 import httpx
 import pytest
-from aiohttp import web
 
 from httpmesh import Config, ResilientGateway, UpstreamError
 from httpmesh.bridge import GOVERNANCE_GATEWAY_KEY, mount_governance_bus

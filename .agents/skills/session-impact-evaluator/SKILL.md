@@ -34,6 +34,16 @@ e §7 do `Site/CLAUDE.md`).
 > `--dificuldades` e `--conclusoes`. Campos explícitos recebem o rótulo
 > `[Declarado]`; evidências automáticas recebem `[Medido]` ou `[Git]`.
 
+> [!WARNING] **Nota de estado (2026-12-17):** `scripts/ops/avaliar_impacto_sessao.py`
+> foi arquivado em `archive/nexus_v8/scripts/ops/avaliar_impacto_sessao.py` com o
+> legado Nexus v8. Os blocos de comando abaixo documentam a interface histórica da
+> ferramenta; enquanto o caminho ativo não for reposto, **não execute o arquivado
+> para gerar tabela** — medido em 2026-12-17, ele roda com `PYTHONPATH=.` mas
+> emite ledger, identidades e memória zerados (dados fabricados). Declare a
+> indisponibilidade no `reports/HANDOFF-*.md` em vez de incorporar essa saída.
+> Espelha `Site/CLAUDE.md` §9.3; os flags e eixos abaixo permanecem como
+> especificação do protocolo para quando o caminho ativo for reposto.
+
 ## 1. Princípio Democrático e Universalidade
 
 Nenhum modelo ou fornecedor possui monopólio ou feudo funcional sobre a medição

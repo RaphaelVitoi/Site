@@ -24,7 +24,7 @@ TierName = Literal["local", "gemini", "openrouter"]
 TransportFn = Callable[..., Awaitable[tuple[str, dict[str, Any]]]]
 
 DEFAULT_LOCAL_OLLAMA_URL = "http://127.0.0.1:11434"
-DEFAULT_LOCAL_MODEL = "qwen3.5:9b"
+DEFAULT_LOCAL_MODEL = "qwen3.5:4b"
 DEFAULT_GEMINI_FAST_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_GEMINI_REASON_MODEL = "gemini-3.8-flash"
 DEFAULT_OPENROUTER_MODEL = "google/gemma-4-31b-it:free"

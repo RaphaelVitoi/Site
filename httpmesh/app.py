@@ -13,6 +13,7 @@ Contrato HTTP congelado:
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import json
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -118,8 +119,6 @@ def create_app(config: Config | None = None) -> FastAPI:
         body = await request.body()
         payload: Any = None
         if body and "application/json" in request.headers.get("content-type", ""):
-            import json
-
             payload = json.loads(body)
         try:
             r = await gw.request(
@@ -159,7 +158,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
 def main() -> None:
     """Entrada CLI: .venv/Scripts/python.exe -m httpmesh.app"""
-    import uvicorn
+    import uvicorn  # noqa: PLC0415 - lazy: so carrega o servidor na entrada CLI, nao no import do app
 
     cfg = Config()
     uvicorn.run(

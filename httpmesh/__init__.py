@@ -14,11 +14,11 @@ Contrato público estável (não alterar sem arbitragem):
     CircuitBreaker.state -> CircuitState
 """
 
-from .config import Config
-from .metrics import Metrics
 from .circuit import CircuitBreaker, CircuitState
 from .clients import GatewayResponse, ResilientGateway, UpstreamError
+from .config import Config
 from .lancedb_store import GovernanceStore
+from .metrics import Metrics
 
 __all__ = [
     "Config",

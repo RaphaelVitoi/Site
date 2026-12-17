@@ -7,10 +7,10 @@ ROI não é declarado; é lido de snapshot(): latência p50/p99, vazão, erros.
 
 from __future__ import annotations
 
-import threading
-import time
 from collections import deque
 from dataclasses import dataclass, field
+import threading
+import time
 from typing import Any
 
 

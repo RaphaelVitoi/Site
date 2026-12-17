@@ -13,8 +13,8 @@ import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock
 
-import pytest
 from aiohttp.test_utils import TestClient, TestServer
+import pytest
 
 from api.v1.server import create_app
 from database.queue_manager import QueueManager

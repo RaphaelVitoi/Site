@@ -13,10 +13,9 @@ from __future__ import annotations
 import inspect
 import json
 from pathlib import Path
-from typing import Any
 
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 
 from httpmesh import Config, GovernanceStore, ResilientGateway
 from httpmesh.app import create_app, lifespan
@@ -89,11 +88,11 @@ async def test_governance_store_usa_backend_existente(store_temp: GovernanceStor
 
 @pytest.mark.asyncio
 async def test_governance_store_valida_entradas(store_temp: GovernanceStore):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="question não pode ser vazio"):
         await store_temp.query("   ")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="n_results deve ser >= 1"):
         await store_temp.query("x", n_results=0)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="mesmo comprimento"):
         await store_temp.ingest(["a"], ["so um texto"], [])
 
 

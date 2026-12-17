@@ -7,12 +7,12 @@ padrão. Estado é single-flight por instância; o gateway é único por process
 
 from __future__ import annotations
 
+from enum import StrEnum
 import threading
 import time
-from enum import Enum
 
 
-class CircuitState(str, Enum):
+class CircuitState(StrEnum):
     FECHADO = "fechado"
     ABERTO = "aberto"
     MEIO_ABERTO = "meio_aberto"
