@@ -48,7 +48,7 @@
     "dev:all": "concurrently -n \"NEXT,RUFF,TEST\" -c \"cyan,yellow,green\" \"npm run dev\" \"npm run python:watch\" \"npm run python:test:watch\""
   },
   "devDependencies": {
-    "@next/bundle-analyzer": "^16.5.2",
+    "@next/bundle-analyzer": "^16.5.3",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@typescript/native": "npm:typescript@^7.0.2",
@@ -56,17 +56,17 @@
     "jest": "30.5.2",
     "jest-environment-jsdom": "30.5.2",
     "knip": "^6.56.2",
-    "lighthouse": "13.8.0",
+    "lighthouse": "13.9.0",
     "markdownlint-cli": "^0.50.1",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "0.8.1",
     "rimraf": "6.1.5",
-    "turbo": "2.11.16",
+    "turbo": "2.11.17",
     "vitest": "^5.1.2"
   },
   "overrides": {
     "@vitest/mocker": "^5.1.2",
-    "postcss": "8.5.33",
+    "postcss": "8.5.35",
     "effect": "^3.22.5",
     "dompurify": "^3.4.16",
     "@hono/node-server": "^1.19.15",
@@ -131,7 +131,7 @@
   "dependencies": {
     "@higgsfield/client": "^0.2.6",
     "dotenv": "^18.0.10",
-    "vega": "^6.4.2",
+    "vega": "^6.4.3",
     "vega-embed": "^7.5.0",
     "vega-lite": "^6.5.0"
   }

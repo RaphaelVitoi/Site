@@ -1,7 +1,7 @@
 {
   "manifest_version": "1.0.0",
   "governance": "Raphael Vitoi",
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-16",
   "runtime_probe_required": true,
   "provenance_fields": [
     "engine_id",
@@ -1217,8 +1217,8 @@
       "fallback_engine_id": "laya-s1-predict-fallback"
     },
     {
-      "engine_id": "gemini-decision-1",
-      "display_name": "Gemini Decision 1 API (closed-set decisions, v1beta)",
+      "engine_id": "gemini-decision-2",
+      "display_name": "Gemini Decision 2 API (closed-set decisions, v1beta)",
       "family": "adapter",
       "implementation_level": "trained-model",
       "runtime_availability": "code-available",
@@ -1231,7 +1231,7 @@
         "google-genai SDK",
         "Chico SOTA"
       ],
-      "safe_label": "Avalia ate 1000 perguntas fechadas (noul/choice/score) sobre input multimodal compartilhado em um unico forward pass; usado para roteamento de acoes do Stitch, triagem de intencao e gates de qualidade, nunca para geracao de texto livre.",
+      "safe_label": "Avalia ate 1000 perguntas fechadas (noul [0,1] pleno / choice UTF-8 / score com confidence por agrupamento) sobre input multimodal compartilhado em um unico forward pass (262.144 tokens de input, 0 output, $0.10/1M); usado para roteamento de acoes do Stitch, triagem de intencao e gates de qualidade, nunca para geracao de texto livre. resolution: ultra_high so em imagem; video/PDF aceitam low|medium|high; audio nao aceita resolution.",
       "claims_allowed": [
         "noul",
         "choice",
@@ -1249,7 +1249,7 @@
       ],
       "reserved_parameters": [
         "api-version-v1beta",
-        "gemini-decision-1-checkpoint"
+        "gemini-decision-2-checkpoint"
       ],
       "units": [
         "model",
@@ -1272,6 +1272,12 @@
         "decisions-api-single-forward-pass",
         "closed-set-questions-only",
         "api-version=v1beta",
+        "model=gemini-decision-2",
+        "input-tokens=262144",
+        "output-tokens=0",
+        "noul-range=0..1",
+        "score-confidence=clustering",
+        "resolution-ultra-high-image-only",
         "requires-GEMINI_API_KEY-or-GOOGLE_API_KEY",
         "pricing-0.10-per-1m-input-tokens-output-free",
         "bidirectional-failover-with-laya-multilingual",
@@ -1281,7 +1287,9 @@
         "beta-endpoint-v1beta",
         "paid-api",
         "no-free-form-generation",
-        "google-ai-studio-or-gemini-api-key-required"
+        "google-ai-studio-or-gemini-api-key-required",
+        "thresholds-require-recalibration-from-decision-1",
+        "decision-1-remains-active-upstream"
       ],
       "consumer_paths": [
         "llm/gemini_decisions.py"
@@ -1357,7 +1365,7 @@
         "llm/gemini_decisions.py"
       ],
       "api_routes": [],
-      "fallback_engine_id": "gemini-decision-1"
+      "fallback_engine_id": "gemini-decision-2"
     },
     {
       "engine_id": "vegaml-cascade",
@@ -1427,11 +1435,11 @@
         "llm/gemini_decisions.py"
       ],
       "api_routes": [],
-      "fallback_engine_id": "gemini-decision-1"
+      "fallback_engine_id": "gemini-decision-2"
     },
     {
       "engine_id": "gemini-decisions-s1-cascade",
-      "display_name": "System-1 Decision Cascade (Laya local -> vegaml local -> Gemini Decision 1)",
+      "display_name": "System-1 Decision Cascade (Laya local -> vegaml local -> Gemini Decision 2)",
       "family": "adapter",
       "implementation_level": "adapter",
       "runtime_availability": "code-available",
@@ -1444,7 +1452,7 @@
         "Google Gemini Decisions API",
         "Chico SOTA"
       ],
-      "safe_label": "Cascata System-1: tenta laya_predict local primeiro para texto, depois vegaml local conformal (quando ativo), e escala para gemini-decision-1 quando necessario ou em input multimodal. Proveniencia distingue engine efetiva (laya-s1-trained | vegaml-0.8b | vegaml-cascade | gemini-decision-1 | laya-s1-fallback).",
+      "safe_label": "Cascata System-1: tenta laya_predict local primeiro para texto, depois vegaml local conformal (quando ativo), e escala para gemini-decision-2 quando necessario ou em input multimodal. Proveniencia distingue engine efetiva (laya-s1-trained | vegaml-0.8b | vegaml-cascade | gemini-decision-2 | laya-s1-fallback).",
       "claims_allowed": [
         "noul",
         "choice",
@@ -1496,7 +1504,7 @@
       "consumer_paths": [
         "llm/gemini_decisions.py",
         "llm/vegaml_bridge.py",
-        "llm/decision_pool.py",
+        "llm/key_pool.py",
         "engine/stitch_bridge.py",
         "api/v1/handlers.py"
       ],
@@ -1558,7 +1566,7 @@
         "no-throughput-multiplication-within-one-project"
       ],
       "consumer_paths": [
-        "llm/decision_pool.py",
+        "llm/key_pool.py",
         "llm/gemini_decisions.py"
       ],
       "api_routes": [],

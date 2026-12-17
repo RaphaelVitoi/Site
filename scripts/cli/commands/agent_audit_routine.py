@@ -208,12 +208,17 @@ def execute_clippy_copy(
 def test_routing(
     description: str = typer.Argument(..., help="Testa o despacho semantico da malha."),
 ):
-    """Avalia para qual agente uma dada instrucao seria roteada usando as heuristicas do config nativamente."""
-    try:
-        import task_executor
+    """Roteia a instrucao pelo ICM (core.skill_router) e imprime o pacote compilado.
 
-        agent, meta = task_executor.intelligent_route_task(description)
-        print(json.dumps({"agent": agent, "metadata": meta}, indent=2))
+    O roteamento legado por agente (task_executor.intelligent_route_task) foi
+    aposentado junto com o legado v8 no commit 6747e888; o consumidor vivo do
+    despacho semantico e o ICM.
+    """
+    try:
+        from core.skill_router import route_and_compile_skill_context  # noqa: PLC0415
+
+        pkt = route_and_compile_skill_context(description, token_budget=2400, include_content=False)
+        print(json.dumps(pkt.to_dict(include_content=False), indent=2, ensure_ascii=False))
     except Exception as e:
         _nx.logger.exception("Falha ao analisar rota")
         _nx.console.print(f"[bold red]Erro de roteamento: {e}[/]")

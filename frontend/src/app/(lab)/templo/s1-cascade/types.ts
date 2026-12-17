@@ -135,7 +135,7 @@ export interface S1GoldResponse {
 // Engines
 // ---------------------------------------------------------------------------
 
-export const ENGINE_ORDER = ['cascade', 'laya', 'vegaml', 'gemini-decision-1', 'teacher', 'flash-lite'] as const;
+export const ENGINE_ORDER = ['cascade', 'laya', 'vegaml', 'gemini-decision-2', 'teacher', 'flash-lite'] as const;
 export type EngineId = (typeof ENGINE_ORDER)[number];
 
 export const DEFAULT_ENGINES: ReadonlyArray<EngineId> = ['cascade', 'teacher', 'flash-lite'];
@@ -152,7 +152,7 @@ export const ENGINE_META: Record<EngineId, EngineMeta> = {
     label: 'Cascata decide_s1',
     icon: 'fa-layer-group',
     color: 'from-cyan-500/20 to-blue-500/20 border-cyan-400/40 text-cyan-300',
-    desc: 'Laya 322M -> vegaml-0.8b conformal -> gemini-decision-1 (failover incluso)',
+    desc: 'Laya 322M -> vegaml-0.8b conformal -> gemini-decision-2 (failover incluso)',
   },
   laya: {
     label: 'Laya 322M (isolado)',
@@ -166,11 +166,11 @@ export const ENGINE_META: Record<EngineId, EngineMeta> = {
     color: 'from-indigo-500/20 to-violet-500/20 border-indigo-400/40 text-indigo-300',
     desc: 'Reader conformal local; exige CHICO_VEGAML_LOCAL=1',
   },
-  'gemini-decision-1': {
-    label: 'Gemini Decision 1 (isolado)',
+  'gemini-decision-2': {
+    label: 'Gemini Decision 2 (isolado)',
     icon: 'fa-cloud',
     color: 'from-blue-500/20 to-indigo-500/20 border-blue-400/40 text-blue-300',
-    desc: 'Decisions API direta (pool de chaves decision), custo por token',
+    desc: 'Decisions API direta (pool de chaves decision; noul [0,1], score clustering), custo por token',
   },
   teacher: {
     label: 'Qwen Teacher local',
@@ -190,7 +190,7 @@ export const CASCADE_TIERS: ReadonlyArray<{ engine: string; label: string; color
   { engine: 'laya-s1-trained', label: 'Laya mmBERT 322M', color: 'bg-cyan-400' },
   { engine: 'vegaml-0.8b', label: 'vegaml 0.8B', color: 'bg-violet-400' },
   { engine: 'vegaml-cascade', label: 'vegaml Cascade', color: 'bg-indigo-400' },
-  { engine: 'gemini-decision-1', label: 'Gemini Decision 1', color: 'bg-blue-400' },
+  { engine: 'gemini-decision-2', label: 'Gemini Decision 2', color: 'bg-blue-400' },
   { engine: 'laya-s1-fallback', label: 'Laya Heurístico', color: 'bg-amber-400' },
 ];
 

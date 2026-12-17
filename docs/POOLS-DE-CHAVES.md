@@ -11,11 +11,12 @@ autor:
   Devin (SWE-2 Flash)
   <158243242+devin-ai-integration[bot]@users.noreply.github.com>
 criado_em: "2026-11-12T12:30:00-03:00"
-atualizado_em: "2026-11-22T13:45:00-03:00"
+atualizado_em: "2026-12-16T18:00:00-03:00"
 verificado:
   - "Pool Gemini: 5/5 chaves validadas HTTP 200 em /v1beta/models (2026-11-12)"
   - "Pool Decision: 3/3 validadas HTTP 200 + decide_s1 live via
     gemini-decision-1 (2026-11-12)"
+  - "Pool Decision (2026-12-16): modelo migrado para gemini-decision-2 (Decisions API v1beta, noul [0,1], score confidence por agrupamento, resolution ultra_high imagem-only) com testes hermeticos verdes"
   - "Pool OpenRouter (2026-11-18): 25/25 tiers (T1=5, T2=10, T3=5, T4=5) + 3/3 dedicadas + OPENROUTER_API_KEY isolada em TIER4_KEY_1 verificadas offline (HKCU == HKLM, formato, sha8, zero duplicatas); Tier 1 (5/5) validada ao vivo com HTTP 200 (media 101 ms)"
   - "Pool multimodal: 8/8 chaves (4 AI Studio + 4 OpenRouter) validadas HTTP 200
     em 2026-11-12 e sincronizadas em 2026-11-18"
@@ -24,6 +25,7 @@ nao_verificado:
   - "Pools Anthropic e OpenAI: nao provisionadas (pendencia aberta)"
   - "Validacao HTTP live individual de TIER2_KEY_8..10 e endpoint remoto OLLAMA_CLOUD_KEY: verificadas offline no Registro por audit-keys"
   - "Quota/throughput real por chave: apenas autenticacao medida em 2026-11-12"
+  - "Smoke HTTP live de gemini-decision-2: migracao de 2026-12-16 validada por testes hermeticos, sem chamada live registrada"
 ---
 
 # Pools de Chaves e Credenciais — Inventário Consolidado
@@ -92,9 +94,9 @@ Smoke live: `call_gemini_flash_lite` respondeu corretamente via rotação do poo
 
 ## 3. Pool Decision (System-1) — 3 chaves
 
-Gerenciada por `llm/decision_pool.py` (`DecisionPoolManager`, round-robin +
+Gerenciada por `llm/key_pool.py` (pool unificado; grupo `gemini_decision`, round-robin +
 circuit breaker 401/403→revoga, 429→cooldown 45s, 5xx→15s) exclusivamente para a
-**Gemini Decisions API** (`gemini-decision-1`, `POST /v1beta/decisions`) na
+**Gemini Decisions API** (`gemini-decision-2`, `POST /v1beta/decisions`) na
 cascata System-1 Laya → Decisions (`llm/gemini_decisions.py`).
 
 | Variável         | sha8       | Validação 2026-11-12                      |

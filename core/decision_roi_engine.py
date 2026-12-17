@@ -1,20 +1,37 @@
 """core/decision_roi_engine.py -- Canonical Fallback & Additive ROI Decision Engine.
 
 Integrates deterministic safety/hygiene rules with System-1 Laya (local :8192)
-and Gemini Decisions API (`gemini-decision-1`) to evaluate redundancy, clones,
+and Gemini Decisions API (`gemini-decision-2`) to evaluate redundancy, clones,
 obsolescence, contextual incongruence, broken/malicious elements, and +ROI
 arbitration across competing tools, rules, skills, plugins, and MCP servers.
+
+Limiares S1 sao sobrescreviveis por `CHICO_ROI_S1_MIN_CONFIDENCE` (default 0.55)
+para recalibracao da migracao Decision 1 -> Decision 2 sem deploy.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 import logging
+import os
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_ROI_S1_MIN_CONFIDENCE: float = 0.55
+
+
+def _roi_s1_min_confidence() -> float:
+    raw = os.environ.get("CHICO_ROI_S1_MIN_CONFIDENCE")
+    if raw is None or not raw.strip():
+        return DEFAULT_ROI_S1_MIN_CONFIDENCE
+    try:
+        return max(0.0, min(1.0, float(raw)))
+    except ValueError:
+        return DEFAULT_ROI_S1_MIN_CONFIDENCE
+
 
 RoiAction = Literal["KEEP", "IMPROVE", "MERGE", "ARCHIVE", "ELIMINATE"]
 CandidateKind = Literal["rule", "skill", "plugin", "mcp", "tool", "artifact"]
@@ -252,7 +269,8 @@ def _parse_s1_verdict(
     s1_score = _extract_score_value(answers.get("roi_tier"), baseline.roi_score)
 
     chosen_action: RoiAction = baseline.action
-    if s1_action is not None and not candidate.is_broken and s1_conf >= 0.55:
+    min_conf = _roi_s1_min_confidence()
+    if s1_action is not None and not candidate.is_broken and s1_conf >= min_conf:
         chosen_action = s1_action
 
     blended_score = round((baseline.roi_score + s1_score) / 2.0, 2)
@@ -280,12 +298,13 @@ def _extract_noul_yes(entry: object) -> bool:
     if not isinstance(entry, Mapping):
         return False
     noul_prob = entry.get("noul")
+    min_conf = _roi_s1_min_confidence()
     if isinstance(noul_prob, int | float) and not isinstance(noul_prob, bool):
         conf = _extract_confidence(entry, default=1.0)
-        return float(noul_prob) >= 0.55 and conf >= 0.55
+        return float(noul_prob) >= min_conf and conf >= min_conf
     val = str(entry.get("value", entry.get("answer", ""))).strip().lower()
     conf = _extract_confidence(entry, default=0.0)
-    return val in {"yes", "true", "sim", "1"} and conf >= 0.55
+    return val in {"yes", "true", "sim", "1"} and conf >= min_conf
 
 
 def _extract_choice_action(entry: object) -> tuple[RoiAction | None, float]:

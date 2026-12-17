@@ -489,12 +489,12 @@ def _parse_s1_min_confidence(data: dict[str, Any]) -> tuple[float | None, bool, 
 
 
 async def handle_s1_decide(request: web.Request) -> web.Response:
-    """POST /api/v1/s1/decide -- cascata System-1 (Laya -> microservico -> Gemini Decision 1).
+    """POST /api/v1/s1/decide -- cascata System-1 (Laya -> microservico -> Gemini Decision 2).
 
     Body: ``{"state": str|dict, "questions": {qid: {type,instructions,criteria}},
     "prefer_cloud": bool?}``. Resposta: ``DecisionResult.to_dict()`` com
     proveniencia secao 4 (engine ``laya-s1-trained`` | ``laya-s1-fallback`` |
-    ``gemini-decision-1``). Erros de formato -> 400; nenhum motor -> 503.
+    ``gemini-decision-2``). Erros de formato -> 400; nenhum motor -> 503.
     """
     data, err_resp = await read_json_object(request, error_envelope=True)
     if err_resp is not None or data is None:
@@ -537,15 +537,15 @@ async def handle_s1_decide(request: web.Request) -> web.Response:
 
 # ---------------------------------------------------------------------------
 # S1 Probe -- bancada de testes A/B dos motores da cascata System-1:
-#   cascade    -> decide_s1 (laya 322M -> vegaml-0.8b -> gemini-decision-1)
+#   cascade    -> decide_s1 (laya 322M -> vegaml-0.8b -> gemini-decision-2)
 #   teacher    -> endpoint OpenAI-compatible local (llama-server/Ollama/vLLM),
 #                 mesmo prompt do scripts/laya_teacher_canary.py
 #   flash-lite -> gemini-3.5-flash-lite via llm.gemini.call_gemini_flash_lite
 # Cada engine falha isolada: o resultado carrega ok=false + error, nunca 500.
 # ---------------------------------------------------------------------------
 
-_S1_PROBE_ENGINES = frozenset({"cascade", "laya", "vegaml", "gemini-decision-1", "teacher", "flash-lite"})
-_S1_PROBE_LOCAL_TIERS = frozenset({"laya", "vegaml", "gemini-decision-1"})
+_S1_PROBE_ENGINES = frozenset({"cascade", "laya", "vegaml", "gemini-decision-2", "teacher", "flash-lite"})
+_S1_PROBE_LOCAL_TIERS = frozenset({"laya", "vegaml", "gemini-decision-2"})
 _S1_TEACHER_MODEL_DEFAULT = "qwen2.5-coder:7b"
 _S1_TEACHER_PREFERRED_MODELS: tuple[str, ...] = (
     "qwen3:8b",
@@ -759,7 +759,7 @@ async def _s1_probe_teacher(
 
 
 async def _s1_probe_flash_lite(
-    session: aiohttp.ClientSession,
+    session: aiohttp.ClientSession | None,
     state: Any,
     questions: dict[str, Any],
 ) -> dict[str, Any]:
@@ -819,12 +819,12 @@ def _s1_probe_cascade_sync(
 
 
 def _s1_probe_tier_sync(engine: str, state: Any, questions: dict[str, Any]) -> dict[str, Any]:
-    """Sonda isolada de um tier (laya | vegaml | gemini-decision-1), sem escalonar."""
+    """Sonda isolada de um tier (laya | vegaml | gemini-decision-2), sem escalonar."""
     from llm import gemini_decisions as gd  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
     from llm.vegaml_bridge import vegaml_available  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
 
     normalized = gd.normalize_questions(questions)
-    if engine == "gemini-decision-1":
+    if engine == "gemini-decision-2":
         result = gd.decide(state, normalized)
     elif engine == "vegaml":
         if not vegaml_available():
@@ -2135,7 +2135,7 @@ async def handle_route_skills(request: web.Request) -> web.Response:
 
 
 async def handle_evaluate_roi_decision(request: web.Request) -> web.Response:
-    """Avalia candidatos ou arbitra concorrencia sob o framework +ROI (Laya S1 / gemini-decision-1)."""
+    """Avalia candidatos ou arbitra concorrencia sob o framework +ROI (Laya S1 / gemini-decision-2)."""
     from core.decision_roi_engine import (  # noqa: PLC0415
         RoiCandidate,
         arbitrate_competition,

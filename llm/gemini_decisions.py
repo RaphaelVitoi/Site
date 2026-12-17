@@ -1,17 +1,30 @@
-"""Ponte SOTA para a Gemini Decisions API (``gemini-decision-1``) e cascata System-1.
+"""Ponte SOTA para a Gemini Decisions API (``gemini-decision-2``) e cascata System-1.
 
-A Gemini Decisions API (``POST /v1beta/decisions``, anunciada em 2026-11-11)
-avalia ate 1.000 perguntas fechadas (``noul``/``choice``/``score``) sobre um
-input multimodal compartilhado em um unico forward pass -- 150-250 ms,
-$0.10/1M tokens de input, output gratis. O formato de perguntas e quase
-identico ao da Laya (``{type, instructions, criteria}``), o que permite a
-cascata System-1 local -> nuvem calibrada:
+A Gemini Decisions API (``POST /v1beta/decisions``, anunciada em 2026-11-11;
+``gemini-decision-2`` e a geracao vigente desde 2026-12-16) avalia ate 1.000
+perguntas fechadas (``noul``/``choice``/``score``) sobre um input multimodal
+compartilhado em um unico forward pass -- 262.144 tokens de input, 0 output,
+$0.10/1M tokens de input. O formato de perguntas e quase identico ao da Laya
+(``{type, instructions, criteria}``), o que permite a cascata System-1 local ->
+nuvem calibrada:
 
   - ``decide_s1`` tenta primeiro ``laya_predict`` (System-1 local, Tier 6,
     custo marginal zero, ~33 ms em GPU) para entradas texto-only;
-  - escala para ``gemini-decision-1`` quando a Laya esta indisponivel/gated
+  - escala para ``gemini-decision-2`` quando a Laya esta indisponivel/gated
     (fallback heuristico), quando o input e multimodal (imagem/audio/video/
     PDF -- a Laya so ve texto) ou quando o chamador exige a nuvem.
+
+Semantica Decision 2 (migracao 2026-12-16):
+  - ``noul`` opera em [0, 1] pleno (Decision 1 limitava a [0.01, 0.99]);
+    ``confidence`` de ``noul`` = max(noul, 1 - noul);
+  - ``score`` traz ``confidence`` por agrupamento em torno do score (nao
+    ``max(probabilities)`` como no Decision 1); o topo de probabilidade fica em
+    ``top_probability`` quando o SDK expoe ``probabilities``;
+  - ``resolution``: ``ultra_high`` so em imagem; video/PDF aceitam
+    low|medium|high; audio nao aceita ``resolution``;
+  - limiares calibrados no Decision 1 podem deslocar: os gates editaveis por
+    ambiente ficam em ``decision_noul_threshold()``/``default_min_confidence()``
+    e devem ser recalibrados com trafego rotulado.
 
 Proveniencia: toda resposta carrega ``Provenia`` (contrato Secao 4 de
 data/engine_capabilities.json), reutilizando o dataclass de ``llm.laya_bridge``.
@@ -65,7 +78,9 @@ DECISION_POOL_NAME = "gemini_decision"
 __all__ = [
     "CONTROL_PLANE_S1_QUESTIONS",
     "DECISIONS_API_VERSION",
+    "DEFAULT_DECISION_NOUL_THRESHOLD",
     "DEFAULT_S1_MIN_CONFIDENCE",
+    "GEMINI_DECISION_ENGINE_ID",
     "GEMINI_DECISION_MODEL",
     "MAX_CHOICE_OPTIONS",
     "MAX_DECISION_QUESTIONS",
@@ -78,6 +93,7 @@ __all__ = [
     "decide_control_plane",
     "decide_s1",
     "decide_s1_batch",
+    "decision_noul_threshold",
     "reset_s1_telemetry",
     "s1_cache_stats",
     "s1_telemetry_snapshot",
@@ -88,9 +104,11 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-GEMINI_DECISION_MODEL: str = "gemini-decision-1"
+GEMINI_DECISION_MODEL: str = "gemini-decision-2"
+GEMINI_DECISION_ENGINE_ID: str = "gemini-decision-2"
 DECISIONS_API_VERSION: str = "v1beta"
 DEFAULT_S1_MIN_CONFIDENCE: float = 0.55
+DEFAULT_DECISION_NOUL_THRESHOLD: float = 0.55
 QUESTION_TYPES: tuple[str, ...] = ("noul", "choice", "score")
 MIN_CHOICE_OPTIONS: int = 2
 MAX_CHOICE_OPTIONS: int = 255
@@ -102,7 +120,7 @@ _ENV_KEYS: tuple[str, ...] = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_
 
 
 def default_min_confidence() -> float:
-    """Retorna limiar S1 padrao para escalar predicoes Laya incertas para gemini-decision-1."""
+    """Retorna limiar S1 padrao para escalar predicoes Laya incertas para gemini-decision-2."""
     raw = os.environ.get("CHICO_S1_MIN_CONFIDENCE")
     if raw is None or not raw.strip():
         return DEFAULT_S1_MIN_CONFIDENCE
@@ -110,6 +128,21 @@ def default_min_confidence() -> float:
         return max(0.0, min(1.0, float(raw)))
     except ValueError:
         return DEFAULT_S1_MIN_CONFIDENCE
+
+
+def decision_noul_threshold() -> float:
+    """Limiar noul do plano de controle (Decision 2), sobrescrevivel por ambiente.
+
+    A migracao Decision 1 -> Decision 2 exige recalibrar cortes com trafego
+    rotulado; ``CHICO_DECISION_NOUL_THRESHOLD`` permite ajustar sem deploy.
+    """
+    raw = os.environ.get("CHICO_DECISION_NOUL_THRESHOLD")
+    if raw is None or not raw.strip():
+        return DEFAULT_DECISION_NOUL_THRESHOLD
+    try:
+        return max(0.0, min(1.0, float(raw)))
+    except ValueError:
+        return DEFAULT_DECISION_NOUL_THRESHOLD
 
 
 def _env_loaded() -> bool:
@@ -195,6 +228,76 @@ _MEDIA_DATA_KEYS: frozenset[str] = frozenset(
 )
 _MEDIA_MIME_PREFIXES: tuple[str, ...] = ("image/", "audio/", "video/", "application/pdf")
 _MAX_MEDIA_SCAN_DEPTH: int = 8
+
+_MEDIA_RESOLUTIONS: dict[str, frozenset[str]] = {
+    "image": frozenset({"low", "medium", "high", "ultra_high"}),
+    "video": frozenset({"low", "medium", "high"}),
+    "pdf": frozenset({"low", "medium", "high"}),
+}
+
+
+def _media_kind_for_resolution(obj: dict[Any, Any]) -> str | None:
+    """Identifica image/video/pdf/audio para validar ``resolution`` (Decision 2)."""
+    part_type = str(obj.get("type") or "").strip().lower()
+    if part_type in ("image", "img"):
+        return "image"
+    if part_type == "video":
+        return "video"
+    if part_type == "audio":
+        return "audio"
+    if part_type in ("pdf", "document"):
+        return "pdf"
+    for candidate in (
+        obj,
+        obj.get("inline_data"),
+        obj.get("inlinedata"),
+        obj.get("file_data"),
+        obj.get("filedata"),
+        obj.get("blob"),
+    ):
+        if not isinstance(candidate, dict):
+            continue
+        mime = str(candidate.get("mime_type") or candidate.get("mimetype") or "").strip().lower()
+        if mime.startswith("image/"):
+            return "image"
+        if mime.startswith("video/"):
+            return "video"
+        if mime.startswith("audio/"):
+            return "audio"
+        if mime.startswith("application/pdf"):
+            return "pdf"
+    if obj.get("image_url"):
+        return "image"
+    return None
+
+
+def _validar_resolutions_de_midia(obj: Any, depth: int = 0) -> None:
+    """Rejeita cedo combinacoes de ``resolution`` que a Decision 2 recusa com HTTP 400."""
+    if depth > _MAX_MEDIA_SCAN_DEPTH:
+        return
+    if isinstance(obj, (list, tuple)):
+        for item in obj:
+            _validar_resolutions_de_midia(item, depth + 1)
+        return
+    if not isinstance(obj, dict):
+        return
+    if "resolution" in obj and obj.get("resolution") is not None:
+        raw = obj.get("resolution")
+        kind = _media_kind_for_resolution(obj)
+        if kind == "audio":
+            raise ValueError("Decisions API: audio nao aceita 'resolution'.")
+        if kind is not None:
+            allowed = _MEDIA_RESOLUTIONS[kind]
+            value = str(raw).strip().lower()
+            if value not in allowed:
+                raise ValueError(f"Decisions API: resolution={raw!r} invalida para {kind}; use {sorted(allowed)}.")
+        elif _dict_direto_tem_midia(obj):
+            raise ValueError(
+                "Decisions API: 'resolution' em bloco de midia sem tipo reconhecivel "
+                "(use type image/video/audio/pdf ou mime_type de midia)."
+            )
+    for value in obj.values():
+        _validar_resolutions_de_midia(value, depth + 1)
 
 
 def _dict_direto_tem_midia(obj: dict[Any, Any]) -> bool:
@@ -334,9 +437,15 @@ def normalize_questions(questions: dict[str, dict[str, Any]]) -> dict[str, dict[
 
 
 def _to_api_input(state: Any) -> Any:
-    """Converte ``state`` para o campo ``input`` da Decisions API."""
+    """Converte ``state`` para o campo ``input`` da Decisions API.
+
+    Valida ``resolution`` em blocos de midia antes do HTTP para evitar 400
+    determinístico: ``ultra_high`` e imagem-only; video/PDF aceitam
+    low|medium|high; audio nao aceita ``resolution`` (Decision 2).
+    """
     if isinstance(state, str):
         return state
+    _validar_resolutions_de_midia(state)
     if isinstance(state, (list, tuple)):
         return list(state)
     if isinstance(state, dict):
@@ -439,20 +548,44 @@ def _float_or_none(value: Any) -> float | None:
         return None
 
 
+def _top_probability(probabilities: dict[str, float | None]) -> float | None:
+    """Maior probabilidade finita de um mapa choice/score, ou None."""
+    valores = [v for v in probabilities.values() if v is not None]
+    return max(valores) if valores else None
+
+
 def _answer_from_gemini(raw: Any) -> dict[str, Any]:
-    """Normaliza um Answer do SDK (union noul/choice/score) para dict estavel."""
+    """Normaliza um Answer do SDK (union noul/choice/score) para dict estavel.
+
+    Decision 2: ``noul`` cobre [0, 1] pleno (0 e 1 sao respostas validas);
+    ``score.confidence`` mede agrupamento em torno do score -- o topo de
+    probabilidade vai em ``top_probability`` e nunca sobrescreve ``confidence``.
+    """
     data = _as_dict(raw)
     qtype = str(data.get("type") or "").lower()
     out: dict[str, Any] = {"type": qtype, "confidence": _float_or_none(data.get("confidence"))}
     if qtype == "noul":
-        out["noul"] = _float_or_none(data.get("noul"))
+        noul = _float_or_none(data.get("noul"))
+        out["noul"] = noul
+        if out["confidence"] is None and noul is not None:
+            out["confidence"] = max(0.0, min(1.0, max(noul, 1.0 - noul)))
     elif qtype == "choice":
         out["choice"] = data.get("choice")
-        out["probabilities"] = {str(k): _float_or_none(v) for k, v in dict(data.get("probabilities") or {}).items()}
+        probs = {str(k): _float_or_none(v) for k, v in dict(data.get("probabilities") or {}).items()}
+        out["probabilities"] = probs
+        top = _top_probability(probs)
+        if top is not None:
+            out["top_probability"] = top
+        if out["confidence"] is None and top is not None:
+            out["confidence"] = top
     elif qtype == "score":
         out["score"] = _float_or_none(data.get("score"))
         out["legend"] = {str(k): str(v) for k, v in dict(data.get("legend") or {}).items()}
-        out["probabilities"] = {str(k): _float_or_none(v) for k, v in dict(data.get("probabilities") or {}).items()}
+        probs = {str(k): _float_or_none(v) for k, v in dict(data.get("probabilities") or {}).items()}
+        out["probabilities"] = probs
+        top = _top_probability(probs)
+        if top is not None:
+            out["top_probability"] = top
     else:
         out["raw"] = data
     return out
@@ -529,7 +662,7 @@ def _laya_missing(answers: dict[str, Any], questions: dict[str, dict[str, Any]])
 
 def _provenia_gemini(model: str, latency_ms: float, n_tokens: int, multimodal: bool) -> Provenia:
     return Provenia(
-        engine_id="gemini-decision-1",
+        engine_id=GEMINI_DECISION_ENGINE_ID,
         implementation_level="trained-model",
         runtime_used="google-genai v1beta (cloud)",
         model_used=model,
@@ -539,6 +672,9 @@ def _provenia_gemini(model: str, latency_ms: float, n_tokens: int, multimodal: b
         assumptions=[
             "decisions-api-single-forward-pass",
             "closed-set-questions-only",
+            "noul-range=0..1",
+            "score-confidence=clustering",
+            "top-probability=exposed-when-available",
             f"multimodal={multimodal}",
             f"latency_ms={latency_ms:.1f}",
             f"n_tokens={n_tokens}",
@@ -547,6 +683,8 @@ def _provenia_gemini(model: str, latency_ms: float, n_tokens: int, multimodal: b
             "paid-api-0.10-per-1m-input-tokens",
             "requires-GEMINI_API_KEY-or-GOOGLE_API_KEY",
             "beta-endpoint-v1beta",
+            "thresholds-pending-recalibration-from-decision-1",
+            "ultra-high-resolution-image-only",
         ],
         units=["ms", "n_tokens", "probability", "score"],
     )
@@ -582,7 +720,7 @@ def _provenia_laya(pred: Any, engine_id: str = "laya-s1-trained") -> Provenia:
 
 
 class DecisionResult:
-    """Resultado normalizado de uma decisao System-1 (Laya ou Gemini Decision 1)."""
+    """Resultado normalizado de uma decisao System-1 (Laya ou Gemini Decision 2)."""
 
     def __init__(
         self,
@@ -741,7 +879,7 @@ def decide(
 
     return DecisionResult(
         answers=answers,
-        engine="gemini-decision-1",
+        engine=GEMINI_DECISION_ENGINE_ID,
         model_used=cli.model,
         latency_ms=latency_ms,
         n_tokens=n_tokens,
@@ -907,10 +1045,10 @@ def _failover_para_laya_apos_erro_nuvem(
         )
     if vegaml_res is not None:
         vegaml_res.provenia.fallback_used = True
-        if "failover-from-gemini-decision-1" not in vegaml_res.provenia.assumptions:
-            vegaml_res.provenia.assumptions.append("failover-from-gemini-decision-1")
+        if "failover-from-gemini-decision-2" not in vegaml_res.provenia.assumptions:
+            vegaml_res.provenia.assumptions.append("failover-from-gemini-decision-2")
         logger.warning(
-            "[gemini-decisions] gemini-decision-1 indisponivel (%s); failover para %s.",
+            "[gemini-decisions] gemini-decision-2 indisponivel (%s); failover para %s.",
             cloud_error,
             vegaml_res.engine,
         )
@@ -931,9 +1069,9 @@ def _failover_para_laya_apos_erro_nuvem(
     )
     res = _laya_decision_result(pred, normalized, engine=engine)
     res.provenia.fallback_used = True
-    if "failover-from-gemini-decision-1" not in res.provenia.assumptions:
-        res.provenia.assumptions.append("failover-from-gemini-decision-1")
-    logger.warning("[gemini-decisions] gemini-decision-1 indisponivel (%s); failover para %s.", cloud_error, engine)
+    if "failover-from-gemini-decision-2" not in res.provenia.assumptions:
+        res.provenia.assumptions.append("failover-from-gemini-decision-2")
+    logger.warning("[gemini-decisions] gemini-decision-2 indisponivel (%s); failover para %s.", cloud_error, engine)
     return res
 
 
@@ -1065,7 +1203,7 @@ def _decide_s1_core(
     min_confidence: float | None = None,
     allow_laya_failover: bool = True,
 ) -> DecisionResult:
-    """Cascata System-1 bidirecional: Laya local -> vegaml local -> Gemini Decision 1.
+    """Cascata System-1 bidirecional: Laya local -> vegaml local -> Gemini Decision 2.
 
     Regras medidas:
       - input multimodal -> Gemini direto (``gemini-direct-for-multimodal``);
@@ -1513,11 +1651,12 @@ def decide_control_plane(
 
     conf = float(route_ans.get("confidence") or 0.0)
     circuit_action = "execute_direct" if conf >= confidence_threshold else "escalate_planner"
+    noul_threshold = decision_noul_threshold()
 
     return {
         "route_tier": route_ans.get("choice", "fast_worker"),
         "thinking_effort": effort_ans.get("choice", "high"),
-        "needs_long_decode": bool((long_ans.get("noul") or 0.0) >= 0.55),
+        "needs_long_decode": bool((long_ans.get("noul") or 0.0) >= noul_threshold),
         "complexity_score": comp_ans.get("score"),
         "confidence": conf,
         "circuit_action": circuit_action,

@@ -4,7 +4,7 @@
  * @role Proxy server-side para POST /api/v1/s1/probe do backend Nexus (:17042).
  *
  * Bancada A/B dos motores System-1: cascata decide_s1 (laya -> vegaml ->
- * gemini-decision-1), teacher local OpenAI-compatible e gemini-3.5-flash-lite.
+ * gemini-decision-2), teacher local OpenAI-compatible e gemini-3.5-flash-lite.
  * Delega a encaminharAoNexus: sessao obrigatoria, Bearer API_SECRET_TOKEN e
  * X-User-Token (mesmo contrato das demais rotas /api/sota/*).
  *

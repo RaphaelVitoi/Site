@@ -44,6 +44,15 @@ def test_manifesto_tem_ids_unicos_e_parametros_sem_sobreposicao() -> None:
         assert capacidade.limitations
 
 
+def test_gemini_decision_2_declara_semantica_e_limiares_recalibraveis() -> None:
+    cap = get_engine_capability("gemini-decision-2")
+    assert "noul-range=0..1" in cap.assumptions
+    assert "score-confidence=clustering" in cap.assumptions
+    assert "resolution-ultra-high-image-only" in cap.assumptions
+    assert "thresholds-require-recalibration-from-decision-1" in cap.limitations
+    assert "decision-1-remains-active-upstream" in cap.limitations
+
+
 def test_pluribus_e_timesfm_declaram_a_capacidade_real() -> None:
     pluribus = get_engine_capability("pluribus-multiway-adapter")
     timesfm = get_engine_capability("timesfm-forecast")

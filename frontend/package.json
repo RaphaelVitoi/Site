@@ -40,7 +40,7 @@
     "fflate": "0.8.4",
     "katex": "^0.19.1",
     "mermaid": "^12.3.0",
-    "next": "^16.5.1",
+    "next": "^16.5.3",
     "next-auth": "5.0.0-beta.32",
     "pdfjs-dist": "^6.5.438",
     "react": "19.3.1",
@@ -56,7 +56,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@next/eslint-plugin-next": "^16.5.1",
+    "@next/eslint-plugin-next": "^16.5.3",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/typography": "0.5.20",
     "@testing-library/dom": "10.4.2",
@@ -64,12 +64,12 @@
     "@testing-library/react": "16.3.3",
     "@types/jest": "30.0.0",
     "@types/node": "26.6.12",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "autoprefixer": "10.7.1",
     "axe-core": "4.14.1",
-    "eslint": "10.16.0",
-    "eslint-config-next": "^16.5.1",
+    "eslint": "10.17.0",
+    "eslint-config-next": "^16.5.3",
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -84,7 +84,7 @@
     "typescript-eslint": "^8.75.0"
   },
   "overrides": {
-    "postcss": "8.5.34",
+    "postcss": "8.5.35",
     "effect": "^3.22.5",
     "dompurify": "^3.4.16",
     "@hono/node-server": "^1.19.15",
@@ -115,8 +115,8 @@
     "postcss-selector-parser": "^6.1.5"
   },
   "optionalDependencies": {
-    "@next/swc-linux-x64-gnu": "16.5.1",
-    "@next/swc-win32-x64-msvc": "16.5.1",
+    "@next/swc-linux-x64-gnu": "16.5.3",
+    "@next/swc-win32-x64-msvc": "16.5.3",
     "lightningcss-linux-x64-gnu": "1.33.0",
     "lightningcss-win32-x64-msvc": "1.33.0"
   }

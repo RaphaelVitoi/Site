@@ -30,7 +30,7 @@ suppressores S311 cobertos pelo Record-Id
    Durações limitadas a ≥0,1s.
 3. **Ensemble de julgamento (todos ligados)** — o compromisso pontual é a média
    das distribuições disponíveis sobre as candidatas: (a) inverso-arrependimento
-   do minimax MC; (b) **Gemini Decision 1** (`llm/gemini_decisions.py`, juiz
+   do minimax MC; (b) **Gemini Decision 2** (`llm/gemini_decisions.py`, juiz
    primário: choice ponderado sobre as candidatas + noul de subestimação, com
    latência/tokens/modelo no relatório); (c) **VegaML** (`llm/vegaml_bridge.py`,
    exige `CHICO_VEGAML_LOCAL=1`: corroboração noul com `calibration_version`,
@@ -44,7 +44,7 @@ suppressores S311 cobertos pelo Record-Id
    audita o _procedimento_ da rodada (guardas cumpridas, proveniência
    registrada, ressalvas quantificadas) com veredito conforme /
    conforme-com-ressalvas / não-conforme no relatório. Independência
-   obrigatória: o auditor nunca é o juiz primário da rodada (Gemini Decision 1
+   obrigatória: o auditor nunca é o juiz primário da rodada (Gemini Decision 2
    julga candidatas; Flash-Lite audita o processo a partir do resumo factual
    montado da própria execução). Indisponível = declarado.
 5. **Vega-Lite** — specs JSON v5 (distribuições por bucket; série + banda
@@ -96,7 +96,7 @@ Uso: antevisão pré/durante/pós-task e insumo pré-gate (nunca veredito — o 
 do Ars). Consome os quantis ajustados pela tendência, monta cenários
 p10/p50/p90/p99, decide o compromisso por minimax-regret (CFR) entre {mediana,
 média, média ponderada, prev do Aeris, prior_p50 da camada 0} e submete as
-candidatas ao ensemble (minimax + Gemini Decision 1 primário + VegaML; Laya =
+candidatas ao ensemble (minimax + Gemini Decision 2 primário + VegaML; Laya =
 detector de empate). Divergência entre juízes é sinal nomeado no relatório, não
 empate silencioso. Hipóteses derivadas dos cenários entram **append-only** no
 longitudinal do Aeris para backtest (H-KW), com limiar e janela declarados antes
@@ -150,6 +150,6 @@ do dispatch.
 - Base (buckets, σ por tipo, CFR): `benchmarks-montecarlo-preditivo.py` e
   `design-aeris-estimador-consultor-2026-12-10.md` §5 (adendo 2026-12-12).
 - Engines: `llm/laya_bridge.py` (0.6.0), `llm/vegaml_bridge.py` (0.8B int8,
-  `CHICO_VEGAML_LOCAL=1`), `llm/gemini_decisions.py` (Gemini Decision 1, juiz
+  `CHICO_VEGAML_LOCAL=1`), `llm/gemini_decisions.py` (Gemini Decision 2, juiz
   primário), `llm/gemini.py` (Gemini 3.5 Flash-Lite, auditor procedimental),
   `engine/timesfm_engine.py` (2.5-200m Apache 2.0 do Google).

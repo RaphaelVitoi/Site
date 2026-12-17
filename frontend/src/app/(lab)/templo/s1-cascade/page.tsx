@@ -1,10 +1,10 @@
 /**
- * IDENTITY: Bancada S1 Cascade — Laya mmBERT -> vegaml-0.8b -> Gemini Decision 1 -> Qwen Teacher -> Flash-Lite
+ * IDENTITY: Bancada S1 Cascade — Laya mmBERT -> vegaml-0.8b -> Gemini Decision 2 -> Qwen Teacher -> Flash-Lite
  * PATH: frontend/src/app/(lab)/templo/s1-cascade/page.tsx
  * ROLE: Workbench de homologação A/B dos motores de decisão System-1.
  *       Dispara POST /api/sota/s1/probe (proxy -> Nexus :17042 /api/v1/s1/probe)
  *       e compara, no mesmo state+questions, a cascata decide_s1, os tiers
- *       isolados (laya/vegaml/gemini-decision-1), o teacher local
+ *       isolados (laya/vegaml/gemini-decision-2), o teacher local
  *       OpenAI-compatible e o gemini-3.5-flash-lite.
  *       Integra QuestionBuilder (multi-pack), BatchRunnerPanel, GoldLabelPanel
  *       e telemetria de packs via POST /api/sota/s1/packs.

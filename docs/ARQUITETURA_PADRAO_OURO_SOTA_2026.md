@@ -4,7 +4,7 @@ title:
 type: technical
 status: active
 owner: site-governance
-updated_at: 2026-11-25
+updated_at: 2026-12-16
 id: arquitetura-padrao-ouro-sota-2026
 tipo: technical
 escopo: site
@@ -12,6 +12,7 @@ autor: site-governance
 criado_em: 2026-08-01
 verificado:
   - "Modelos, precos, thinking_level, Implicit Cache (4096 tok), Decisions API e Tool Retrieval conferidos via gemini-api-docs em 2026-11-25"
+  - "Migracao Gemini Decision 2 (2026-12-16) conferida no guia oficial gemini-api 2.13.0: noul [0,1], confidence de score por agrupamento, resolution ultra_high imagem-only"
   - "Hardware medido no host em 2026-11-25: GTX 1060 6GB (Driver 582.78, CUDA 13.0/12.4, 5.1 GiB livres), Split-VRAM Intel UHD 630 (31.0.101.2145), Windows build 26300.10075"
   - "Google Antigravity Desktop App 2.35.1 confirmado pelo Tier 0 em 2026-11-25"
 nao_verificado:
@@ -35,8 +36,8 @@ nao_verificado:
  ┌─────────────────────────────────────────────────────────────────────────────┐
  │ CAMADA 1: PLANO DE CONTROLE ZERO-OUTPUT & BORDA LOCAL (GTX 1060 + Laya S1)  │
  │ • Guarda Determinística (<1 ms) -> Laya S1 (:8192, mmBERT 322M CPU, ~33 ms) │
- │ • Cloud Control Plane: gemini-decision-1 (POST /v1beta/decisions, 262K tok, │
- │   1..1.000 perguntas noul [0.01,0.99] / choice UTF-8 / score, $0.10/1M in)  │
+ │ • Cloud Control Plane: gemini-decision-2 (POST /v1beta/decisions, 262K tok, │
+ │   1..1.000 perguntas noul [0,1] / choice UTF-8 / score clustering, $0.10/1M │
  │ • Borda Rápida: gemini-3.5-flash-lite ($0.30/$2.50, minimal), Ollama CUDA0   │
  │   (incluindo functiongemma:270m para tool-calling) e llama.cpp 1.0 (b12651)  │
  └──────────────────────────────────────┬──────────────────────────────────────┘
@@ -66,7 +67,7 @@ nao_verificado:
  │ • Gemini 4 / Interactions API: Implicit Caching only (95% off; prefixo min  │
  │   4.096 tokens; delta incremental >= 2.050 tokens; Explicit Cache -> HTTP400│
  │ • Long Decode até 1.048.576 - input (background=True / automatic_continuation)│
- │ • FinOps BR: AI Pro (R$ 96,99) + API Tier 1/2 Flex/Batch + Decision 1       │
+ │ • FinOps BR: AI Pro (R$ 96,99) + API Tier 1/2 Flex/Batch + Decision 2       │
  └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -90,9 +91,9 @@ nao_verificado:
 
 ## 3. DIRETRIZ ESTRUTURANTE: CAMADAS 1–4, CLIFFS E FINOPS
 
-1. **CAMADA 1 — Plano de Controle & Borda (`Laya S1 -> gemini-decision-1`):**
+1. **CAMADA 1 — Plano de Controle & Borda (`Laya S1 -> gemini-decision-2`):**
    - `decide_control_plane()` empacota `route_tier`, `thinking_effort`, `needs_long_decode` e `complexity_score` em **1 único forward pass** (`$0.10/1M` input, `0` output tokens, `3x` mais barato que `3.5-flash-lite` no input; gratuito no Free Tier até `10K RPD`).
-   - Chaves `choice` são ordenadas alfabeticamente em UTF-8; probabilidades `noul` operam estritamente em `[0.01, 0.99]`.
+   - Chaves `choice` são ordenadas alfabeticamente em UTF-8; probabilidades `noul` operam em `[0, 1]` pleno; `confidence` de `score` mede agrupamento em torno do score (topo de probabilidade em `max(probabilities)`); `resolution` `ultra_high` é imagem-only (vídeo/PDF: `low|medium|high`; áudio sem `resolution`); limiares herdados do Decision 1 devem ser recalibrados com tráfego rotulado.
 2. **CAMADA 2 — Execução Agêntica, Suite Antigravity & Ecossistema Multi-Condutor:**
    - **Antigravity Desktop `2.35.1` (`IDE 2.9.0`, `CLI 1.5.17`, `SDK v0.1.24`, `Visual Studio v1.0.261116.0`, `Zed v1.5.0 ACP`):** Orquestradores: **`Argon`**, **`Carbon`**, **`Neon`** e **`Claude Opus 5.5`**; executores: **`Hydrogen`** e **`Claude Sonnet 5.5`** (Sonnet não opera solo nem orquestra; `Opus` pode operar solo ou orquestrar; `Gemini 3.8 Flash` em `Low/Medium/High`), reduzindo `-24%` cota e `-19%` tempo no *Terminal-Bench 4.1*.
    - **Frota Multi-Condutor Harmonizada:** **Devin Next** (`SWE 2.0 Flash Medium` & `SWE 1.7 Slow`), **Codex** (`GPT-6 Luna` / `Sol` / `Terra`), **Hermes-Agent** (`Laguna :free` + roteamento `b`), **VSCode / VSCode Insiders** com Copilot, **Google A2UI 1.0** + **Stitch** (`Obsidian Analytics`) + **AI Studio**.
@@ -104,7 +105,7 @@ nao_verificado:
    - **Implicit Caching (`95%` off):** Prefixo mínimo de **`4.096` tokens** no Gemini 4 e 3.x (`2.048` apenas no 2.5); delta incremental mínimo de **`2.050` tokens** por turno no Gemini 4 para evitar reprocessamento da cauda.
    - **Long Decode (`1.048.576 - input`):** `background=True` ou `automatic_continuation=True` (no REST sem streaming, `Carbon/Argon` quebram hops em `32.768` vs. `65.536` no `Neon/Hydrogen`). Em modo *stateless*, reenviar intactos blocos `thought` **e** assinaturas de ferramentas nativas.
    - **Cliffs de Preço & Depreciação:** `01/12/2026` (`Carbon/Argon` `$2/$10 -> $4/$20`; `2.5-pro -> 3.8-flash`; `2.5-flash -> 3.5-flash-lite`); `03/12/2026` (`omni-1.1 -> omni-1.2`); `01/01/2027` (`3.8-flash` `$0.75/$3.75 -> $1.50/$7.50`).
-   - **FinOps BR:** `Google AI Pro` (`R$ 96,99/mês`, líquido `~US$ 6,70` após `$10` GCP) atinge *break-even* em `~3` tarefas pesadas de `Neon`/mês; manter `AI Pro` + `API Tier 1/2` (`Flex/Batch` + `Decision 1`) captura ~98% da capacidade do `AI Ultra` (`R$ 779,90/mês`) por `<30%` do custo.
+   - **FinOps BR:** `Google AI Pro` (`R$ 96,99/mês`, líquido `~US$ 6,70` após `$10` GCP) atinge *break-even* em `~3` tarefas pesadas de `Neon`/mês; manter `AI Pro` + `API Tier 1/2` (`Flex/Batch` + `Decision 2`) captura ~98% da capacidade do `AI Ultra` (`R$ 779,90/mês`) por `<30%` do custo.
 
 ---
 

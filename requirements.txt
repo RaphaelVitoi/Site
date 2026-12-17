@@ -32,7 +32,7 @@ pyarrow>=26.0.1
 onnxruntime>=1.32.0; python_version < '3.15'
 
 # ── CLIENTES LLM, AGENTES & MCP ──────────────────────────────────────────────
-google-genai>=3.10.0
+google-genai>=3.11.1
 google-antigravity>=0.1.24
 httpx>=0.29.0
 mcp>=2.3.0
@@ -77,7 +77,7 @@ cloudpathlib>=0.26.0,<1.0.0
 # ── INFRA & MONITORAMENTO ────────────────────────────────────────────────────
 psutil>=7.2.2,<8.0.0
 loguru>=0.8.0
-typer>=0.29.3
+typer>=0.29.4
 
 # NOTA (Fase 3, auditoria SOTA 2026-11-17): dependencias com zero imports Python
 # medidas no repositorio foram movidas para extras do pyproject.toml

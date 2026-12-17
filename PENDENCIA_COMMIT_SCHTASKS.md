@@ -18,6 +18,7 @@ Todo commit neste repo está bloqueado no pre-commit, independente do conteúdo.
 Não é decorrente da integração dos quatro operadores.
 
 Cadeia medida:
+
 1. `.husky/pre-commit` passo 1 executa `scripts/ops/record_anchor_gate.ps1`.
 2. O pipeline de registro chega a `scripts/ops/saude_da_malha.py`.
 3. `saude_da_malha.py:108` chama `subprocess.run(["schtasks", "/query", ...])`.
@@ -38,6 +39,7 @@ ruff — corrigidos e revalidados; a segunda passou ruff e parou só no schtasks
 ## Estado do trabalho (pronto, não commitado)
 
 Stage contém 10 arquivos, 1103 inserções:
+
 - `httpmesh/` (9 arquivos) — 4 operadores integrados, 7 testes verdes.
 - `data/governance_operators.json` — manifesto dos 4 operadores.
 - `tests/test_httpmesh_governance.py` — suíte de integração.
@@ -55,6 +57,7 @@ não meu (sou WorkBuddy, Tier 1b). Não alterei o script, não pulei hooks
 (a mensagem de bloqueio proíbe explicitamente qualquer contorno).
 
 Resoluções possíveis, por ordem de menor impacto:
+
 1. Tier 0/administrador remove `schtasks.exe` da Command Security → Program Blacklist.
 2. Dono de `saude_da_malha.py` troca `subprocess.run(["schtasks", ...])` por
    leitura direta do XML em `%SystemRoot%\System32\Tasks\<nome>` (fallback

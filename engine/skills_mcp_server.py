@@ -156,7 +156,7 @@ def icm_get_cookbook(cookbook_id: str) -> str:
     description=(
         "Evaluates one candidate or arbitrates competition across multiple candidates "
         "under the canonical +ROI framework (redundancy, obsolescence, broken/malicious, "
-        "capability/resource ratio) with optional Laya S1 -> gemini-decision-1 escalation."
+        "capability/resource ratio) with optional Laya S1 -> gemini-decision-2 escalation."
     ),
 )
 def icm_evaluate_roi_decision(candidates_json: str, use_s1: bool = False) -> str:

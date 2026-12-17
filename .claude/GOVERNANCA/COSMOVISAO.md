@@ -549,7 +549,7 @@ A expressao arquitetural desta cosmovisao reside em
 `COSMOVISAO_MALHA_SOTA_v8_GOLD.md` (topologia da malha e pacto de excelencia na
 raiz multiprojeto), sua execucao tatica em `MODUS_OPERANDI.md` (pipeline
 cognitivo, Target Lock e engenharia na raiz multiprojeto) e a arbitragem
-computacional `+ROI` no motor local/nuvem (`Laya S1` -> `gemini-decision-1`).
+computacional `+ROI` no motor local/nuvem (`Laya S1` -> `gemini-decision-2`).
 
 ---
 

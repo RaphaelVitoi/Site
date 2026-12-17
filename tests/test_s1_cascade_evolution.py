@@ -149,8 +149,8 @@ def test_escalonamento_parcial_envia_so_pergunta_incerta_e_mescla() -> None:
         res = decide_s1("texto", _perguntas(), client=cli, min_confidence=0.55, escalation_mode="unsettled_only")
     sent = mock_create.call_args.args[1]
     assert set(sent) == {"eh_design_system"}
-    assert res.engine == "gemini-decision-1"
-    assert res.question_engines == {"acao": "laya-s1-trained", "eh_design_system": "gemini-decision-1"}
+    assert res.engine == "gemini-decision-2"
+    assert res.question_engines == {"acao": "laya-s1-trained", "eh_design_system": "gemini-decision-2"}
     assert set(res.answers) == {"acao", "eh_design_system"}
     assert any(a.startswith("partial-escalation=1/2") for a in res.provenia.assumptions)
     assert res.to_dict()["question_engines"]["acao"] == "laya-s1-trained"
@@ -296,7 +296,7 @@ async def test_handle_s1_batch_valida_e_resume() -> None:
     def _fake_batch(items: list[dict[str, Any]], **_: Any) -> list[dict[str, Any]]:
         return [
             {"index": 0, "id": 0, "ok": True, "result": {"engine": "laya-s1-trained", "latency_ms": 10.0}},
-            {"index": 1, "id": 1, "ok": True, "result": {"engine": "gemini-decision-1", "latency_ms": 200.0}},
+            {"index": 1, "id": 1, "ok": True, "result": {"engine": "gemini-decision-2", "latency_ms": 200.0}},
             {"index": 2, "id": 2, "ok": False, "error": "x"},
         ]
 
@@ -315,7 +315,7 @@ async def test_handle_s1_batch_valida_e_resume() -> None:
     assert summary["failed"] == 1
     assert summary["p50_ms"] == 10.0
     assert summary["p95_ms"] == 200.0
-    assert summary["by_engine"] == {"laya-s1-trained": 1, "gemini-decision-1": 1}
+    assert summary["by_engine"] == {"laya-s1-trained": 1, "gemini-decision-2": 1}
 
 
 @pytest.mark.asyncio
@@ -351,7 +351,7 @@ async def test_handle_s1_gold_grava_jsonl_e_rejeita_path_traversal(
 def test_probe_engines_inclui_tiers_isolados() -> None:
     from api.v1.handlers import _S1_PROBE_ENGINES
 
-    assert set(_S1_PROBE_ENGINES) == {"cascade", "laya", "vegaml", "gemini-decision-1", "teacher", "flash-lite"}
+    assert set(_S1_PROBE_ENGINES) == {"cascade", "laya", "vegaml", "gemini-decision-2", "teacher", "flash-lite"}
 
 
 def test_gd_exports_novos_simbolos() -> None:

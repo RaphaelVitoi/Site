@@ -59,9 +59,9 @@ GOLD.
 - **Exportação para Código de Produção:** Conversão de telas em componentes
   React 19 / Tailwind CSS 4 (`stitch-react-components`) e React Native
   (`stitch-react-native`).
-- **Decisões System-1 (Gemini Decision 1 + Laya):** Classificação de intenção de
+- **Decisões System-1 (Gemini Decision 2 + Laya):** Classificação de intenção de
   operação Stitch via cascata `decide_s1` — Laya local primeiro (texto, Tier 6),
-  escala para `gemini-decision-1` (Decisions API `v1beta`, até 1.000 perguntas
+  escala para `gemini-decision-2` (Decisions API `v1beta`, até 1.000 perguntas
   fechadas noul/choice/score por request, input multimodal compartilhado) quando
   Laya está em fallback ou o input é multimodal. Proveniência explícita por
   engine; `llm/routing_policy.py` segue fonte única de decisão de modelo/custo.

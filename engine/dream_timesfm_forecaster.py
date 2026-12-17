@@ -220,7 +220,7 @@ class DreamTimesFMForecaster:
         *,
         laya_confidence: float | None = None,
     ) -> tuple[bool, str]:
-        """Poda preditiva calibrada pelo sinal System-1 (Laya Multilingual / Gemini Decision 1).
+        """Poda preditiva calibrada pelo sinal System-1 (Laya Multilingual / Gemini Decision 2).
 
         Combina a intuicao S1 calibrada com a projecao temporal quantilica
         do TimesFM (2.5/3.0) para acelerar a convergencia do Google Dream-RSI.

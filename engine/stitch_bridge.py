@@ -717,10 +717,10 @@ STITCH_ACTION_QUESTIONS: Final[dict[str, dict[str, Any]]] = {
 
 
 def classify_stitch_operation(prompt: str, decision_client: Any | None = None) -> Any:
-    """Classifica a intencao do usuario via cascata System-1 (Laya -> Gemini Decision 1).
+    """Classifica a intencao do usuario via cascata System-1 (Laya -> Gemini Decision 2).
 
     Retorna ``DecisionResult`` de ``llm.gemini_decisions.decide_s1``: a engine
-    efetiva (``laya-s1-trained`` | ``gemini-decision-1`` | ``laya-s1-fallback``)
+    efetiva (``laya-s1-trained`` | ``gemini-decision-2`` | ``laya-s1-fallback``)
     vem na proveniencia -- nunca assume silenciosamente a nuvem.
     """
     from llm.gemini_decisions import decide_s1  # noqa: PLC0415  # pylint: disable=import-outside-toplevel

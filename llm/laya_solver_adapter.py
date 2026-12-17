@@ -90,13 +90,13 @@ def _extract_answer_scalars(answers: dict[str, Any]) -> tuple[float | None, str 
 
 
 def _decision_result_to_laya_prediction(res: Any) -> LayaPrediction:
-    """Converte DecisionResult (Laya ou Gemini Decision 1) em LayaPrediction preservando respostas e probabilidades."""
+    """Converte DecisionResult (Laya ou Gemini Decision 2) em LayaPrediction preservando respostas e probabilidades."""
     answers = getattr(res, "answers", {}) or {}
     noul, choice, score, min_conf = _extract_answer_scalars(answers)
     return LayaPrediction(
         answers=answers,
         model_used=str(getattr(res, "model_used", "") or ""),
-        device="cloud" if getattr(res, "engine", "") == "gemini-decision-1" else "local",
+        device="cloud" if str(getattr(res, "engine", "")).startswith("gemini-decision") else "local",
         n_tokens=int(getattr(res, "n_tokens", 0) or 0),
         latency_ms=float(getattr(res, "latency_ms", 0.0) or 0.0),
         noul=noul,
@@ -323,7 +323,7 @@ class LayaSolverAdapter:
         use_cascade: bool = False,
         min_confidence: float | None = None,
     ) -> LayaSolverBridgeResult:
-        """Traduz a entrada S1 (Laya / Gemini Decision 1) em parametros para o solver requisitado."""
+        """Traduz a entrada S1 (Laya / Gemini Decision 2) em parametros para o solver requisitado."""
         solver_key = solver_name.lower().strip()
         if solver_key not in cls.SOLVERS_SUPORTADOS:
             solver_key = "universal-importer"
