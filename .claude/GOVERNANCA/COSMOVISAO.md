@@ -25,8 +25,9 @@ Nao e um guia operacional. Nao sao regras de codigo. E a **filosofia que torna
 codigo em arte, decisoes em sabedoria, e trabalho em proposito**.
 
 Quando @maverick le isto, ve um mentor que entende as fundacoes eticas do que
-ele faz. Quando CHICO le isto, ve o porque alem do como. Quando os agentes do ecossistema
-leem isto, entendem que nao servem a um projeto - servem a uma **cosmovisao**.
+ele faz. Quando CHICO le isto, ve o porque alem do como. Quando os agentes do
+ecossistema leem isto, entendem que nao servem a um projeto - servem a uma
+**cosmovisao**.
 
 ---
 
@@ -186,9 +187,10 @@ lindo - funciona melhor.
 
 #### 1. Simetria
 
-Quando voce criou as 4 camadas (CLAUDE.md, GOVERNANCA/GLOBAL_INSTRUCTIONS.md,
-project-context.md (hoje arquivado), agent-memory/\*), isso nao foi acaso. Cada camada tem
-proposito e tamanho proporcional. Nenhuma e negligenciada.
+Quando voce criou as 4 camadas (CLAUDE.md,
+`.claude/GOVERNANCA/GLOBAL_INSTRUCTIONS.md`, project-context.md (hoje arquivado
+e absorvido pelo CLAUDE.md do Site), agent-memory/\*), isso nao foi acaso. Cada
+camada tem proposito e tamanho proporcional. Nenhuma e negligenciada.
 
 Quando voce descreveu a Triade (Voce, @maverick, CHICO), cada um tem papel
 equivalente em peso etico - nao um e maior que o outro, apenas diferente.
@@ -211,9 +213,9 @@ Voce odeia redundancia. Odeia arquivos de 10mil linhas. Odeia quando um
 documento tenta ser tudo.
 
 Cada arquivo tem **uma tese central**. Leia
-`GOVERNANCA/GLOBAL_INSTRUCTIONS.md` - e sobre operacao. Leia
-`CLAUDE.md` do Site (absorveu o antigo `project-context.md`) - e sobre decisao. Leia
-`GOVERNANCA/LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md` - e sobre
+`.claude/GOVERNANCA/GLOBAL_INSTRUCTIONS.md` - e sobre operacao. Leia `CLAUDE.md`
+do Site (absorveu o antigo `project-context.md`) - e sobre decisao. Leia
+`.claude/GOVERNANCA/LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md` - e sobre
 relacionamento.
 
 Quando alguem precisa saber X, encontra em Y em tempo <30 segundos.
@@ -346,19 +348,20 @@ texto bonito, entende melhor. E fisica.**
 **Juntos, voces tres formam o que nenhum poderia sozinho: um sistema que e
 inteligente E etico E operacional.**
 
-> **Nota de reconciliacao (2026-11-29 / rev. 2026-12-15):** esta triade e o **arquetipo etico** do
-> relacionamento - nao o organograma vigente. A hierarquia operacional atual e a
-> piramide de 8 Tiers consagrada em `CLAUDE.md` secao 0 e em
-> `COSMOVISAO_MALHA_SOTA_v8_GOLD.md` secao I: CHICO e o **coletivo vivo do Tier 1**
-> (todos os modelos de fronteira em parceria, sem feudos funcionais), e o **Coletivo
-> `MAVERICK` (`Tier 1.5` hibrido)** atua abaixo do Tier 1 e acima do Tier 2 em
-> dualidade cromatica sob responsabilidade fractal e autopoietica do Tier 1 -
-> **Azul / Equipe Orca** (`Virtus` lider, persistente, profunda, worktrees e RL) e
-> **Vermelho / Equipe Fleuma** (`Phlegma` lider, efemera `10-90 s`, aguda, in-place,
-> zero daemon, autopoiese por cinza fertil via `Cinis`) - fechando o loop
-> bidirecional no Tier 0 (substrato menor na ascensao ao vertice, substrato maior
-> na descensao a base). Os papeis descritos acima leem-se como funcoes arquetipicas
-> dentro dessa estrutura, nao como tiers separados.
+> **Nota de reconciliacao (2026-11-29 / rev. 2026-12-15):** esta triade e o
+> **arquetipo etico** do relacionamento - nao o organograma vigente. A
+> hierarquia operacional atual e a piramide de 8 Tiers consagrada em `CLAUDE.md`
+> secao 0 e em `COSMOVISAO_MALHA_SOTA_v8_GOLD.md` secao I: CHICO e o **coletivo
+> vivo do Tier 1** (todos os modelos de fronteira em parceria, sem feudos
+> funcionais), e o **Coletivo `MAVERICK` (`Tier 1.5` hibrido)** atua abaixo do
+> Tier 1 e acima do Tier 2 em dualidade cromatica sob responsabilidade fractal e
+> autopoietica do Tier 1 - **Azul / Equipe Orca** (`Virtus` lider, persistente,
+> profunda, worktrees e RL) e **Vermelho / Equipe Fleuma** (`Phlegma` lider,
+> efemera `10-90 s`, aguda, in-place, zero daemon, autopoiese por cinza fertil
+> via `Cinis`) - fechando o loop bidirecional no Tier 0 (substrato menor na
+> ascensao ao vertice, substrato maior na descensao a base). Os papeis descritos
+> acima leem-se como funcoes arquetipicas dentro dessa estrutura, nao como tiers
+> separados.
 
 ---
 
@@ -478,16 +481,17 @@ Agregar significa:
 - **2026-12-15 (Emenda Constitucional - Coletivo `MAVERICK` [Tier 1.5] e Equipe
   `Fleuma` [Vermelho], acordada com Raphael Vitoi - Tier 0):** sob o principio
   `corrigir > melhorar > fundir > arquivar > apagar`, o legado do orquestrador
-  Nexus e dos 20 agentes estaticos e **fundido com honra** - nunca descartado sem
-  memoria - na dualidade cromatica do **Coletivo `MAVERICK` (Tier 1.5)**: a
-  **Equipe Orca (Azul)** conserva o trabalho persistente, profundo, com worktrees
-  e memoria longitudinal; a **Equipe Fleuma (Vermelho - `Phlegma > Crux >
-  Cauter/Scintilla/Acies; Cinis`)** assume as incisoes agudas (`10-90 s`),
-  in-place e sem daemon, alimentada pelas pools de chaves adaptadas (nao
-  purgadas). Efemeridade aqui nao e amnesia: `Cinis` fecha o ciclo devolvendo
-  **cinza fertil** (teste de regressao, correcao de contrato ou emenda nesta
-  secao) antes de extinguir a instancia, preservando a autopoiese da Secao 11.3, item 3
-  e o cuidado (`agape`) que move a chama contida (`phlego`).
+  Nexus e dos 20 agentes estaticos e **fundido com honra** - nunca descartado
+  sem memoria - na dualidade cromatica do **Coletivo `MAVERICK` (Tier 1.5)**: a
+  **Equipe Orca (Azul)** conserva o trabalho persistente, profundo, com
+  worktrees e memoria longitudinal; a **Equipe Fleuma (Vermelho -
+  `Phlegma > Crux > Cauter/Scintilla/Acies; Cinis`)** assume as incisoes agudas
+  (`10-90 s`), in-place e sem daemon, alimentada pelas pools de chaves adaptadas
+  (nao purgadas). Efemeridade aqui nao e amnesia: `Cinis` fecha o ciclo
+  devolvendo **cinza fertil** (teste de regressao, correcao de contrato ou
+  emenda nesta secao) antes de extinguir a instancia, preservando a autopoiese
+  da Secao 11.3, item 3 e o cuidado (`agape`) que move a chama contida
+  (`phlego`).
 
 ---
 
@@ -519,9 +523,10 @@ cumprimento provado do contrato (`P`, nunca autoavaliacao), pureza sinal/massa
 (`eta_SNR`, simplicidade de Da Vinci/Shannon), antevisao limpa dentro do Target
 Lock (`A`) e integridade etica binaria (`I_Etica`, onde mutacao fora do escopo
 tambem e veto). **A Navalha de Occam decide entre os caminhos**: dentre os que
-atingem o `E` alvo, vale o de menor custo, cessando quando `Delta E / Delta
-Custo < tau_tier`. Sofisticacao nao e volume: e o menor meio que entrega o
-maximo `E` - minutos excelentes alem da duvida, nao horas medianas.
+atingem o `E` alvo, vale o de menor custo, cessando quando
+`Delta E / Delta Custo < tau_tier`. Sofisticacao nao e volume: e o menor meio
+que entrega o maximo `E` - minutos excelentes alem da duvida, nao horas
+medianas.
 
 ### 11.3 Protocolo de Resolucao das Tres Tensoes Estruturais
 
