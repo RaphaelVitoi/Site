@@ -1,0 +1,1 @@
+{"schema":"digest/1","digest_ref":"dig_9d73f4174ece","cycle":"2026-12-18","header":[{"request_id":"req_3a474cfc4896","hop":1,"veredito":"pass"}],"pointers":[{"item":48,"ref":"item:48"},{"item":50,"ref":"item:50"}],"note":"1/ciclo; escopo=nos servidos por Argus; corpo=ponteiros a itens, nunca espelho do inbox"}
