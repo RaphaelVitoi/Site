@@ -609,6 +609,16 @@ revisoes_de_ancora:
       (pins Python e npm com uv.lock e package-lock) e reconciliacao de rotas
       ICM; o achado historico permanece ancorado nos mesmos caminhos, sem
       invalidacao."
+  - registro: "registro-2026-12-17-elevacao-insumo-consumo-e-reconciliacao"
+    caminhos:
+      - reports/agent-calibration/daily/2026-12-17.md
+      - reports/agent-calibration/daily/ritual-2330-2026-12-17.jsonl
+      - reports/agent-calibration/daily/ritual-2330-2026-12-17.md
+    parecer:
+      "Revisao de 2026-12-18: as tres saidas diarias de 17/12 foram regravadas
+      pelo ritual 2330 (marcos 5, artefatos 35, anomalias zeradas e referencia
+      de ultima auditoria corrigida para 2026-12-16); o achado historico segue
+      valido nos mesmos caminhos."
 ---
 
 # Elevacao de insumo e consumo — Registro 2026-12-17
