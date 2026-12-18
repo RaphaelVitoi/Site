@@ -5,7 +5,7 @@ escopo: Site e raiz multiprojeto — roteamento MCP, recursos Codex e consumo de
 ecossistema: nexus-sota
 autor: Codex GPT-6 Luna <noreply@openai.com>
 criado_em: '2026-09-23T16:02:00-03:00'
-atualizado_em: '2026-09-23T16:02:00-03:00'
+atualizado_em: '2026-12-18T12:52:00-03:00'
 classes: [interno, medido, governanca, handoff, calibracao]
 caminhos:
   - .mcp.json
@@ -60,6 +60,9 @@ revisoes_de_ancora:
   - registro: relatorio-2026-06-16-auditoria-e-harmonizacao-v8-gold
     caminhos: [CLAUDE.md]
     parecer: O relatorio e historico de junho e sua descricao de infraestrutura nao e reinterpretada como medicao presente pela regra nova de cooperacao.
+  - registro: handoff-2026-09-23-nucleo-mcp-curadoria-codex
+    caminhos: [.mcp.json]
+    parecer: Revisao do proprio registro em 2026-12-18 - o command do nexus-bridge passou de `uv` ao caminho absoluto de uv.exe e o formato do arquivo foi restaurado; nenhuma conclusao desta curadoria MCP muda.
 ---
 
 # Handoff — nucleo compartilhado e curadoria do Codex

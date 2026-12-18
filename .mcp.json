@@ -2,13 +2,8 @@
   "mcpServers": {
     "nexus-bridge": {
       "type": "stdio",
-      "command": "uv",
-      "args": [
-        "run",
-        "--no-sync",
-        "python",
-        "mcp-bridge/server.py"
-      ]
+      "command": "C:\\Users\\rapha\\.local\\bin\\uv.exe",
+      "args": ["run", "--no-sync", "python", "mcp-bridge/server.py"]
     }
   }
 }
