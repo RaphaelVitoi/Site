@@ -29,9 +29,12 @@ SKILL_PATH = SITE_ROOT / ".agents" / "skills" / "fleuma-dispatch" / "SKILL.md"
 GATEWAY_SERVER = "fleuma-bridge"
 GATEWAY_URL = "http://127.0.0.1:8933/servers/fleuma-bridge/mcp"
 CONNECTION_NAME = "fleuma-bridge"
+ITEM_CONEXAO = "conexao MCP fleuma-bridge"
 ACCOUNT_NAME = "Shared MCP Gateway (loopback)"
 LOOPBACK_TOKEN = "loopback-sem-segredo"
 SKILL_NAME = "fleuma-dispatch"
+ITEM_SKILL = "skill fleuma-dispatch"
+ITEM_BOT = "bot lider Phlegma"
 PHLEGMA_JOB = "Lider da Equipe Fleuma (Vermelho): dispara pulsos e entrega o handoff."
 PHLEGMA_INSTRUCTIONS = """Voce e Phlegma (V1 Contencao), lider da Equipe Fleuma (Vermelho) na casa Nod. A casa orquestra; o braco efemero roda no Site via MCP fleuma-bridge.
 
@@ -125,6 +128,8 @@ def _candidate_engines() -> list[NodEngine]:
         if (proc.info.get("name") or "").lower() != "nod.exe":
             continue
         pid = proc.info.get("pid")
+        if not isinstance(pid, int):
+            continue
         if pid in vistos:
             continue
         vistos.add(pid)
@@ -170,6 +175,23 @@ def find_mcp_connection(apps: list[dict[str, Any]], endpoint: str = GATEWAY_URL)
     return None
 
 
+def _resultado(item: str, state: str, detail: str) -> dict[str, Any]:
+    return {"item": item, "state": state, "detail": detail}
+
+
+def _estado_conexao_existente(api: NodApi, existing: dict[str, Any], *, apply: bool) -> tuple[str, str]:
+    name = existing.get("name")
+    if name == CONNECTION_NAME:
+        return "convergido", f"conectada ({existing.get('slug')})"
+    if not apply:
+        return "pendente", f"conectada como {name!r}; renomear para {CONNECTION_NAME!r}"
+    slug = existing.get("slug")
+    if not slug:
+        raise NodSetupError("conexao existente sem slug para renomear")
+    api.request("PATCH", f"/api/apps/mcp/{slug}", {"name": CONNECTION_NAME})
+    return "aplicado", f"renomeada de {name!r}"
+
+
 def ensure_connection(api: NodApi, *, apply: bool) -> dict[str, Any]:
     """Garante a conexao MCP fleuma-bridge no Nod (idempotente)."""
     apps = api.request("GET", "/api/apps")
@@ -177,26 +199,10 @@ def ensure_connection(api: NodApi, *, apply: bool) -> dict[str, Any]:
         raise NodSetupError("GET /api/apps nao devolveu lista")
     existing = find_mcp_connection(apps)
     if existing is not None:
-        name = existing.get("name")
-        if name != CONNECTION_NAME:
-            if not apply:
-                return {
-                    "item": "conexao MCP fleuma-bridge",
-                    "state": "pendente",
-                    "detail": f"conectada como {name!r}; renomear para {CONNECTION_NAME!r}",
-                }
-            slug = existing.get("slug")
-            if not slug:
-                raise NodSetupError("conexao existente sem slug para renomear")
-            api.request("PATCH", f"/api/apps/mcp/{slug}", {"name": CONNECTION_NAME})
-            return {"item": "conexao MCP fleuma-bridge", "state": "aplicado", "detail": f"renomeada de {name!r}"}
-        return {
-            "item": "conexao MCP fleuma-bridge",
-            "state": "convergido",
-            "detail": f"conectada ({existing.get('slug')})",
-        }
+        state, detail = _estado_conexao_existente(api, existing, apply=apply)
+        return _resultado(ITEM_CONEXAO, state, detail)
     if not apply:
-        return {"item": "conexao MCP fleuma-bridge", "state": "pendente", "detail": "ausente no Nod"}
+        return _resultado(ITEM_CONEXAO, "pendente", "ausente no Nod")
     proposal = api.request(
         "POST",
         "/api/apps/mcp",
@@ -210,7 +216,7 @@ def ensure_connection(api: NodApi, *, apply: bool) -> dict[str, Any]:
         f"/api/apps/discovery/{proposal_id}/complete",
         {"token": LOOPBACK_TOKEN, "accountName": ACCOUNT_NAME},
     )
-    return {"item": "conexao MCP fleuma-bridge", "state": "aplicado", "detail": f"conectada em {GATEWAY_URL}"}
+    return _resultado(ITEM_CONEXAO, "aplicado", f"conectada em {GATEWAY_URL}")
 
 
 def ensure_phlegma_bot(api: NodApi, *, apply: bool) -> dict[str, Any]:
@@ -220,72 +226,74 @@ def ensure_phlegma_bot(api: NodApi, *, apply: bool) -> dict[str, Any]:
         bots = []
     phlegma = next((b for b in bots if isinstance(b, dict) and b.get("name") == "Phlegma"), None)
     if phlegma is None:
-        return {"item": "bot lider Phlegma", "state": "pendente", "detail": "ausente no Nod"}
+        return {"item": ITEM_BOT, "state": "pendente", "detail": "ausente no Nod"}
     current_job = phlegma.get("job", "")
     current_instructions = phlegma.get("instructions", "")
     if current_job == PHLEGMA_JOB and current_instructions == PHLEGMA_INSTRUCTIONS:
-        return {"item": "bot lider Phlegma", "state": "convergido", "detail": "job e instructions ja configurados"}
+        return {"item": ITEM_BOT, "state": "convergido", "detail": "job e instructions ja configurados"}
     if not apply:
-        return {"item": "bot lider Phlegma", "state": "pendente", "detail": "job ou instructions divergentes"}
+        return {"item": ITEM_BOT, "state": "pendente", "detail": "job ou instructions divergentes"}
     bot_id = phlegma.get("id")
     if not bot_id:
         raise NodSetupError("bot Phlegma existente sem id para atualizar")
     api.request("PATCH", f"/api/bots/{bot_id}", {"job": PHLEGMA_JOB, "instructions": PHLEGMA_INSTRUCTIONS})
     return {
-        "item": "bot lider Phlegma",
+        "item": ITEM_BOT,
         "state": "aplicado",
         "detail": "job e instructions atualizados com sucesso",
     }
+
+
+def _skill_existente(memoria: Any) -> dict[str, Any] | None:
+    adicionadas = memoria.get("addedSkills") if isinstance(memoria, dict) else None
+    if not isinstance(adicionadas, list):
+        return None
+    return next(
+        (item for item in adicionadas if isinstance(item, dict) and item.get("name") == SKILL_NAME),
+        None,
+    )
+
+
+def _ja_adicionada(exc: NodApiError) -> bool:
+    return exc.status == 409 and "already added" in exc.message
+
+
+def _avisos_skill(preview: dict[str, Any]) -> str:
+    warnings = [*preview.get("leftOut", []), *preview.get("notes", []), *preview.get("warnings", [])]
+    return f"; avisos Nod: {warnings}" if warnings else ""
 
 
 def ensure_skill(api: NodApi, *, apply: bool) -> dict[str, Any]:
     """Instala ou atualiza a skill fleuma-dispatch na biblioteca do Nod (idempotente)."""
     text = SKILL_PATH.read_text(encoding="utf-8")
     memoria = api.request("GET", "/api/memory")
-    adicionadas = memoria.get("addedSkills") if isinstance(memoria, dict) else None
-    existente = (
-        next(
-            (item for item in adicionadas if isinstance(item, dict) and item.get("name") == SKILL_NAME),
-            None,
-        )
-        if isinstance(adicionadas, list)
-        else None
-    )
+    existente = _skill_existente(memoria)
     try:
         preview = api.request("POST", "/api/memory/added-skills/preview", {"text": text})
     except NodApiError as exc:
-        if exc.status == 409 and "already added" in exc.message:
-            return {
-                "item": "skill fleuma-dispatch",
-                "state": "convergido",
-                "detail": "ja instalada com o conteudo atual",
-            }
+        if _ja_adicionada(exc):
+            return {"item": ITEM_SKILL, "state": "convergido", "detail": "ja instalada com o conteudo atual"}
         raise
     if not isinstance(preview, dict) or not preview.get("hash"):
         raise NodSetupError("preview da skill nao devolveu hash")
-    warnings = [*preview.get("leftOut", []), *preview.get("notes", []), *preview.get("warnings", [])]
-    extra = f"; avisos Nod: {warnings}" if warnings else ""
+    extra = _avisos_skill(preview)
     if existente is not None and existente.get("hash") == preview["hash"]:
-        return {"item": "skill fleuma-dispatch", "state": "convergido", "detail": f"hash atual{extra}"}
+        return {"item": ITEM_SKILL, "state": "convergido", "detail": f"hash atual{extra}"}
     if not apply:
         acao = "atualizar" if existente is not None else "instalar"
         return {
-            "item": "skill fleuma-dispatch",
+            "item": ITEM_SKILL,
             "state": "pendente",
             "detail": f"precisa {acao} (hash {preview['hash'][:12]}){extra}",
         }
     try:
         api.request("POST", "/api/memory/added-skills", {"text": text, "hash": preview["hash"]})
     except NodApiError as exc:
-        if exc.status == 409 and "already added" in exc.message:
-            return {
-                "item": "skill fleuma-dispatch",
-                "state": "convergido",
-                "detail": "ja instalada com o conteudo atual",
-            }
+        if _ja_adicionada(exc):
+            return {"item": ITEM_SKILL, "state": "convergido", "detail": "ja instalada com o conteudo atual"}
         raise
     estado = "atualizada" if existente is not None else "instalada"
-    return {"item": "skill fleuma-dispatch", "state": "aplicado", "detail": f"{estado}{extra}"}
+    return {"item": ITEM_SKILL, "state": "aplicado", "detail": f"{estado}{extra}"}
 
 
 def run_setup(api: NodApi, *, apply: bool) -> list[dict[str, Any]]:

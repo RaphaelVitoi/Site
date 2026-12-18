@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import ast
 import asyncio
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 import contextlib
 import difflib
 import hashlib
@@ -131,6 +131,31 @@ def validate_proof_argv(proof_argv: tuple[str, ...] | list[str]) -> tuple[str, .
     return tuple(argv)
 
 
+def _normaliza_target(files: list[str] | tuple[str, ...], root: Path) -> tuple[list[str], int]:
+    normalized: list[str] = []
+    total_chars = 0
+    for raw in files:
+        rel = _normalize_rel(raw, root)
+        if rel in normalized:
+            continue
+        size = (root / rel).stat().st_size
+        if size > MAX_FILE_CHARS * 4:
+            raise PulseContractError(f"arquivo grande demais para pulso agudo: {rel} ({size} bytes)")
+        text = _read_raw(root / rel)
+        if len(text) > MAX_FILE_CHARS:
+            raise PulseContractError(f"arquivo excede {MAX_FILE_CHARS} chars no pulso: {rel}")
+        total_chars += len(text)
+        normalized.append(rel)
+    return normalized, total_chars
+
+
+def _parse_float(value: Any, mensagem: str) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError) as exc:
+        raise PulseContractError(mensagem) from exc
+
+
 def build_target_lock(
     repo_root: str | Path,
     files: list[str] | tuple[str, ...],
@@ -152,41 +177,23 @@ def build_target_lock(
         raise PulseContractError(
             f"Target Lock excede o contrato Fleuma: {len(files)} arquivos (maximo {MAX_TARGET_FILES})"
         )
-    normalized: list[str] = []
-    total_chars = 0
-    for raw in files:
-        rel = _normalize_rel(raw, root)
-        if rel in normalized:
-            continue
-        size = (root / rel).stat().st_size
-        if size > MAX_FILE_CHARS * 4:
-            raise PulseContractError(f"arquivo grande demais para pulso agudo: {rel} ({size} bytes)")
-        text = _read_raw(root / rel)
-        if len(text) > MAX_FILE_CHARS:
-            raise PulseContractError(f"arquivo excede {MAX_FILE_CHARS} chars no pulso: {rel}")
-        total_chars += len(text)
-        normalized.append(rel)
+    normalized, total_chars = _normaliza_target(files, root)
     if total_chars > MAX_TOTAL_CHARS:
         raise PulseContractError(
             f"Target Lock excede {MAX_TOTAL_CHARS} chars no total ({total_chars}); reduza o escopo"
         )
-    obj = str(objective or "").strip()
+    obj_raw = objective or ""
+    obj = obj_raw.strip() if isinstance(obj_raw, str) else str(obj_raw).strip()
     if not obj:
         raise PulseContractError("objetivo vazio")
     if len(obj) > 4000:
         raise PulseContractError("objetivo excede 4000 caracteres; comprima o pedido")
-    try:
-        budget = float(budget_s)
-    except (TypeError, ValueError) as exc:
-        raise PulseContractError(f"orcamento invalido: {budget_s!r}") from exc
+    budget = _parse_float(budget_s, f"orcamento invalido: {budget_s!r}")
     if not MIN_BUDGET_S <= budget <= MAX_BUDGET_S:
         raise PulseContractError(
             f"orcamento fora do contrato Vermelho: {budget}s (faixa {MIN_BUDGET_S:.0f}-{MAX_BUDGET_S:.0f}s)"
         )
-    try:
-        amin = float(anticipation_min)
-    except (TypeError, ValueError) as exc:
-        raise PulseContractError(f"antevisao minima invalida: {anticipation_min!r}") from exc
+    amin = _parse_float(anticipation_min, f"antevisao minima invalida: {anticipation_min!r}")
     if not 0.0 <= amin <= 1.0:
         raise PulseContractError("antevisao minima deve estar entre 0 e 1")
     return TargetLock(
@@ -322,30 +329,30 @@ def _write_atomic(path: Path, content: str) -> None:
         raise
 
 
+def _collect_signatures(parent: ast.AST, prefix: str, signatures: dict[str, str]) -> None:
+    for child in ast.iter_child_nodes(parent):
+        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            qual = f"{prefix}{child.name}"
+            ret = ast.unparse(child.returns) if child.returns is not None else ""
+            kind = "async " if isinstance(child, ast.AsyncFunctionDef) else ""
+            signatures[qual] = f"{kind}({ast.unparse(child.args)})->{ret}"
+            _collect_signatures(child, f"{qual}.", signatures)
+        elif isinstance(child, ast.ClassDef):
+            qual = f"{prefix}{child.name}"
+            bases = ",".join(ast.unparse(b) for b in child.bases)
+            signatures[qual] = f"class({bases})"
+            _collect_signatures(child, f"{qual}.", signatures)
+        else:
+            _collect_signatures(child, prefix, signatures)
+
+
 def _python_signatures(source: str, node: str) -> dict[str, str]:
     try:
         tree = ast.parse(source)
     except SyntaxError as exc:
         raise PulseError(node, f"Python invalido apos edicao: {exc}") from exc
     signatures: dict[str, str] = {}
-
-    def visit(parent: ast.AST, prefix: str) -> None:
-        for child in ast.iter_child_nodes(parent):
-            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                qual = f"{prefix}{child.name}"
-                ret = ast.unparse(child.returns) if child.returns is not None else ""
-                kind = "async " if isinstance(child, ast.AsyncFunctionDef) else ""
-                signatures[qual] = f"{kind}({ast.unparse(child.args)})->{ret}"
-                visit(child, f"{qual}.")
-            elif isinstance(child, ast.ClassDef):
-                qual = f"{prefix}{child.name}"
-                bases = ",".join(ast.unparse(b) for b in child.bases)
-                signatures[qual] = f"class({bases})"
-                visit(child, f"{qual}.")
-            else:
-                visit(child, prefix)
-
-    visit(tree, "")
+    _collect_signatures(tree, "", signatures)
     return signatures
 
 
@@ -445,7 +452,7 @@ class _PulseLock:
 
 
 @contextlib.contextmanager
-def _pulse_lock(repo_root: Path) -> Iterator[None]:
+def _pulse_lock(repo_root: Path) -> Generator[None, None, None]:
     lock = _PulseLock(repo_root)
     lock.acquire()
     try:
@@ -590,6 +597,39 @@ def _default_cinza(verdict: str, note: str = "") -> dict[str, Any]:
     }
 
 
+def _cinza_da_resposta(data: dict[str, Any], verdict: str, note: str) -> dict[str, Any]:
+    candidato = data.get("cinza_fertil")
+    cinza_raw: dict[str, Any] = candidato if isinstance(candidato, dict) else {}
+    tipo = str(cinza_raw.get("tipo", "nenhuma"))
+    if tipo not in _CINZA_TIPOS:
+        tipo = "nenhuma"
+    return {
+        "tipo": tipo,
+        "resumo": str(cinza_raw.get("resumo", ""))[:600] or _default_cinza(verdict, note)["resumo"],
+        "conteudo": str(cinza_raw.get("conteudo", ""))[:4000],
+        "arquivo_sugerido": (str(cinza_raw["arquivo_sugerido"])[:300] if cinza_raw.get("arquivo_sugerido") else None),
+    }
+
+
+def _merge_lista(base: list[str], extra: Any) -> list[str]:
+    values = list(base)
+    if isinstance(extra, list):
+        for item in extra:
+            text = str(item).strip()
+            if text and text not in values:
+                values.append(text[:300])
+    return values
+
+
+def _merge_devolutorio(base: dict[str, list[str]], dev_raw: dict[str, Any]) -> dict[str, list[str]]:
+    return {
+        "mudou": list(base["mudou"]),
+        "verificado": _merge_lista(base["verificado"], dev_raw.get("verificado", [])),
+        "nao_verificado": _merge_lista(base["nao_verificado"], dev_raw.get("nao_verificado", [])),
+        "resta": _merge_lista(base["resta"], dev_raw.get("resta", [])),
+    }
+
+
 async def _cinis(
     client: Any,
     contract: TargetLock,
@@ -628,36 +668,10 @@ async def _cinis(
     try:
         response, _ = await _call_node(client, "cinis", system, prompt, deadline=deadline, clock=clock)
         data = _extract_json(getattr(response, "text", ""), "cinis")
-        cinza_raw = data.get("cinza_fertil") if isinstance(data.get("cinza_fertil"), dict) else {}
-        tipo = str(cinza_raw.get("tipo", "nenhuma"))
-        if tipo not in _CINZA_TIPOS:
-            tipo = "nenhuma"
-        cinza = {
-            "tipo": tipo,
-            "resumo": str(cinza_raw.get("resumo", ""))[:600] or _default_cinza(verdict, note)["resumo"],
-            "conteudo": str(cinza_raw.get("conteudo", ""))[:4000],
-            "arquivo_sugerido": (
-                str(cinza_raw["arquivo_sugerido"])[:300] if cinza_raw.get("arquivo_sugerido") else None
-            ),
-        }
-        dev_raw = data.get("devolutorio") if isinstance(data.get("devolutorio"), dict) else {}
-
-        def merged(key: str, extra_key: str) -> list[str]:
-            values = list(base[key])
-            extra = dev_raw.get(extra_key, [])
-            if isinstance(extra, list):
-                for item in extra:
-                    text = str(item).strip()
-                    if text and text not in values:
-                        values.append(text[:300])
-            return values
-
-        devolutorio = {
-            "mudou": list(base["mudou"]),
-            "verificado": merged("verificado", "verificado"),
-            "nao_verificado": merged("nao_verificado", "nao_verificado"),
-            "resta": merged("resta", "resta"),
-        }
+        cinza = _cinza_da_resposta(data, verdict, note)
+        candidato = data.get("devolutorio")
+        dev_raw: dict[str, Any] = candidato if isinstance(candidato, dict) else {}
+        devolutorio = _merge_devolutorio(base, dev_raw)
         timeline.append(_trace("cinis", started, clock, response=response, resumo=cinza["resumo"]))
         nodes_called.append("cinis")
         return devolutorio, cinza
@@ -674,6 +688,384 @@ def _rollback(originals: dict[str, str], repo_root: Path, touched: list[str]) ->
             _write_atomic(repo_root / rel, originals[rel])
             restored = True
     return restored
+
+
+def _reverte(originals: dict[str, str], repo_root: Path, touched: list[str], rolled_back: bool) -> bool:
+    return _rollback(originals, repo_root, touched) or rolled_back
+
+
+def _entregues(verdict: str, changed_files: list[str]) -> list[str]:
+    return changed_files if verdict == VERDICT_SUCESSO else []
+
+
+def _erro_final(verdict: str, note: str) -> str | None:
+    return None if verdict == VERDICT_SUCESSO else note
+
+
+def _resultado_pulso(
+    *,
+    verdict: str,
+    contract_dict: dict[str, Any],
+    devolutorio: dict[str, list[str]],
+    cinza_fertil: dict[str, Any],
+    timeline: list[dict[str, Any]],
+    changed_files: list[str],
+    rolled_back: bool,
+    duration_ms: float,
+    budget_s: float,
+    nodes_called: list[str],
+    error: str | None = None,
+) -> PulseResult:
+    return PulseResult(
+        verdict=verdict,
+        contract=contract_dict,
+        devolutorio=devolutorio,
+        cinza_fertil=cinza_fertil,
+        timeline=timeline,
+        changed_files=changed_files,
+        rolled_back=rolled_back,
+        duration_ms=duration_ms,
+        budget_s=budget_s,
+        nodes_called=nodes_called,
+        error=error,
+    )
+
+
+async def _encerra_cinis(
+    client: Any,
+    contract: TargetLock,
+    *,
+    verdict: str,
+    changed_files: list[str],
+    proof: dict[str, Any] | None,
+    diagnosis: dict[str, Any] | None,
+    rolled_back: bool,
+    note: str,
+    clock: Callable[[], float],
+    timeline: list[dict[str, Any]],
+    nodes_called: list[str],
+    start: float,
+    error: str | None = None,
+) -> PulseResult:
+    deadline = start + contract.budget_s
+    devolutorio, cinza = await _cinis(
+        client,
+        contract,
+        verdict=verdict,
+        changed_files=changed_files,
+        proof=proof,
+        diagnosis=diagnosis,
+        rolled_back=rolled_back,
+        note=note,
+        deadline=deadline,
+        clock=clock,
+        timeline=timeline,
+        nodes_called=nodes_called,
+    )
+    return _resultado_pulso(
+        verdict=verdict,
+        contract_dict=contract.to_dict(),
+        devolutorio=devolutorio,
+        cinza_fertil=cinza,
+        timeline=timeline,
+        changed_files=changed_files,
+        rolled_back=rolled_back,
+        duration_ms=round((clock() - start) * 1000.0, 1),
+        budget_s=contract.budget_s,
+        nodes_called=nodes_called,
+        error=error,
+    )
+
+
+def _carrega_originais(
+    contract: TargetLock,
+    originals: dict[str, str],
+    normalized: dict[str, str],
+    newlines: dict[str, str],
+) -> None:
+    for rel in contract.files:
+        raw = _read_raw(contract.repo_root / rel)
+        norm, nl = _normalize_newlines(raw)
+        originals[rel] = raw
+        normalized[rel] = norm
+        newlines[rel] = nl
+
+
+async def _node_phlegma(
+    client: Any,
+    contract: TargetLock,
+    *,
+    deadline: float,
+    clock: Callable[[], float],
+    timeline: list[dict[str, Any]],
+    nodes_called: list[str],
+) -> tuple[str, str]:
+    started = clock()
+    system = (
+        "Voce e Phlegma (V1 Contencao) da Equipe Fleuma (Vermelho), pulso efemero in-place. "
+        "Fixe o contrato minimo do pulso sem expandir o escopo. "
+        'Responda SOMENTE JSON valido: {"invariante": "...", "criterio_de_sucesso": "..."}'
+    )
+    prompt = (
+        f"Objetivo: {contract.objective}\n"
+        f"Target Lock ({len(contract.files)} arquivo(s)): {', '.join(contract.files)}\n"
+        f"Prova: {' '.join(contract.proof_argv)}\n"
+        f"Orcamento: {contract.budget_s:.0f}s | Antevisao minima: {contract.anticipation_min:.2f}\n"
+        "Nao escolha implementacao; apenas invariante e criterio verificavel."
+    )
+    response, _ = await _call_node(client, "phlegma", system, prompt, deadline=deadline, clock=clock)
+    nodes_called.append("phlegma")
+    data = _extract_json(getattr(response, "text", ""), "phlegma")
+    invariante = str(data.get("invariante", "")).strip()
+    criterio = str(data.get("criterio_de_sucesso", "")).strip()
+    if not invariante or not criterio:
+        raise PulseError("phlegma", "contrato minimo sem invariante ou criterio")
+    timeline.append(_trace("phlegma", started, clock, response=response, resumo=invariante))
+    return invariante, criterio
+
+
+async def _node_scintilla(
+    client: Any,
+    contract: TargetLock,
+    invariante: str,
+    normalized: dict[str, str],
+    *,
+    deadline: float,
+    clock: Callable[[], float],
+    timeline: list[dict[str, Any]],
+    nodes_called: list[str],
+) -> list[Any]:
+    started = clock()
+    system = (
+        "Voce e Scintilla (V2 Foco) da Equipe Fleuma. Somente leitura, nunca edita. "
+        "Localize linhas, simbolos, callers e testes afetados dentro do Target Lock. "
+        'Responda SOMENTE JSON valido: {"foco": [{"arquivo": "rel", "linhas": [ini, fim], '
+        '"simbolos": ["..."], "callers": ["..."], "testes": ["..."]}], "resumo": "..."}'
+    )
+    prompt = (
+        f"Objetivo: {contract.objective}\n"
+        f"Invariante: {invariante}\n"
+        f"Target Lock: {', '.join(contract.files)}\n\n"
+        f"{_files_block({r: normalized[r] for r in contract.files})}"
+    )
+    response, _ = await _call_node(client, "scintilla", system, prompt, deadline=deadline, clock=clock)
+    nodes_called.append("scintilla")
+    data = _extract_json(getattr(response, "text", ""), "scintilla")
+    candidato = data.get("foco")
+    foco: list[Any] = candidato if isinstance(candidato, list) else []
+    for item in foco:
+        if (
+            isinstance(item, dict)
+            and item.get("arquivo")
+            and str(item["arquivo"]).replace("\\", "/") not in contract.files
+        ):
+            raise PulseError("scintilla", f"foco aponta para fora do Target Lock: {item['arquivo']}")
+    timeline.append(
+        _trace(
+            "scintilla",
+            started,
+            clock,
+            response=response,
+            resumo=str(data.get("resumo", "")) or f"{len(foco)} coordenada(s)",
+        )
+    )
+    return foco
+
+
+async def _node_acies(
+    client: Any,
+    contract: TargetLock,
+    invariante: str,
+    criterio: str,
+    foco: list[Any],
+    normalized: dict[str, str],
+    *,
+    deadline: float,
+    clock: Callable[[], float],
+    timeline: list[dict[str, Any]],
+    nodes_called: list[str],
+) -> tuple[float, dict[str, Any]]:
+    started = clock()
+    system = (
+        "Voce e Acies (V3 Rigor & Antevisao) da Equipe Fleuma. Diagnostique causa raiz, "
+        "invariantes, edge cases e antevisao A (0..1) de que a correcao resolve o objetivo "
+        "sem regressao dentro do Target Lock. Nao edite arquivos. "
+        'Responda SOMENTE JSON valido: {"diagnostico": "...", "causa_raiz": "...", '
+        '"edge_cases": ["..."], "invariantes": ["..."], "antevisao": 0.0, "plano": "..."}'
+    )
+    prompt = (
+        f"Objetivo: {contract.objective}\n"
+        f"Contrato minimo: invariante={invariante} | criterio={criterio}\n"
+        f"Mapa de foco: {json.dumps(foco, ensure_ascii=False)[:2000]}\n\n"
+        f"{_files_block({r: normalized[r] for r in contract.files})}"
+    )
+    response, _ = await _call_node(client, "acies", system, prompt, deadline=deadline, clock=clock)
+    nodes_called.append("acies")
+    data = _extract_json(getattr(response, "text", ""), "acies")
+    bruto = data.get("antevisao")
+    if bruto is None:
+        raise PulseError("acies", "campo 'antevisao' ausente ou nao numerico")
+    try:
+        antevisao = float(bruto)
+    except (TypeError, ValueError) as exc:
+        raise PulseError("acies", "campo 'antevisao' ausente ou nao numerico") from exc
+    if not 0.0 <= antevisao <= 1.0:
+        raise PulseError("acies", f"antevisao fora de [0,1]: {antevisao}")
+    diagnosis = {
+        "diagnostico": str(data.get("diagnostico", ""))[:1200],
+        "causa_raiz": str(data.get("causa_raiz", ""))[:800],
+        "edge_cases": _as_str_list(data.get("edge_cases"), 12),
+        "invariantes": _as_str_list(data.get("invariantes"), 12),
+        "antevisao": antevisao,
+        "plano": str(data.get("plano", ""))[:1200],
+    }
+    timeline.append(
+        _trace(
+            "acies",
+            started,
+            clock,
+            response=response,
+            resumo=f"antevisao={antevisao:.2f}; {diagnosis['causa_raiz']}",
+        )
+    )
+    return antevisao, diagnosis
+
+
+async def _node_cauter(
+    client: Any,
+    contract: TargetLock,
+    invariante: str,
+    diagnosis: dict[str, Any],
+    foco: list[Any],
+    normalized: dict[str, str],
+    *,
+    deadline: float,
+    clock: Callable[[], float],
+    nodes_called: list[str],
+) -> tuple[Any, list[Any]]:
+    system = (
+        "Voce e Cauter (V4 Incisao) da Equipe Fleuma. Aplique o MENOR diff cirurgico "
+        "possivel para satisfazer o plano, somente nos arquivos do Target Lock. "
+        "Preserve 100% das assinaturas/interfaces existentes; nao refatore, nao renomeie, "
+        "nao toque linhas fora do necessario (anti-Boy Scout estrito). "
+        "Cada 'search' deve aparecer EXATAMENTE uma vez no arquivo. "
+        'Responda SOMENTE JSON valido: {"edits": [{"arquivo": "rel", "search": "...", '
+        '"replace": "..."}], "resumo": "..."}'
+    )
+    prompt = (
+        f"Objetivo: {contract.objective}\n"
+        f"Invariante: {invariante}\n"
+        f"Diagnostico: {json.dumps(diagnosis, ensure_ascii=False)}\n"
+        f"Mapa de foco: {json.dumps(foco, ensure_ascii=False)[:1500]}\n\n"
+        f"{_files_block({r: normalized[r] for r in contract.files})}"
+    )
+    response, _ = await _call_node(client, "cauter", system, prompt, deadline=deadline, clock=clock)
+    nodes_called.append("cauter")
+    data = _extract_json(getattr(response, "text", ""), "cauter")
+    edits = data.get("edits")
+    return response, edits if isinstance(edits, list) else []
+
+
+def _aplica_edits(edits: list[Any], working: dict[str, str]) -> None:
+    for idx, edit in enumerate(edits, 1):
+        if not isinstance(edit, dict):
+            raise PulseError("cauter", f"edit #{idx} nao e objeto")
+        rel_raw = str(edit.get("arquivo", "")).replace("\\", "/").removeprefix("./")
+        if rel_raw not in working:
+            raise PulseError("cauter", f"edit #{idx} fora do Target Lock: {rel_raw!r}")
+        search = edit.get("search")
+        replace = edit.get("replace")
+        if not isinstance(search, str) or not search or not isinstance(replace, str):
+            raise PulseError("cauter", f"edit #{idx} sem search/replace validos")
+        occurrences = working[rel_raw].count(search)
+        if occurrences != 1:
+            raise PulseError(
+                "cauter",
+                f"edit #{idx} em {rel_raw}: search ocorre {occurrences}x (exige exatamente 1)",
+            )
+        working[rel_raw] = working[rel_raw].replace(search, replace, 1)
+
+
+def _grava_edits(
+    contract: TargetLock,
+    normalized: dict[str, str],
+    working: dict[str, str],
+    newlines: dict[str, str],
+    touched: list[str],
+    changed_files: list[str],
+) -> None:
+    for rel in changed_files:
+        _assert_signatures_preserved(rel, normalized[rel], working[rel])
+    for rel in changed_files:
+        _write_atomic(contract.repo_root / rel, _restore_newlines(working[rel], newlines[rel]))
+        touched.append(rel)
+
+
+def _diff_text(changed_files: list[str], normalized: dict[str, str], working: dict[str, str]) -> str:
+    diff = ""
+    for rel in changed_files:
+        diff += "".join(
+            difflib.unified_diff(
+                normalized[rel].splitlines(keepends=True),
+                working[rel].splitlines(keepends=True),
+                fromfile=f"a/{rel}",
+                tofile=f"b/{rel}",
+                n=2,
+            )
+        )
+    return diff[:12_000]
+
+
+def _prova_ok(proof: dict[str, Any]) -> bool:
+    return proof["exit_code"] == 0 and not proof["timeout"]
+
+
+async def _node_crux(
+    client: Any,
+    contract: TargetLock,
+    invariante: str,
+    criterio: str,
+    proof: dict[str, Any],
+    diff_text: str,
+    *,
+    started: float,
+    deadline: float,
+    clock: Callable[[], float],
+    timeline: list[dict[str, Any]],
+    nodes_called: list[str],
+) -> tuple[bool, str]:
+    system = (
+        "Voce e Crux (V5 Prova Independente) da Equipe Fleuma. Quem corta nao pontua: "
+        "audite o diff contra o Target Lock e o resultado da prova deterministica. "
+        "Nao edite arquivos. Veto bloqueante se o diff sair do escopo ou nao provar o objetivo. "
+        'Responda SOMENTE JSON valido: {"aprova": true, "veredito_sugerido": '
+        '"SUCESSO|FRAGIL|FALHOU", "motivo": "..."}'
+    )
+    prompt = (
+        f"Objetivo: {contract.objective}\n"
+        f"Target Lock: {', '.join(contract.files)}\n"
+        f"Invariante: {invariante} | Criterio: {criterio}\n"
+        f"Prova deterministica: {_proof_summary(proof)}\n"
+        f"stdout (tail):\n{proof['stdout_tail'][-1200:]}\n"
+        f"stderr (tail):\n{proof['stderr_tail'][-600:]}\n\n"
+        f"DIFF:\n{diff_text}"
+    )
+    response, _ = await _call_node(client, "crux", system, prompt, deadline=deadline, clock=clock)
+    nodes_called.append("crux")
+    data = _extract_json(getattr(response, "text", ""), "crux")
+    aprova = data.get("aprova")
+    if not isinstance(aprova, bool):
+        raise PulseError("crux", "campo 'aprova' booleano ausente")
+    motivo = str(data.get("motivo", ""))[:600]
+    if aprova:
+        timeline.append(_trace("crux", started, clock, response=response, resumo=motivo or "prova aceita"))
+    else:
+        timeline.append(
+            _trace(
+                "crux", started, clock, response=response, erro=f"crux vetou o diff: {motivo or 'sem motivo declarado'}"
+            )
+        )
+    return aprova, motivo
 
 
 async def run_pulse(
@@ -693,9 +1085,9 @@ async def run_pulse(
         lock_ctx: Any = _pulse_lock(contract.repo_root)
         lock_ctx.__enter__()
     except PulseBusyError as exc:
-        return PulseResult(
+        return _resultado_pulso(
             verdict=VERDICT_FRAGIL,
-            contract=contract_dict,
+            contract_dict=contract_dict,
             devolutorio=_base_devolutorio(VERDICT_FRAGIL, [], None, rolled_back=False, note=str(exc)),
             cinza_fertil=_default_cinza(VERDICT_FRAGIL, str(exc)),
             timeline=[{"node": "phlegma", "ms": 0.0, "resumo": "pulso recusado: lock ocupado"}],
@@ -713,236 +1105,96 @@ async def run_pulse(
     touched: list[str] = []
     changed_files: list[str] = []
     rolled_back = False
-    verdict = VERDICT_FALHOU
     error: str | None = None
     proof: dict[str, Any] | None = None
     diagnosis: dict[str, Any] | None = None
     note = ""
 
     try:
-        for rel in contract.files:
-            raw = _read_raw(contract.repo_root / rel)
-            norm, nl = _normalize_newlines(raw)
-            originals[rel] = raw
-            normalized[rel] = norm
-            newlines[rel] = nl
+        _carrega_originais(contract, originals, normalized, newlines)
 
-        # 1. PHLEGMA -- contencao: comprime o objetivo em invariante + criterio.
-        started = clock()
-        system_phlegma = (
-            "Voce e Phlegma (V1 Contencao) da Equipe Fleuma (Vermelho), pulso efemero in-place. "
-            "Fixe o contrato minimo do pulso sem expandir o escopo. "
-            'Responda SOMENTE JSON valido: {"invariante": "...", "criterio_de_sucesso": "..."}'
+        # 1-3. Phlegma -> Scintilla -> Acies.
+        invariante, criterio = await _node_phlegma(
+            client,
+            contract,
+            deadline=deadline,
+            clock=clock,
+            timeline=timeline,
+            nodes_called=nodes_called,
         )
-        prompt_phlegma = (
-            f"Objetivo: {contract.objective}\n"
-            f"Target Lock ({len(contract.files)} arquivo(s)): {', '.join(contract.files)}\n"
-            f"Prova: {' '.join(contract.proof_argv)}\n"
-            f"Orcamento: {contract.budget_s:.0f}s | Antevisao minima: {contract.anticipation_min:.2f}\n"
-            "Nao escolha implementacao; apenas invariante e criterio verificavel."
+        foco = await _node_scintilla(
+            client,
+            contract,
+            invariante,
+            normalized,
+            deadline=deadline,
+            clock=clock,
+            timeline=timeline,
+            nodes_called=nodes_called,
         )
-        resp_phlegma, _ = await _call_node(
-            client, "phlegma", system_phlegma, prompt_phlegma, deadline=deadline, clock=clock
+        antevisao, diagnosis = await _node_acies(
+            client,
+            contract,
+            invariante,
+            criterio,
+            foco,
+            normalized,
+            deadline=deadline,
+            clock=clock,
+            timeline=timeline,
+            nodes_called=nodes_called,
         )
-        nodes_called.append("phlegma")
-        phlegma = _extract_json(getattr(resp_phlegma, "text", ""), "phlegma")
-        invariante = str(phlegma.get("invariante", "")).strip()
-        criterio = str(phlegma.get("criterio_de_sucesso", "")).strip()
-        if not invariante or not criterio:
-            raise PulseError("phlegma", "contrato minimo sem invariante ou criterio")
-        timeline.append(_trace("phlegma", started, clock, response=resp_phlegma, resumo=invariante))
-
-        # 2. SCINTILLA -- foco: leitura somente, mapa de coordenadas dentro do Target Lock.
-        started = clock()
-        system_scintilla = (
-            "Voce e Scintilla (V2 Foco) da Equipe Fleuma. Somente leitura, nunca edita. "
-            "Localize linhas, simbolos, callers e testes afetados dentro do Target Lock. "
-            'Responda SOMENTE JSON valido: {"foco": [{"arquivo": "rel", "linhas": [ini, fim], '
-            '"simbolos": ["..."], "callers": ["..."], "testes": ["..."]}], "resumo": "..."}'
-        )
-        prompt_scintilla = (
-            f"Objetivo: {contract.objective}\n"
-            f"Invariante: {invariante}\n"
-            f"Target Lock: {', '.join(contract.files)}\n\n"
-            f"{_files_block({r: normalized[r] for r in contract.files})}"
-        )
-        resp_scintilla, _ = await _call_node(
-            client, "scintilla", system_scintilla, prompt_scintilla, deadline=deadline, clock=clock
-        )
-        nodes_called.append("scintilla")
-        scintilla = _extract_json(getattr(resp_scintilla, "text", ""), "scintilla")
-        foco = scintilla.get("foco") if isinstance(scintilla.get("foco"), list) else []
-        for item in foco:
-            if (
-                isinstance(item, dict)
-                and item.get("arquivo")
-                and str(item["arquivo"]).replace("\\", "/") not in contract.files
-            ):
-                raise PulseError("scintilla", f"foco aponta para fora do Target Lock: {item['arquivo']}")
-        timeline.append(
-            _trace(
-                "scintilla",
-                started,
-                clock,
-                response=resp_scintilla,
-                resumo=str(scintilla.get("resumo", "")) or f"{len(foco)} coordenada(s)",
-            )
-        )
-
-        # 3. ACIES -- rigor e antevisao: diagnostico dentro do Target Lock.
-        started = clock()
-        system_acies = (
-            "Voce e Acies (V3 Rigor & Antevisao) da Equipe Fleuma. Diagnostique causa raiz, "
-            "invariantes, edge cases e antevisao A (0..1) de que a correcao resolve o objetivo "
-            "sem regressao dentro do Target Lock. Nao edite arquivos. "
-            'Responda SOMENTE JSON valido: {"diagnostico": "...", "causa_raiz": "...", '
-            '"edge_cases": ["..."], "invariantes": ["..."], "antevisao": 0.0, "plano": "..."}'
-        )
-        prompt_acies = (
-            f"Objetivo: {contract.objective}\n"
-            f"Contrato minimo: invariante={invariante} | criterio={criterio}\n"
-            f"Mapa de foco: {json.dumps(foco, ensure_ascii=False)[:2000]}\n\n"
-            f"{_files_block({r: normalized[r] for r in contract.files})}"
-        )
-        resp_acies, _ = await _call_node(client, "acies", system_acies, prompt_acies, deadline=deadline, clock=clock)
-        nodes_called.append("acies")
-        acies = _extract_json(getattr(resp_acies, "text", ""), "acies")
-        try:
-            antevisao = float(acies.get("antevisao"))
-        except (TypeError, ValueError) as exc:
-            raise PulseError("acies", "campo 'antevisao' ausente ou nao numerico") from exc
-        if not 0.0 <= antevisao <= 1.0:
-            raise PulseError("acies", f"antevisao fora de [0,1]: {antevisao}")
-        diagnosis = {
-            "diagnostico": str(acies.get("diagnostico", ""))[:1200],
-            "causa_raiz": str(acies.get("causa_raiz", ""))[:800],
-            "edge_cases": _as_str_list(acies.get("edge_cases"), 12),
-            "invariantes": _as_str_list(acies.get("invariantes"), 12),
-            "antevisao": antevisao,
-            "plano": str(acies.get("plano", ""))[:1200],
-        }
-        timeline.append(
-            _trace(
-                "acies",
-                started,
-                clock,
-                response=resp_acies,
-                resumo=f"antevisao={antevisao:.2f}; {diagnosis['causa_raiz']}",
-            )
-        )
-
         if antevisao < contract.anticipation_min:
-            verdict = VERDICT_FRAGIL
-            note = f"antevisao {antevisao:.2f} abaixo do limiar {contract.anticipation_min:.2f}; pulso sem incisao"
-            devolutorio, cinza = await _cinis(
+            return await _encerra_cinis(
                 client,
                 contract,
-                verdict=verdict,
+                verdict=VERDICT_FRAGIL,
                 changed_files=[],
                 proof=None,
                 diagnosis=diagnosis,
                 rolled_back=False,
-                note=note,
-                deadline=deadline,
+                note=f"antevisao {antevisao:.2f} abaixo do limiar {contract.anticipation_min:.2f}; pulso sem incisao",
                 clock=clock,
                 timeline=timeline,
                 nodes_called=nodes_called,
-            )
-            return PulseResult(
-                verdict=verdict,
-                contract=contract_dict,
-                devolutorio=devolutorio,
-                cinza_fertil=cinza,
-                timeline=timeline,
-                changed_files=[],
-                rolled_back=False,
-                duration_ms=round((clock() - start) * 1000.0, 1),
-                budget_s=contract.budget_s,
-                nodes_called=nodes_called,
-                error=None,
+                start=start,
             )
 
         # 4. CAUTER -- incisao: menor diff SEARCH/REPLACE, apenas no Target Lock.
         started = clock()
-        system_cauter = (
-            "Voce e Cauter (V4 Incisao) da Equipe Fleuma. Aplique o MENOR diff cirurgico "
-            "possivel para satisfazer o plano, somente nos arquivos do Target Lock. "
-            "Preserve 100% das assinaturas/interfaces existentes; nao refatore, nao renomeie, "
-            "nao toque linhas fora do necessario (anti-Boy Scout estrito). "
-            "Cada 'search' deve aparecer EXATAMENTE uma vez no arquivo. "
-            'Responda SOMENTE JSON valido: {"edits": [{"arquivo": "rel", "search": "...", '
-            '"replace": "..."}], "resumo": "..."}'
+        resp_cauter, edits = await _node_cauter(
+            client,
+            contract,
+            invariante,
+            diagnosis,
+            foco,
+            normalized,
+            deadline=deadline,
+            clock=clock,
+            nodes_called=nodes_called,
         )
-        prompt_cauter = (
-            f"Objetivo: {contract.objective}\n"
-            f"Invariante: {invariante}\n"
-            f"Diagnostico: {json.dumps(diagnosis, ensure_ascii=False)}\n"
-            f"Mapa de foco: {json.dumps(foco, ensure_ascii=False)[:1500]}\n\n"
-            f"{_files_block({r: normalized[r] for r in contract.files})}"
-        )
-        resp_cauter, _ = await _call_node(
-            client, "cauter", system_cauter, prompt_cauter, deadline=deadline, clock=clock
-        )
-        nodes_called.append("cauter")
-        cauter = _extract_json(getattr(resp_cauter, "text", ""), "cauter")
-        edits = cauter.get("edits")
-        if not isinstance(edits, list) or not edits:
-            verdict = VERDICT_FRAGIL
+        if not edits:
             note = "cauter nao propos incisao (lista de edits vazia); pulso sem mudanca"
             timeline.append(_trace("cauter", started, clock, response=resp_cauter, resumo=note))
-            devolutorio, cinza = await _cinis(
+            return await _encerra_cinis(
                 client,
                 contract,
-                verdict=verdict,
+                verdict=VERDICT_FRAGIL,
                 changed_files=[],
                 proof=None,
                 diagnosis=diagnosis,
                 rolled_back=False,
                 note=note,
-                deadline=deadline,
                 clock=clock,
                 timeline=timeline,
                 nodes_called=nodes_called,
-            )
-            return PulseResult(
-                verdict=verdict,
-                contract=contract_dict,
-                devolutorio=devolutorio,
-                cinza_fertil=cinza,
-                timeline=timeline,
-                changed_files=[],
-                rolled_back=False,
-                duration_ms=round((clock() - start) * 1000.0, 1),
-                budget_s=contract.budget_s,
-                nodes_called=nodes_called,
-                error=None,
+                start=start,
             )
 
         working = dict(normalized)
-        for idx, edit in enumerate(edits, 1):
-            if not isinstance(edit, dict):
-                raise PulseError("cauter", f"edit #{idx} nao e objeto")
-            rel_raw = str(edit.get("arquivo", "")).replace("\\", "/").removeprefix("./")
-            if rel_raw not in working:
-                raise PulseError("cauter", f"edit #{idx} fora do Target Lock: {rel_raw!r}")
-            search = edit.get("search")
-            replace = edit.get("replace")
-            if not isinstance(search, str) or not search or not isinstance(replace, str):
-                raise PulseError("cauter", f"edit #{idx} sem search/replace validos")
-            occurrences = working[rel_raw].count(search)
-            if occurrences != 1:
-                raise PulseError(
-                    "cauter",
-                    f"edit #{idx} em {rel_raw}: search ocorre {occurrences}x (exige exatamente 1)",
-                )
-            working[rel_raw] = working[rel_raw].replace(search, replace, 1)
-
+        _aplica_edits(edits, working)
         changed_files = [rel for rel in contract.files if working[rel] != normalized[rel]]
-        for rel in changed_files:
-            _assert_signatures_preserved(rel, normalized[rel], working[rel])
-        for rel in changed_files:
-            _write_atomic(contract.repo_root / rel, _restore_newlines(working[rel], newlines[rel]))
-            touched.append(rel)
+        _grava_edits(contract, normalized, working, newlines, touched, changed_files)
         timeline.append(
             _trace(
                 "cauter",
@@ -952,148 +1204,83 @@ async def run_pulse(
                 resumo=f"{len(changed_files)} arquivo(s): {', '.join(changed_files)}",
             )
         )
-
         if not changed_files:
-            verdict = VERDICT_FRAGIL
             note = "edits de cauter nao mudaram nenhum arquivo; pulso sem incisao efetiva"
-            devolutorio, cinza = await _cinis(
+            return await _encerra_cinis(
                 client,
                 contract,
-                verdict=verdict,
+                verdict=VERDICT_FRAGIL,
                 changed_files=[],
                 proof=None,
                 diagnosis=diagnosis,
                 rolled_back=False,
                 note=note,
-                deadline=deadline,
                 clock=clock,
                 timeline=timeline,
                 nodes_called=nodes_called,
-            )
-            return PulseResult(
-                verdict=verdict,
-                contract=contract_dict,
-                devolutorio=devolutorio,
-                cinza_fertil=cinza,
-                timeline=timeline,
-                changed_files=[],
-                rolled_back=False,
-                duration_ms=round((clock() - start) * 1000.0, 1),
-                budget_s=contract.budget_s,
-                nodes_called=nodes_called,
-                error=None,
+                start=start,
             )
 
         # 5. CRUX -- prova independente (quem corta nao pontua).
         started = clock()
         remaining = max(1.0, deadline - clock())
         proof = await _run_proof(contract.proof_argv, contract.repo_root, min(remaining, 60.0))
-        proof_ok = proof["exit_code"] == 0 and not proof["timeout"]
-        diff_text = ""
-        for rel in changed_files:
-            diff_text += "".join(
-                difflib.unified_diff(
-                    normalized[rel].splitlines(keepends=True),
-                    working[rel].splitlines(keepends=True),
-                    fromfile=f"a/{rel}",
-                    tofile=f"b/{rel}",
-                    n=2,
-                )
-            )
-        diff_text = diff_text[:12_000]
-
-        if not proof_ok:
-            verdict = VERDICT_FALHOU
+        diff_text = _diff_text(changed_files, normalized, working)
+        if not _prova_ok(proof):
             note = _proof_summary(proof)
             timeline.append(_trace("crux", started, clock, resumo=f"prova vermelha: {note}"))
-            rolled_back = _rollback(originals, contract.repo_root, touched) or rolled_back
-            devolutorio, cinza = await _cinis(
+            rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+            return await _encerra_cinis(
                 client,
                 contract,
-                verdict=verdict,
+                verdict=VERDICT_FALHOU,
                 changed_files=[],
                 proof=proof,
                 diagnosis=diagnosis,
                 rolled_back=rolled_back,
                 note=note,
-                deadline=deadline,
                 clock=clock,
                 timeline=timeline,
                 nodes_called=nodes_called,
-            )
-            return PulseResult(
-                verdict=verdict,
-                contract=contract_dict,
-                devolutorio=devolutorio,
-                cinza_fertil=cinza,
-                timeline=timeline,
-                changed_files=[],
-                rolled_back=rolled_back,
-                duration_ms=round((clock() - start) * 1000.0, 1),
-                budget_s=contract.budget_s,
-                nodes_called=nodes_called,
+                start=start,
                 error=note,
             )
 
-        system_crux = (
-            "Voce e Crux (V5 Prova Independente) da Equipe Fleuma. Quem corta nao pontua: "
-            "audite o diff contra o Target Lock e o resultado da prova deterministica. "
-            "Nao edite arquivos. Veto bloqueante se o diff sair do escopo ou nao provar o objetivo. "
-            'Responda SOMENTE JSON valido: {"aprova": true, "veredito_sugerido": '
-            '"SUCESSO|FRAGIL|FALHOU", "motivo": "..."}'
-        )
-        prompt_crux = (
-            f"Objetivo: {contract.objective}\n"
-            f"Target Lock: {', '.join(contract.files)}\n"
-            f"Invariante: {invariante} | Criterio: {criterio}\n"
-            f"Prova deterministica: {_proof_summary(proof)}\n"
-            f"stdout (tail):\n{proof['stdout_tail'][-1200:]}\n"
-            f"stderr (tail):\n{proof['stderr_tail'][-600:]}\n\n"
-            f"DIFF:\n{diff_text}"
-        )
-        resp_crux, _ = await _call_node(client, "crux", system_crux, prompt_crux, deadline=deadline, clock=clock)
-        nodes_called.append("crux")
-        crux = _extract_json(getattr(resp_crux, "text", ""), "crux")
-        aprova = crux.get("aprova")
-        if not isinstance(aprova, bool):
-            raise PulseError("crux", "campo 'aprova' booleano ausente")
-        motivo = str(crux.get("motivo", ""))[:600]
-        if aprova:
-            verdict = VERDICT_SUCESSO
-            timeline.append(_trace("crux", started, clock, response=resp_crux, resumo=motivo or "prova aceita"))
-        else:
-            verdict = VERDICT_FRAGIL
-            note = f"crux vetou o diff: {motivo or 'sem motivo declarado'}"
-            rolled_back = _rollback(originals, contract.repo_root, touched) or rolled_back
-            timeline.append(_trace("crux", started, clock, response=resp_crux, erro=note))
-
-        # 6. CINIS -- cinza fertil, devolutorio comprimido e dissolucao.
-        devolutorio, cinza = await _cinis(
+        aprova, motivo = await _node_crux(
             client,
             contract,
-            verdict=verdict,
-            changed_files=changed_files if verdict == VERDICT_SUCESSO else [],
-            proof=proof,
-            diagnosis=diagnosis,
-            rolled_back=rolled_back,
-            note=note,
+            invariante,
+            criterio,
+            proof,
+            diff_text,
+            started=started,
             deadline=deadline,
             clock=clock,
             timeline=timeline,
             nodes_called=nodes_called,
         )
-        return PulseResult(
+        if aprova:
+            verdict = VERDICT_SUCESSO
+        else:
+            verdict = VERDICT_FRAGIL
+            note = f"crux vetou o diff: {motivo or 'sem motivo declarado'}"
+            rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+
+        # 6. CINIS -- cinza fertil, devolutorio comprimido e dissolucao.
+        return await _encerra_cinis(
+            client,
+            contract,
             verdict=verdict,
-            contract=contract_dict,
-            devolutorio=devolutorio,
-            cinza_fertil=cinza,
-            timeline=timeline,
-            changed_files=changed_files if verdict == VERDICT_SUCESSO else [],
+            changed_files=_entregues(verdict, changed_files),
+            proof=proof,
+            diagnosis=diagnosis,
             rolled_back=rolled_back,
-            duration_ms=round((clock() - start) * 1000.0, 1),
-            budget_s=contract.budget_s,
+            note=note,
+            clock=clock,
+            timeline=timeline,
             nodes_called=nodes_called,
-            error=note if verdict != VERDICT_SUCESSO else None,
+            start=start,
+            error=_erro_final(verdict, note),
         )
 
     except PulseError as exc:
@@ -1102,9 +1289,8 @@ async def run_pulse(
         timeline.append({"node": node, "ms": 0.0, "erro": exc.message[:400]})
         if node not in nodes_called:
             nodes_called.append(node)
-        rolled_back = _rollback(originals, contract.repo_root, touched) or rolled_back
-        note = error
-        devolutorio, cinza = await _cinis(
+        rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+        return await _encerra_cinis(
             client,
             contract,
             verdict=VERDICT_FALHOU,
@@ -1112,32 +1298,20 @@ async def run_pulse(
             proof=proof,
             diagnosis=diagnosis,
             rolled_back=rolled_back,
-            note=note,
-            deadline=deadline,
+            note=error,
             clock=clock,
             timeline=timeline,
             nodes_called=nodes_called,
-        )
-        return PulseResult(
-            verdict=VERDICT_FALHOU,
-            contract=contract_dict,
-            devolutorio=devolutorio,
-            cinza_fertil=cinza,
-            timeline=timeline,
-            changed_files=[],
-            rolled_back=rolled_back,
-            duration_ms=round((clock() - start) * 1000.0, 1),
-            budget_s=contract.budget_s,
-            nodes_called=nodes_called,
+            start=start,
             error=error,
         )
     except Exception as exc:  # noqa: BLE001 -- dissolucao garantida mesmo em falha inesperada  # Record-Id: registro-2026-12-17-fleuma-casa-nod-e-pulso
         error = f"{type(exc).__name__}: {exc}"
         timeline.append({"node": "pulso", "ms": 0.0, "erro": error[:400]})
-        rolled_back = _rollback(originals, contract.repo_root, touched) or rolled_back
-        return PulseResult(
+        rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+        return _resultado_pulso(
             verdict=VERDICT_FALHOU,
-            contract=contract_dict,
+            contract_dict=contract_dict,
             devolutorio=_base_devolutorio(VERDICT_FALHOU, [], proof, rolled_back=rolled_back, note=error),
             cinza_fertil=_default_cinza(VERDICT_FALHOU, error),
             timeline=timeline,

@@ -13,6 +13,7 @@ from __future__ import annotations
 import inspect
 import json
 from pathlib import Path
+from typing import Any
 
 from fastapi.testclient import TestClient
 import pytest
@@ -143,6 +144,12 @@ def test_gateway_start_e_store_health_sao_sincronos():
     assert not inspect.iscoroutinefunction(GovernanceStore.health)
 
 
+async def _lifespan_com_falha(app: Any) -> None:
+    """S5778: deixa uma unica invocacao possivelmente lancadora no pytest.raises."""
+    async with lifespan(app):
+        raise RuntimeError("falha no corpo")
+
+
 @pytest.mark.asyncio
 async def test_lifespan_fecha_pools_mesmo_com_excecao_no_corpo(monkeypatch: pytest.MonkeyPatch):
     """S9152: o cleanup do lifespan roda em finally, nao apenas no caminho feliz."""
@@ -156,8 +163,7 @@ async def test_lifespan_fecha_pools_mesmo_com_excecao_no_corpo(monkeypatch: pyte
     monkeypatch.setattr(GovernanceStore, "close", _close_espiao)
     app = create_app(Config())
     with pytest.raises(RuntimeError, match="falha no corpo"):
-        async with lifespan(app):
-            raise RuntimeError("falha no corpo")
+        await _lifespan_com_falha(app)
     assert fechados == [True]
     assert app.state.gateway._fechado is True
     assert app.state.gateway._httpx is None

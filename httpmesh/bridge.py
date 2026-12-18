@@ -152,12 +152,12 @@ async def handle_descend(request: web.Request) -> web.Response:
         return_exceptions=True,
     )
 
-    sucessos = sum(1 for r in resultados if hasattr(r, "ok") and r.ok)
+    sucessos = sum(1 for r in resultados if bool(getattr(r, "ok", False)))
     falhas = len(resultados) - sucessos
     # Observabilidade honesta: o backend e o que o gateway REALMENTE usou.
     # Rotular sempre como aiohttp-failover esconderia o HTTPX titular abaixo
     # do limiar de transbordo (default 40) e o transbordo acima dele.
-    backends = sorted({r.backend for r in resultados if hasattr(r, "backend")})
+    backends = sorted({b for r in resultados if isinstance(b := getattr(r, "backend", None), str)})
     backend = "+".join(backends) if backends else "nenhum"
 
     # Retroalimentacao: a execucao vira memoria para a proxima subida.
@@ -187,7 +187,9 @@ async def handle_descend(request: web.Request) -> web.Response:
     )
 
 
-async def handle_bus_health(request: web.Request) -> web.Response:
+async def handle_bus_health(
+    request: web.Request,
+) -> web.Response:  # NOSONAR S7503: aiohttp exige coroutine nas rotas; o corpo e sincrono por contrato
     store = _store(request)
     gw = _gateway(request)
     return web.json_response(

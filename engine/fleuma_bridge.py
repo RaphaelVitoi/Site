@@ -119,8 +119,7 @@ def _validate_flags_and_paths(
         i += 1
 
 
-def validate_proof_argv(proof_argv: list[str] | tuple[str, ...], repo_root: Path = SITE_ROOT) -> tuple[str, ...]:
-    """Valida a prova contra a allowlist da ponte (sem shell, sem plugin arbitrario)."""
+def _tokens_da_prova(proof_argv: list[str] | tuple[str, ...]) -> tuple[str, ...]:
     if not isinstance(proof_argv, (list, tuple)) or not proof_argv:
         raise BridgePolicyError("proof_argv vazio: informe a prova independente (argv)")
     tokens: list[str] = []
@@ -130,31 +129,45 @@ def validate_proof_argv(proof_argv: list[str] | tuple[str, ...], repo_root: Path
         if any(ch in token for ch in ("\n", "\r", "\x00")):
             raise BridgePolicyError("token com controle em proof_argv")
         tokens.append(token.strip())
+    return tuple(tokens)
+
+
+def _valida_invocacao_python(rest: list[str], root: Path) -> None:
+    if len(rest) < 2 or rest[0] != "-m" or rest[1] not in {"pytest", "ruff"}:
+        raise BridgePolicyError(
+            "python na ponte so pode rodar '-m pytest' ou '-m ruff check' (sem -c, sem script arbitrario)"
+        )
+    module = rest[1]
+    module_args = rest[2:]
+    if module == "pytest":
+        _validate_flags_and_paths(module_args, root, plain_flags=_PYTEST_FLAGS, value_flags=_PYTEST_VALUE_FLAGS)
+        return
+    if not module_args or module_args[0] != "check":
+        raise BridgePolicyError("ruff na ponte so roda o subcomando 'check' (nunca format/fix)")
+    _validate_flags_and_paths(module_args[1:], root, plain_flags=_RUFF_FLAGS, value_flags=_RUFF_VALUE_FLAGS)
+
+
+def _valida_invocacao_ruff(rest: list[str], root: Path) -> None:
+    if not rest or rest[0] != "check":
+        raise BridgePolicyError("ruff na ponte so roda o subcomando 'check' (nunca format/fix)")
+    _validate_flags_and_paths(rest[1:], root, plain_flags=_RUFF_FLAGS, value_flags=_RUFF_VALUE_FLAGS)
+
+
+def validate_proof_argv(proof_argv: list[str] | tuple[str, ...], repo_root: Path = SITE_ROOT) -> tuple[str, ...]:
+    """Valida a prova contra a allowlist da ponte (sem shell, sem plugin arbitrario)."""
+    tokens = _tokens_da_prova(proof_argv)
     root = Path(repo_root).resolve()
     exe = _basename(tokens[0])
-    rest = tokens[1:]
+    rest = list(tokens[1:])
     if exe in _PYTHON_BASENAMES:
-        if len(rest) < 2 or rest[0] != "-m" or rest[1] not in {"pytest", "ruff"}:
-            raise BridgePolicyError(
-                "python na ponte so pode rodar '-m pytest' ou '-m ruff check' (sem -c, sem script arbitrario)"
-            )
-        module = rest[1]
-        module_args = rest[2:]
-        if module == "pytest":
-            _validate_flags_and_paths(module_args, root, plain_flags=_PYTEST_FLAGS, value_flags=_PYTEST_VALUE_FLAGS)
-            return tuple(tokens)
-        if not module_args or module_args[0] != "check":
-            raise BridgePolicyError("ruff na ponte so roda o subcomando 'check' (nunca format/fix)")
-        _validate_flags_and_paths(module_args[1:], root, plain_flags=_RUFF_FLAGS, value_flags=_RUFF_VALUE_FLAGS)
-        return tuple(tokens)
+        _valida_invocacao_python(rest, root)
+        return tokens
     if exe in _PYTEST_BASENAMES:
         _validate_flags_and_paths(rest, root, plain_flags=_PYTEST_FLAGS, value_flags=_PYTEST_VALUE_FLAGS)
-        return tuple(tokens)
+        return tokens
     if exe in _RUFF_BASENAMES:
-        if not rest or rest[0] != "check":
-            raise BridgePolicyError("ruff na ponte so roda o subcomando 'check' (nunca format/fix)")
-        _validate_flags_and_paths(rest[1:], root, plain_flags=_RUFF_FLAGS, value_flags=_RUFF_VALUE_FLAGS)
-        return tuple(tokens)
+        _valida_invocacao_ruff(rest, root)
+        return tokens
     raise BridgePolicyError(
         f"executavel fora da allowlist da ponte: {tokens[0]!r} "
         "(permitidos: pytest, python -m pytest, ruff check, python -m ruff check)"

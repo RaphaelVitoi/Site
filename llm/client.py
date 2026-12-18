@@ -54,7 +54,7 @@ FLEUMA_ROLE_PROFILES: dict[str, tuple[tuple[TierName, ...], str, int]] = {
     "crux": (("gemini", "openrouter", "local"), DEFAULT_GEMINI_FAST_MODEL, 4),
     "cinis": (("local", "gemini", "openrouter"), DEFAULT_GEMINI_FAST_MODEL, 3),
 }
-FLEUMA_ROSTER: tuple[str, ...] = tuple(FLEUMA_ROLE_PROFILES)
+FLEUMA_ROSTER: tuple[str, ...] = (*FLEUMA_ROLE_PROFILES,)
 
 _RE_RETRY_AFTER = re.compile(r"retry[_-]?after\s*[=:]\s*(\d+(?:\.\d+)?)", re.IGNORECASE)
 _PROJECT_QUOTA_MARKERS = (
@@ -310,7 +310,7 @@ class FleumaLLMClient:
         t0 = time.monotonic()
         try:
             transport = self._transports.get("local") or self._call_local_http
-            kwargs = {
+            kwargs: dict[str, Any] = {
                 **call_kwargs,
                 "timeout_s": min(float(call_kwargs.get("timeout_s", 45.0)), LOCAL_TIER_MAX_S),
             }

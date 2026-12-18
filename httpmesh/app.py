@@ -158,7 +158,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
 def main() -> None:
     """Entrada CLI: .venv/Scripts/python.exe -m httpmesh.app"""
-    import uvicorn  # noqa: PLC0415 - lazy: so carrega o servidor na entrada CLI, nao no import do app
+    import uvicorn  # noqa: PLC0415  # lazy: so carrega o servidor na entrada CLI, nao no import do app
 
     cfg = Config()
     uvicorn.run(

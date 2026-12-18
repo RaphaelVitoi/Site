@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import sys
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -39,8 +39,8 @@ class FakeClient:
         self.calls.append(agent_role)
         if self.clock is not None and self.step:
             self.clock.t += self.step
-        value = self.responses[agent_role]
-        text = value(prompt) if callable(value) else value
+        value: Any = self.responses[agent_role]
+        text = cast(str, value(prompt) if callable(value) else value)
         return FakeResponse(text)
 
 
@@ -117,24 +117,31 @@ def _contract(repo: Path, *, proof_ok: bool = True, budget_s: float = 30.0) -> A
     )
 
 
-def test_contract_rejects_escape_excess_and_bad_budget(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("files", "objective", "proof_argv", "budget_s"),
+    [
+        pytest.param(["../fora.py"], "x", _proof(), None, id="escape-relativo"),
+        pytest.param(["{repo}/mod.py"], "x", _proof(), None, id="caminho-absoluto"),
+        pytest.param(["nao_existe.py"], "x", _proof(), None, id="arquivo-inexistente"),
+        pytest.param(["mod.py"] * 5, "x", _proof(), None, id="excesso-de-arquivos"),
+        pytest.param(["mod.py"], "", _proof(), None, id="objetivo-vazio"),
+        pytest.param(["mod.py"], "x", _proof(), 5.0, id="orcamento-abaixo-do-minimo"),
+        pytest.param(["mod.py"], "x", _proof(), 120.0, id="orcamento-acima-do-maximo"),
+        pytest.param(["mod.py"], "x", [], None, id="prova-vazia"),
+    ],
+)
+def test_contract_rejects_escape_excess_and_bad_budget(
+    tmp_path: Path,
+    files: list[str],
+    objective: str,
+    proof_argv: list[str],
+    budget_s: float | None,
+) -> None:
     repo = _make_repo(tmp_path)
+    resolved = [item.replace("{repo}", str(repo)) for item in files]
+    opcoes = {} if budget_s is None else {"budget_s": budget_s}
     with pytest.raises(PulseContractError):
-        build_target_lock(repo, ["../fora.py"], "x", _proof())
-    with pytest.raises(PulseContractError):
-        build_target_lock(repo, [str(repo / "mod.py")], "x", _proof())
-    with pytest.raises(PulseContractError):
-        build_target_lock(repo, ["nao_existe.py"], "x", _proof())
-    with pytest.raises(PulseContractError):
-        build_target_lock(repo, ["mod.py", "mod.py", "mod.py", "mod.py", "mod.py"], "x", _proof())
-    with pytest.raises(PulseContractError):
-        build_target_lock(repo, ["mod.py"], "", _proof())
-    with pytest.raises(PulseContractError):
-        build_target_lock(repo, ["mod.py"], "x", _proof(), budget_s=5)
-    with pytest.raises(PulseContractError):
-        build_target_lock(repo, ["mod.py"], "x", _proof(), budget_s=120)
-    with pytest.raises(PulseContractError):
-        build_target_lock(repo, ["mod.py"], "x", [])
+        build_target_lock(repo, resolved, objective, proof_argv, **opcoes)
 
 
 @pytest.mark.asyncio
