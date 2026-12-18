@@ -92,6 +92,17 @@ def test_proof_allowlist_accepts_only_safe_argv(tmp_path: Path) -> None:
             validate_proof_argv(bad, repo)
 
 
+def test_cli_check_enforces_same_proof_allowlist(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """O CLI da casa nao pode aceitar a prova que a ponte recusa (sem shell)."""
+    from scripts.ops.fleuma_pulse import main as cli_main
+
+    repo = _repo(tmp_path)
+    base = ["--repo", str(repo), "--objective", "x", "--target-lock", "mod.py", "--check"]
+    assert cli_main([*base, "--proof-cmd", '["bash", "-c", "ls"]']) == 4
+    allowed = json.dumps([sys.executable, "-m", "pytest", "-q", "tests/test_soma.py"])
+    assert cli_main([*base, "--proof-cmd", allowed]) == 0
+
+
 def test_bridge_contract_and_status_are_llm_free(tmp_path: Path) -> None:
     repo = _repo(tmp_path)
     bridge = FleumaBridge(repo_root=repo)

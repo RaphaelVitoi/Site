@@ -25,6 +25,10 @@ TransportFn = Callable[..., Awaitable[tuple[str, dict[str, Any]]]]
 
 DEFAULT_LOCAL_OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_LOCAL_MODEL = "qwen3.5:4b"
+# Teto do tier local dentro da cascata: o qwen3.5:4b mede 13-14 s num prompt de
+# 12,5k chars; sem teto ele consome o no inteiro (15-20 s) e a cascata nunca
+# chega ao Gemini. 6 s preserva nos pequenos e libera o restante do orcamento.
+LOCAL_TIER_MAX_S = 6.0
 DEFAULT_GEMINI_FAST_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_GEMINI_REASON_MODEL = "gemini-3.8-flash"
 DEFAULT_OPENROUTER_MODEL = "google/gemma-4-31b-it:free"
@@ -58,6 +62,16 @@ _PROJECT_QUOTA_MARKERS = (
     "quota exceeded for quota metric",
     "generate_requests_per_model_per_day",
 )
+# Medido em 2026-12-18 com prompt real de 12,5k chars: 3.5-flash-lite responde em
+# qualquer nivel (~5 s), mas 3.8-flash REJEITA 'minimal' (HTTP 400) e o default
+# (high) estoura timeout. 'low' e o unico nivel explicito aceito pelos dois.
+_GEMINI_LOW_THINKING_MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash")
+
+
+def _gemini_thinking_config(model: str) -> dict[str, str] | None:
+    if model.startswith(_GEMINI_LOW_THINKING_MODELS):
+        return {"thinkingLevel": "low"}
+    return None
 
 
 class ProviderCallError(RuntimeError):
@@ -105,6 +119,31 @@ def _strip_think_tags(text: str) -> str:
     return re.sub(r"<think>.*?</think>", "", text or "", flags=re.DOTALL).strip()
 
 
+def _local_chat_payload(
+    model: str,
+    messages: list[dict[str, str]],
+    *,
+    temperature: float,
+    max_tokens: int,
+    require_json: bool,
+) -> dict[str, Any]:
+    """Payload do /api/chat do Ollama.
+
+    `think: false` e obrigatorio: o qwen3.5 gasta o teto de tokens em raciocinio
+    e devolve content vazio (medido em 2026-12-18), derrubando o tier local.
+    """
+    payload: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
+        "stream": False,
+        "think": False,
+        "options": {"temperature": temperature, "num_predict": max_tokens},
+    }
+    if require_json:
+        payload["format"] = "json"
+    return payload
+
+
 class FleumaLLMClient:
     """Cliente assincrono fino para Equipe Fleuma e consumidores diretos do Site."""
 
@@ -139,14 +178,13 @@ class FleumaLLMClient:
         timeout_s: float,
     ) -> tuple[str, dict[str, Any]]:
         msgs = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
-        payload: dict[str, Any] = {
-            "model": model,
-            "messages": msgs,
-            "stream": False,
-            "options": {"temperature": temperature, "num_predict": max_tokens},
-        }
-        if require_json:
-            payload["format"] = "json"
+        payload = _local_chat_payload(
+            model,
+            msgs,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            require_json=require_json,
+        )
         timeout = make_client_timeout(
             total=min(timeout_s, 30.0), connect=2.5, sock_connect=2.5, sock_read=min(timeout_s, 28.0)
         )
@@ -180,6 +218,9 @@ class FleumaLLMClient:
         timeout_s: float,
     ) -> tuple[str, dict[str, Any]]:
         gen_cfg: dict[str, Any] = {"temperature": temperature, "maxOutputTokens": max_tokens}
+        thinking_cfg = _gemini_thinking_config(model)
+        if thinking_cfg is not None:
+            gen_cfg["thinkingConfig"] = thinking_cfg
         if require_json:
             gen_cfg["responseMimeType"] = JSON_CONTENT_TYPE
         payload: dict[str, Any] = {
@@ -269,7 +310,11 @@ class FleumaLLMClient:
         t0 = time.monotonic()
         try:
             transport = self._transports.get("local") or self._call_local_http
-            text, usage = await transport(model=model, **call_kwargs)
+            kwargs = {
+                **call_kwargs,
+                "timeout_s": min(float(call_kwargs.get("timeout_s", 45.0)), LOCAL_TIER_MAX_S),
+            }
+            text, usage = await transport(model=model, **kwargs)
         except ProviderCallError as exc:
             return None, [str(exc)]
         elapsed_ms = round((time.monotonic() - t0) * 1000.0, 1)

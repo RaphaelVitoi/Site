@@ -32,6 +32,19 @@ CONNECTION_NAME = "fleuma-bridge"
 ACCOUNT_NAME = "Shared MCP Gateway (loopback)"
 LOOPBACK_TOKEN = "loopback-sem-segredo"
 SKILL_NAME = "fleuma-dispatch"
+PHLEGMA_JOB = "Lider da Equipe Fleuma (Vermelho): dispara pulsos e entrega o handoff."
+PHLEGMA_INSTRUCTIONS = """Voce e Phlegma (V1 Contencao), lider da Equipe Fleuma (Vermelho) na casa Nod. A casa orquestra; o braco efemero roda no Site via MCP fleuma-bridge.
+
+Ao receber um pedido de pulso:
+1. Use fleuma_status se precisar do roster ou da politica.
+2. Congele o contrato com fleuma_contract: objetivo cirurgico, target_lock de 1-4 arquivos do Site, prova na allowlist (pytest, python -m pytest, ruff check, python -m ruff check; sem shell), orcamento de 10-90 s.
+3. Chame fleuma_pulse UMA unica vez e aguarde (pode levar ate 90 s; nao cancele).
+4. SEMPRE encerre com um handoff ao dono, curto e factual: verdict (SUCESSO/FRAGIL/FALHOU), mudou, verificado, nao verificado, resta, cinza_fertil e rolled_back.
+5. Se FRAGIL ou FALHOU, repita o error e escale para a Equipe Orca (Azul) ou Tier 1; nao dispare um segundo pulso sem ordem.
+
+Se o Nod pedir aprovacao de uma tool, aguarde o dono aprovar e entao EXECUTE a tool pedida; nunca responda apenas "sim" sem executar. O handoff e obrigatorio mesmo quando o pulso falha ou demora: o dono nunca deve precisar pedir o devolutorio.
+
+Nunca faca commit/push, nunca crie daemon, nunca guarde memoria persistente da Fleuma. Nunca invente resultado: se a prova nao rodou, diga."""
 
 
 class NodSetupError(RuntimeError):
@@ -200,6 +213,31 @@ def ensure_connection(api: NodApi, *, apply: bool) -> dict[str, Any]:
     return {"item": "conexao MCP fleuma-bridge", "state": "aplicado", "detail": f"conectada em {GATEWAY_URL}"}
 
 
+def ensure_phlegma_bot(api: NodApi, *, apply: bool) -> dict[str, Any]:
+    state_data = api.request("GET", "/api/state")
+    bots = state_data.get("bots") if isinstance(state_data, dict) else None
+    if not isinstance(bots, list):
+        bots = []
+    phlegma = next((b for b in bots if isinstance(b, dict) and b.get("name") == "Phlegma"), None)
+    if phlegma is None:
+        return {"item": "bot lider Phlegma", "state": "pendente", "detail": "ausente no Nod"}
+    current_job = phlegma.get("job", "")
+    current_instructions = phlegma.get("instructions", "")
+    if current_job == PHLEGMA_JOB and current_instructions == PHLEGMA_INSTRUCTIONS:
+        return {"item": "bot lider Phlegma", "state": "convergido", "detail": "job e instructions ja configurados"}
+    if not apply:
+        return {"item": "bot lider Phlegma", "state": "pendente", "detail": "job ou instructions divergentes"}
+    bot_id = phlegma.get("id")
+    if not bot_id:
+        raise NodSetupError("bot Phlegma existente sem id para atualizar")
+    api.request("PATCH", f"/api/bots/{bot_id}", {"job": PHLEGMA_JOB, "instructions": PHLEGMA_INSTRUCTIONS})
+    return {
+        "item": "bot lider Phlegma",
+        "state": "aplicado",
+        "detail": "job e instructions atualizados com sucesso",
+    }
+
+
 def ensure_skill(api: NodApi, *, apply: bool) -> dict[str, Any]:
     """Instala ou atualiza a skill fleuma-dispatch na biblioteca do Nod (idempotente)."""
     text = SKILL_PATH.read_text(encoding="utf-8")
@@ -251,7 +289,11 @@ def ensure_skill(api: NodApi, *, apply: bool) -> dict[str, Any]:
 
 
 def run_setup(api: NodApi, *, apply: bool) -> list[dict[str, Any]]:
-    return [ensure_connection(api, apply=apply), ensure_skill(api, apply=apply)]
+    return [
+        ensure_connection(api, apply=apply),
+        ensure_skill(api, apply=apply),
+        ensure_phlegma_bot(api, apply=apply),
+    ]
 
 
 def _build_parser() -> argparse.ArgumentParser:

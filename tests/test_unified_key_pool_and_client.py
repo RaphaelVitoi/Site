@@ -6,7 +6,14 @@ from unittest.mock import patch
 
 import pytest
 
-from llm.client import FLEUMA_ROLE_PROFILES, FleumaLLMClient, ProviderCallError
+from llm.client import (
+    FLEUMA_ROLE_PROFILES,
+    LOCAL_TIER_MAX_S,
+    FleumaLLMClient,
+    ProviderCallError,
+    _gemini_thinking_config,
+    _local_chat_payload,
+)
 from llm.key_observatory import collect_observatory_snapshot
 from llm.key_pool import UnifiedKeyPool, key_sha8, mask_secret, read_windows_registry_env
 
@@ -125,6 +132,47 @@ def test_telemetry_and_masking_never_leak_plaintext() -> None:
             assert v not in blob
     assert mask_secret("OPENROUTER_TIER1_KEY_1", env["OPENROUTER_TIER1_KEY_1"]).startswith("sk-or-v1-1...")
     assert len(key_sha8(env["OPENROUTER_TIER1_KEY_1"])) == 8
+
+
+def test_gemini_thinking_level_pinned_to_low_for_measured_models() -> None:
+    """3.8-flash rejeita 'minimal' (HTTP 400); 'low' e aceito pelos dois modelos 3.x."""
+    assert _gemini_thinking_config("gemini-3.5-flash-lite") == {"thinkingLevel": "low"}
+    assert _gemini_thinking_config("gemini-3.8-flash") == {"thinkingLevel": "low"}
+    assert _gemini_thinking_config("gemma-4-31b-it") is None
+
+
+def test_local_payload_disables_thinking_and_keeps_json_mode() -> None:
+    payload = _local_chat_payload(
+        "qwen3.5:4b",
+        [{"role": "user", "content": "oi"}],
+        temperature=0.1,
+        max_tokens=64,
+        require_json=True,
+    )
+    assert payload["think"] is False
+    assert payload["format"] == "json"
+    assert payload["options"] == {"temperature": 0.1, "num_predict": 64}
+    assert "format" not in _local_chat_payload("m", [], temperature=0.2, max_tokens=8, require_json=False)
+
+
+@pytest.mark.asyncio
+async def test_local_tier_timeout_is_capped_to_leave_room_for_cascade() -> None:
+    pool = UnifiedKeyPool(read_registry=False)
+    pool.reload(read_registry=False, env_override=_full_44_key_env())
+    seen: list[float] = []
+
+    async def fake_local(**kwargs):
+        seen.append(kwargs["timeout_s"])
+        raise ProviderCallError("local", 503, "ollama offline")
+
+    async def fake_gemini(**_kwargs):
+        return "ok-no-gemini", {}
+
+    client = FleumaLLMClient(pool=pool, transports={"local": fake_local, "gemini": fake_gemini})
+    resp = await client.complete("ping", tier_order=("local", "gemini"), timeout_s=15.0, max_key_tries=1)
+    assert seen == [LOCAL_TIER_MAX_S]
+    assert resp.tier == "gemini"
+    assert resp.text == "ok-no-gemini"
 
 
 @pytest.mark.asyncio

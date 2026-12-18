@@ -30,6 +30,7 @@ SITE_ROOT = Path(__file__).resolve().parents[2]
 if str(SITE_ROOT) not in sys.path:
     sys.path.insert(0, str(SITE_ROOT))
 
+from engine.fleuma_bridge import BridgePolicyError, validate_proof_argv  # noqa: E402  # Record-Id: registro-2026-12-18-fleuma-pulso-real-e-cascata
 from engine.fleuma_pulse import (  # noqa: E402  # Record-Id: registro-2026-12-17-fleuma-casa-nod-e-pulso
     DEFAULT_ANTECIPATION_MIN,
     DEFAULT_BUDGET_S,
@@ -144,6 +145,7 @@ def main(argv: list[str] | None = None) -> int:
         args = parser.parse_args(argv)
         try:
             proof_argv = parse_proof_cmd(args.proof_cmd)
+            validate_proof_argv(proof_argv, args.repo)
             contract = build_target_lock(
                 args.repo,
                 args.target_lock,
@@ -152,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
                 budget_s=args.budget,
                 anticipation_min=args.antevisao_min,
             )
-        except (PulseContractError, json.JSONDecodeError) as exc:
+        except (PulseContractError, BridgePolicyError, json.JSONDecodeError) as exc:
             sys.stderr.write(f"contrato invalido: {exc}\n")
             return 4
         if args.check:

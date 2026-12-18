@@ -18,6 +18,17 @@ class FakeNodApi:
         self.apps: list[dict[str, Any]] = []
         self.proposals: dict[str, dict[str, Any]] = {}
         self.skills: dict[str, dict[str, Any]] = {}
+        self.bots: list[dict[str, Any]] = [
+            {
+                "id": "bot-phlegma",
+                "name": "Phlegma",
+                "job": "",
+                "instructions": "",
+                "avatar": "clay:fox:pink",
+                "model": {"effort": "medium", "modelId": "modelo-x", "connectionId": "conn-1"},
+            }
+        ]
+        self.bot_patches: list[tuple[str, dict[str, Any]]] = []
         self.calls: list[tuple[str, str]] = []
         self._seq = 0
 
@@ -59,6 +70,17 @@ class FakeNodApi:
 
     def request(self, method: str, path: str, body: dict[str, Any] | None = None, *, timeout: float = 30.0) -> Any:
         self.calls.append((method, path))
+        if method == "GET" and path == "/api/state":
+            return {"bots": [dict(bot) for bot in self.bots]}
+        if method == "PATCH" and path.startswith("/api/bots/"):
+            bot_id = path.rsplit("/", 1)[-1]
+            assert body is not None
+            self.bot_patches.append((bot_id, dict(body)))
+            for bot in self.bots:
+                if bot["id"] == bot_id:
+                    bot.update(body)
+                    return dict(bot)
+            raise setup.NodApiError(method, path, 404, "This bot was removed.")
         if method == "GET" and path == "/api/apps":
             return [dict(app) for app in self.apps]
         if method == "POST" and path == "/api/apps/mcp":
@@ -143,24 +165,61 @@ def test_find_mcp_connection_por_endpoint_ou_slug() -> None:
 def test_check_relata_pendencia_sem_mexer_no_nod() -> None:
     api = FakeNodApi()
     resultado = setup.run_setup(api, apply=False)
-    assert [item["state"] for item in resultado] == ["pendente", "pendente"]
+    assert [item["state"] for item in resultado] == ["pendente", "pendente", "pendente"]
     assert api.apps == []
     assert api.skills == {}
+    assert api.bot_patches == []
     assert all(method == "GET" or path.endswith("/preview") for method, path in api.calls)
 
 
 def test_apply_registra_e_segunda_passada_converge() -> None:
     api = FakeNodApi()
     primeira = setup.run_setup(api, apply=True)
-    assert [item["state"] for item in primeira] == ["aplicado", "aplicado"]
+    assert [item["state"] for item in primeira] == ["aplicado", "aplicado", "aplicado"]
     assert len(api.apps) == 1
     assert api.apps[0]["name"] == "fleuma-bridge"
     assert api.apps[0]["accessPaths"][0]["endpoint"] == setup.GATEWAY_URL
     assert "fleuma-dispatch" in api.skills
     segunda = setup.run_setup(api, apply=True)
-    assert [item["state"] for item in segunda] == ["convergido", "convergido"]
+    assert [item["state"] for item in segunda] == ["convergido", "convergido", "convergido"]
     assert len(api.apps) == 1
     assert len(api.skills) == 1
+    assert len(api.bot_patches) == 1
+
+
+def test_ensure_phlegma_bot_pendente_sem_mexer_no_nod() -> None:
+    api = FakeNodApi()
+    resultado = setup.ensure_phlegma_bot(api, apply=False)
+    assert resultado["state"] == "pendente"
+    assert api.bot_patches == []
+    assert api.bots[0]["job"] == ""
+
+
+def test_ensure_phlegma_bot_apply_converge_so_job_e_instructions() -> None:
+    api = FakeNodApi()
+    antes = dict(api.bots[0])
+    aplicado = setup.ensure_phlegma_bot(api, apply=True)
+    assert aplicado["state"] == "aplicado"
+    assert len(api.bot_patches) == 1
+    bot_id, body = api.bot_patches[0]
+    assert bot_id == "bot-phlegma"
+    assert set(body) == {"job", "instructions"}
+    bot = api.bots[0]
+    assert bot["job"] == setup.PHLEGMA_JOB
+    assert bot["instructions"] == setup.PHLEGMA_INSTRUCTIONS
+    assert bot["name"] == antes["name"]
+    assert bot["avatar"] == antes["avatar"]
+    assert bot["model"] == antes["model"]
+    assert setup.ensure_phlegma_bot(api, apply=True)["state"] == "convergido"
+
+
+def test_ensure_phlegma_bot_ausente_reporta_pendente() -> None:
+    api = FakeNodApi()
+    api.bots.clear()
+    resultado = setup.ensure_phlegma_bot(api, apply=True)
+    assert resultado["state"] == "pendente"
+    assert "ausente" in resultado["detail"]
+    assert api.bot_patches == []
 
 
 def test_apply_atualiza_skill_existente() -> None:
