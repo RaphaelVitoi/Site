@@ -187,9 +187,9 @@ async def handle_descend(request: web.Request) -> web.Response:
     )
 
 
-async def handle_bus_health(
+async def handle_bus_health(  # NOSONAR S7503: aiohttp exige coroutine nas rotas; o corpo e sincrono por contrato
     request: web.Request,
-) -> web.Response:  # NOSONAR S7503: aiohttp exige coroutine nas rotas; o corpo e sincrono por contrato
+) -> web.Response:
     store = _store(request)
     gw = _gateway(request)
     return web.json_response(
