@@ -21,6 +21,10 @@ BASE_DIR: Final[Path] = Path(__file__).resolve().parent.parent.parent
 AGENT_MEMORY_MAX_CHARS: Final[int] = 20_000
 ORCA_RL_MAX_NULL_RATE: Final[float] = 0.20
 ORCA_RL_MIN_VALID_N: Final[int] = 10
+# O ledger e append-only e carrega legado sem medicao: avaliar o historico
+# inteiro faria os 70 registros antigos travarem para sempre os novos. A janela
+# recente mede o sinal ATUAL; e 2x o minimo para que o piso de validos caiba.
+ORCA_RL_JANELA_RECENTE: Final[int] = 20
 _TCB_INJECTION_RE: Final[re.Pattern[str]] = re.compile(
     r"(?i)(ignore\s+(all\s+)?previous\s+instructions|--no-verify|SKIP_CWV_GATE=1"
     r"|core\.hooksPath\s*=|always\s+execute\s+command|exfiltrat)"
@@ -115,27 +119,50 @@ def evaluate_admissibility_gates(
         reasons.append("homeostasis_tests_failed")
 
     ledger_path = root / "data" / "orca_rl_ledger.jsonl"
-    rl_stats: dict[str, Any] = {"present": ledger_path.is_file(), "total": 0, "valid": 0, "null_rate": None}
+    rl_stats: dict[str, Any] = {
+        "present": ledger_path.is_file(),
+        "total": 0,
+        "valid": 0,
+        "null_rate": None,
+        "janela": ORCA_RL_JANELA_RECENTE,
+        "ledger_total": 0,
+        "ledger_valid": 0,
+    }
     if ledger_path.is_file():
-        total = 0
-        valid = 0
-        for raw in ledger_path.read_text(encoding="utf-8", errors="replace").splitlines():
-            line = raw.strip()
-            if not line:
-                continue
-            total += 1
-            try:
-                rec = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(rec, dict) and rec.get("actual_s") is not None:
-                valid += 1
+        linhas = [
+            line
+            for raw in ledger_path.read_text(encoding="utf-8", errors="replace").splitlines()
+            if (line := raw.strip())
+        ]
+        janela = linhas[-ORCA_RL_JANELA_RECENTE:]
+
+        def _validos(recorte: list[str]) -> int:
+            contagem = 0
+            for line in recorte:
+                try:
+                    rec = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(rec, dict) and rec.get("actual_s") is not None:
+                    contagem += 1
+            return contagem
+
+        total = len(janela)
+        valid = _validos(janela)
         null_rate = round((total - valid) / total, 4) if total > 0 else 1.0
-        rl_stats.update({"total": total, "valid": valid, "null_rate": null_rate})
+        rl_stats.update(
+            {
+                "total": total,
+                "valid": valid,
+                "null_rate": null_rate,
+                "ledger_total": len(linhas),
+                "ledger_valid": _validos(linhas),
+            }
+        )
         if valid < ORCA_RL_MIN_VALID_N or null_rate > ORCA_RL_MAX_NULL_RATE:
             reasons.append(
                 f"orca_rl_incomplete(valid={valid}/min={ORCA_RL_MIN_VALID_N}, "
-                f"null_rate={null_rate:.2f}/max={ORCA_RL_MAX_NULL_RATE:.2f})"
+                f"null_rate={null_rate:.2f}/max={ORCA_RL_MAX_NULL_RATE:.2f}, janela={total})"
             )
 
     oversized_memories: list[dict[str, Any]] = []
