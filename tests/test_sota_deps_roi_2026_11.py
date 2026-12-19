@@ -5,7 +5,7 @@ Cobre:
 - scipy: solver exato HiGHS LP para matrizes soma zero (`ScipyNashMatrixSolver`).
 - pytest-benchmark: micro-benchmark reproduzivel do roteador System-1 (`LayaRouter`).
 - schemathesis: validacao de contrato OpenAPI 3.1 sobre `core.schemas.Task`.
-- winloop & orjson: runner assincrono `utils.event_loop.run_asyncio` e round-trip UTF-8 em `QueueManager`.
+- winloop & json da stdlib: runner assincrono `utils.event_loop.run_asyncio` e round-trip UTF-8 em `QueueManager`.
 """
 
 from __future__ import annotations
@@ -182,13 +182,13 @@ def test_winloop_event_loop_runner_and_disable_flag(monkeypatch: pytest.MonkeyPa
 
 @pytest.mark.unit
 @pytest.mark.asyncio
-async def test_queue_manager_orjson_metadata_roundtrip() -> None:
-    """Garante round-trip UTF-8 com orjson em add_task, get_task e update_task_metadata."""
+async def test_queue_manager_metadata_roundtrip() -> None:
+    """Garante round-trip UTF-8 com json da stdlib em add_task, get_task e update_task_metadata."""
     qm = QueueManager(":memory:")
     try:
         now_iso = datetime.now(UTC).isoformat()
         task = Task(
-            id="task-orjson-roundtrip",
+            id="task-metadata-roundtrip",
             description="Simulacao PMev com acentuacao UTF-8",
             agent="@chico",
             status="pending",
@@ -196,12 +196,12 @@ async def test_queue_manager_orjson_metadata_roundtrip() -> None:
             metadata={"priority": "high", "context": "A\u00e7\u00e3o multiway \u0394RP"},
         )
         await qm.add_task(task)
-        loaded = await qm.get_task("task-orjson-roundtrip")
+        loaded = await qm.get_task("task-metadata-roundtrip")
         assert loaded is not None
         assert loaded.metadata["context"] == "A\u00e7\u00e3o multiway \u0394RP"
 
-        await qm.update_task_metadata("task-orjson-roundtrip", {"stage": "validado"})
-        updated = await qm.get_task("task-orjson-roundtrip")
+        await qm.update_task_metadata("task-metadata-roundtrip", {"stage": "validado"})
+        updated = await qm.get_task("task-metadata-roundtrip")
         assert updated is not None
         assert updated.metadata["stage"] == "validado"
         assert updated.metadata["priority"] == "high"

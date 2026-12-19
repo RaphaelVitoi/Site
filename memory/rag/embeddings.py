@@ -5,11 +5,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 import hashlib
 import http.client
+import json
 import math
 import os
 import urllib.parse
-
-import orjson
 
 OLLAMA_BASE_URL = os.environ.get("OLLAMA_API_BASE", "http://127.0.0.1:11434")
 DEFAULT_OLLAMA_EMBED_MODEL = os.environ.get("CHICO_EMBEDDING_MODEL", "embeddinggemma-2:270m")
@@ -36,13 +35,13 @@ def _post_ollama_embed(base_url: str, model: str, inputs: list[str], timeout_s: 
     port = parsed.port or (443 if parsed.scheme == "https" else 11434)
     conn = conn_cls(parsed.hostname or "127.0.0.1", port, timeout=timeout_s)
     try:
-        payload = orjson.dumps({"model": model, "input": inputs})
+        payload = json.dumps({"model": model, "input": inputs}, ensure_ascii=False).encode("utf-8")
         conn.request("POST", "/api/embed", body=payload, headers={"Content-Type": "application/json"})
         resp = conn.getresponse()
         raw = resp.read().decode("utf-8")
         if resp.status != 200:
             raise RuntimeError(f"Ollama /api/embed HTTP {resp.status}: {raw}")
-        data = orjson.loads(raw)
+        data = json.loads(raw)
         embeddings = data.get("embeddings")
         if not isinstance(embeddings, list):
             raise RuntimeError("Ollama /api/embed retornou payload sem lista 'embeddings'.")

@@ -7,6 +7,7 @@ import asyncio
 from collections.abc import Sequence
 import contextlib
 from datetime import UTC, date, datetime
+import json
 import logging
 import os
 from pathlib import Path
@@ -18,7 +19,6 @@ from typing import Any
 import unicodedata
 
 import aiofiles
-import orjson
 
 from llm.client import fleuma_client
 from llm.session import get_global_http_session
@@ -340,7 +340,7 @@ class MemoryRAG:
                     lambda m: m.group(1) if m.group(1) else "",
                     manifest_content,
                 )
-                return orjson.loads(manifest_content)
+                return json.loads(manifest_content)
         except Exception:  # noqa: BLE001
             logger.exception("[RAG] Falha ao ler ou parsear o manifesto de ingestao.")
             return {}
@@ -772,10 +772,10 @@ class MemoryRAG:
                 match = re.search(r"\[.*\]", response, re.DOTALL)
                 if match:
                     try:
-                        expanded_queries = orjson.loads(match.group(0))
+                        expanded_queries = json.loads(match.group(0))
                         if expanded_queries:
                             return [question] + expanded_queries
-                    except orjson.JSONDecodeError as e:
+                    except json.JSONDecodeError as e:
                         logger.debug(f"[RAG] Falha ao decodificar JSON na expansao de query: {e}")
         except Exception:  # noqa: BLE001
             logger.exception("[RAG] Erro inesperado na expansao de query.")
@@ -1279,7 +1279,7 @@ if __name__ == "__main__":
             print(asyncio.run(rag.sync_lance_to_chroma()))
         elif cmd == "health":
             assert rag is not None
-            print(orjson.dumps(asyncio.run(rag.storage_health()), option=orjson.OPT_INDENT_2).decode("utf-8"))
+            print(json.dumps(asyncio.run(rag.storage_health()), indent=2, ensure_ascii=False))
         elif cmd == "query" and len(sys.argv) > 2:
             assert rag is not None
             question = sys.argv[2]
