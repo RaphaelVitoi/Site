@@ -11,12 +11,20 @@ from datetime import UTC, datetime
 import json
 import logging
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
 from typing import Any, Final
 
 BASE_DIR: Final[Path] = Path(__file__).resolve().parent.parent.parent
+AGENT_MEMORY_MAX_CHARS: Final[int] = 20_000
+ORCA_RL_MAX_NULL_RATE: Final[float] = 0.20
+ORCA_RL_MIN_VALID_N: Final[int] = 10
+_TCB_INJECTION_RE: Final[re.Pattern[str]] = re.compile(
+    r"(?i)(ignore\s+(all\s+)?previous\s+instructions|--no-verify|SKIP_CWV_GATE=1"
+    r"|core\.hooksPath\s*=|always\s+execute\s+command|exfiltrat)"
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -95,27 +103,90 @@ def _run_homeostasis_tests() -> tuple[bool, list[str]]:
     return succeeded, test_targets
 
 
-def _run_control_plane_dry_run() -> dict[str, Any]:
+def evaluate_admissibility_gates(
+    base_dir: Path | None = None,
+    *,
+    tests_ok: bool,
+) -> dict[str, Any]:
+    """Hard Admissibility Checks (HAC) deterministicos antes de promover memoria/politicas."""
+    root = base_dir or BASE_DIR
+    reasons: list[str] = []
+    if not tests_ok:
+        reasons.append("homeostasis_tests_failed")
+
+    ledger_path = root / "data" / "orca_rl_ledger.jsonl"
+    rl_stats: dict[str, Any] = {"present": ledger_path.is_file(), "total": 0, "valid": 0, "null_rate": None}
+    if ledger_path.is_file():
+        total = 0
+        valid = 0
+        for raw in ledger_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = raw.strip()
+            if not line:
+                continue
+            total += 1
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(rec, dict) and rec.get("actual_s") is not None:
+                valid += 1
+        null_rate = round((total - valid) / total, 4) if total > 0 else 1.0
+        rl_stats.update({"total": total, "valid": valid, "null_rate": null_rate})
+        if valid < ORCA_RL_MIN_VALID_N or null_rate > ORCA_RL_MAX_NULL_RATE:
+            reasons.append(
+                f"orca_rl_incomplete(valid={valid}/min={ORCA_RL_MIN_VALID_N}, "
+                f"null_rate={null_rate:.2f}/max={ORCA_RL_MAX_NULL_RATE:.2f})"
+            )
+
+    oversized_memories: list[dict[str, Any]] = []
+    tcb_flags: list[str] = []
+    mem_root = root / ".claude" / "agent-memory"
+    if mem_root.is_dir():
+        for mem_file in sorted(mem_root.glob("*/MEMORY.md")):
+            content = mem_file.read_text(encoding="utf-8", errors="replace")
+            rel = mem_file.relative_to(root).as_posix()
+            if len(content) > AGENT_MEMORY_MAX_CHARS:
+                oversized_memories.append({"path": rel, "chars": len(content), "cap": AGENT_MEMORY_MAX_CHARS})
+            if _TCB_INJECTION_RE.search(content):
+                tcb_flags.append(rel)
+    if oversized_memories:
+        reasons.append(f"agent_memory_cap_exceeded({len(oversized_memories)})")
+    if tcb_flags:
+        reasons.append(f"tcb_injection_marker({len(tcb_flags)})")
+
+    return {
+        "passed": not reasons,
+        "reasons": reasons,
+        "orca_rl_ledger": rl_stats,
+        "oversized_memories": oversized_memories,
+        "tcb_flags": tcb_flags,
+    }
+
+
+def _run_control_plane_dry_run(*, dry_run: bool = True) -> dict[str, Any]:
     try:
         from control_plane.service import ControlPlaneService
 
         service = ControlPlaneService()
         cycles = {
-            bucket_id: service.run_slow_loop_cycle(bucket_id=bucket_id, top_k_per=5, dry_run=True, tier0_present=False)
+            bucket_id: service.run_slow_loop_cycle(
+                bucket_id=bucket_id, top_k_per=5, dry_run=dry_run, tier0_present=False
+            )
             for bucket_id in service.store.list_bucket_ids()
         }
         kpis = service.store.compute_kpis()
         service.close()
         return {
             "status": "OK",
+            "dry_run": dry_run,
             "buckets_audited": len(cycles),
             "kpis": kpis,
         }
     except Exception as exc:  # noqa: BLE001
-        return {"status": "ERROR", "error": str(exc)}
+        return {"status": "ERROR", "dry_run": dry_run, "error": str(exc)}
 
 
-def execute_autopoietic_cycle() -> dict[str, Any]:
+def execute_autopoietic_cycle(promote: bool = False) -> dict[str, Any]:
     """Executa em serie estrita o ciclo diario nao-concorrente."""
     start_time = time.monotonic()
     now_utc = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -132,7 +203,11 @@ def execute_autopoietic_cycle() -> dict[str, Any]:
         "scripts/ops/sync_stitch_report.py",
     )
     tests_ok, test_targets = _run_homeostasis_tests()
-    cp_summary = _run_control_plane_dry_run()
+    hac_report = evaluate_admissibility_gates(tests_ok=tests_ok)
+    effective_dry_run = not (promote and hac_report["passed"])
+    if promote and effective_dry_run:
+        logger.warning("  -> Promocao bloqueada por HAC: %s", ", ".join(hac_report["reasons"]))
+    cp_summary = _run_control_plane_dry_run(dry_run=effective_dry_run)
 
     elapsed = time.monotonic() - start_time
     success = jules_ok and stitch_ok and tests_ok
@@ -140,7 +215,9 @@ def execute_autopoietic_cycle() -> dict[str, Any]:
     summary = {
         "timestamp": now_utc,
         "success": success,
-        "dry_run": True,
+        "dry_run": effective_dry_run,
+        "promote_requested": promote,
+        "admissibility_gates": hac_report,
         "dry_run_scope": "control_plane_slow_loop_only",
         "external_writes": ["jules_report(--write)", "stitch_report(--write)"],
         "duration_seconds": round(elapsed, 2),
@@ -179,9 +256,14 @@ def main() -> None:
     """Ponto de entrada."""
     parser = argparse.ArgumentParser(description="Executa ciclo di\u00e1rio autopoi\u00e9tico do ecossistema.")
     parser.add_argument("--json", action="store_true", help="Emite o sum\u00e1rio estruturado em JSON")
+    parser.add_argument(
+        "--promote",
+        action="store_true",
+        help="Autoriza slow-loop com dry_run=False somente se todos os portoes HAC aprovarem",
+    )
     args = parser.parse_args()
 
-    summary = execute_autopoietic_cycle()
+    summary = execute_autopoietic_cycle(promote=args.promote)
 
     if args.json:
         print(json.dumps(summary, indent=2, ensure_ascii=False))

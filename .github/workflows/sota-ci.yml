@@ -109,6 +109,14 @@ jobs:
           # anterior (engine-only, 10%) era simbolico e nunca media o runtime.
           uv run --python "${{ matrix.python-version }}" pytest -q -n auto --dist loadfile -o log_cli=false --cov --cov-report=
 
+      - name: 🧮 Execute PMev Solvers Parity Gate (Python 3.12)
+        if: matrix.python-version == '3.12'
+        run: |
+          # Fecha o ponto cego de solvers (highspy/clarabel/numba/scipy) no CI sem
+          # quebrar a matriz Python 3.15 (numba>=0.68.1 ainda sem wheel 3.15).
+          uv sync --frozen --extra dev --extra control-plane --extra llm-sdks --extra pmev-data --extra pmev --extra monitoring --python "3.12"
+          uv run --python "3.12" pytest -q -o log_cli=false tests/test_solver_backends_parity.py tests/test_pmev_engines_consumption.py
+
   frontend-build-and-typecheck:
     name: ⚛️ Frontend Quality, Accessibility & Performance
     runs-on: ubuntu-latest

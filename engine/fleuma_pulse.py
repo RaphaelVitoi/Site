@@ -57,7 +57,7 @@ NODE_CAPS_S: dict[str, float] = {
     "phlegma": 15.0,
     "scintilla": 15.0,
     "acies": 20.0,
-    "cauter": 20.0,
+    "cauter": 28.0,
     "crux": 20.0,
     "cinis": 12.0,
 }
@@ -65,7 +65,7 @@ NODE_MAX_TOKENS: dict[str, int] = {
     "phlegma": 400,
     "scintilla": 700,
     "acies": 1200,
-    "cauter": 1800,
+    "cauter": 3072,
     "crux": 600,
     "cinis": 800,
 }
@@ -505,7 +505,7 @@ async def _call_node(
         temperature=0.1,
         require_json=True,
         timeout_s=timeout,
-        max_key_tries=1,
+        max_key_tries=2,
     )
     try:
         response = await asyncio.wait_for(call, timeout=timeout + 0.75)
@@ -961,7 +961,26 @@ async def _node_cauter(
     )
     response, _ = await _call_node(client, "cauter", system, prompt, deadline=deadline, clock=clock)
     nodes_called.append("cauter")
-    data = _extract_json(getattr(response, "text", ""), "cauter")
+    try:
+        data = _extract_json(getattr(response, "text", ""), "cauter")
+    except PulseError:
+        if deadline - clock() <= 4.0:
+            raise
+        compact_system = (
+            "Emita APENAS um objeto JSON valido e compacto, sem markdown, sem comentarios e sem prosa. "
+            "Preserve todas as assinaturas Python e aplique somente o diff minimo no Target Lock. "
+            'Esquema exato: {"edits": [{"arquivo": "rel", "search": "...", "replace": "..."}], "resumo": "..."}'
+        )
+        compact_prompt = (
+            "A tentativa anterior retornou JSON truncado ou invalido. "
+            "Reemita apenas o menor conjunto de edits SEARCH/REPLACE em JSON estrito.\n"
+            f"Objetivo: {contract.objective}\n"
+            f"Invariante: {invariante}\n"
+            f"Plano: {diagnosis.get('plano', '')}\n\n"
+            f"{_files_block({r: normalized[r] for r in contract.files})}"
+        )
+        response, _ = await _call_node(client, "cauter", compact_system, compact_prompt, deadline=deadline, clock=clock)
+        data = _extract_json(getattr(response, "text", ""), "cauter")
     edits = data.get("edits")
     return response, edits if isinstance(edits, list) else []
 

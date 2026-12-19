@@ -149,6 +149,11 @@ NEXUS_SOTA_BACKUP_*/
 .claude/task_results/
 .claude/RELATORIOS/
 .claude/.archive/
+# Higiene .claude/ (2026-12-19): bloqueia re-infeccao de caches binarios e arquivos frios
+# (medidos em 1,23 MiB versionados: .cache/chroma_db, .ARQUIVE maiusculo no Windows, goldfish).
+.claude/.ARQUIVE/
+.claude/.cache/
+.claude/goldfish/
 .pytest_tmp/
 *.zip
 *.tar.gz

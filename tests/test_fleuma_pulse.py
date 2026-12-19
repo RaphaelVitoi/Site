@@ -286,3 +286,25 @@ async def test_pulse_busy_lock_refuses_without_touching_repo(tmp_path: Path) -> 
     assert "lock" in result.error
     assert client.calls == []
     assert (repo / "mod.py").read_text(encoding="utf-8") == "def soma(a, b):\n    return a - b\n"
+
+
+@pytest.mark.asyncio
+async def test_pulse_cauter_recovers_from_truncated_json_with_compact_retry(tmp_path: Path) -> None:
+    repo = _make_repo(tmp_path)
+    responses = _responses()
+    valid_cauter = responses["cauter"]
+    attempts = 0
+
+    def flaky_cauter(_prompt: str) -> str:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            return '{"edits": [{"arquivo": "mod.py", "search": "    return a - b"'  # truncado
+        return valid_cauter
+
+    responses["cauter"] = flaky_cauter
+    client = FakeClient(responses)
+    result = await run_pulse(_contract(repo), client)
+    assert result.verdict == VERDICT_SUCESSO
+    assert attempts == 2
+    assert (repo / "mod.py").read_text(encoding="utf-8") == "def soma(a, b):\n    return a + b\n"
