@@ -27,9 +27,9 @@ Usage:
 import argparse
 import hashlib
 import json
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 
 NOTE = "1/ciclo; escopo=nos servidos por Argus; corpo=ponteiros a itens, nunca espelho do inbox"
 
@@ -45,7 +45,7 @@ def read_jsonl(path):
         try:
             records.append(json.loads(raw))
         except json.JSONDecodeError as exc:
-            raise SystemExit(f"{path}:{n}: JSON invalido: {exc}")
+            raise SystemExit(f"{path}:{n}: JSON invalido: {exc}") from exc
     return records
 
 
@@ -72,6 +72,48 @@ def collect_items(obj, out):
             out.add(int(match.group(1)))
 
 
+def _parse_pointers(raw_pointers, in_cycle):
+    items = set()
+    for raw_token in raw_pointers.split(","):
+        token = raw_token.strip()
+        if not token:
+            continue
+        match = re.fullmatch(r"(?:item:)?(\d+)", token)
+        if not match:
+            print(f"erro: ponteiro invalido: {token}", file=sys.stderr)
+            return None
+        items.add(int(match.group(1)))
+    if not items:
+        for rec in in_cycle:
+            collect_items(rec, items)
+    return [{"item": n, "ref": f"item:{n}"} for n in sorted(items)]
+
+
+def _read_kept_lines(out, cycle):
+    kept = []
+    if not out.exists():
+        return kept
+    for raw in out.read_text(encoding="utf-8").splitlines():
+        raw = raw.strip()
+        if not raw:
+            continue
+        try:
+            existing = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"{out}: linha existente invalida") from exc
+        if not str(existing.get("cycle", "")).startswith(cycle):
+            kept.append(raw)
+    return kept
+
+
+def _build_digest(cycle, header, pointers, note):
+    base = {"schema": "digest/1", "cycle": cycle, "header": header, "pointers": pointers, "note": note}
+    canonical = json.dumps(base, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    digest_ref = "dig_" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
+    digest = {"schema": "digest/1", "digest_ref": digest_ref, **{k: v for k, v in base.items() if k != "schema"}}
+    return json.dumps(digest, ensure_ascii=False, separators=(",", ":"))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Emite 1 linha digest/1 por ciclo a partir do ledger recon/1")
     parser.add_argument("--ledger", default="data/orca_recon_ledger.jsonl")
@@ -91,40 +133,13 @@ def main(argv=None):
     header = [
         {"request_id": rec.get("request_id"), "hop": rec.get("hop"), "veredito": rec.get("verdict")} for rec in in_cycle
     ]
-
-    items = set()
-    for token in (t.strip() for t in args.pointers.split(",")):
-        if not token:
-            continue
-        match = re.fullmatch(r"(?:item:)?(\d+)", token)
-        if not match:
-            print(f"erro: ponteiro invalido: {token}", file=sys.stderr)
-            return 2
-        items.add(int(match.group(1)))
-    if not items:
-        for rec in in_cycle:
-            collect_items(rec, items)
-    pointers = [{"item": n, "ref": f"item:{n}"} for n in sorted(items)]
-
-    base = {"schema": "digest/1", "cycle": args.cycle, "header": header, "pointers": pointers, "note": args.note}
-    canonical = json.dumps(base, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    digest_ref = "dig_" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
-    digest = {"schema": "digest/1", "digest_ref": digest_ref, **{k: v for k, v in base.items() if k != "schema"}}
-    line = json.dumps(digest, ensure_ascii=False, separators=(",", ":"))
+    pointers = _parse_pointers(args.pointers, in_cycle)
+    if pointers is None:
+        return 2
+    line = _build_digest(args.cycle, header, pointers, args.note)
 
     out = Path(args.out)
-    kept = []
-    if out.exists():
-        for raw in out.read_text(encoding="utf-8").splitlines():
-            raw = raw.strip()
-            if not raw:
-                continue
-            try:
-                existing = json.loads(raw)
-            except json.JSONDecodeError:
-                raise SystemExit(f"{out}: linha existente invalida")
-            if not str(existing.get("cycle", "")).startswith(args.cycle):
-                kept.append(raw)
+    kept = _read_kept_lines(out, args.cycle)
     kept.append(line)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(kept) + "\n", encoding="utf-8")
