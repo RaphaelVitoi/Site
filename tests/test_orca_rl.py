@@ -286,3 +286,12 @@ def test_cli_rl_record_subprocess_rejeita_sem_actual_e_aceita_com_eta_source(tmp
     gravado = json.loads(ledger.read_text(encoding="utf-8").splitlines()[-1])
     assert gravado["eta_source"] == "executor_declared"
     assert gravado["actual_s"] == 100.0
+
+
+def test_selo_de_despacho_deriva_actual_s_em_vez_de_stamp_unavailable(tmp_path: Path) -> None:
+    selos = tmp_path / "selos.jsonl"
+    orca_rl.register_dispatch_stamp("req_selo01", path=selos, now=1000.0)
+    orca_rl.register_dispatch_stamp("req_selo01", path=selos, now=2000.0)  # primeiro selo vence
+    assert orca_rl.elapsed_since_dispatch("req_selo01", path=selos, now=1042.5) == 42.5
+    assert orca_rl.elapsed_since_dispatch("req_inexistente", path=selos, now=1042.5) is None
+    assert orca_rl.elapsed_since_dispatch("req_selo01", path=tmp_path / "nao_existe.jsonl", now=1.0) is None

@@ -6,10 +6,12 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 import json
 from pathlib import Path
+import time
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RL_LEDGER = REPO_ROOT / "data" / "orca_rl_ledger.jsonl"
+DEFAULT_DISPATCH_STAMPS = REPO_ROOT / "data" / "hm2" / "orca_dispatch_stamps.jsonl"
 DEFAULT_BOTS_ROOT = Path.home() / ".orca" / "bots"
 
 BOT_DIR_MAP: dict[str, str] = {
@@ -179,6 +181,36 @@ def compute_rl_reward(signal: RLSignalInput) -> dict[str, Any]:
         "weights": dict(weights),
         "eta_ratio": eta_ratio,
     }
+
+
+def register_dispatch_stamp(
+    request_id: str,
+    *,
+    path: Path = DEFAULT_DISPATCH_STAMPS,
+    now: float | None = None,
+) -> None:
+    """Grava o selo (epoch) do despacho; fonte de `actual_s` quando o fechamento nao o informa."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps({"request_id": request_id, "t": time.time() if now is None else now}) + "\n")
+
+
+def elapsed_since_dispatch(
+    request_id: str,
+    *,
+    path: Path = DEFAULT_DISPATCH_STAMPS,
+    now: float | None = None,
+) -> float | None:
+    """Segundos desde o PRIMEIRO selo do `request_id`; `None` se nao houver selo."""
+    if not path.is_file():
+        return None
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        if not raw_line.strip():
+            continue
+        row = json.loads(raw_line)
+        if row.get("request_id") == request_id:
+            return round((time.time() if now is None else now) - float(row["t"]), 2)
+    return None
 
 
 def load_rl_events(ledger_path: Path = DEFAULT_RL_LEDGER) -> list[dict[str, Any]]:

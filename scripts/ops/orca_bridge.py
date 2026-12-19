@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 from dataclasses import dataclass
 import json
 import os
@@ -743,6 +744,9 @@ def dispatch_to_bot(
     envelope = _prepare_dispatch_envelope(recipient, tier, subject, task, req, wt_resolved, wt, resolved_owner)
     resolved_msg_type = _resolve_msg_type(req, tier)
     title = f"TIER1-BRIDGE-{envelope['request_id'][-6:]}"
+    # selo e telemetria: falha de disco nao derruba o despacho
+    with contextlib.suppress(OSError):
+        orca_rl.register_dispatch_stamp(envelope["request_id"])
     send_recipient = req.via_mailbox or recipient
 
     created = _run_orca(["terminal", "create", "--worktree", f"path:{wt}", "--title", title, "--keep-open", "--json"])
@@ -1773,6 +1777,10 @@ def _run_rl_family(args: argparse.Namespace) -> int | None:
         # B1/B2: validacao ANTES de gravar no ledger.
         if args.eta_s is not None and args.eta_source is None:
             return _emit({"ok": False, "error": "--eta-source e obrigatorio quando --eta-s e informado"}, False)
+        if args.actual_s is None and args.actual_unknown_reason in (None, "stamp_unavailable"):
+            medido = orca_rl.elapsed_since_dispatch(args.request_id)
+            if medido is not None:
+                args.actual_s, args.actual_unknown_reason = medido, None
         if args.actual_s is None and args.actual_unknown_reason is None:
             return _emit(
                 {
