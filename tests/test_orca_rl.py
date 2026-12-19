@@ -295,3 +295,21 @@ def test_selo_de_despacho_deriva_actual_s_em_vez_de_stamp_unavailable(tmp_path: 
     assert orca_rl.elapsed_since_dispatch("req_selo01", path=selos, now=1042.5) == 42.5
     assert orca_rl.elapsed_since_dispatch("req_inexistente", path=selos, now=1042.5) is None
     assert orca_rl.elapsed_since_dispatch("req_selo01", path=tmp_path / "nao_existe.jsonl", now=1.0) is None
+
+
+def test_selo_clampa_salto_negativo_de_relogio(tmp_path: Path) -> None:
+    selos = tmp_path / "selos.jsonl"
+    orca_rl.register_dispatch_stamp("req_relogio", path=selos, now=1000.0)
+    assert orca_rl.elapsed_since_dispatch("req_relogio", path=selos, now=900.0) == 0.0
+
+
+def test_selo_rotaciona_mantendo_os_recentes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    selos = tmp_path / "selos.jsonl"
+    monkeypatch.setattr(orca_rl, "DISPATCH_STAMPS_MAX_LINES", 3)
+    monkeypatch.setattr(orca_rl, "DISPATCH_STAMPS_MAX_BYTES", 1)
+    for indice in range(5):
+        orca_rl.register_dispatch_stamp(f"req_{indice}", path=selos, now=float(indice))
+    linhas = selos.read_text(encoding="utf-8").splitlines()
+    assert len(linhas) <= orca_rl.DISPATCH_STAMPS_MAX_LINES + 1
+    assert "req_4" in linhas[-1]
+    assert "req_0" not in "\n".join(linhas)

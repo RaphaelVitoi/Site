@@ -12,6 +12,10 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RL_LEDGER = REPO_ROOT / "data" / "orca_rl_ledger.jsonl"
 DEFAULT_DISPATCH_STAMPS = REPO_ROOT / "data" / "hm2" / "orca_dispatch_stamps.jsonl"
+# O selo e telemetria efemera (data/hm2 e ignorado pelo git): rotação mantem o
+# arquivo pequeno sem tocar no ledger RL, que e append-only de verdade.
+DISPATCH_STAMPS_MAX_BYTES = 64 * 1024
+DISPATCH_STAMPS_MAX_LINES = 512
 DEFAULT_BOTS_ROOT = Path.home() / ".orca" / "bots"
 
 BOT_DIR_MAP: dict[str, str] = {
@@ -183,6 +187,21 @@ def compute_rl_reward(signal: RLSignalInput) -> dict[str, Any]:
     }
 
 
+def _rotate_dispatch_stamps(path: Path) -> None:
+    """Mantem o arquivo de selos pequeno, preservando os N mais recentes.
+
+    Escrita por arquivo temporario + replace (atomica). Corrida com outro
+    despacho concorrente pode perder o selo daquele instante: o volume e baixo
+    e o selo e telemetria, nao fonte de verdade do ledger RL.
+    """
+    if not path.is_file() or path.stat().st_size <= DISPATCH_STAMPS_MAX_BYTES:
+        return
+    linhas = path.read_text(encoding="utf-8").splitlines()[-DISPATCH_STAMPS_MAX_LINES:]
+    temporario = path.with_suffix(path.suffix + ".tmp")
+    temporario.write_text("\n".join(linhas) + "\n", encoding="utf-8", newline="\n")
+    temporario.replace(path)
+
+
 def register_dispatch_stamp(
     request_id: str,
     *,
@@ -191,6 +210,7 @@ def register_dispatch_stamp(
 ) -> None:
     """Grava o selo (epoch) do despacho; fonte de `actual_s` quando o fechamento nao o informa."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    _rotate_dispatch_stamps(path)
     with path.open("a", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps({"request_id": request_id, "t": time.time() if now is None else now}) + "\n")
 
@@ -209,7 +229,8 @@ def elapsed_since_dispatch(
             continue
         row = json.loads(raw_line)
         if row.get("request_id") == request_id:
-            return round((time.time() if now is None else now) - float(row["t"]), 2)
+            # max(0.0): salto negativo de relogio nunca vira actual_s negativo.
+            return round(max(0.0, (time.time() if now is None else now) - float(row["t"])), 2)
     return None
 
 
