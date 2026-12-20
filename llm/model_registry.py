@@ -110,9 +110,9 @@ CORRECOES_APLICADAS: dict[str, str] = {
         "VERIFICADO em 2026-11-25 contra docs oficiais da Gemini API: "
         "(1) Implicit Cache exige prefixo minimo de 4096 tokens em Gemini 4 e 3.8/3.6 "
         "(2048 apenas em Gemini 2.5; delta incremental multi-turn de 2050 tokens); "
-        "(2) thinking_level='xhigh' e exclusivo de gemini-4-neon e gemini-4-hydrogen; "
-        "(3) thinking_level='minimal' e valido em gemini-3.5-flash-lite e rejeitado em "
-        "Gemini 4 e 3.8 Flash; "
+        "(2) thinking_level='xhigh' e exclusivo de gemini-4-neon, gemini-4-hydrogen e gemini-4-helium; "
+        "(3) thinking_level='minimal' e valido em gemini-3.5-flash-lite e gemini-4-helium "
+        "(rejeitado em Neon, Carbon, Argon, Hydrogen e 3.8 Flash); "
         "(4) Precos Standard oficiais: Neon $3.00/$15.00, Hydrogen $1.50/$7.50, "
         "Carbon/Argon $2.00/$10.00 ate 2026-11-30 e $4.00/$20.00 a partir de 2026-12-01."
     ),
@@ -238,10 +238,10 @@ class ModelCapability(BaseModel):
         if (
             self.adapter is AdapterType.GOOGLE
             and self.thinking_level == "xhigh"
-            and self.model_name not in ("gemini-4-neon", "gemini-4-hydrogen")
+            and self.model_name not in ("gemini-4-neon", "gemini-4-hydrogen", "gemini-4-helium")
         ):
             raise ValueError(
-                f"{self.model_name}: thinking_level 'xhigh' e exclusivo de gemini-4-neon e gemini-4-hydrogen."
+                f"{self.model_name}: thinking_level 'xhigh' e exclusivo de gemini-4-neon, gemini-4-hydrogen e gemini-4-helium."
             )
         if self.max_output_tokens > self.context_window_in:
             raise ValueError(f"{self.model_name}: saida maior que o contexto.")
@@ -654,12 +654,18 @@ MODEL_REGISTRY: dict[str, ModelCapability] = {
         thought_signature_mode="stateful",
         implicit_cache_min_tokens=4096,
         supports_flex_inference=True,
-        verification=VerificationStatus.NAO_VERIFICADO,
+        verification=VerificationStatus.VERIFICADO,
         notas=(
-            "Google Gemini 4 Helium (integrado pelo Tier 0 em 2026-12-20): FastOpps, evolucao "
-            "do Gemini 4 Hydrogen — Executor preferencial Tier 1 / Coletivo CHICO no modo bifasico "
-            "Orchestrator (sob Argon, Carbon, Neon ou Claude Opus 5.5) e execucao solo permitida. "
-            "Limites/precos espelhados provisoriamente do Hydrogen (NAO_VERIFICADO contra docs oficiais da API)."
+            "Google Gemini 4 Helium (lancamento 2026-12-18; verificado em 2026-12-20 contra "
+            "OpenRouter / Artificial Analysis v5.1): FastOpps, evolucao do Gemini 4 Hydrogen — "
+            "Executor preferencial Tier 1 / Coletivo CHICO no modo bifasico Orchestrator "
+            "(sob Argon, Carbon, Neon ou Claude Opus 5.5) e execucao solo permitida. "
+            "Precos identicos ao Hydrogen: Standard $1.50/$7.50, Batch/Flex $0.75/$3.75, "
+            "Cache Read $0.075 Std / $0.0375 Batch; contexto 1M in / 65k out; "
+            "thinking_level: minimal/low/medium/high/xhigh. "
+            "AA Intelligence Index v5.1 (Xhigh): 55 (vs Hydrogen 54.0, Neon ~59 a 2x o custo); "
+            ">40% menos tokens de saida e 20%-30% menor custo real de execucao em menos turnos "
+            "(tarefas em ate 0.8 min no modo minimal)."
         ),
     ),
     "gemini-3.8-flash": ModelCapability(

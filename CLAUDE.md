@@ -273,7 +273,7 @@ Ao encerramento formal de sessão (nunca em pausas ou compacts), qualquer condut
 python scripts/ops/avaliar_impacto_sessao.py --markdown
 ```
 
-**Nota de estado (2026-12-16):** o script foi arquivado com o legado Nexus v8 em `archive/nexus_v8/scripts/ops/avaliar_impacto_sessao.py` e não existe em `scripts/ops/`; enquanto o caminho ativo não for reposto, declarar a indisponibilidade em vez de fabricar a tabela.
+**Nota de estado (2026-12-20):** reativado em versão v2 enxuta e modular em `scripts/ops/avaliar_impacto_sessao.py` (sem imports mortos do Nexus v8); `archive/nexus_v8/scripts/ops/avaliar_impacto_sessao.py` permanece preservado apenas para compatibilidade histórica com `tests/test_s1_mesh_universal.py`.
 
 Audita 6 dimensões: $\Delta\%$ de pendências ativas, integridade da hash-chain/portão (§8.3), fila de tarefas, pruning de tokens no Gateway MCP, latência Fast-Path S1 e saúde dos pools HKCU/HKLM, anexando a tabela ao `reports/HANDOFF-*.md` (proxies explicitados sem fabricação).
 
