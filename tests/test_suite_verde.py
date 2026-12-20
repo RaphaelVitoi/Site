@@ -89,6 +89,18 @@ def test_submodulo_sujo_nao_pode_passar_por_arvore_limpa(monkeypatch):
     assert "submodulo" in porque
 
 
+def test_gitlink_staged_limpo_continua_cacheavel(monkeypatch):
+    """Bump ou remocao limpa de gitlink (coluna 2 vazia) e representada na arvore staged."""
+    monkeypatch.setattr(
+        sv,
+        "_git",
+        lambda *a: "M  skills/gemini-cli-security\nD  skills/exa-mcp-server\n" if a[0] == "status" else "",
+    )
+    pode, porque = sv.cacheavel()
+    assert pode is True
+    assert porque == ""
+
+
 def test_a_checagem_enxerga_dentro_do_submodulo():
     """Nao basta o comportamento certo hoje: a flag tem de estar la.
 

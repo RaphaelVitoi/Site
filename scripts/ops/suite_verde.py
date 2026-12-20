@@ -199,7 +199,13 @@ def submodulo_sujo() -> list[str]:
     return [
         linha
         for linha in _git("status", "--porcelain", "--ignore-submodules=none").splitlines()
-        if linha.strip() and linha[:2] not in ("??",) and linha[3:].split()[0].startswith("skills/")
+        if (
+            linha.strip()
+            and len(linha) >= 4
+            and linha[:2] != "??"
+            and linha[1] != " "
+            and linha[3:].split()[0].startswith("skills/")
+        )
     ]
 
 

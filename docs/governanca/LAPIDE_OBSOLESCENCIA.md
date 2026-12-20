@@ -134,3 +134,6 @@ revisoes_de_ancora: []
 | `2026-12-20T14:56:18-03:00` | `reports/orca-team-test-2026-12-08/upgrade03-build-frio-e-serving.md` | suite de teste encerrada (2026-12-08) sem frontmatter | archive/obsoletos/2026-12/reports/orca-team-test-2026-12-08/upgrade03-build-frio-e-serving.md | deterministico-n0 |
 | `2026-12-20T14:56:18-03:00` | `reports/orca-team-test-2026-12-08/vigia-report.md` | suite de teste encerrada (2026-12-08) sem frontmatter | archive/obsoletos/2026-12/reports/orca-team-test-2026-12-08/vigia-report.md | deterministico-n0 |
 | `2026-12-20T15:43:01-03:00` | `.claude/agent-memory/tinsel-alpha/MEMORY.md#2026-12-07..2026-12-13` | auto-rotacao HAC (19941->14201 chars, 5 secoes >= 7d) | archive/obsoletos/agent-memory/tinsel-alpha/MEMORY-2026-12.md | auto-rotacao-hac |
+| `2026-12-20T17:48:00-03:00` | `skills/exa-mcp-server` | submodulo arquivado no GitHub (sem consumidor runtime em Site; historico preservado no git) | ARQUIVADO_GITHUB | curadoria-i8 |
+| `2026-12-20T17:48:01-03:00` | `skills/gemini-cli-jules` | submodulo arquivado no GitHub (sem consumidor runtime em Site; historico preservado no git) | ARQUIVADO_GITHUB | curadoria-i8 |
+| `2026-12-20T17:48:01-03:00` | `skills/gemini-deep-research` | submodulo arquivado no GitHub (sem consumidor runtime em Site; historico preservado no git) | ARQUIVADO_GITHUB | curadoria-i8 |

@@ -604,6 +604,14 @@ def _itens_na_lapide() -> set[str]:
     return itens
 
 
+def _na_lapide(alvo: str, lapide: set[str]) -> bool:
+    norm = alvo.replace("\\", "/").removeprefix("./").rstrip("/")
+    if norm in lapide:
+        return True
+    partes = norm.split("/")
+    return any("/".join(partes[:i]) in lapide for i in range(1, len(partes)))
+
+
 def _citar_nao_resolvido(
     citado: str,
     historicas: set[str],
@@ -619,7 +627,7 @@ def _citar_nao_resolvido(
         return None
     limpo = citado.replace("\\_", "_").replace("\\", "/")
     if lapide and (
-        limpo in lapide or any(g.replace("\\", "/") in lapide for g in _grafias_a_partir_da_raiz(limpo, caminho))
+        _na_lapide(limpo, lapide) or any(_na_lapide(g, lapide) for g in _grafias_a_partir_da_raiz(limpo, caminho))
     ):
         return None
     if prefixos_vazio and limpo.startswith(prefixos_vazio):

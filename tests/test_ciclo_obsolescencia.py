@@ -107,7 +107,8 @@ def test_record_gate_isenta_caminho_registrado_na_lapide(tmp_path, monkeypatch):
     lapide = tmp_path / "docs" / "governanca" / "LAPIDE_OBSOLESCENCIA.md"
     lapide.parent.mkdir(parents=True)
     lapide.write_text(
-        "| `2026-12-20T15:00:00-03:00` | `reports/ARQUIVADO.md` | OBSOLETO | `archive/obsoletos/2026-12/reports/ARQUIVADO.md` | det |\n",
+        "| `2026-12-20T15:00:00-03:00` | `reports/ARQUIVADO.md` | OBSOLETO | `archive/obsoletos/2026-12/reports/ARQUIVADO.md` | det |\n"
+        "| `2026-12-20T17:48:00-03:00` | `skills/sub-arquivado` | submodulo arquivado | ARQUIVADO_GITHUB | curadoria-i8 |\n",
         encoding="utf-8",
     )
     doc = tmp_path / "reports" / "VIVO.md"
@@ -115,7 +116,7 @@ def test_record_gate_isenta_caminho_registrado_na_lapide(tmp_path, monkeypatch):
     doc.write_text(
         "---\nid: vivo\ntipo: registro\nescopo: Site\nautor: g\ncriado_em: 2026-12-20\n"
         "verificado: [ok]\nnao_verificado: []\n---\n\n"
-        "Ver `reports/ARQUIVADO.md` e `reports/INEXISTENTE.md`.\n",
+        "Ver `reports/ARQUIVADO.md`, `skills/sub-arquivado/src/a.ts` e `reports/INEXISTENTE.md`.\n",
         encoding="utf-8",
     )
     monkeypatch.setattr(record_gate, "RAIZ", tmp_path)

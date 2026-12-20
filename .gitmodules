@@ -6,21 +6,9 @@
 	path = skills/Stitch
 	url = https://github.com/RaphaelVitoi/stitch.git
 	ignore = dirty
-[submodule "skills/exa-mcp-server"]
-	path = skills/exa-mcp-server
-	url = https://github.com/RaphaelVitoi/exa-mcp-server.git
-	ignore = dirty
-[submodule "skills/gemini-cli-jules"]
-	path = skills/gemini-cli-jules
-	url = https://github.com/RaphaelVitoi/jules.git
-	ignore = dirty
 [submodule "skills/gemini-cli-security"]
 	path = skills/gemini-cli-security
 	url = https://github.com/RaphaelVitoi/security.git
-	ignore = dirty
-[submodule "skills/gemini-deep-research"]
-	path = skills/gemini-deep-research
-	url = https://github.com/RaphaelVitoi/gemini-cli-deep-research.git
 	ignore = dirty
 [submodule "skills/gemini-supermemory"]
 	path = skills/gemini-supermemory

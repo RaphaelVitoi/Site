@@ -308,7 +308,7 @@
           "nome": "Exa",
           "tipo": "cloud-agent",
           "status": "vigente",
-          "fonte": "skills/exa-mcp-server"
+          "fonte": ".agents/skills/exa-search-engine/SKILL.md"
         },
         {
           "nome": "Stitch",
