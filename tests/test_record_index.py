@@ -1099,3 +1099,146 @@ def test_ancestral_cache_equivale_ao_git_direto(tmp_path):
         sem_cache = record_index._ancestral(candidato, tmp_path, ancestrais=None)
         assert com_cache is esperado
         assert com_cache is sem_cache
+
+
+def _setup_lote(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rev_yaml: str) -> tuple[list[str], list[str]]:
+    reports = tmp_path / "reports"
+    reports.mkdir(exist_ok=True)
+    (reports / "R1.md").write_text(
+        "---\nid: r1\ntipo: registro\nescopo: Site\nautor: gemini\n"
+        "criado_em: 2026-12-01\ncaminhos:\n  - a.py\n  - b.py\n"
+        "verificado:\n  - ok\nnao_verificado:\n  - nada\n---\n",
+        encoding="utf-8",
+    )
+    (reports / "R2.md").write_text(
+        "---\nid: r2\ntipo: registro\nescopo: Site\nautor: gemini\n"
+        "criado_em: 2026-12-02\ncaminhos:\n  - a.py\n  - c.py\n"
+        "verificado:\n  - ok\nnao_verificado:\n  - nada\n---\n",
+        encoding="utf-8",
+    )
+    (reports / "REV.md").write_text(
+        "---\nid: rev\ntipo: registro\nescopo: Site\nautor: gemini\n"
+        "criado_em: 2026-12-20\nverificado:\n  - ok\nnao_verificado:\n  - nada\n"
+        f"{rev_yaml}---\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(record_gate, "RAIZ", tmp_path)
+    monkeypatch.setattr(record_gate, "arquivos_em_stage", lambda: ["a.py", "reports/REV.md"])
+    monkeypatch.setattr(
+        record_gate,
+        "_git",
+        lambda *a: "reports/R1.md\nreports/R2.md\n" if a[:1] == ("ls-files",) else "",
+    )
+    return record_gate.verificar()
+
+
+def test_revisoes_de_ancora_em_lote_aceita_grupo_valido(tmp_path, monkeypatch):
+    rev_yaml = (
+        "revisoes_de_ancora:\n"
+        "  - registros: [r1, r2]\n"
+        "    caminhos: [a.py]\n"
+        "    parecer: mudanca compativel preservando ancoras\n"
+    )
+    erros, _ = _setup_lote(tmp_path, monkeypatch, rev_yaml)
+    assert not erros, erros
+
+
+def test_revisoes_de_ancora_em_lote_rejeita_id_inexistente_ou_fantasma_ou_caminho_nao_declarado(tmp_path, monkeypatch):
+    # ID inexistente
+    erros, _ = _setup_lote(
+        tmp_path,
+        monkeypatch,
+        "revisoes_de_ancora:\n  - registros: [r1, nao-existe]\n    caminhos: [a.py]\n    parecer: ok\n",
+    )
+    assert any("inexistente: nao-existe" in e for e in erros), erros
+
+    # ID fantasma (sem caminho em comum com `caminhos`)
+    erros, _ = _setup_lote(
+        tmp_path,
+        monkeypatch,
+        "revisoes_de_ancora:\n  - registros: [r1, r2]\n    caminhos: [b.py]\n    parecer: ok\n",
+    )
+    assert any("r2" in e and "nenhum caminho revisado" in e for e in erros), erros
+
+    # Caminho nao declarado por nenhum registro listado
+    erros, _ = _setup_lote(
+        tmp_path,
+        monkeypatch,
+        "revisoes_de_ancora:\n  - registros: [r1, r2]\n    caminhos: [a.py, z.py]\n    parecer: ok\n",
+    )
+    assert any("z.py" in e for e in erros), erros
+
+    # Ambos `registro` e `registros`
+    erros, _ = _setup_lote(
+        tmp_path,
+        monkeypatch,
+        "revisoes_de_ancora:\n  - registro: r1\n    registros: [r2]\n    caminhos: [a.py]\n    parecer: ok\n",
+    )
+    assert any("nao ambos" in e for e in erros), erros
+
+
+def test_coletar_pendencias_com_cache_equivale_ao_direto(tmp_path, monkeypatch):
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "P1.md").write_text(
+        "---\nid: p1\ntipo: registro\nescopo: Site\nautor: gemini\n"
+        "criado_em: 2026-12-01\nverificado:\n  - ok\nnao_verificado:\n  - nada\n"
+        "pendencias:\n  - id: pend-teste-cache\n    o_que: checar cache\n    dono: gemini\n---\n",
+        encoding="utf-8",
+    )
+    (reports / "P2.md").write_text(
+        "---\nid: p2\ntipo: registro\nescopo: Site\nautor: gemini\n"
+        "criado_em: 2026-12-02\nverificado:\n  - ok\nnao_verificado:\n  - nada\n---\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(record_gate, "RAIZ", tmp_path)
+    monkeypatch.setattr(
+        record_gate, "_git", lambda *a: "reports/P1.md\nreports/P2.md\n" if a[:1] == ("ls-files",) else ""
+    )
+    _, registros_lidos = record_gate._ler_registros_ancorados()
+    direto = record_gate.coletar_pendencias(date(2026, 12, 20))
+    com_cache = record_gate.coletar_pendencias(date(2026, 12, 20), registros_lidos=registros_lidos)
+    assert com_cache == direto
+    assert len(com_cache[0]) == 1
+    assert com_cache[0][0]["id"] == "pend-teste-cache"
+
+
+def test_imprimir_avisos_agrupa_dois_ou_mais_nao_vigentes(capsys):
+    avisos = [
+        "reports/A.md (SUSPEITO, config_medida divergente -- python: '3.14.9') ancora ['x.py']. Nao bloqueia: registro nao vigente.",
+        "reports/B.md (SUSPEITO, config_medida divergente -- python: '3.14.9') ancora ['x.py']. Nao bloqueia: registro nao vigente.",
+    ]
+    record_gate._imprimir_avisos(avisos)
+    saida = capsys.readouterr().out
+    assert "[2] SUSPEITO -- config_medida divergente -- python: '3.14.9'" in saida
+    assert "reports/A.md" in saida
+    assert "reports/B.md" in saida
+    assert "--plano-reconciliacao" in saida
+
+
+def test_gerar_plano_reconciliacao_produz_yaml_agrupado_e_supersede(tmp_path, monkeypatch):
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    for nome, extra in (
+        ("V1.md", ""),
+        ("V2.md", ""),
+        ("S1.md", "config_medida:\n  python: '3.14.9'\n"),
+    ):
+        (reports / nome).write_text(
+            f"---\nid: {nome[:-3].lower()}\ntipo: registro\nescopo: Site\nautor: gemini\n"
+            f"criado_em: 2026-12-01\ncaminhos:\n  - a.py\n{extra}"
+            "verificado:\n  - ok\nnao_verificado:\n  - nada\n---\n",
+            encoding="utf-8",
+        )
+    monkeypatch.setattr(record_gate, "RAIZ", tmp_path)
+    monkeypatch.setattr(record_gate, "arquivos_em_stage", lambda: ["a.py"])
+    monkeypatch.setattr(
+        record_gate,
+        "_git",
+        lambda *a: "reports/V1.md\nreports/V2.md\nreports/S1.md\n" if a[:1] == ("ls-files",) else "",
+    )
+    plano = record_gate.gerar_plano_reconciliacao(date(2026, 12, 20))
+    parsed = yaml.safe_load(plano)
+    assert parsed["revisoes_de_ancora"][0]["registros"] == ["v1", "v2"]
+    assert parsed["revisoes_de_ancora"][0]["caminhos"] == ["a.py"]
+    assert parsed["supersede"] == ["s1"]

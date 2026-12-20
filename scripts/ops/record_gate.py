@@ -23,6 +23,7 @@ divida preexistente e portao que se desliga na primeira semana.
 
 from __future__ import annotations
 
+import argparse
 from collections.abc import Iterator
 import contextlib
 from datetime import date
@@ -49,6 +50,9 @@ if str(RAIZ) not in sys.path:
 from scripts.ops.record_index import (  # noqa: E402
     OBSOLETO,
     VIGENTE,
+    YAML_LOADER,
+    _AncestraisHead,
+    _carregar_ancestrais_head,
     avaliar_registro,
     conferir_config_medida,
     estado_de,
@@ -654,10 +658,18 @@ def _acumular_pendencias(fm: dict, rel: str, declaradas: dict[str, dict], resolv
     resolvidas.update(_resolvidas_de(fm))
 
 
-def _varrer_pendencias_do_corpus() -> tuple[dict[str, dict], set[str]]:
+def _varrer_pendencias_do_corpus(
+    registros_lidos: list[tuple[str, dict]] | None = None,
+) -> tuple[dict[str, dict], set[str]]:
     declaradas: dict[str, dict] = {}
     resolvidas: set[str] = set()
+    if registros_lidos is not None:
+        for rel, fm in registros_lidos:
+            _acumular_pendencias(fm, rel, declaradas, resolvidas)
+        return declaradas, resolvidas
     for rel, texto in _corpus_do_indice():
+        if "pendencias" not in texto:
+            continue
         fm, _ = ler_frontmatter_de_texto(texto)
         if not fm:
             continue
@@ -676,7 +688,10 @@ def _pendencias_abertas(declaradas: dict[str, dict], resolvidas: set[str], hoje:
     return abertas
 
 
-def coletar_pendencias(hoje: date | None = None) -> tuple[list[dict], list[str]]:
+def coletar_pendencias(
+    hoje: date | None = None,
+    registros_lidos: list[tuple[str, dict]] | None = None,
+) -> tuple[list[dict], list[str]]:
     """Tarefas declaradas e ainda nao encerradas, varrendo o corpus inteiro.
 
     MEDIDO EM 2026-09-12, e esta e a origem da funcao. Uma recomendacao escrita
@@ -699,7 +714,7 @@ def coletar_pendencias(hoje: date | None = None) -> tuple[list[dict], list[str]]
     declaracao malformada, porque ai o portao nao consegue nem exibi-la.
     """
     hoje = hoje or date.today()
-    declaradas, resolvidas = _varrer_pendencias_do_corpus()
+    declaradas, resolvidas = _varrer_pendencias_do_corpus(registros_lidos=registros_lidos)
     abertas = _pendencias_abertas(declaradas, resolvidas, hoje)
     return abertas, sorted(resolvidas - set(declaradas))
 
@@ -766,9 +781,9 @@ def _verificar_frontmatters(registros_em_stage: list[str], hoje: date, ambiente:
 
 def _revisoes_em_stage(
     registros_em_stage: list[str], erros: list[str]
-) -> tuple[set[str], list[tuple[str, str, set[str], str]]]:
+) -> tuple[set[str], list[tuple[str, list[str], set[str], str, bool]]]:
     supersedidos_em_stage: set[str] = set()
-    revisoes_candidatas: list[tuple[str, str, set[str], str]] = []
+    revisoes_candidatas: list[tuple[str, list[str], set[str], str, bool]] = []
     for rel in registros_em_stage:
         texto = texto_como_vai_ao_commit(rel)
         if texto:
@@ -791,29 +806,90 @@ def _ler_registros_ancorados() -> tuple[dict[str, tuple[str, dict]], list[tuple[
     return registros_por_id, registros_lidos
 
 
-def _aceitar_revisoes(
-    revisoes_candidatas: list[tuple[str, str, set[str], str]],
+def _aceitar_revisao_unica(
+    origem: str,
+    registro_id: str,
+    caminhos_revisados: set[str],
     registros_por_id: dict[str, tuple[str, dict]],
+    revisoes_aceitas: dict[str, set[str]],
     erros: list[str],
-) -> dict[str, set[str]]:
-    revisoes_aceitas: dict[str, set[str]] = {}
-    for origem, registro_id, caminhos_revisados, _parecer in revisoes_candidatas:
+) -> None:
+    alvo = registros_por_id.get(registro_id)
+    if alvo is None:
+        erros.append(f"{origem}: revisoes_de_ancora declara registro inexistente: {registro_id}.")
+        return
+    alvo_rel, alvo_fm = alvo
+    caminhos_declarados = alvo_fm.get("caminhos") or []
+    if isinstance(caminhos_declarados, str):
+        caminhos_declarados = [caminhos_declarados]
+    nao_declarados = sorted(caminhos_revisados - set(caminhos_declarados))
+    if nao_declarados:
+        erros.append(
+            f"{origem}: revisoes_de_ancora para {registro_id} cita caminho nao declarado em "
+            f"{alvo_rel}: {nao_declarados}."
+        )
+        return
+    revisoes_aceitas.setdefault(registro_id, set()).update(caminhos_revisados)
+
+
+def _aceitar_revisao_lote(
+    origem: str,
+    registro_ids: list[str],
+    caminhos_revisados: set[str],
+    registros_por_id: dict[str, tuple[str, dict]],
+    revisoes_aceitas: dict[str, set[str]],
+    erros: list[str],
+) -> None:
+    uniao_declarados: set[str] = set()
+    validos: list[tuple[str, set[str]]] = []
+    falhou = False
+    for registro_id in registro_ids:
         alvo = registros_por_id.get(registro_id)
         if alvo is None:
             erros.append(f"{origem}: revisoes_de_ancora declara registro inexistente: {registro_id}.")
+            falhou = True
             continue
         alvo_rel, alvo_fm = alvo
         caminhos_declarados = alvo_fm.get("caminhos") or []
         if isinstance(caminhos_declarados, str):
             caminhos_declarados = [caminhos_declarados]
-        nao_declarados = sorted(caminhos_revisados - set(caminhos_declarados))
-        if nao_declarados:
+        declarados_set = set(caminhos_declarados)
+        intersecao = caminhos_revisados & declarados_set
+        if not intersecao:
             erros.append(
-                f"{origem}: revisoes_de_ancora para {registro_id} cita caminho nao declarado em "
-                f"{alvo_rel}: {nao_declarados}."
+                f"{origem}: revisoes_de_ancora em lote lista {registro_id} ({alvo_rel}), "
+                "mas nenhum caminho revisado foi declarado por esse registro."
             )
+            falhou = True
             continue
-        revisoes_aceitas.setdefault(registro_id, set()).update(caminhos_revisados)
+        uniao_declarados.update(declarados_set)
+        validos.append((registro_id, intersecao))
+    nao_cobertos = sorted(caminhos_revisados - uniao_declarados)
+    if nao_cobertos:
+        erros.append(
+            f"{origem}: revisoes_de_ancora em lote cita caminho nao declarado por nenhum registro "
+            f"listado: {nao_cobertos}."
+        )
+        falhou = True
+    if falhou:
+        return
+    for registro_id, intersecao in validos:
+        revisoes_aceitas.setdefault(registro_id, set()).update(intersecao)
+
+
+def _aceitar_revisoes(
+    revisoes_candidatas: list[tuple[str, list[str], set[str], str, bool]],
+    registros_por_id: dict[str, tuple[str, dict]],
+    erros: list[str],
+) -> dict[str, set[str]]:
+    revisoes_aceitas: dict[str, set[str]] = {}
+    for origem, registro_ids, caminhos_revisados, _parecer, em_lote in revisoes_candidatas:
+        if em_lote:
+            _aceitar_revisao_lote(origem, registro_ids, caminhos_revisados, registros_por_id, revisoes_aceitas, erros)
+        else:
+            _aceitar_revisao_unica(
+                origem, registro_ids[0], caminhos_revisados, registros_por_id, revisoes_aceitas, erros
+            )
     return revisoes_aceitas
 
 
@@ -901,7 +977,7 @@ def _verificar_frontmatter(rel: str, hoje: date, ambiente: dict, erros: list[str
     # --- G1. o bloco tem de ser YAML de verdade ---------------------------
     bruto = texto.split("\n---", 2)[0][3:]
     try:
-        fm = yaml.safe_load(bruto)
+        fm = yaml.load(bruto, Loader=YAML_LOADER)  # noqa: S506 -- Record-Id: registro-2026-12-20-otimizacao-record-gate-e-reconciliacao-lote (CSafeLoader/SafeLoader estrito)
     except yaml.YAMLError as e:
         marca = getattr(e, "problem_mark", None)
         onde = f" (linha {marca.line + 1} do frontmatter)" if marca else ""
@@ -940,17 +1016,40 @@ def _verificar_frontmatter(rel: str, hoje: date, ambiente: dict, erros: list[str
 
 
 def _coletar_revisao(
-    rel: str, indice: int, revisao: object, revisoes_candidatas: list[tuple[str, str, set[str], str]], erros: list[str]
+    rel: str,
+    indice: int,
+    revisao: object,
+    revisoes_candidatas: list[tuple[str, list[str], set[str], str, bool]],
+    erros: list[str],
 ) -> None:
     if not isinstance(revisao, dict):
         erros.append(f"{rel}: revisoes_de_ancora[{indice}] deve ser um mapa.")
         return
     registro = revisao.get("registro")
+    registros = revisao.get("registros")
     caminhos = revisao.get("caminhos")
     parecer = revisao.get("parecer")
-    if not isinstance(registro, str) or not registro.strip():
-        erros.append(f"{rel}: revisoes_de_ancora[{indice}].registro deve ser um id nao vazio.")
+    tem_unico = registro is not None
+    tem_lote = registros is not None
+    if tem_unico and tem_lote:
+        erros.append(f"{rel}: revisoes_de_ancora[{indice}] deve declarar 'registro' OU 'registros', nao ambos.")
         return
+    if tem_lote:
+        if (
+            not isinstance(registros, list)
+            or not registros
+            or any(not isinstance(item, str) or not item.strip() for item in registros)
+        ):
+            erros.append(f"{rel}: revisoes_de_ancora[{indice}].registros deve ser uma lista nao vazia de ids.")
+            return
+        ids_alvo = [item.strip() for item in registros]
+        em_lote = True
+    else:
+        if not isinstance(registro, str) or not registro.strip():
+            erros.append(f"{rel}: revisoes_de_ancora[{indice}].registro deve ser um id nao vazio.")
+            return
+        ids_alvo = [registro.strip()]
+        em_lote = False
     if (
         not isinstance(caminhos, list)
         or not caminhos
@@ -961,11 +1060,14 @@ def _coletar_revisao(
     if not isinstance(parecer, str) or not parecer.strip():
         erros.append(f"{rel}: revisoes_de_ancora[{indice}].parecer deve explicar a revisao.")
         return
-    revisoes_candidatas.append((rel, registro.strip(), set(caminhos), parecer.strip()))
+    revisoes_candidatas.append((rel, ids_alvo, set(caminhos), parecer.strip(), em_lote))
 
 
 def _coletar_revisoes(
-    rel: str, revisoes: list, revisoes_candidatas: list[tuple[str, str, set[str], str]], erros: list[str]
+    rel: str,
+    revisoes: list,
+    revisoes_candidatas: list[tuple[str, list[str], set[str], str, bool]],
+    erros: list[str],
 ) -> None:
     for indice, revisao in enumerate(revisoes, start=1):
         _coletar_revisao(rel, indice, revisao, revisoes_candidatas, erros)
@@ -975,7 +1077,7 @@ def _revisoes_do_registro(
     rel: str,
     texto: str,
     supersedidos_em_stage: set[str],
-    revisoes_candidatas: list[tuple[str, str, set[str], str]],
+    revisoes_candidatas: list[tuple[str, list[str], set[str], str, bool]],
     erros: list[str],
 ) -> None:
     fm_stg, _ = ler_frontmatter_de_texto(texto)
@@ -1045,8 +1147,9 @@ def _verificar_estado_ancora(
     hoje: date,
     ambiente: dict,
     avisos: list[str],
+    ancestrais: _AncestraisHead | None = None,
 ) -> str | None:
-    motivos, ancestral, _ = avaliar_registro(fm, RAIZ, hoje, ambiente, caminho=rel)
+    motivos, ancestral, _ = avaliar_registro(fm, RAIZ, hoje, ambiente, caminho=rel, ancestrais=ancestrais)
     estado = estado_de(motivos, ancestral, aposentado)
     if estado == OBSOLETO:
         # Aposentado e decisao ja tomada: o registro saiu de vigor por `supersede`
@@ -1104,8 +1207,8 @@ def _verificar_itens_pendencias(rel: str, bruto: list | None, erros: list[str]) 
         _verificar_item_pendencia(rel, indice, item, erros)
 
 
-def verificar(hoje: date | None = None) -> tuple[list[str], list[str]]:
-    """Devolve (erros, avisos)."""
+def _verificar_detalhado(hoje: date | None = None) -> tuple[list[str], list[str], list[tuple[str, dict]]]:
+    """Devolve (erros, avisos, registros_lidos) reaproveitando um unico parse do corpus."""
     hoje = hoje or date.today()
     erros: list[str] = []
     avisos: list[str] = []
@@ -1116,30 +1219,11 @@ def verificar(hoje: date | None = None) -> tuple[list[str], list[str]]:
 
     _verificar_frontmatters(registros_em_stage, hoje, ambiente, erros)
 
-    # --- G2. ancora interna: caminho DECLARADO que o commit toca --------------
-    # Ancora e o campo `caminhos:`, nunca a prosa. Inferir da prosa travaria o
-    # repositorio: os handoffs citam nexus.py, e todo commit em nexus.py
-    # exigiria superseder o handoff.
-    #
-    # Uma auditoria central pode declarar `revisoes_de_ancora` para reconciliar
-    # diversos registros historicos sem reescreve-los. Nao e uma dispensa: cada
-    # item precisa apontar o id existente, cobrir somente caminhos que aquele
-    # registro declarou e explicar o parecer. A cobertura continua limitada aos
-    # caminhos efetivamente tocados neste commit.
-    #
-    # Num merge, "tocado neste commit" exclui o que veio pronto de um dos pais:
-    # ver `caminhos_herdados_de_merge`. Fora de um merge o conjunto e vazio e
-    # esta linha nao muda nada.
     tocados = set(em_stage) - caminhos_herdados_de_merge()
     supersedidos_em_stage, revisoes_candidatas = _revisoes_em_stage(registros_em_stage, erros)
 
     registros_por_id, registros_lidos = _ler_registros_ancorados()
-
     revisoes_aceitas = _aceitar_revisoes(revisoes_candidatas, registros_por_id, erros)
-
-    # G2 so BLOQUEIA registro VIGENTE (Tier 0, 2026-09-13). SUSPEITO e OBSOLETO ja
-    # nao sao fonte confiavel pelo proprio indice: viram AVISO. Medido antes: 34
-    # revisoes obrigatorias num dia, 1 delas sobre registro VIGENTE.
     aposentados = _registros_aposentados(registros_lidos)
 
     ancorados: set[str] = set()
@@ -1150,6 +1234,8 @@ def verificar(hoje: date | None = None) -> tuple[list[str], list[str]]:
     so_cresceram = jsonl_que_so_cresceram(comuns)
     transversais = manifestos_transversais_tocados(comuns)
 
+    ancestrais: _AncestraisHead | None = None
+    ancestrais_carregado = False
     crescidos_acumulados: dict[tuple[str, ...], list[str]] = {}
     for rel, fm, doc_id, atingidos in _ancoras_atingidas(registros_lidos, supersedidos_em_stage, tocados):
         pendentes = _ancoras_pendentes(
@@ -1164,31 +1250,22 @@ def verificar(hoje: date | None = None) -> tuple[list[str], list[str]]:
         )
         if not pendentes:
             continue
-        erro = _verificar_estado_ancora(rel, fm, pendentes, doc_id in aposentados, hoje, ambiente, avisos)
+        if not ancestrais_carregado:
+            ancestrais = _carregar_ancestrais_head(RAIZ)
+            ancestrais_carregado = True
+        erro = _verificar_estado_ancora(
+            rel, fm, pendentes, doc_id in aposentados, hoje, ambiente, avisos, ancestrais=ancestrais
+        )
         if erro:
             erros.append(erro)
     _emitir_avisos_crescidos(crescidos_acumulados, avisos)
 
-    # --- G6. referencia morta em documento que PRESCREVE ----------------------
-    # Tres precedentes nesta base, nenhum detectado por nada: a secao 1 do
-    # CLAUDE.md canonico declarava um AGENTS.md inexistente; o README do
-    # hybrid_router apontava para a copia da raiz e para o .venv errado; o fork
-    # do AGENTS.md dizia que os agentes moram em .Codex/agents.
     _verificar_referencias(em_stage, erros)
-
-    # --- G6b. o commit apaga ou move o que um documento prescritivo cita ------
     erros.extend(citacoes_ao_que_o_commit_remove(em_stage))
-
-    # --- G5b. ampliacao de ACL/CORS/origem ------------------------------------
     _verificar_ampliacoes(em_stage, erros)
-
-    # --- G8. pendencia declarada tem de ser LEGIVEL --------------------------
-    # Existir pendencia aberta nunca bloqueia -- ver coletar_pendencias. O que
-    # bloqueia e declaracao que o portao nao consegue exibir, porque pendencia
-    # invisivel e exatamente o defeito que o campo existe para corrigir.
     _verificar_pendencias(registros_em_stage, erros)
 
-    _, orfas = coletar_pendencias(hoje)
+    _, orfas = coletar_pendencias(hoje, registros_lidos=registros_lidos)
     if orfas:
         erros.append(
             "pendencias_resolvidas aponta id que nunca foi declarado: "
@@ -1196,7 +1273,77 @@ def verificar(hoje: date | None = None) -> tuple[list[str], list[str]]:
             + ". Encerrar o que nao existe esconde o que existe."
         )
 
+    return erros, avisos, registros_lidos
+
+
+def verificar(hoje: date | None = None) -> tuple[list[str], list[str]]:
+    """Devolve (erros, avisos)."""
+    erros, avisos, _ = _verificar_detalhado(hoje)
     return erros, avisos
+
+
+def gerar_plano_reconciliacao(hoje: date | None = None) -> str:
+    """Gera YAML compacto pronto para colar com revisoes em lote e supersedes sugeridos."""
+    hoje = hoje or date.today()
+    em_stage = arquivos_em_stage()
+    if not em_stage:
+        return "# Nada em stage.\n"
+    ambiente = resolvedores_de_ambiente(RAIZ)
+    registros_em_stage = [r for r in em_stage if _e_registro(r)]
+    tocados = set(em_stage) - caminhos_herdados_de_merge()
+    erros_tmp: list[str] = []
+    supersedidos_em_stage, revisoes_candidatas = _revisoes_em_stage(registros_em_stage, erros_tmp)
+    registros_por_id, registros_lidos = _ler_registros_ancorados()
+    revisoes_aceitas = _aceitar_revisoes(revisoes_candidatas, registros_por_id, erros_tmp)
+    aposentados = _registros_aposentados(registros_lidos)
+
+    ancorados: set[str] = set()
+    for _rel, fm_anc in registros_lidos:
+        dec = fm_anc.get("caminhos") or []
+        ancorados.update(str(c) for c in ([dec] if isinstance(dec, str) else dec))
+    comuns = sorted(ancorados & tocados)
+    so_cresceram = jsonl_que_so_cresceram(comuns)
+    transversais = manifestos_transversais_tocados(comuns)
+    ancestrais = _carregar_ancestrais_head(RAIZ)
+
+    grupos_vigentes: dict[tuple[str, ...], list[str]] = {}
+    suspeitos: list[tuple[str, str]] = []
+    for rel, fm, doc_id, atingidos in _ancoras_atingidas(registros_lidos, supersedidos_em_stage, tocados):
+        pendentes = sorted(set(atingidos) - revisoes_aceitas.get(doc_id, set()) - so_cresceram - transversais)
+        if not pendentes:
+            continue
+        motivos, ancestral, _ = avaliar_registro(fm, RAIZ, hoje, ambiente, caminho=rel, ancestrais=ancestrais)
+        estado = estado_de(motivos, ancestral, doc_id in aposentados)
+        if estado == VIGENTE:
+            grupos_vigentes.setdefault(tuple(pendentes), []).append(doc_id or rel)
+        elif estado != OBSOLETO:
+            motivo = motivos[0] if motivos else "nao vigente"
+            suspeitos.append((doc_id or rel, motivo))
+
+    linhas: list[str] = []
+    if grupos_vigentes:
+        linhas.append("revisoes_de_ancora:")
+        for caminhos_chave, ids in sorted(grupos_vigentes.items()):
+            ids_ord = sorted(ids)
+            if len(ids_ord) == 1:
+                linhas.append(f"- registro: {ids_ord[0]}")
+            else:
+                linhas.append("- registros:")
+                for rid in ids_ord:
+                    linhas.append(f"  - {rid}")
+            linhas.append("  caminhos:")
+            for cam in caminhos_chave:
+                linhas.append(f"  - {cam}")
+            linhas.append('  parecer: "<descreva por que a mudanca preserva ou ajusta as ancoras>"')
+    if suspeitos:
+        if linhas:
+            linhas.append("")
+        linhas.append("supersede:")
+        for rid, motivo in sorted(suspeitos):
+            linhas.append(f"- {rid}  # {motivo}")
+    if not linhas:
+        return "# Nenhuma ancora VIGENTE ou SUSPEITO pendente para os arquivos em stage.\n"
+    return "\n".join(linhas) + "\n"
 
 
 # O aviso tem a forma `{rel} ({estado}, {motivo}) ancora {pendentes}. ...` e o
@@ -1228,11 +1375,8 @@ def _resumir_nao_vigentes(nao_vigentes: list[str]) -> None:
         print(f"      - {a}")
     if grupos:
         print(
-            "      Cada linha e um registro cuja ancora foi tocada neste commit: abra-o, "
-            "classifique e decida -- reconciliar (metadata, `commit:` ou `supersede`) ou "
-            "declarar pendencia. Aviso nao respondido reincide em todo commit; nao e "
-            "silencio. O conjunto encolhe por reconciliacao de auditoria, nunca por "
-            "edicao casual de registro publicado."
+            "      Plano YAML em lote: `python scripts/ops/record_gate.py --plano-reconciliacao`. "
+            "Aviso nao respondido reincide em todo commit; reconcilie por `supersede` ou auditoria."
         )
 
 
@@ -1246,7 +1390,7 @@ def _imprimir_avisos(avisos: list[str]) -> None:
 
     if not nao_vigentes:
         return
-    if len(nao_vigentes) > 5:
+    if len(nao_vigentes) >= 2:
         _resumir_nao_vigentes(nao_vigentes)
         return
     for a in nao_vigentes:
@@ -1260,18 +1404,30 @@ def _imprimir_erros(erros: list[str]) -> None:
     print("\nNao contorne. A governanca proibe bypass: investigue o achado.\n")
 
 
-def main() -> int:
-    if not arquivos_em_stage():
-        # MEDIDO EM 2026-09-12, logo depois de a SS9.2 entrar em vigor. A lista de
-        # pendencias morava DEPOIS deste retorno, entao o comando que o proprio
-        # CLAUDE.md manda rodar ao comecar o trabalho -- quando, por definicao, nada
-        # esta em stage -- devolvia "Nada em stage" e escondia as tarefas abertas.
-        # Era a invisibilidade da SS9.2 reencenada no instrumento que a corrige.
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Portao de registro e ancoras (M.O. 13.F)")
+    parser.add_argument("--saude", action="store_true", help="exibe saude da malha e pendencias abertas")
+    parser.add_argument(
+        "--plano-reconciliacao",
+        action="store_true",
+        help="gera YAML compacto de revisoes_de_ancora em lote e supersedes sugeridos para o stage atual",
+    )
+    args = parser.parse_args([] if argv is None else argv)
+
+    if args.plano_reconciliacao:
+        print(gerar_plano_reconciliacao(), end="")
+        return 0
+    if args.saude:
+        _imprimir_pendencias()
+        return 0
+
+    em_stage = arquivos_em_stage()
+    if not em_stage:
         print("[REGISTRO] Nada em stage. Nada a verificar.")
         _imprimir_pendencias()
         return 0
 
-    erros, avisos = verificar()
+    erros, avisos, registros_lidos = _verificar_detalhado()
 
     print()
     print("=" * 70)
@@ -1284,12 +1440,12 @@ def main() -> int:
         _imprimir_erros(erros)
         return 1
 
-    print(f"\nAPROVADO. Registros e origens integros em {len(arquivos_em_stage())} arquivo(s) em stage.")
-    _imprimir_pendencias()
+    print(f"\nAPROVADO. Registros e origens integros em {len(em_stage)} arquivo(s) em stage.")
+    _imprimir_pendencias(registros_lidos=registros_lidos)
     return 0
 
 
-def _imprimir_pendencias() -> None:
+def _imprimir_pendencias(registros_lidos: list[tuple[str, dict]] | None = None) -> None:
     """Exibe as tarefas abertas e o que parou de rodar. Nao decide nada -- so impede que sumam.
 
     A saude da malha entra AQUI, e nao num canal proprio, por medicao de 2026-09-17: a auditoria de calibracao
@@ -1299,7 +1455,7 @@ def _imprimir_pendencias() -> None:
     parado. Criar um segundo lugar nasceria com o defeito que ele corrigiria.
     """
     _imprimir_saude()
-    _listar_pendencias()
+    _listar_pendencias(registros_lidos=registros_lidos)
 
 
 def _imprimir_saude() -> None:
@@ -1314,8 +1470,8 @@ def _imprimir_saude() -> None:
         print("   Nao verificado nunca e aprovado. Rode `python scripts/ops/saude_da_malha.py` para o erro completo.\n")
 
 
-def _listar_pendencias() -> None:
-    abertas, _ = coletar_pendencias()
+def _listar_pendencias(registros_lidos: list[tuple[str, dict]] | None = None) -> None:
+    abertas, _ = coletar_pendencias(registros_lidos=registros_lidos)
     if not abertas:
         print("\n[PENDENCIAS] Nenhuma tarefa aberta declarada no corpus.\n")
         return
@@ -1331,4 +1487,4 @@ def _listar_pendencias() -> None:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

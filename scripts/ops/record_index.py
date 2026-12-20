@@ -56,6 +56,8 @@ from typing import Any
 
 import yaml  # type: ignore[import-untyped]
 
+YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 RAIZ = Path(__file__).resolve().parents[2]  # .../Site
 DESTINO = RAIZ / "data" / "RECORD_INDEX.json"
 DIRETORIOS_DE_REGISTRO = ("docs", "reports")
@@ -106,7 +108,7 @@ def ler_frontmatter_de_texto(texto: str) -> tuple[dict[str, Any] | None, str]:
     bruto = partes[0][3:]
     corpo = partes[1] if len(partes) == 2 else partes[1] + partes[2]
     try:
-        dados = yaml.safe_load(bruto)
+        dados = yaml.load(bruto, Loader=YAML_LOADER)  # noqa: S506 -- Record-Id: registro-2026-12-20-otimizacao-record-gate-e-reconciliacao-lote (CSafeLoader/SafeLoader estrito)
     except yaml.YAMLError:
         return None, corpo
     return (dados if isinstance(dados, dict) else None), corpo
