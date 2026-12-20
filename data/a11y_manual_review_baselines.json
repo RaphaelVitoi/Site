@@ -3,10 +3,10 @@
  "proposito": "Decisoes humanas de acessibilidade que o axe-core nao consegue resolver automaticamente. Uma aprovacao e estritamente vinculada a regra, aos alvos e ao SHA-256 da origem; qualquer divergencia expira a decisao e devolve o item para revisao.",
  "reviews": [
   {
-   "id": "a11y-color-contrast-grain-overlay-20261117",
+   "id": "a11y-color-contrast-grain-overlay-20261220",
    "status": "approved",
    "decision": "positive",
-   "reviewed_at": "2026-11-17",
+   "reviewed_at": "2026-12-20",
    "reviewer_authority": "Tier 0 — Raphael Vitoi",
    "rule_id": "color-contrast",
    "target_url": "http://localhost:3000/",
@@ -18,24 +18,35 @@
     "text[x=\"15\"]",
     "text[x=\"310\"]",
     "text[x=\"185.39999999999998\"]",
+    ".hover\\:shadow-\\[0_6px_20px_rgba\\(176\\,148\\,96\\,0\\.08\\)\\].hover\\:border-\\[var\\(--color-light-text-accent\\)\\]\\/60[href$=\"enciclopedia\"] > .gap-3\\.5.items-center.flex > div:nth-child(2) > .tracking-\\[0\\.08em\\].font-mono.text-xs",
+    ".hover\\:shadow-\\[0_6px_20px_rgba\\(176\\,148\\,96\\,0\\.08\\)\\].hover\\:border-\\[var\\(--color-light-text-accent\\)\\]\\/60[href$=\"enciclopedia\"] > .gap-3\\.5.items-center.flex > div:nth-child(2) > .font-serif.text-xs.text-light-text-muted",
+    ".hover\\:shadow-\\[0_6px_20px_rgba\\(176\\,148\\,96\\,0\\.08\\)\\].hover\\:border-\\[var\\(--color-light-text-accent\\)\\]\\/60[href$=\"canonico\"] > .gap-3\\.5.items-center.flex > div:nth-child(2) > .tracking-\\[0\\.08em\\].font-mono.text-xs",
+    ".hover\\:shadow-\\[0_6px_20px_rgba\\(176\\,148\\,96\\,0\\.08\\)\\].hover\\:border-\\[var\\(--color-light-text-accent\\)\\]\\/60[href$=\"canonico\"] > .gap-3\\.5.items-center.flex > div:nth-child(2) > .font-serif.text-xs.text-light-text-muted",
+    ".hover\\:shadow-\\[0_6px_20px_rgba\\(176\\,148\\,96\\,0\\.08\\)\\].hover\\:border-\\[var\\(--color-light-text-accent\\)\\]\\/60[href$=\"aulas\"] > .gap-3\\.5.items-center.flex > div:nth-child(2) > .tracking-\\[0\\.08em\\].font-mono.text-xs",
+    ".hover\\:shadow-\\[0_6px_20px_rgba\\(176\\,148\\,96\\,0\\.08\\)\\].hover\\:border-\\[var\\(--color-light-text-accent\\)\\]\\/60[href$=\"aulas\"] > .gap-3\\.5.items-center.flex > div:nth-child(2) > .font-serif.text-xs.text-light-text-muted",
+    "a[href$=\"templo\"] > .gap-3\\.5.items-center.flex > div:nth-child(2) > .tracking-\\[0\\.08em\\].font-mono.text-xs",
+    "a[href$=\"templo\"] > .gap-3\\.5.items-center.flex > div:nth-child(2) > .font-serif.text-xs.text-light-text-muted",
     ".text-\\[clamp\\(1\\.75rem\\,4vw\\,2\\.5rem\\)\\]",
     ".ml-1\\.5",
     ".mt-3",
     ".text-\\[0\\.8rem\\]",
     ".inline-block",
-    "a[href$=\"icm-masterclass\"]",
-    ".hover\\:text-emerald-700",
+    ".hover\\:text-\\[var\\(--color-light-text-main\\)\\].min-w-11[href$=\"aulas\"]",
+    ".hover\\:text-emerald-700.min-w-11[href$=\"simulador\"]",
     ".hover\\:text-rose-700",
-    ".hover\\:text-indigo-700[href$=\"gto-cfr\"]",
-    ".gap-x-10 > .hover\\:text-\\[var\\(--color-light-text-main\\)\\][href$=\"biblioteca\"]",
-    ".hover\\:text-indigo-700[href$=\"analytics\"]",
-    ".gap-x-10 > .hover\\:text-\\[var\\(--color-light-text-main\\)\\][href$=\"quem-sou\"]",
-    ".m-0",
+    ".hover\\:text-indigo-700.min-w-11[href$=\"gto-cfr\"]",
+    ".hover\\:text-cyan-700",
+    ".hover\\:text-amber-700",
+    ".hover\\:text-\\[var\\(--color-light-text-main\\)\\].min-w-11[href$=\"biblioteca\"]",
+    ".hover\\:text-indigo-700.min-w-11[href$=\"enciclopedia\"]",
+    ".hover\\:text-emerald-700.min-w-11[href$=\"benchmark-pmev\"]",
+    ".hover\\:text-\\[var\\(--color-light-text-main\\)\\].min-w-11[href$=\"quem-sou\"]",
+    ".pt-10 > .m-0",
     ".m-0 > .text-\\[var\\(--color-light-text-main\\)\\]",
     ".shadow-inner > .text-\\[var\\(--color-light-text-muted\\)\\]"
    ],
    "evidence": {
-    "automated_report": "reports/cwv/cwv_report_20261117_073223.md",
+    "automated_report": "reports/cwv/cwv_report_20261220_094003.md",
     "inspection_artifact": "reports/cwv/axe_color_contrast_inspect.json",
     "reason_for_incomplete": "axe-core nao determina o fundo porque a pagina ganhou overlay decorativo bg-grain (SVG feTurbulence, opacity 3%, mix-blend-multiply, pointer-events-none) em SotaBackground/Footer, e os 3 textos SVG do grafico hero seguem sobre placa clara com rotulos sobrepostos por geometria SVG.",
     "engineering_controls": [
@@ -49,7 +60,8 @@
      "re-vinculacao 2026-11-24 apos fix WCAG AA em page.tsx (bg-[#F5F3EE] no CTA TrueICM.com) e normalizacao canonica LF no SHA-256",
      "re-vinculacao 2026-12-06 apos edicoes nao-alvo em page.tsx (metadata, faixa de 4 pilares e vitrine da Enciclopedia PMev); 18 alvos e overlay bg-grain identicos; axe-core medido em 2026-12-06 (cwv_report_20261206_045140.md) com 0 violacoes",
      "re-vinculacao 2026-12-14 apos refinamento visual KW-04 em page.tsx (sociais h-11 w-11, missao req_e6b70836e91f aprovada pelo Ars); 18 alvos e overlay bg-grain identicos; axe-core medido pela Sentinela em 2026-12-13 (fatia 6 @1280) sem violacoes nos alvos tocados",
-      "re-vinculacao 2026-12-14 apos harmonizacao em page.tsx (R-N02 links-tool min-h-11, R-N03 CTAs Explorar Toda a Biblioteca/Ver a trilha completa min-h-11, R-N07 ritmo home px-6 py-8 sm:p-12 lg:p-16; missao req_9811ed7a4e0e, HOME-FLAG); sha256 LF-normalizado de page.tsx reamarrado para 4c7ca686665676d9005dc026dff7b8bd7c93713ea23542b486530751c58e7f10; 18 alvos e overlay bg-grain identicos"
+     "re-vinculacao 2026-12-14 apos harmonizacao em page.tsx (R-N02 links-tool min-h-11, R-N03 CTAs Explorar Toda a Biblioteca/Ver a trilha completa min-h-11, R-N07 ritmo home px-6 py-8 sm:p-12 lg:p-16; missao req_9811ed7a4e0e, HOME-FLAG); sha256 LF-normalizado de page.tsx reamarrado para 4c7ca686665676d9005dc026dff7b8bd7c93713ea23542b486530751c58e7f10; 18 alvos e overlay bg-grain identicos",
+     "re-endosso humano Tier 0 (Raphael Vitoi) em 2026-12-20 (validade 30 dias, ate 2027-01-19): remedido no perfil isolado Measure (:9226) em cwv_report_20261220_094003.md com 0 violacoes axe e Lighthouse A11y 100/100; 29 alvos color-contrast inconclusivos por overlay bg-grain/background-image/SVG atualizados; sha256 LF page.tsx=4c7ca686665676d9005dc026dff7b8bd7c93713ea23542b486530751c58e7f10"
     ]
    },
    "invalidated_by": [
@@ -61,5 +73,5 @@
    ]
   }
  ],
- "atualizado_em": "2026-12-14T12:49:53-03:00"
+ "atualizado_em": "2026-12-20T09:40:30-03:00"
 }

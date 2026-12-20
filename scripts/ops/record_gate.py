@@ -1002,13 +1002,19 @@ def _ancoras_pendentes(
     so_cresceram: set[str],
     avisos: list[str],
     transversais: set[str] | None = None,
+    crescidos_acumulados: dict[tuple[str, ...], list[str]] | None = None,
 ) -> list[str]:
     pendentes = sorted(set(atingidos) - revisoes_aceitas.get(doc_id, set()))
     if not pendentes:
         return pendentes
     crescidos = [p for p in pendentes if p in so_cresceram]
     if crescidos:
-        avisos.append(f"{rel} ancora {crescidos}: so ganharam linhas no fim. Nao bloqueia: o atestado segue intacto.")
+        if crescidos_acumulados is not None:
+            crescidos_acumulados.setdefault(tuple(crescidos), []).append(rel)
+        else:
+            avisos.append(
+                f"{rel} ancora {crescidos}: so ganharam linhas no fim. Nao bloqueia: o atestado segue intacto."
+            )
         pendentes = [p for p in pendentes if p not in so_cresceram]
     if transversais:
         manif = [p for p in pendentes if p in transversais]
@@ -1016,6 +1022,19 @@ def _ancoras_pendentes(
             avisos.append(f"{rel} ancora manifesto transversal {manif}: aviso sem bloqueio em cascata.")
             pendentes = [p for p in pendentes if p not in transversais]
     return pendentes
+
+
+def _emitir_avisos_crescidos(crescidos_acumulados: dict[tuple[str, ...], list[str]], avisos: list[str]) -> None:
+    for caminhos_chave, rels in sorted(crescidos_acumulados.items()):
+        lista = list(caminhos_chave)
+        if len(rels) == 1:
+            avisos.append(
+                f"{rels[0]} ancora {lista}: so ganharam linhas no fim. Nao bloqueia: o atestado segue intacto."
+            )
+        else:
+            avisos.append(
+                f"{len(rels)} registros ancoram {lista}: so ganharam linhas no fim. Nao bloqueia: o atestado segue intacto."
+            )
 
 
 def _verificar_estado_ancora(
@@ -1131,15 +1150,24 @@ def verificar(hoje: date | None = None) -> tuple[list[str], list[str]]:
     so_cresceram = jsonl_que_so_cresceram(comuns)
     transversais = manifestos_transversais_tocados(comuns)
 
+    crescidos_acumulados: dict[tuple[str, ...], list[str]] = {}
     for rel, fm, doc_id, atingidos in _ancoras_atingidas(registros_lidos, supersedidos_em_stage, tocados):
         pendentes = _ancoras_pendentes(
-            rel, doc_id, atingidos, revisoes_aceitas, so_cresceram, avisos, transversais=transversais
+            rel,
+            doc_id,
+            atingidos,
+            revisoes_aceitas,
+            so_cresceram,
+            avisos,
+            transversais=transversais,
+            crescidos_acumulados=crescidos_acumulados,
         )
         if not pendentes:
             continue
         erro = _verificar_estado_ancora(rel, fm, pendentes, doc_id in aposentados, hoje, ambiente, avisos)
         if erro:
             erros.append(erro)
+    _emitir_avisos_crescidos(crescidos_acumulados, avisos)
 
     # --- G6. referencia morta em documento que PRESCREVE ----------------------
     # Tres precedentes nesta base, nenhum detectado por nada: a secao 1 do

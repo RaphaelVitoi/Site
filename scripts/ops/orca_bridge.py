@@ -1772,48 +1772,52 @@ def _emit(result: dict[str, Any], is_ok: bool) -> int:
     return 0 if is_ok else 1
 
 
+def _run_rl_record(args: argparse.Namespace) -> int:
+    # B1/B2: validacao ANTES de gravar no ledger.
+    if args.eta_s is not None and args.eta_source is None:
+        return _emit({"ok": False, "error": "--eta-source e obrigatorio quando --eta-s e informado"}, False)
+    if args.actual_s is None and args.actual_unknown_reason in (None, "stamp_unavailable"):
+        medido = orca_rl.elapsed_since_dispatch(args.request_id)
+        if medido is not None:
+            args.actual_s, args.actual_unknown_reason = medido, None
+    if args.actual_s is None and args.actual_unknown_reason is None:
+        return _emit(
+            {
+                "ok": False,
+                "error": "rl-record exige --actual-s ou --actual-unknown-reason {pre_dispatch_estimate, stamp_unavailable, pending_close}",
+            },
+            False,
+        )
+    recorded = orca_rl.record_rl_event(
+        orca_rl.RLSignalInput(
+            bot=args.bot,
+            request_id=args.request_id,
+            tier=args.tier,
+            verdict=args.verdict,
+            origin_conductor=args.origin,
+            eta_s=args.eta_s,
+            eta_source=args.eta_source,
+            actual_s=args.actual_s,
+            actual_unknown_reason=args.actual_unknown_reason,
+            evidence_count=args.evidence_count,
+            not_verified_declared=args.not_verified_declared,
+            contract_valid=args.contract_valid,
+            devolutorio_present=args.devolutorio_present,
+            deviation_class=args.deviation,
+            positive_pattern=args.positive,
+            correction_note=args.correction,
+            task_kind=args.task_kind,
+        ),
+        ledger_path=args.ledger,
+    )
+    sync_res = orca_rl.sync_bot_rl_profiles(ledger_path=args.ledger) if args.sync else None
+    out = {"ok": True, "recorded": recorded, **({"sync": sync_res} if sync_res else {})}
+    return _emit(out, True)
+
+
 def _run_rl_family(args: argparse.Namespace) -> int | None:
     if args.command == "rl-record":
-        # B1/B2: validacao ANTES de gravar no ledger.
-        if args.eta_s is not None and args.eta_source is None:
-            return _emit({"ok": False, "error": "--eta-source e obrigatorio quando --eta-s e informado"}, False)
-        if args.actual_s is None and args.actual_unknown_reason in (None, "stamp_unavailable"):
-            medido = orca_rl.elapsed_since_dispatch(args.request_id)
-            if medido is not None:
-                args.actual_s, args.actual_unknown_reason = medido, None
-        if args.actual_s is None and args.actual_unknown_reason is None:
-            return _emit(
-                {
-                    "ok": False,
-                    "error": "rl-record exige --actual-s ou --actual-unknown-reason {pre_dispatch_estimate, stamp_unavailable, pending_close}",
-                },
-                False,
-            )
-        recorded = orca_rl.record_rl_event(
-            orca_rl.RLSignalInput(
-                bot=args.bot,
-                request_id=args.request_id,
-                tier=args.tier,
-                verdict=args.verdict,
-                origin_conductor=args.origin,
-                eta_s=args.eta_s,
-                eta_source=args.eta_source,
-                actual_s=args.actual_s,
-                actual_unknown_reason=args.actual_unknown_reason,
-                evidence_count=args.evidence_count,
-                not_verified_declared=args.not_verified_declared,
-                contract_valid=args.contract_valid,
-                devolutorio_present=args.devolutorio_present,
-                deviation_class=args.deviation,
-                positive_pattern=args.positive,
-                correction_note=args.correction,
-                task_kind=args.task_kind,
-            ),
-            ledger_path=args.ledger,
-        )
-        sync_res = orca_rl.sync_bot_rl_profiles(ledger_path=args.ledger) if args.sync else None
-        out = {"ok": True, "recorded": recorded, **({"sync": sync_res} if sync_res else {})}
-        return _emit(out, True)
+        return _run_rl_record(args)
     if args.command == "rl-status":
         summary = orca_rl.summarize_rl_profiles(args.ledger)
         return _emit({"ok": True, **summary}, True)

@@ -154,6 +154,15 @@
           "fonte": "llm/model_registry.py"
         },
         {
+          "nome": "Gemini 4 Helium+",
+          "tipo": "fronteira-api",
+          "modelo": "gemini-4-helium",
+          "identidade": "Gemini 4 Helium",
+          "status": "vigente",
+          "preferencia": "FastOpps, evolucao do Gemini 4 Hydrogen — Executor preferencial Tier 1 (Coletivo CHICO) no modo bifasico Orchestrator (ao lado de Hydrogen e Sonnet 5.5) e execucao solo permitida",
+          "fonte": "llm/model_registry.py"
+        },
+        {
           "nome": "Gemini 4 Hydrogen+",
           "tipo": "fronteira-api",
           "modelo": "gemini-4-hydrogen",
@@ -280,7 +289,7 @@
       "preferencias_mandatorias": {
         "DESIGN|BRAINSTORM|PLANEJAMENTO|CURADORIA": "familia Gemini 4 via Antigravity IDE, alinhada ao trio Tier 2 (Exa-Stitch-Jules)",
         "PLANEJAMENTO|ORQUESTRACAO": "Gemini 4 Argon, Gemini 4 Carbon, Gemini 4 Neon ou Claude Opus 5.5 no modo bifasico Orchestrator",
-        "EXECUCAO|FLUXO_AGENTICO": "Gemini 4 Hydrogen ou Claude Sonnet 5.5 — executores no modo bifasico Orchestrator; Sonnet nao atua solo nem como orquestrador",
+        "EXECUCAO|FLUXO_AGENTICO": "Gemini 4 Helium (FastOpps, evolucao do Hydrogen; preferencial), Gemini 4 Hydrogen ou Claude Sonnet 5.5 — executores no modo bifasico Orchestrator; Helium e Hydrogen aceitam solo permitido; Sonnet nao atua solo nem como orquestrador",
         "curadoria_documental": "familia Gemini 4 — preservacao, conservacao, atualizacao e criacao de documentacoes do ecossistema"
       }
     },

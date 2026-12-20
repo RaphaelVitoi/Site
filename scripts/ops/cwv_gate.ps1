@@ -130,6 +130,38 @@ if ($env:SKIP_CWV_GATE -eq '1') {
 # A porta descartada e DECLARADA. Descartar em silencio devolveria o defeito
 # por outra porta: o portao mediria pela 9222 sem dizer por que, e a proxima
 # sessao nao saberia por que a fase 1 mede num dia e nao mede no outro.
+# Auto-subida sob demanda do perfil Measure (:9226) antes de cair para fallback :9223/:9222.
+$measurePort = $CdpPorts[0]
+$measureLauncher = Join-Path (Split-Path -Parent $RepoRoot) 'Launch-ChromeSOTA.ps1'
+$measureUp = $false
+try {
+    $mv = Invoke-RestMethod -Uri "http://127.0.0.1:$measurePort/json/version" -TimeoutSec 1
+    if ($mv -and $mv.Browser) { $measureUp = $true }
+} catch {
+    $measureUp = $false
+}
+if (-not $measureUp -and $measurePort -eq 9226 -and (Test-Path -LiteralPath $measureLauncher)) {
+    Write-Host "[CDP] Perfil Measure :$measurePort ausente; acionando Launch-ChromeSOTA.ps1 -Perfil Measure -SemAbas..." -ForegroundColor Cyan
+    try {
+        & pwsh -NoProfile -ExecutionPolicy Bypass -File $measureLauncher -Perfil Measure -SemAbas | Out-Null
+    } catch {
+        Write-Host "[CDP] Falha ao iniciar perfil Measure :$measurePort ($($_.Exception.Message)); seguindo para fallback." -ForegroundColor DarkYellow
+    }
+    for ($waitIdx = 0; $waitIdx -lt 24; $waitIdx++) {
+        Start-Sleep -Milliseconds 500
+        try {
+            $mv = Invoke-RestMethod -Uri "http://127.0.0.1:$measurePort/json/version" -TimeoutSec 1
+            $ml = Invoke-RestMethod -Uri "http://127.0.0.1:$measurePort/json/list" -TimeoutSec 1
+            if ($mv -and $mv.Browser -and @($ml | Where-Object { $_.type -eq 'page' }).Count -ge 1) {
+                $measureUp = $true
+                break
+            }
+        } catch {
+            continue
+        }
+    }
+}
+
 $cdpActive = $false
 $cdpPort = $null
 $cdpFallback = $false

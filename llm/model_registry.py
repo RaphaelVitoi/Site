@@ -642,6 +642,26 @@ MODEL_REGISTRY: dict[str, ModelCapability] = {
             "Flex/Batch $0.75/$3.75); suporta thinking_level='xhigh' (AA Index 26.9 -> 51.0 -> 54.0)."
         ),
     ),
+    "gemini-4-helium": ModelCapability(
+        adapter=AdapterType.GOOGLE,
+        model_name="gemini-4-helium",
+        cota_por_assinatura=True,
+        context_window_in=1_048_576,
+        max_output_tokens=65_536,
+        price_per_1m_in=1.50,
+        price_per_1m_out=7.50,
+        thinking_level="high",
+        thought_signature_mode="stateful",
+        implicit_cache_min_tokens=4096,
+        supports_flex_inference=True,
+        verification=VerificationStatus.NAO_VERIFICADO,
+        notas=(
+            "Google Gemini 4 Helium (integrado pelo Tier 0 em 2026-12-20): FastOpps, evolucao "
+            "do Gemini 4 Hydrogen — Executor preferencial Tier 1 / Coletivo CHICO no modo bifasico "
+            "Orchestrator (sob Argon, Carbon, Neon ou Claude Opus 5.5) e execucao solo permitida. "
+            "Limites/precos espelhados provisoriamente do Hydrogen (NAO_VERIFICADO contra docs oficiais da API)."
+        ),
+    ),
     "gemini-3.8-flash": ModelCapability(
         adapter=AdapterType.GOOGLE,
         model_name="gemini-3.8-flash",

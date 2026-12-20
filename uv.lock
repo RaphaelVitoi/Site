@@ -3899,7 +3899,7 @@ requires-dist = [
     { name = "requests", specifier = ">=2.34.2,<3.0.0" },
     { name = "rich", specifier = ">=15.0.0,<16.0.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17.8" },
-    { name = "schemathesis", marker = "extra == 'dev'", specifier = ">=4.36.3" },
+    { name = "schemathesis", marker = "extra == 'dev'", specifier = ">=4.36.4" },
     { name = "scikit-learn", specifier = ">=1.10.0" },
     { name = "scipy", marker = "extra == 'all'", specifier = ">=1.18.1" },
     { name = "scipy", marker = "extra == 'analytics'", specifier = ">=1.18.1" },
@@ -3916,10 +3916,10 @@ requires-dist = [
     { name = "torchvision", marker = "extra == 'vision'", specifier = ">=0.29.2" },
     { name = "tqdm", specifier = ">=4.70.2,<5.0.0" },
     { name = "typer", specifier = ">=0.29.5" },
-    { name = "types-aiofiles", marker = "extra == 'dev'", specifier = ">=25.1.0.20261107" },
+    { name = "types-aiofiles", marker = "extra == 'dev'", specifier = ">=25.1.0.20261220" },
     { name = "types-defusedxml", marker = "extra == 'dev'", specifier = ">=0.7.0.20260504" },
     { name = "types-psutil", marker = "extra == 'dev'", specifier = ">=7.2.2.20261217" },
-    { name = "types-pyyaml", marker = "extra == 'dev'", specifier = ">=6.0.12.20261217" },
+    { name = "types-pyyaml", marker = "extra == 'dev'", specifier = ">=6.0.12.20261220" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.58.0" },
     { name = "vegaml", specifier = ">=0.20.8" },
     { name = "vl-convert-python", specifier = ">=1.9.0.post1" },
@@ -3947,11 +3947,11 @@ dev = [
     { name = "pytest-watcher", specifier = ">=0.6.3" },
     { name = "pytest-xdist", specifier = ">=3.9.0" },
     { name = "ruff", specifier = ">=0.17.8" },
-    { name = "schemathesis", specifier = ">=4.36.3" },
-    { name = "types-aiofiles", specifier = ">=25.1.0.20261107" },
+    { name = "schemathesis", specifier = ">=4.36.4" },
+    { name = "types-aiofiles", specifier = ">=25.1.0.20261220" },
     { name = "types-defusedxml", specifier = ">=0.7.0.20260504" },
     { name = "types-psutil", specifier = ">=7.2.2.20261217" },
-    { name = "types-pyyaml", specifier = ">=6.0.12.20261217" },
+    { name = "types-pyyaml", specifier = ">=6.0.12.20261220" },
 ]
 
 [[package]]
@@ -6245,7 +6245,7 @@ wheels = [
 
 [[package]]
 name = "schemathesis"
-version = "4.36.3"
+version = "4.36.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -6263,9 +6263,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "werkzeug" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ca/7f/5471321e584d6c64fb86cebc6fb3d1252d788bac3dba5dcecfadd3ae85f3/schemathesis-4.36.3.tar.gz", hash = "sha256:b8c1d93134c2e85393c40154038add6779a12a7732dd4cda8225fd42503fa7cb", size = 4899071, upload-time = "2026-12-17T11:01:22.668Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/65/64/5ac1d41891131632c9aa212c50d13445016c7f07cbf1c676cca230847b4d/schemathesis-4.36.4.tar.gz", hash = "sha256:ebebc30ae5c51868ecbd2ceaa36e620543722732316629d7e065c8fc67101624", size = 4899348, upload-time = "2026-12-19T11:37:10.707Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2e/47/ad6c926b4597d968812cc689c48d62d68b320d0ed4e3cb3ab56b149e4a20/schemathesis-4.36.3-py3-none-any.whl", hash = "sha256:bac647a79e5739db859ddae945c39d284ea22d6104839452870576aeb47840e4", size = 1352105, upload-time = "2026-12-17T11:01:20.622Z" },
+    { url = "https://files.pythonhosted.org/packages/b4/53/602495c6e09ed048a267829907e68fb5c9b2ebb42f35f482acb5141a7e4d/schemathesis-4.36.4-py3-none-any.whl", hash = "sha256:15f9752f434313ab7905e8b834c70318953eff62a68de5007bff7c06596a779d", size = 1352183, upload-time = "2026-12-19T11:37:08.41Z" },
 ]
 
 [[package]]
@@ -6806,11 +6806,11 @@ wheels = [
 
 [[package]]
 name = "types-aiofiles"
-version = "25.1.0.20261107"
+version = "25.1.0.20261220"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/2a/9f/cdf871ea61e1ad03a0753ed5343a2a9f5992aadc30afa5f4ca3e76a879f5/types_aiofiles-25.1.0.20261107.tar.gz", hash = "sha256:c34fd0f3a73ea630e383f5b5a6d3cc309494cfedade22f7b0e83e02fc5f487f1", size = 15115, upload-time = "2026-11-07T07:55:25.412Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/14/1b/433285a9fd13b81326e5f2bb87340a82b31dc23384d6944403dbc5cad0ee/types_aiofiles-25.1.0.20261220.tar.gz", hash = "sha256:fd83171435932ef39dfb771d1d6df510f9f364c0e67da00952c0e4ad88c448fc", size = 15117, upload-time = "2026-12-20T07:18:04.244Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/20/e3/4d3b636b25b4e1f7fb2836e773abe8bc01890c519252eec082906cd5662b/types_aiofiles-25.1.0.20261107-py3-none-any.whl", hash = "sha256:1401114ecf3764eb1c0f6bb175e9ceb8d1741311394dee384d8642f5b3be9b46", size = 14403, upload-time = "2026-11-07T07:55:24.512Z" },
+    { url = "https://files.pythonhosted.org/packages/25/78/a7ed64f1d2587ef54af758212362f17acea1443b96addc311f7d075308f9/types_aiofiles-25.1.0.20261220-py3-none-any.whl", hash = "sha256:6280974a6131148711fbf8eed2c78a5e8a60676258a575cd0c72990d43c45a1b", size = 14401, upload-time = "2026-12-20T07:18:03.155Z" },
 ]
 
 [[package]]
@@ -6833,11 +6833,11 @@ wheels = [
 
 [[package]]
 name = "types-pyyaml"
-version = "6.0.12.20261217"
+version = "6.0.12.20261220"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/9a/37/1e224390143c8abdfba444586e5f393b237aea10ae2811316d02ee108b7d/types_pyyaml-6.0.12.20261217.tar.gz", hash = "sha256:34474947c7dde601b2afef65857add97b9abd5a3f22b84b57202aa5449db892f", size = 19390, upload-time = "2026-12-17T07:51:55.656Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a8/15/2448ba21f33c8a1b1eef7fdc2626dee3064bf46c0d285def28b110db4b8e/types_pyyaml-6.0.12.20261220.tar.gz", hash = "sha256:3b04312cb013424b07765f8ab386cd26b5e2b7f22026afe2ea74e3992726067e", size = 19436, upload-time = "2026-12-20T07:17:30.204Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/94/59/bbfe6fc3205ac9bdd33ccf4814ad076e756aedd603bb9bf3454db4c32cfe/types_pyyaml-6.0.12.20261217-py3-none-any.whl", hash = "sha256:046572601c2bbc19561b8dbc9f9c1fdc3e8c560230f9b36f10c1dcc00e50731d", size = 21488, upload-time = "2026-12-17T07:51:54.898Z" },
+    { url = "https://files.pythonhosted.org/packages/36/78/3c3a46c49bddee9391e86f327088e5a052f188d47f92b5e1b91a7f82ab3f/types_pyyaml-6.0.12.20261220-py3-none-any.whl", hash = "sha256:d64bf06d1c034cfbf3c9abebefdb3df3432511e21703a2225322b1d7f973feee", size = 21498, upload-time = "2026-12-20T07:17:29.359Z" },
 ]
 
 [[package]]

@@ -505,6 +505,42 @@ def test_deteccao_de_crescimento_so_no_fim_em_repositorio_real(tmp_path, monkeyp
     assert crescidos == {"cresce.jsonl"}, crescidos
 
 
+def test_avisos_jsonl_append_only_sao_agregados_em_uma_linha() -> None:
+    avisos: list[str] = []
+    acumulado: dict[tuple[str, ...], list[str]] = {}
+    for idx in range(3):
+        pendentes = record_gate._ancoras_pendentes(
+            f"reports/R{idx}.md",
+            f"r{idx}",
+            ["reports/agent-calibration/feedback-ledger.jsonl"],
+            {},
+            {"reports/agent-calibration/feedback-ledger.jsonl"},
+            avisos,
+            crescidos_acumulados=acumulado,
+        )
+        assert pendentes == []
+    assert avisos == []
+    record_gate._emitir_avisos_crescidos(acumulado, avisos)
+    assert len(avisos) == 1
+    assert "3 registros ancoram" in avisos[0]
+    assert "feedback-ledger.jsonl" in avisos[0]
+
+    avisos_unico: list[str] = []
+    acumulado_unico: dict[tuple[str, ...], list[str]] = {}
+    record_gate._ancoras_pendentes(
+        "reports/UNICO.md",
+        "unico",
+        ["reports/log.jsonl"],
+        {},
+        {"reports/log.jsonl"},
+        avisos_unico,
+        crescidos_acumulados=acumulado_unico,
+    )
+    record_gate._emitir_avisos_crescidos(acumulado_unico, avisos_unico)
+    assert len(avisos_unico) == 1
+    assert avisos_unico[0].startswith("reports/UNICO.md ancora ['reports/log.jsonl']")
+
+
 def test_reconciliacao_central_de_ancora_exige_registro_caminho_e_parecer(tmp_path, monkeypatch):
     """Um auditor central evita reescrita historica sem criar dispensa generica."""
     (tmp_path / "reports").mkdir()

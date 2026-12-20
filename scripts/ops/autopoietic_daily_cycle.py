@@ -107,6 +107,75 @@ def _run_homeostasis_tests() -> tuple[bool, list[str]]:
     return succeeded, test_targets
 
 
+def _count_valid_rl_records(recorte: list[str]) -> int:
+    contagem = 0
+    for line in recorte:
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(rec, dict) and rec.get("actual_s") is not None:
+            contagem += 1
+    return contagem
+
+
+def _evaluate_orca_rl_ledger(root: Path, reasons: list[str]) -> dict[str, Any]:
+    ledger_path = root / "data" / "orca_rl_ledger.jsonl"
+    rl_stats: dict[str, Any] = {
+        "present": ledger_path.is_file(),
+        "total": 0,
+        "valid": 0,
+        "null_rate": None,
+        "janela": ORCA_RL_JANELA_RECENTE,
+        "ledger_total": 0,
+        "ledger_valid": 0,
+    }
+    if not ledger_path.is_file():
+        return rl_stats
+    linhas = [
+        line for raw in ledger_path.read_text(encoding="utf-8", errors="replace").splitlines() if (line := raw.strip())
+    ]
+    janela = linhas[-ORCA_RL_JANELA_RECENTE:]
+    total = len(janela)
+    valid = _count_valid_rl_records(janela)
+    null_rate = round((total - valid) / total, 4) if total > 0 else 1.0
+    rl_stats.update(
+        {
+            "total": total,
+            "valid": valid,
+            "null_rate": null_rate,
+            "ledger_total": len(linhas),
+            "ledger_valid": _count_valid_rl_records(linhas),
+        }
+    )
+    if valid < ORCA_RL_MIN_VALID_N or null_rate > ORCA_RL_MAX_NULL_RATE:
+        reasons.append(
+            f"orca_rl_incomplete(valid={valid}/min={ORCA_RL_MIN_VALID_N}, "
+            f"null_rate={null_rate:.2f}/max={ORCA_RL_MAX_NULL_RATE:.2f}, janela={total})"
+        )
+    return rl_stats
+
+
+def _scan_agent_memories(root: Path, reasons: list[str]) -> tuple[list[dict[str, Any]], list[str]]:
+    oversized_memories: list[dict[str, Any]] = []
+    tcb_flags: list[str] = []
+    mem_root = root / ".claude" / "agent-memory"
+    if not mem_root.is_dir():
+        return oversized_memories, tcb_flags
+    for mem_file in sorted(mem_root.glob("*/MEMORY.md")):
+        content = mem_file.read_text(encoding="utf-8", errors="replace")
+        rel = mem_file.relative_to(root).as_posix()
+        if len(content) > AGENT_MEMORY_MAX_CHARS:
+            oversized_memories.append({"path": rel, "chars": len(content), "cap": AGENT_MEMORY_MAX_CHARS})
+        if _TCB_INJECTION_RE.search(content):
+            tcb_flags.append(rel)
+    if oversized_memories:
+        reasons.append(f"agent_memory_cap_exceeded({len(oversized_memories)})")
+    if tcb_flags:
+        reasons.append(f"tcb_injection_marker({len(tcb_flags)})")
+    return oversized_memories, tcb_flags
+
+
 def evaluate_admissibility_gates(
     base_dir: Path | None = None,
     *,
@@ -118,68 +187,8 @@ def evaluate_admissibility_gates(
     if not tests_ok:
         reasons.append("homeostasis_tests_failed")
 
-    ledger_path = root / "data" / "orca_rl_ledger.jsonl"
-    rl_stats: dict[str, Any] = {
-        "present": ledger_path.is_file(),
-        "total": 0,
-        "valid": 0,
-        "null_rate": None,
-        "janela": ORCA_RL_JANELA_RECENTE,
-        "ledger_total": 0,
-        "ledger_valid": 0,
-    }
-    if ledger_path.is_file():
-        linhas = [
-            line
-            for raw in ledger_path.read_text(encoding="utf-8", errors="replace").splitlines()
-            if (line := raw.strip())
-        ]
-        janela = linhas[-ORCA_RL_JANELA_RECENTE:]
-
-        def _validos(recorte: list[str]) -> int:
-            contagem = 0
-            for line in recorte:
-                try:
-                    rec = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if isinstance(rec, dict) and rec.get("actual_s") is not None:
-                    contagem += 1
-            return contagem
-
-        total = len(janela)
-        valid = _validos(janela)
-        null_rate = round((total - valid) / total, 4) if total > 0 else 1.0
-        rl_stats.update(
-            {
-                "total": total,
-                "valid": valid,
-                "null_rate": null_rate,
-                "ledger_total": len(linhas),
-                "ledger_valid": _validos(linhas),
-            }
-        )
-        if valid < ORCA_RL_MIN_VALID_N or null_rate > ORCA_RL_MAX_NULL_RATE:
-            reasons.append(
-                f"orca_rl_incomplete(valid={valid}/min={ORCA_RL_MIN_VALID_N}, "
-                f"null_rate={null_rate:.2f}/max={ORCA_RL_MAX_NULL_RATE:.2f}, janela={total})"
-            )
-
-    oversized_memories: list[dict[str, Any]] = []
-    tcb_flags: list[str] = []
-    mem_root = root / ".claude" / "agent-memory"
-    if mem_root.is_dir():
-        for mem_file in sorted(mem_root.glob("*/MEMORY.md")):
-            content = mem_file.read_text(encoding="utf-8", errors="replace")
-            rel = mem_file.relative_to(root).as_posix()
-            if len(content) > AGENT_MEMORY_MAX_CHARS:
-                oversized_memories.append({"path": rel, "chars": len(content), "cap": AGENT_MEMORY_MAX_CHARS})
-            if _TCB_INJECTION_RE.search(content):
-                tcb_flags.append(rel)
-    if oversized_memories:
-        reasons.append(f"agent_memory_cap_exceeded({len(oversized_memories)})")
-    if tcb_flags:
-        reasons.append(f"tcb_injection_marker({len(tcb_flags)})")
+    rl_stats = _evaluate_orca_rl_ledger(root, reasons)
+    oversized_memories, tcb_flags = _scan_agent_memories(root, reasons)
 
     return {
         "passed": not reasons,

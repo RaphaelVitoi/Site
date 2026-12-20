@@ -623,3 +623,76 @@ def test_gemini_4_carbon_solo_e_duo_orquestrador_passam_sem_avisos(tmp_path):
     assert res_duo.returncode == 0, saida_duo
     assert "AVISO" not in saida_duo, saida_duo
     assert "Co-authored-by: Gemini 4 Carbon <noreply@google.com>" in msg_duo.read_text(encoding="utf-8")
+
+
+def test_gemini_4_helium_solo_e_duo_orquestrador_passam_sem_avisos(tmp_path: Path) -> None:
+    git = shutil.which("git")
+    assert git is not None
+    assert SH is not None
+    repo = tmp_path / "repo_helium"
+    repo.mkdir()
+
+    def _git(*args: str) -> str:
+        return subprocess.run(
+            [git, *args],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=True,
+        ).stdout.strip()
+
+    _git("init", "-q")
+    _git("config", "user.name", "Gemini 4 Helium")
+    _git("config", "user.email", "noreply@google.com")
+    data_dir = repo / "data"
+    data_dir.mkdir()
+    (data_dir / "agent_identities.json").write_text(CATALOGO.read_text(encoding="utf-8"), encoding="utf-8")
+    _git("add", ".")
+    tree = _git("write-tree")
+
+    # 1) Modo solo permitido
+    msg_solo = repo / "COMMIT_SOLO"
+    msg_solo.write_text(
+        "feat(ops): fastopps helium solo\n\n"
+        "Assinatura: Gemini 4 Helium [Tier 1] -- modelo=gemini-4-helium condutor=antigravity "
+        f"ts=2026-12-20T09:40:00-03:00 sha={tree} supervisao=assistida sessao=sess-he-solo\n",
+        encoding="utf-8",
+    )
+    res_solo = subprocess.run(
+        [SH, HOOK.as_posix(), msg_solo.as_posix()],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+        env={**os.environ, "GIT_AUTHOR_NAME": "Gemini 4 Helium", "GIT_AUTHOR_EMAIL": "noreply@google.com"},
+    )
+    saida_solo = res_solo.stdout + res_solo.stderr
+    assert res_solo.returncode == 0, saida_solo
+    assert "AVISO" not in saida_solo, saida_solo
+
+    # 2) Modo duo como Executor sob Neon
+    msg_duo = repo / "COMMIT_DUO"
+    msg_duo.write_text(
+        "feat(ops): duo orchestrator neon + helium\n\n"
+        "Assinatura: Gemini 4 Helium [Tier 1] -- modelo=gemini-4-helium condutor=antigravity "
+        f"ts=2026-12-20T09:41:00-03:00 sha={tree} supervisao=assistida sessao=sess-he-duo\n\n"
+        "Co-authored-by: Gemini 4 Neon <noreply@google.com>\n",
+        encoding="utf-8",
+    )
+    res_duo = subprocess.run(
+        [SH, HOOK.as_posix(), msg_duo.as_posix()],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+        env={**os.environ, "GIT_AUTHOR_NAME": "Gemini 4 Helium", "GIT_AUTHOR_EMAIL": "noreply@google.com"},
+    )
+    saida_duo = res_duo.stdout + res_duo.stderr
+    assert res_duo.returncode == 0, saida_duo
+    assert "AVISO" not in saida_duo, saida_duo

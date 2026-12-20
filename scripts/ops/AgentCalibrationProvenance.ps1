@@ -152,7 +152,7 @@ function Get-AgentCalibrationProvenance {
                 if ($planner -cnotin $allowedAntigravityPlanners) {
                     $reasons.Add('invalid:orchestrator_planner_not_authorized')
                 }
-                $allowedAntigravityExecutors = @('gemini-4-hydrogen', 'claude-sonnet-5.5')
+                $allowedAntigravityExecutors = @('gemini-4-helium', 'gemini-4-hydrogen', 'claude-sonnet-5.5')
                 if ($executor -cnotin $allowedAntigravityExecutors) {
                     $reasons.Add('invalid:orchestrator_executor_not_authorized')
                 }

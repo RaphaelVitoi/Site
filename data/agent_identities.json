@@ -34,7 +34,7 @@
       "veiculo": "antigravity",
       "modelo": "gemini-4-argon",
       "tier": "1",
-      "nota": "Nova geração frontier da Google (Outubro/2026). Integrante pleno do Tier 1 / Coletivo CHICO. Especialização (atualizada pelo Tier 0 em 2026-11-25): Código e Reasoning de Elite; atua como Orquestrador no Antigravity App Desktop 2.35.1 ao lado de Gemini 4 Carbon, Gemini 4 Neon e Claude Opus 5.5."
+      "nota": "Nova geração frontier da Google (Outubro/2026). Integrante pleno do Tier 1 / Coletivo CHICO. Especialização (atualizada pelo Tier 0 em 2026-11-25): Código e Reasoning de Elite; atua como Orquestrador no Antigravity App Desktop 2.35.1 ao lado de Gemini 4 Carbon, Gemini 4 Neon e Claude Opus 5.5 (executores: Gemini 4 Helium, Gemini 4 Hydrogen, Claude Sonnet 5.5)."
     },
     {
       "nome": "Gemini 4 Carbon",
@@ -42,7 +42,7 @@
       "veiculo": "antigravity",
       "modelo": "gemini-4-carbon",
       "tier": "1",
-      "nota": "Integrante do trio de ápice Tier 1 (ChatGPT 6 Astra+, Gemini 4 Argon+, Gemini 4 Carbon+). Atualizado em 2026-11-25/2026-11-26: opera SOLO e como Orquestrador no modo bifásico Orchestrator do Antigravity 2.35.1 (ao lado de Gemini 4 Argon, Gemini 4 Neon e Claude Opus 5.5). Assinatura SOLO: git -c user.name=\"Gemini 4 Carbon\" -c user.email=\"noreply@google.com\" + Assinatura: Gemini 4 Carbon [Tier 1] -- modelo=gemini-4-carbon condutor=antigravity ts=<ISO-8601> sha=<tree-sha> supervisao=assistida|automatizada sessao=<id> (calibração: conductor_model=\"gemini-4-carbon\"). Assinatura em DUO como Orquestrador: o Executor (Gemini 4 Hydrogen ou Claude Sonnet 5.5) detém -c user.name e a Assinatura: primária, enquanto Gemini 4 Carbon recebe Co-authored-by: Gemini 4 Carbon <noreply@google.com> (calibração: conductor_model=\"orchestrator:gemini-4-carbon+<executor>\"). Especialização: Projetos DENSOS, arquitetura crítica e verificações formais."
+      "nota": "Integrante do trio de ápice Tier 1 (ChatGPT 6 Astra+, Gemini 4 Argon+, Gemini 4 Carbon+). Atualizado em 2026-11-25/2026-11-26: opera SOLO e como Orquestrador no modo bifásico Orchestrator do Antigravity 2.35.1 (ao lado de Gemini 4 Argon, Gemini 4 Neon e Claude Opus 5.5). Assinatura SOLO: git -c user.name=\"Gemini 4 Carbon\" -c user.email=\"noreply@google.com\" + Assinatura: Gemini 4 Carbon [Tier 1] -- modelo=gemini-4-carbon condutor=antigravity ts=<ISO-8601> sha=<tree-sha> supervisao=assistida|automatizada sessao=<id> (calibração: conductor_model=\"gemini-4-carbon\"). Assinatura em DUO como Orquestrador: o Executor (Gemini 4 Helium, Gemini 4 Hydrogen ou Claude Sonnet 5.5) detém -c user.name e a Assinatura: primária, enquanto Gemini 4 Carbon recebe Co-authored-by: Gemini 4 Carbon <noreply@google.com> (calibração: conductor_model=\"orchestrator:gemini-4-carbon+<executor>\"). Especialização: Projetos DENSOS, arquitetura crítica e verificações formais."
     },
     {
       "nome": "Gemini 4 Neon",
@@ -50,7 +50,7 @@
       "veiculo": "antigravity",
       "modelo": "gemini-4-neon",
       "tier": "1",
-      "nota": "Integrante Tier 1 / Coletivo CHICO da família Gemini 4 (Google), veículo antigravity (registrado pelo Tier 0 em 2026-11-21). Modelo preferencial Tier 1 para Planejamento e Orquestração. No modo bifásico Orchestrator, Argon, Carbon, Neon e Claude Opus 5.5 podem orquestrar; Gemini 4 Hydrogen ou Claude Sonnet 5.5 executam. A autoria primária e Assinatura: pertencem ao Executor e o Orquestrador recebe trailer Co-authored-by:. Em execução solo permitida, assina individualmente."
+      "nota": "Integrante Tier 1 / Coletivo CHICO da família Gemini 4 (Google), veículo antigravity (registrado pelo Tier 0 em 2026-11-21). Modelo preferencial Tier 1 para Planejamento e Orquestração. No modo bifásico Orchestrator, Argon, Carbon, Neon e Claude Opus 5.5 podem orquestrar; Gemini 4 Helium, Gemini 4 Hydrogen ou Claude Sonnet 5.5 executam. A autoria primária e Assinatura: pertencem ao Executor e o Orquestrador recebe trailer Co-authored-by:. Em execução solo permitida, assina individualmente."
     },
     {
       "nome": "Gemini 4 Hydrogen",
@@ -58,7 +58,15 @@
       "veiculo": "antigravity",
       "modelo": "gemini-4-hydrogen",
       "tier": "1",
-      "nota": "Integrante Tier 1 / Coletivo CHICO da família Gemini 4 (Google), veículo antigravity. Especialização (atualizada pelo Tier 0 em 2026-11-25): modelo preferencial Tier 1 para Execução e Fluxo Agêntico. No modo bifásico Orchestrator, Argon, Carbon, Neon e Claude Opus 5.5 podem orquestrar; Gemini 4 Hydrogen ou Claude Sonnet 5.5 executam. O Executor detém a autoria primária do commit e o Orquestrador recebe o trailer Co-authored-by."
+      "nota": "Integrante Tier 1 / Coletivo CHICO da família Gemini 4 (Google), veículo antigravity. Especialização (atualizada pelo Tier 0 em 2026-11-25): modelo Tier 1 para Execução e Fluxo Agêntico (mantido vigente ao lado do sucessor FastOpps Gemini 4 Helium). No modo bifásico Orchestrator, Argon, Carbon, Neon e Claude Opus 5.5 podem orquestrar; Gemini 4 Helium, Gemini 4 Hydrogen ou Claude Sonnet 5.5 executam. O Executor detém a autoria primária do commit e o Orquestrador recebe o trailer Co-authored-by."
+    },
+    {
+      "nome": "Gemini 4 Helium",
+      "email": "noreply@google.com",
+      "veiculo": "antigravity",
+      "modelo": "gemini-4-helium",
+      "tier": "1",
+      "nota": "Integrante Tier 1 / Coletivo CHICO da família Gemini 4 (Google), veículo antigravity (integrado pelo Tier 0 em 2026-12-20). Especialização: FastOpps, evolução do Gemini 4 Hydrogen — Executor preferencial no modo bifásico Orchestrator (ao lado de Gemini 4 Hydrogen e Claude Sonnet 5.5, sob Argon/Carbon/Neon/Claude Opus 5.5) e execução solo permitida. Em DUO como Executor, detém -c user.name e a Assinatura: primária enquanto o Orquestrador recebe Co-authored-by:. Em SOLO permitido, assina individualmente (calibração: conductor_model=\"gemini-4-helium\")."
     },
     {
       "nome": "Gemini 3.8 Flash",
@@ -235,7 +243,7 @@
   ],
   "regras_autoria": {
     "regra": "No modo bifasico Orchestrator, a Assinatura primaria e o -c user.name pertencem ao EXECUTOR; o Orquestrador entra como Co-authored-by. Em solo permitido, o condutor assina individualmente.",
-    "executores": ["Gemini 4 Hydrogen", "Claude Sonnet 5.5"],
+    "executores": ["Gemini 4 Helium", "Gemini 4 Hydrogen", "Claude Sonnet 5.5"],
     "orquestradores": ["Gemini 4 Argon", "Gemini 4 Carbon", "Gemini 4 Neon", "Claude Opus 5.5"],
     "fonte": "Site/CLAUDE.md §0 e Site/data/agent_identities.json (decisao Tier 0, 2026-11-25)",
     "validacao": "commit-msg: se ha Co-authored-by, o autor primario deve ser executor e o co-autor orquestrador; as duas identidades devem existir no catalogo"

@@ -263,6 +263,9 @@ def test_campo_ausente_nao_e_reportado_tambem_como_invalido():
 @pytest.mark.parametrize(
     "duo",
     [
+        "orchestrator:gemini-4-neon+gemini-4-helium",
+        "orchestrator:gemini-4-carbon+gemini-4-helium",
+        "orchestrator:gemini-4-argon+gemini-4-helium",
         "orchestrator:gemini-4-argon+gemini-4-hydrogen",
         "orchestrator:gemini-4-carbon+gemini-4-hydrogen",
         "orchestrator:gemini-4-carbon+claude-sonnet-5.5",
@@ -289,6 +292,7 @@ def test_orchestrator_duo_accepted_and_recorded_once(tmp_path: Path, duo: str) -
         ("claude-opus-5.5", "claude-code"),
         ("gemini-4-argon", "antigravity"),
         ("gemini-4-carbon", "antigravity"),
+        ("gemini-4-helium", "antigravity"),
         ("swe-2-flash", "devin-desktop"),
         ("swe-1.7-slow", "devin-desktop"),
         ("swe-2-flash", "devin-cloud"),
