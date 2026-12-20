@@ -26,6 +26,10 @@ import sys
 BOT_HOME_PREFIX = ".orca" + chr(92) + "bots" + chr(92)
 
 
+class OrcaRuntimeUnavailableError(RuntimeError):
+    """Runtime do Orca esta fechado/indisponivel; nao e erro operacional de housekeeping."""
+
+
 def orca_exe() -> str:
     found = shutil.which("orca")
     if found:
@@ -39,7 +43,10 @@ def orca_exe() -> str:
 def orca_json(args: list[str]) -> dict:
     proc = subprocess.run([orca_exe(), *args], capture_output=True, text=True, timeout=300)
     if proc.returncode != 0:
-        raise SystemExit(f"orca {' '.join(args)} falhou ({proc.returncode}): {(proc.stderr or proc.stdout)[:400]}")
+        detail = (proc.stderr or proc.stdout)[:400]
+        if "runtime_unavailable" in detail or "Orca is not running" in detail:
+            raise OrcaRuntimeUnavailableError(detail)
+        raise SystemExit(f"orca {' '.join(args)} falhou ({proc.returncode}): {detail}")
     return json.loads(proc.stdout)
 
 
@@ -93,8 +100,12 @@ def main() -> int:
     parser.add_argument("--min-age-days", type=int, default=7)
     args = parser.parse_args()
 
-    listed = orca_json(["worktree", "list", "--limit", "10000", "--json"])["result"]["worktrees"]
-    ps = orca_json(["worktree", "ps", "--json"])["result"]["worktrees"]
+    try:
+        listed = orca_json(["worktree", "list", "--limit", "10000", "--json"])["result"]["worktrees"]
+        ps = orca_json(["worktree", "ps", "--json"])["result"]["worktrees"]
+    except OrcaRuntimeUnavailableError as exc:
+        print(f"[SKIP] Orca runtime indisponivel (app fechado); housekeeping adiado: {exc}")
+        return 0
     agents_by_path = {str(w.get("path")): (w.get("agents") or []) for w in ps if isinstance(w, dict)}
     now_ms = int(datetime.now(UTC).timestamp() * 1000)
 
