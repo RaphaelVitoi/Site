@@ -28,12 +28,24 @@ if str(RAIZ) not in sys.path:
 
 from scripts.ops import record_gate, saude_da_malha  # noqa: E402
 
-RE_CWV_METRIC = re.compile(
-    r"^\|\s*\*\*(?P<chave>LCP_MS|CLS|TBT_MS|TTFB_MS|MAX_HEAP_MB|AXE_VIOLATIONS|AXE_INCOMPLETE|CRITICAL_CVE_COUNT|HIGH_CVE_COUNT|PY_CVE_ABERTAS)\*\*\s*\|\s*(?P<valor>[^|]+)\|",
-    re.MULTILINE,
+FONTE_GIT = "[Git]"
+FONTE_MEDIDO = "[Medido]"
+FONTE_DECLARADO = "[Declarado]"
+
+CWV_CHAVES_VALIDAS: frozenset[str] = frozenset(
+    {
+        "LCP_MS",
+        "CLS",
+        "TBT_MS",
+        "TTFB_MS",
+        "MAX_HEAP_MB",
+        "AXE_VIOLATIONS",
+        "AXE_INCOMPLETE",
+        "CRITICAL_CVE_COUNT",
+        "HIGH_CVE_COUNT",
+        "PY_CVE_ABERTAS",
+    }
 )
-RE_CWV_STATUS = re.compile(r"^\*\*Status:\*\*\s*(.+)$", re.MULTILINE)
-RE_CWV_CDP = re.compile(r"^\*\*CDP:\*\*\s*(.+)$", re.MULTILINE)
 RE_NUMSTAT = re.compile(r"^(?P<ins>\d+|-)\t(?P<del>\d+|-)\t(?P<arq>.+)$")
 
 
@@ -100,7 +112,7 @@ def medir_git(raiz: Path, horas: float) -> dict[str, Any]:
     dirty_linhas = [ln for ln in status_res.stdout.splitlines() if ln.strip()]
 
     return {
-        "fonte": "[Git]",
+        "fonte": FONTE_GIT,
         "branch": branch_res.stdout.strip() or None,
         "head": head_res.stdout.strip() or None,
         "head_tree": tree_res.stdout.strip() or None,
@@ -131,7 +143,7 @@ def medir_saude_e_pendencias(pendencias_inicio: int | None = None) -> dict[str, 
             delta_pct = round((delta / pendencias_inicio) * 100.0, 2)
 
     return {
-        "fonte": "[Medido]",
+        "fonte": FONTE_MEDIDO,
         "sinais_total": len(sinais),
         "sinais_graves_count": len(graves),
         "sinais_graves": graves,
@@ -156,49 +168,69 @@ def _ler_json(caminho: Path) -> dict[str, Any] | None:
         return None
 
 
+def _ler_ledger_calibracao(ledger_path: Path) -> tuple[int, dict[str, Any] | None, str | None]:
+    if not ledger_path.is_file():
+        return 0, None, f"ausente: {ledger_path}"
+    try:
+        linhas = [ln for ln in ledger_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        ultimo = json.loads(linhas[-1]) if linhas else None
+        return len(linhas), ultimo if isinstance(ultimo, dict) else None, None
+    except (OSError, json.JSONDecodeError) as exc:
+        return 0, None, str(exc)
+
+
+def _encontrar_ultimo_daily(daily_dir: Path) -> tuple[Path | None, dict[str, Any] | None]:
+    if not daily_dir.is_dir():
+        return None, None
+    for cand in sorted(daily_dir.glob("????-??-??.json"), reverse=True):
+        lido = _ler_json(cand)
+        if lido is not None:
+            return cand, lido
+    return None, None
+
+
 def medir_calibracao(raiz: Path) -> dict[str, Any]:
     """Le o ledger `feedback-ledger.jsonl` e o ultimo snapshot diario em `daily/YYYY-MM-DD.json`."""
     base = raiz / "reports" / "agent-calibration"
-    ledger_path = base / "feedback-ledger.jsonl"
-    registros = 0
-    ultimo: dict[str, Any] | None = None
-    erro_ledger: str | None = None
-
-    if ledger_path.is_file():
-        try:
-            linhas = [ln for ln in ledger_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
-            registros = len(linhas)
-            if linhas:
-                ultimo = json.loads(linhas[-1])
-        except (OSError, json.JSONDecodeError) as exc:
-            erro_ledger = str(exc)
-    else:
-        erro_ledger = f"ausente: {ledger_path}"
-
-    daily_dir = base / "daily"
-    daily_path: Path | None = None
-    daily: dict[str, Any] | None = None
-    if daily_dir.is_dir():
-        candidatos = sorted(daily_dir.glob("????-??-??.json"), reverse=True)
-        for cand in candidatos:
-            lido = _ler_json(cand)
-            if lido is not None:
-                daily_path = cand
-                daily = lido
-                break
-
+    registros, ultimo, erro_ledger = _ler_ledger_calibracao(base / "feedback-ledger.jsonl")
+    daily_path, daily = _encontrar_ultimo_daily(base / "daily")
     timesfm = (daily or {}).get("timesfm_forecast") or {}
     return {
-        "fonte": "[Medido]",
+        "fonte": FONTE_MEDIDO,
         "ledger_registros": registros,
-        "ledger_ultima_seq": ultimo.get("sequence") if isinstance(ultimo, dict) else None,
-        "ledger_ultima_nota": ultimo.get("score") if isinstance(ultimo, dict) else None,
+        "ledger_ultima_seq": ultimo.get("sequence") if ultimo else None,
+        "ledger_ultima_nota": ultimo.get("score") if ultimo else None,
         "ledger_erro": erro_ledger,
         "daily_referencia": daily_path.stem if daily_path else None,
         "eligible_feedback_count": daily.get("eligible_feedback_count") if daily else None,
         "sessoes_faltantes": daily.get("sessoes_faltantes") if daily else None,
         "timesfm_status": timesfm.get("status") if isinstance(timesfm, dict) else None,
     }
+
+
+def _extrair_metrica_cwv_linha(linha: str) -> tuple[str, str] | None:
+    if not linha.startswith("|") or linha.count("|") < 3:
+        return None
+    partes = linha.split("|")
+    chave = partes[1].strip().strip("*").strip()
+    if chave not in CWV_CHAVES_VALIDAS:
+        return None
+    return chave, partes[2].strip()
+
+
+def _extrair_cwv_de_texto(texto: str) -> tuple[str | None, str | None, dict[str, str]]:
+    status_cwv: str | None = None
+    cdp_info: str | None = None
+    metricas: dict[str, str] = {}
+    for linha in texto.splitlines():
+        if status_cwv is None and linha.startswith("**Status:**"):
+            status_cwv = linha.removeprefix("**Status:**").strip()
+        elif cdp_info is None and linha.startswith("**CDP:**"):
+            cdp_info = linha.removeprefix("**CDP:**").strip()
+        elif par := _extrair_metrica_cwv_linha(linha):
+            chave, valor = par
+            metricas[chave] = valor
+    return status_cwv, cdp_info, metricas
 
 
 def medir_cwv_e_suite(raiz: Path) -> dict[str, Any]:
@@ -214,16 +246,11 @@ def medir_cwv_e_suite(raiz: Path) -> dict[str, Any]:
         if relatorios:
             cwv_path = relatorios[-1]
             texto = cwv_path.read_text(encoding="utf-8", errors="replace")
-            if m_status := RE_CWV_STATUS.search(texto):
-                status_cwv = m_status.group(1).strip()
-            if m_cdp := RE_CWV_CDP.search(texto):
-                cdp_info = m_cdp.group(1).strip()
-            for match in RE_CWV_METRIC.finditer(texto):
-                metricas[match.group("chave")] = match.group("valor").strip()
+            status_cwv, cdp_info, metricas = _extrair_cwv_de_texto(texto)
 
     marcador = _ler_json(raiz / ".git" / "sota-suite-verde")
     return {
-        "fonte": "[Medido]",
+        "fonte": FONTE_MEDIDO,
         "cwv_relatorio": cwv_path.name if cwv_path else None,
         "cwv_status": status_cwv,
         "cwv_cdp": cdp_info,
@@ -246,7 +273,7 @@ def medir_identidades_e_memoria(raiz: Path) -> dict[str, Any]:
     notas_agentes = len(list(agent_mem.rglob("*.md"))) if agent_mem.is_dir() else None
 
     return {
-        "fonte": "[Medido]",
+        "fonte": FONTE_MEDIDO,
         "identidades_canonicas": n_identidades,
         "notas_memoria_diario": notas_diario,
         "notas_agent_memory": notas_agentes,
@@ -296,7 +323,7 @@ def avaliar_sessao(
         "cwv_suite": cwv,
         "identidades_memoria": identidades,
         "declarado": {
-            "fonte": "[Declarado]",
+            "fonte": FONTE_DECLARADO,
             "marcos": marcos.strip() if marcos else None,
             "dificuldades": dificuldades.strip() if dificuldades else None,
             "conclusoes": conclusoes.strip() if conclusoes else None,
