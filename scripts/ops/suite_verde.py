@@ -430,7 +430,7 @@ def _tem_xdist() -> bool:
 
 
 def paralelismo(extra: list[str]) -> list[str]:
-    """Limita workers a 6 (ou SOTA_SUITE_WORKERS) pela RAM livre se quem chamou nao escolheu `-n`."""
+    """Limita workers a 4 (ou SOTA_SUITE_WORKERS) pela RAM livre se quem chamou nao escolheu `-n`."""
     if any(a.startswith("-n") or a == _NO_XDIST for a in extra):
         return []
     if not _tem_xdist():
@@ -440,7 +440,7 @@ def paralelismo(extra: list[str]) -> list[str]:
         return ["-n", env_w]
     gib = 1024**3
     memoria_livre = psutil.virtual_memory().available
-    workers = max(1, min(6, os.cpu_count() or 1, (memoria_livre - 4 * gib) // (2 * gib)))
+    workers = max(1, min(4, os.cpu_count() or 1, (memoria_livre - 4 * gib) // (2 * gib)))
     return ["-n", str(workers)]
 
 
@@ -822,6 +822,62 @@ def _contraprova_cdp_serial() -> int:
     return returncode
 
 
+_RC_WORKER_CRASH = 125
+
+
+def _extrair_workers_cmd(cmd: list[str]) -> int | None:
+    """Extrai o numero de workers de `-n W` ou `-nW` no comando pytest."""
+    for i, arg in enumerate(cmd):
+        if arg == "-n" and i + 1 < len(cmd):
+            val = cmd[i + 1]
+            return int(val) if val.isdigit() else None
+        if arg.startswith("-n") and len(arg) > 2:
+            val = arg[2:].lstrip("=")
+            return int(val) if val.isdigit() else None
+    return None
+
+
+def _aplicar_workers_cmd(cmd: list[str], workers: int) -> list[str]:
+    """Reescreve o paralelismo do comando pytest; em workers<=1 cai para serie (`-p no:xdist`)."""
+    novo: list[str] = []
+    pular = False
+    for i, arg in enumerate(cmd):
+        if pular:
+            pular = False
+            continue
+        if arg == "-n" and i + 1 < len(cmd):
+            pular = True
+            continue
+        if arg.startswith("-n") and len(arg) > 2:
+            continue
+        if workers <= 1 and arg == "--dist" and i + 1 < len(cmd):
+            pular = True
+            continue
+        if workers <= 1 and arg.startswith("--dist="):
+            continue
+        novo.append(arg)
+    if workers <= 1:
+        if _NO_XDIST not in novo:
+            novo += ["-p", _NO_XDIST]
+    else:
+        novo += ["-n", str(workers)]
+    return novo
+
+
+def _executar_com_failover_workers(cmd: list[str]) -> int:
+    """Reexecuta a suite reduzindo workers (ex.: 4 -> 3 -> 2 -> 1) apenas em crash de worker (rc=125)."""
+    rc = _executar_comando_pytest(cmd)
+    while rc == _RC_WORKER_CRASH:
+        atual = _extrair_workers_cmd(cmd)
+        if atual is None or atual <= 1:
+            break
+        proximo = atual - 1
+        print(f"[SUITE] failover de workers: {atual} -> {proximo} apos worker crash (rc={rc})", flush=True)
+        cmd = _aplicar_workers_cmd(cmd, proximo)
+        rc = _executar_comando_pytest(cmd)
+    return rc
+
+
 def rodar_suite(extra: list[str]) -> int:
     """Executa a suite e, se verde E a arvore continuar limpa, grava o marcador."""
     if (erro_ram := _verificar_ram_disponivel()) is not None:
@@ -838,7 +894,7 @@ def rodar_suite(extra: list[str]) -> int:
     )
     cmd = [sys.executable, "-m", "pytest", "-q", "--cov", *cov_report_args, *args]
     print(f"[SUITE] medindo -- {' '.join(cmd[2:])}", flush=True)
-    returncode = _executar_comando_pytest(cmd)
+    returncode = _executar_com_failover_workers(cmd)
     if returncode != 0:
         # Falha nunca vira marcador. E o marcador anterior morre: ele descrevia
         # outro estado, e deixa-lo seria oferecer um verde vencido ao proximo.
@@ -1120,7 +1176,7 @@ def _acao_check_head() -> int:
 
 
 def main(argv: list[str]) -> int:
-    os.environ.setdefault("SOTA_SUITE_WORKERS", "6")
+    os.environ.setdefault("SOTA_SUITE_WORKERS", "4")
     acao, extra = _interpretar_argv(argv)
 
     if acao == "invalidate":

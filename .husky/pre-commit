@@ -12,7 +12,7 @@ set -e
 unset UV_PROJECT_ENVIRONMENT VIRTUAL_ENV
 
 export PATH="$HOME/.local/bin:$PATH"
-export SOTA_SUITE_WORKERS="${SOTA_SUITE_WORKERS:-6}"
+export SOTA_SUITE_WORKERS="${SOTA_SUITE_WORKERS:-4}"
 export SOTA_SUITE_MIN_RAM_GIB="${SOTA_SUITE_MIN_RAM_GIB:-3}"
 
 # 1. Portao de ancora de registro — M.O. secao 13.F, verificacao linha a linha (~1s).

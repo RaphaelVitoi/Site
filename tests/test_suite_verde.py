@@ -174,7 +174,7 @@ def test_suite_limita_workers_pela_memoria_quando_ha_xdist(monkeypatch, tmp_path
     monkeypatch.setattr(sv.psutil, "virtual_memory", lambda: type("Memoria", (), {"available": 14 * 1024**3})())
     monkeypatch.setattr(sv.os, "cpu_count", lambda: 8)
     cmd = _comando_da_suite(monkeypatch, tmp_path, [], tem_xdist=True)
-    assert cmd[cmd.index("-n") + 1] == "5", cmd
+    assert cmd[cmd.index("-n") + 1] == "4", cmd
 
 
 def test_suite_sem_xdist_roda_em_serie(monkeypatch, tmp_path):
@@ -276,9 +276,9 @@ def test_check_head_bloqueia_quando_head_nao_foi_validado(monkeypatch, tmp_path)
     assert sv.main(["check-head"]) == 1
 
 
-def test_o_hook_de_pre_commit_exporta_seis_workers():
+def test_o_hook_de_pre_commit_exporta_quatro_workers():
     pre_commit = (RAIZ / ".husky" / "pre-commit").read_text(encoding="utf-8")
-    assert 'SOTA_SUITE_WORKERS="${SOTA_SUITE_WORKERS:-6}"' in pre_commit
+    assert 'SOTA_SUITE_WORKERS="${SOTA_SUITE_WORKERS:-4}"' in pre_commit
     assert "scripts/ops/suite_verde.py" in pre_commit
 
 
@@ -288,13 +288,13 @@ def test_variavel_de_ambiente_sota_suite_workers_define_paralelismo(monkeypatch,
     assert cmd[cmd.index("-n") + 1] == "6", cmd
 
 
-def test_main_define_sota_suite_workers_como_seis_por_padrao(monkeypatch):
+def test_main_define_sota_suite_workers_como_quatro_por_padrao(monkeypatch):
     monkeypatch.delenv("SOTA_SUITE_WORKERS", raising=False)
     monkeypatch.setattr(sv, "_executar_garantia_suite", lambda *a, **k: 0)
     sv.main([])
     import os
 
-    assert os.environ.get("SOTA_SUITE_WORKERS") == "6"
+    assert os.environ.get("SOTA_SUITE_WORKERS") == "4"
 
 
 def test_apenas_documentacao_modificada_preserva_cache(monkeypatch, tmp_path):
@@ -595,3 +595,32 @@ def test_hooks_pre_commit_e_pre_push_isolam_uv_project_environment():
         hook = (RAIZ / ".husky" / nome).read_text(encoding="utf-8")
         assert guarda in hook, f"{nome} precisa isolar UV_PROJECT_ENVIRONMENT/VIRTUAL_ENV"
         assert hook.index(guarda) < hook.index("uv run"), f"{nome} precisa executar unset antes de uv run"
+
+
+def test_failover_workers_cascata_4_3_2_1_em_crash(monkeypatch):
+    chamadas: list[list[str]] = []
+    respostas = iter([125, 125, 125, 0])
+
+    def _fake_exec(cmd: list[str]) -> int:
+        chamadas.append(list(cmd))
+        return next(respostas)
+
+    monkeypatch.setattr(sv, "_executar_comando_pytest", _fake_exec)
+    cmd_inicial = ["python", "-m", "pytest", "-q", "-n", "4", "--dist", "loadfile"]
+    assert sv._executar_com_failover_workers(cmd_inicial) == 0
+    assert len(chamadas) == 4
+    assert chamadas[0][chamadas[0].index("-n") + 1] == "4"
+    assert chamadas[1][chamadas[1].index("-n") + 1] == "3"
+    assert chamadas[2][chamadas[2].index("-n") + 1] == "2"
+    assert "-n" not in chamadas[3]
+    assert "--dist" not in chamadas[3]
+    assert "no:xdist" in chamadas[3]
+
+
+@pytest.mark.parametrize("rc", [1, 124])
+def test_failover_workers_nao_dispara_sem_crash(monkeypatch, rc):
+    chamadas: list[list[str]] = []
+    monkeypatch.setattr(sv, "_executar_comando_pytest", lambda cmd: chamadas.append(list(cmd)) or rc)
+    cmd_inicial = ["python", "-m", "pytest", "-q", "-n", "4", "--dist", "loadfile"]
+    assert sv._executar_com_failover_workers(cmd_inicial) == rc
+    assert len(chamadas) == 1
