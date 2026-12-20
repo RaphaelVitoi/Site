@@ -194,11 +194,14 @@ def nao_rastreados() -> list[str]:
     ]
 
 
+_SUBMODULOS_FALLBACK: tuple[str, ...] = ("skills", "core/vendor/eigen")
+
+
 def _caminhos_submodulos() -> tuple[str, ...]:
     """Le os `path = ...` declarados em `.gitmodules` (fallback: skills e core/vendor/eigen)."""
     gitmodules = RAIZ / ".gitmodules"
     if not gitmodules.is_file():
-        return ("skills", "core/vendor/eigen")
+        return _SUBMODULOS_FALLBACK
     caminhos: list[str] = []
     try:
         for linha in gitmodules.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -208,8 +211,8 @@ def _caminhos_submodulos() -> tuple[str, ...]:
                 if limpo:
                     caminhos.append(limpo)
     except OSError:
-        return ("skills", "core/vendor/eigen")
-    return tuple(caminhos) if caminhos else ("skills", "core/vendor/eigen")
+        return _SUBMODULOS_FALLBACK
+    return tuple(caminhos) if caminhos else _SUBMODULOS_FALLBACK
 
 
 def submodulo_sujo() -> list[str]:

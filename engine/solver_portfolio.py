@@ -390,10 +390,13 @@ def _resolve_lp_bounds(
     los: list[float] = []
     his: list[float] = []
     for item in bounds:
-        if isinstance(item, tuple) and len(item) == 2:
-            lo, hi = item
-            los.append(-k_inf if lo is None else float(lo))
-            his.append(k_inf if hi is None else float(hi))
+        if not isinstance(item, (tuple, list)) or len(item) != 2:
+            raise ValueError(f"invalid LP bound entry: {item!r}")
+        lo, hi = item
+        los.append(-k_inf if lo is None else float(lo))
+        his.append(k_inf if hi is None else float(hi))
+    if len(los) != n_var:
+        raise ValueError(f"expected {n_var} LP bounds, got {len(los)}")
     return np.array(los, dtype=np.float64), np.array(his, dtype=np.float64)
 
 

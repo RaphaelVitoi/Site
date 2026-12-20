@@ -8,11 +8,13 @@ benchmarks de selecao: LP clairvoyance (n=40) e CVaR Rockafellar-Uryasev.
 from __future__ import annotations
 
 import importlib.util
+from typing import Any
 
 import numpy as np
 import pytest
 
 from engine.solver_portfolio import (
+    _resolve_lp_bounds,
     probe_solver_portfolio,
     solve_cvar_clarabel,
     solve_lp_highs,
@@ -115,3 +117,17 @@ def test_probe_matches_importlib_reality() -> None:
         assert probe[solver_id].available == installed, solver_id
         if installed:
             assert probe[solver_id].version
+
+
+def test_resolve_lp_bounds_fail_closed_and_accepts_list_pairs() -> None:
+    list_bounds: Any = [[0.0, 1.0], [None, 2.0]]
+    lo, hi = _resolve_lp_bounds(list_bounds, n_var=2, k_inf=1e30)
+    assert np.allclose(lo, [0.0, -1e30])
+    assert np.allclose(hi, [1.0, 2.0])
+
+    bad_entry: Any = [(0.0, 1.0, 2.0)]
+    with pytest.raises(ValueError, match="invalid LP bound entry"):
+        _resolve_lp_bounds(bad_entry, n_var=1, k_inf=1e30)
+
+    with pytest.raises(ValueError, match="expected 2 LP bounds, got 1"):
+        _resolve_lp_bounds([(0.0, 1.0)], n_var=2, k_inf=1e30)
