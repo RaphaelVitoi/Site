@@ -13,6 +13,7 @@ export default [
   {
     ignores: [
       '.next/**',
+      '.test-types/**',
       'node_modules/**',
       'coverage/**',
       'dist/**',

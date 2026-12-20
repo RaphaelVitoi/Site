@@ -1043,9 +1043,7 @@ def _h8_hm2_entry(p: dict[str, Any]) -> tuple[dict[str, Any] | None, int, int]:
 
 def _arith_ref(expr: Any) -> z3.ArithRef:
     """Estreita resultado de operacao Z3 para ArithRef (o Pyright infere a uniao de todos os ExprRef)."""
-    import z3  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
-
-    return cast(z3.ArithRef, expr)
+    return cast("z3.ArithRef", expr)
 
 
 def _z3_nonconservation_proven() -> bool:
