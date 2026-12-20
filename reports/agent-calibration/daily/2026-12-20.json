@@ -14,21 +14,23 @@
   "timesfm_forecast": {
     "status": "INSUFFICIENT_HISTORY",
     "required_points": 4,
-    "available_points": 2,
+    "available_points": 3,
     "reason": "TimesFM exige ao menos 4 pontos historicos de feedback para projecao estocastica."
   },
   "sessoes_com_feedback": [
-    "f027b25e-e25a-47c8-ae2f-f94b8f3c8012"
+    "f027b25e-e25a-47c8-ae2f-f94b8f3c8012",
+    "f4cfd115-d1be-4dc8-b270-b8cfc548ffff"
   ],
-  "sessoes_com_feedback_count": 1,
-  "sessoes_faltantes": 2,
+  "sessoes_com_feedback_count": 2,
+  "sessoes_faltantes": 1,
   "sessoes_com_inicio_inconsistente": [],
   "sessoes_com_densidade_relevante": [],
   "sessoes_ativas_no_dia": [
-    "f027b25e-e25a-47c8-ae2f-f94b8f3c8012"
+    "f027b25e-e25a-47c8-ae2f-f94b8f3c8012",
+    "f4cfd115-d1be-4dc8-b270-b8cfc548ffff"
   ],
-  "feedback_count_acumulado": 2,
-  "eligible_feedback_count": 2,
+  "feedback_count_acumulado": 3,
+  "eligible_feedback_count": 3,
   "eligible_feedback": [
     {
       "event_id": "2c1a47d6-d3c9-42ed-9ffe-f3c9f0a0180b",
@@ -39,6 +41,12 @@
     {
       "event_id": "5ef954ee-f233-4d81-a997-647a83642e25",
       "session_id": "f027b25e-e25a-47c8-ae2f-f94b8f3c8012",
+      "eligible": true,
+      "reasons": []
+    },
+    {
+      "event_id": "6ce98b76-2e7d-49a2-97d9-a3b69c5fa0ec",
+      "session_id": "f4cfd115-d1be-4dc8-b270-b8cfc548ffff",
       "eligible": true,
       "reasons": []
     }
@@ -497,13 +505,20 @@
       "session_id": "f027b25e-e25a-47c8-ae2f-f94b8f3c8012",
       "provenance_complete": true,
       "reasons": []
+    },
+    {
+      "event_id": "6ce98b76-2e7d-49a2-97d9-a3b69c5fa0ec",
+      "sequence": 117,
+      "session_id": "f4cfd115-d1be-4dc8-b270-b8cfc548ffff",
+      "provenance_complete": true,
+      "reasons": []
     }
   ],
   "historical_excluded_count": 2,
   "provenance_policy": "Incomplete historical evidence is retained in records, excluded from structural gate and corroboration. Scope must explicitly declare handoff; model, connector and supervision are independent required fields. Score statistics describe retained history, not an eligible calibration sample.",
   "correcoes_no_ledger": 42,
   "correcoes_aplicadas": 42,
-  "feedback_count_no_dia": 2,
+  "feedback_count_no_dia": 3,
   "feedback_sem_sessao": 0,
   "por_sessao": [
     {
@@ -526,18 +541,39 @@
       "supervision_modes": [
         "assistida"
       ]
+    },
+    {
+      "session_id": "f4cfd115-d1be-4dc8-b270-b8cfc548ffff",
+      "feedback_count": 1,
+      "densidade_relevante": false,
+      "primeiro_feedback": "2026-12-20T17:12:49.0000000-03:00",
+      "ultimo_feedback": "2026-12-20T17:12:49.0000000-03:00",
+      "atravessa_meia_noite": false,
+      "session_started_at": [
+        "12/20/2026 13:30:00"
+      ],
+      "inicio_inconsistente": false,
+      "conductor_models": [
+        "gemini-4-neon"
+      ],
+      "conductor_vehicles": [
+        "antigravity"
+      ],
+      "supervision_modes": [
+        "assistida"
+      ]
     }
   ],
-  "score_mean": 9.9,
-  "score_min": 9.8,
+  "score_mean": 9.6,
+  "score_min": 9.0,
   "score_max": 10.0,
-  "score_mean_no_dia": 9.9,
+  "score_mean_no_dia": 9.6,
   "evidence_gate": {
     "metric": "distinct_sessions_with_feedback",
     "minimum_distinct_sessions": 3,
     "minimum_feedback_records": 3,
     "structural_gate_passed": false,
-    "reason": "1 de 3 sessoes com feedback; faltam 2. A contagem e acumulativa e NAO expira -- dia sem sessao e dia sem avaliacao, nao dia que apaga evidencia. Registro literal exigido enquanto isso: dados insuficientes -- nenhuma calibracao planejada.",
+    "reason": "2 de 3 sessoes com feedback; faltam 1. A contagem e acumulativa e NAO expira -- dia sem sessao e dia sem avaliacao, nao dia que apaga evidencia. Registro literal exigido enquanto isso: dados insuficientes -- nenhuma calibracao planejada.",
     "intra_session_density_is_data_not_trigger": "Tres feedbacks numa mesma sessao e evidencia forte e fica registrada, mas nao autoriza calibracao por si: a metrica e a contagem de sessoes distintas.",
     "accumulation_never_expires": "Dia sem sessao e dia sem avaliacao, nao dia que apaga evidencia. O ledger e append-only e a contagem so reinicia apos uma calibracao formal registrada com Tier 0 presente.",
     "tier0_presence_required": "Auto-calibragem minima apos 3 sessoes gera auto_calibration e NAO reinicia a contagem. Calibracao formal exige presenca e confirmacao explicita do Tier 0 (-Tier0Present).",
@@ -580,6 +616,23 @@
       "conductor_vehicle": "antigravity",
       "supervision_mode": "assistida",
       "record_hash": "e74063e0576a7f190038d8ff094c3de9552faae0b8c7ee4c2868f6bad406c9d9"
+    },
+    {
+      "schema_version": "agent-calibration-ledger/v1",
+      "sequence": 117,
+      "record_type": "feedback",
+      "recorded_at": "2026-12-20T17:12:49.7166219-03:00",
+      "previous_hash": "e74063e0576a7f190038d8ff094c3de9552faae0b8c7ee4c2868f6bad406c9d9",
+      "event_id": "6ce98b76-2e7d-49a2-97d9-a3b69c5fa0ec",
+      "session_id": "f4cfd115-d1be-4dc8-b270-b8cfc548ffff",
+      "score": 9,
+      "scope": "handoff",
+      "feedback": "feedback: 9,5. Mais -0,5 perdidos pelo sistema tri state de sessao nao persistido e repetente, assim como metacognicao e zoomout ineficientes e tbm sem persistencia, sendo necessario um auditor externo para verificar incoerencias evidentes.",
+      "session_started_at": "2026-12-20T13:30:00-03:00",
+      "conductor_model": "gemini-4-neon",
+      "conductor_vehicle": "antigravity",
+      "supervision_mode": "assistida",
+      "record_hash": "7577c0f3233226f029a9d6d4b36e12b64ef068d5b94b235baa5d059bd3d531fd"
     }
   ],
   "outlier_evidence": {

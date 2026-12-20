@@ -28,6 +28,7 @@ referencias_nao_resolviveis:
   - "tests/test_nucleo_aditivo.py"
   - "tests/test_limites_de_contexto.py"
   - "reports/saude_mcp/estado_vivo.json"
+  - "memoria/HERMES.md"
 verificado:
   - "Onda A (raiz 539ace6): mcpbrowser removido da quarentena em nucleo/overlays.json e registrado em mcp.removidos + lapide MCP unica (80 servidores)"
   - "Onda A (raiz 539ace6): sondagem passiva concorrente em scripts/ops/canario_mcp.py baixou nao_sondavel de 41/54 para 0/53 (11 vivo, 15 handshake_ok, 3 alcancavel_auth, 4 binario_ok, 19 plugin_host, 1 falhando chrome-devtools)"
