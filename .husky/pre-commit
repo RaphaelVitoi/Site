@@ -7,6 +7,10 @@
 # Ordem Fail-Fast: ancora (~1s) -> registro (~2s) -> sota:audit (somente codigo/config) -> suite_verde (cacheada por arvore).
 set -e
 
+# Isola o ambiente Python do Site contra UV_PROJECT_ENVIRONMENT / VIRTUAL_ENV herdados
+# de outro workspace (ex.: raiz multiprojeto ~/.gemini/.venv).
+unset UV_PROJECT_ENVIRONMENT VIRTUAL_ENV
+
 export PATH="$HOME/.local/bin:$PATH"
 export SOTA_SUITE_WORKERS="${SOTA_SUITE_WORKERS:-6}"
 export SOTA_SUITE_MIN_RAM_GIB="${SOTA_SUITE_MIN_RAM_GIB:-3}"

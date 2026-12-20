@@ -7,6 +7,10 @@
 # preservando `.git/sota-suite-verde` caso a amarela reprove.
 set -e
 
+# Isola o ambiente Python do Site contra UV_PROJECT_ENVIRONMENT / VIRTUAL_ENV herdados
+# de outro workspace (ex.: raiz multiprojeto ~/.gemini/.venv).
+unset UV_PROJECT_ENVIRONMENT VIRTUAL_ENV
+
 if command -v git-lfs >/dev/null 2>&1; then
     git lfs pre-push "$@"
 fi

@@ -587,3 +587,11 @@ def test_suite_amarela_roda_em_serie_e_preserva_selo_verde_se_falhar(monkeypatch
 def test_pre_push_executa_suite_amarela_apos_check_head():
     hook = (RAIZ / ".husky" / "pre-push").read_text(encoding="utf-8")
     assert hook.index("scripts/ops/suite_verde.py check-head") < hook.index("scripts/ops/suite_verde.py amarela")
+
+
+def test_hooks_pre_commit_e_pre_push_isolam_uv_project_environment():
+    guarda = "unset UV_PROJECT_ENVIRONMENT VIRTUAL_ENV"
+    for nome in ("pre-commit", "pre-push"):
+        hook = (RAIZ / ".husky" / nome).read_text(encoding="utf-8")
+        assert guarda in hook, f"{nome} precisa isolar UV_PROJECT_ENVIRONMENT/VIRTUAL_ENV"
+        assert hook.index(guarda) < hook.index("uv run"), f"{nome} precisa executar unset antes de uv run"
