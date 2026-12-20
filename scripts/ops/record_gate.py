@@ -795,7 +795,7 @@ def _referencia_existe(limpo: str, caminho: Path) -> bool:
         variantes.append(limpo + "x")
     elif limpo.endswith(".js"):
         variantes.append(limpo[:-3] + ".jsx")
-    return any((raiz / var).exists() for var in variantes for raiz in (RAIZ, caminho.parent, RAIZ.parent))
+    return any((raiz / var).exists() for var in variantes for raiz in (RAIZ, caminho.parent))
 
 
 def _referencia_morta(

@@ -46,7 +46,7 @@ verificado:
 nao_verificado:
   - "CI remoto pos-push de RaphaelVitoi/Site e RaphaelVitoi/raiz-multiprojeto apos estes commits"
   - "Proxima sessao organica para completar 3/3 em reports/agent-calibration/feedback-ledger.jsonl (faltam=1)"
-  - "Acumulo organico de >= 11 despachos reais em data/orca_rl_ledger.jsonl (5/20 validos)"
+  - "Acumulo organico de >= 16 despachos validos consecutivos (enquanto os 10 ultimos registros de data/orca_rl_ledger.jsonl seguirem nulos)"
   - "Recorrencia autonoma multi-dia de Phlegma/Nod via fleuma-bridge (I2: 0,75 -> 1,00)"
 ---
 
@@ -71,7 +71,7 @@ nao_verificado:
 
 ### In Progress (estritamente orgânico)
 - `reports/agent-calibration/feedback-ledger.jsonl`: **`2/3`** sessões distintas (`faltam=1` sessão orgânica para habilitar auto-calibração mínima).
-- `data/orca_rl_ledger.jsonl`: **`5/20`** eventos válidos na janela móvel (aguarda `>= 11` despachos reais com `actual_s`).
+- `data/orca_rl_ledger.jsonl`: **`5/20`** eventos válidos na janela móvel (aguarda `>= 16 despachos válidos consecutivos` enquanto os 10 últimos registros seguirem nulos).
 - `I2` (Fleuma/Nod): aguarda recorrência autônoma multi-dia sem disparo manual.
 
 ### Blocked / Failed
@@ -119,4 +119,4 @@ nao_verificado:
 | Identidades Canônicas | 25 | `[Medido]` |
 | Memória Local | diario=8 md, agent-memory=25 md | `[Medido]` |
 
-**Próximo passo determinístico:** após este commit/push, acompanhar `SOTA CI` de `Site/master` e `Portable Governance CI` de `raiz/main`, e manter o sistema em observação orgânica (`1` sessão restante para `feedback-ledger` `3/3`, `>= 11` despachos para `orca_rl_ledger` `16/20`, e pulsos multi-dia `Phlegma`/`Nod`).
+**Próximo passo determinístico:** após este commit/push, acompanhar `SOTA CI` de `Site/master` e `Portable Governance CI` de `raiz/main`, e manter o sistema em observação orgânica (`1` sessão restante para `feedback-ledger` `3/3`, `>= 16 despachos válidos consecutivos` para `orca_rl_ledger` `16/20` enquanto os 10 últimos registros seguirem nulos, e pulsos multi-dia `Phlegma`/`Nod`).

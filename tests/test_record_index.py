@@ -895,6 +895,18 @@ def test_o_corpus_resolve_tambem_sem_o_repositorio_irmao(monkeypatch, corpus_pre
     )
 
 
+def test_referencia_existe_nao_resolve_no_repositorio_irmao(tmp_path, monkeypatch):
+    """Fail-closed local: arquivo apenas em RAIZ.parent nao satisfaz o portao."""
+    site = tmp_path / "Site"
+    doc = site / "reports" / "REG.md"
+    doc.parent.mkdir(parents=True)
+    doc.write_text("# reg\n", encoding="utf-8")
+    (tmp_path / "memoria").mkdir()
+    (tmp_path / "memoria" / "HERMES.md").write_text("# irmao\n", encoding="utf-8")
+    monkeypatch.setattr(record_gate, "RAIZ", site)
+    assert record_gate._referencia_existe("memoria/HERMES.md", doc) is False
+
+
 def _registro_com_pendencia(raiz: Path, nome: str, corpo_fm: str) -> str:
     """Escreve um registro minimo valido com o bloco de pendencia dado."""
     (raiz / "reports").mkdir(exist_ok=True)
