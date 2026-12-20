@@ -89,3 +89,59 @@ def test_registro_historico_que_declara_o_caminho_passa(repo: Path) -> None:
     _git(repo, "rm", "-q", "scripts/alvo.py")
     gate = _gate(repo)
     assert gate.citacoes_ao_que_o_commit_remove(gate.arquivos_em_stage()) == []
+
+
+@pytest.mark.unit
+def test_remocao_em_lote_usa_um_unico_git_grep(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Vetorizacao: N arquivos removidos -> 1 unica chamada `git grep -e ...`."""
+    (repo / "scripts" / "b.py").write_text("y = 2\n", encoding="utf-8")
+    (repo / "scripts" / "c.py").write_text("z = 3\n", encoding="utf-8")
+    (repo / "README.md").write_text(
+        "Rode `scripts/alvo.py` e `scripts/b.py` e `scripts/c.py`.\n",
+        encoding="utf-8",
+    )
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "mais scripts")
+    _git(repo, "rm", "-q", "scripts/alvo.py", "scripts/b.py", "scripts/c.py")
+
+    gate = _gate(repo)
+    chamadas_grep: list[tuple[str, ...]] = []
+    orig_git = gate._git
+
+    def _spy(*args: str) -> str:
+        if args and args[0] == "grep":
+            chamadas_grep.append(args)
+        return orig_git(*args)
+
+    monkeypatch.setattr(gate, "_git", _spy)
+    erros = gate.citacoes_ao_que_o_commit_remove(gate.arquivos_em_stage())
+    assert len(chamadas_grep) == 1
+    assert len(erros) == 3
+    for alvo in ("scripts/alvo.py", "scripts/b.py", "scripts/c.py"):
+        assert any(alvo in e for e in erros), erros
+
+
+@pytest.mark.unit
+def test_remocao_na_lapide_nao_chama_git_grep(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Itens formalmente registrados na lapide canonica pulam `git grep` (0 spawns)."""
+    lapide = repo / "docs" / "governanca" / "LAPIDE_OBSOLESCENCIA.md"
+    lapide.parent.mkdir(parents=True)
+    lapide.write_text(
+        "| `2026-12-20T15:00:00-03:00` | `scripts/alvo.py` | OBSOLETO | `archive/obsoletos/x` | det |\n",
+        encoding="utf-8",
+    )
+    _git(repo, "add", "docs/governanca/LAPIDE_OBSOLESCENCIA.md")
+    _git(repo, "rm", "-q", "scripts/alvo.py")
+
+    gate = _gate(repo)
+    chamadas_grep: list[tuple[str, ...]] = []
+    orig_git = gate._git
+
+    def _spy(*args: str) -> str:
+        if args and args[0] == "grep":
+            chamadas_grep.append(args)
+        return orig_git(*args)
+
+    monkeypatch.setattr(gate, "_git", _spy)
+    assert gate.citacoes_ao_que_o_commit_remove(gate.arquivos_em_stage()) == []
+    assert chamadas_grep == []

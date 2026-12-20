@@ -234,13 +234,41 @@ def citacoes_ao_que_o_commit_remove(em_stage: list[str]) -> list[str]:
     A G6 so olha documento em stage. Apagar ou mover o arquivo citado deixa o documento
     fora do stage, e a morte so aparecia na suite do pre-push, minutos depois do commit
     aprovado. Medido em 2026-09-18: duas vezes num dia, as duas por mim.
+
+    Vetorizado em 2026-12-20: descarta itens ja formalizados na lapide canonica (0 spawns)
+    e agrupa os demais em chunks de ate 100 padroes `-e` num unico `git grep` (~73s -> <1s
+    em arquivamentos em massa).
     """
-    erros = []
-    for removido in caminhos_removidos_em_stage():
-        for rel in _git("grep", "--cached", "-l", "-F", removido, "--", "*.md").splitlines():
-            if rel in em_stage or not _e_prescritivo(rel):
-                continue  # em stage, a G6 ja o cobre
-            if removido in referencias_mortas(rel):
+    removidos = caminhos_removidos_em_stage()
+    if not removidos:
+        return []
+    lapide = _itens_na_lapide()
+    ativos = [r for r in removidos if r.replace("\\", "/") not in lapide]
+    if not ativos:
+        return []
+    stage_set = set(em_stage)
+    candidatos_set: set[str] = set()
+    chunk_size = 100
+    for i in range(0, len(ativos), chunk_size):
+        fatia = ativos[i : i + chunk_size]
+        padroes: list[str] = []
+        for r in fatia:
+            padroes.extend(["-e", r])
+        for rel in _git("grep", "--cached", "-l", "-F", *padroes, "--", "*.md").splitlines():
+            rel_s = rel.strip()
+            if rel_s and rel_s not in stage_set:
+                candidatos_set.add(rel_s)
+    if not candidatos_set:
+        return []
+    prescritivos = prescritivos_no_corpus(sorted(candidatos_set))
+    if not prescritivos:
+        return []
+    mortas_por_doc = referencias_mortas_em_lote(list(prescritivos), textos=prescritivos)
+    erros: list[str] = []
+    for rel in sorted(mortas_por_doc):
+        mortas_set = set(mortas_por_doc[rel])
+        for removido in ativos:
+            if removido in mortas_set:
                 erros.append(
                     f"{rel} cita `{removido}`, que este commit apaga ou move. Atualize a citacao, "
                     "ou -- se o registro e historico -- declare o caminho em referencias_nao_resolviveis."
