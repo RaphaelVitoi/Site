@@ -282,6 +282,93 @@ def _montar_memoria_rotacionada(mantidas: list[str], ponteiro: str) -> str:
     return texto.rstrip() + "\n"
 
 
+def _particionar_secoes_memoria(
+    txt: str,
+    hoje: date,
+    retencao_dias: int,
+) -> tuple[list[str], list[tuple[date, str]]]:
+    partes = [p for p in _RE_SECAO_SPLIT.split(txt) if p]
+    mantidas: list[str] = []
+    rotacionadas: list[tuple[date, str]] = []
+    for parte in partes:
+        primeira = parte.splitlines()[0].strip() if parte.strip() else ""
+        m = _RE_HEADING_DATA.match(primeira)
+        if m:
+            try:
+                data_sec = date.fromisoformat(m.group(1))
+            except ValueError:
+                mantidas.append(parte)
+                continue
+            if (hoje - data_sec).days >= retencao_dias:
+                rotacionadas.append((data_sec, parte))
+                continue
+        mantidas.append(parte)
+    return mantidas, rotacionadas
+
+
+def _processar_memoria_agente(
+    mem_path: Path,
+    raiz: Path,
+    hoje: date,
+    aplicar: bool,
+    limiar_chars: int,
+    retencao_dias: int,
+    lapide: Path,
+) -> dict[str, Any] | None:
+    agente = mem_path.parent.name
+    rel_mem = mem_path.relative_to(raiz).as_posix()
+    txt = mem_path.read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+    chars_antes = len(txt)
+    if chars_antes <= limiar_chars:
+        return None
+    mantidas, rotacionadas = _particionar_secoes_memoria(txt, hoje, retencao_dias)
+    if not rotacionadas:
+        return None
+
+    por_mes: dict[str, list[str]] = {}
+    datas: list[date] = []
+    for data_sec, parte in rotacionadas:
+        datas.append(data_sec)
+        por_mes.setdefault(data_sec.strftime("%Y-%m"), []).append(parte)
+
+    pasta_cofre_rel = f"{COFRE_REL}/agent-memory/{agente}"
+    destinos_rel = [f"{pasta_cofre_rel}/MEMORY-{ym}.md" for ym in sorted(por_mes)]
+    ponteiro = f"> Cronologia rotacionada (>{retencao_dias}d): `{pasta_cofre_rel}/`\n"
+    novo_txt = _montar_memoria_rotacionada(mantidas, ponteiro)
+    chars_depois = len(novo_txt)
+
+    if aplicar:
+        ts = _agora_iso()
+        for ym in sorted(por_mes):
+            _anexar_secoes_rotacionadas(
+                raiz / pasta_cofre_rel / f"MEMORY-{ym}.md",
+                agente,
+                ym,
+                por_mes[ym],
+            )
+        mem_path.write_text(novo_txt, encoding="utf-8", newline="\n")
+        d_min, d_max = min(datas), max(datas)
+        faixa = d_min.isoformat() if d_min == d_max else f"{d_min.isoformat()}..{d_max.isoformat()}"
+        registrar_na_lapide(
+            f"{rel_mem}#{faixa}",
+            f"auto-rotacao HAC ({chars_antes}->{chars_depois} chars, {len(rotacionadas)} secoes >= {retencao_dias}d)",
+            ", ".join(destinos_rel),
+            motor="auto-rotacao-hac",
+            lapide_path=lapide,
+            ts_iso=ts,
+        )
+
+    return {
+        "agente": agente,
+        "arquivo": rel_mem,
+        "chars_antes": chars_antes,
+        "chars_depois": chars_depois,
+        "secoes_rotacionadas": len(rotacionadas),
+        "destinos": destinos_rel,
+        "aplicado": aplicar,
+    }
+
+
 def rotacionar_memorias_agentes(
     *,
     raiz: Path = RAIZ,
@@ -299,84 +386,64 @@ def rotacionar_memorias_agentes(
     base_dir = raiz / AGENT_MEMORY_REL
     if not base_dir.is_dir():
         return []
-
     resultados: list[dict[str, Any]] = []
     for mem_path in sorted(base_dir.glob("*/MEMORY.md")):
-        agente = mem_path.parent.name
-        rel_mem = mem_path.relative_to(raiz).as_posix()
-        txt = mem_path.read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
-        chars_antes = len(txt)
-        if chars_antes <= limiar_chars:
-            continue
-
-        partes = [p for p in _RE_SECAO_SPLIT.split(txt) if p]
-        mantidas: list[str] = []
-        rotacionadas: list[tuple[date, str]] = []
-        for parte in partes:
-            primeira = parte.splitlines()[0].strip() if parte.strip() else ""
-            m = _RE_HEADING_DATA.match(primeira)
-            if m:
-                try:
-                    data_sec = date.fromisoformat(m.group(1))
-                except ValueError:
-                    mantidas.append(parte)
-                    continue
-                if (hoje - data_sec).days >= retencao_dias:
-                    rotacionadas.append((data_sec, parte))
-                    continue
-            mantidas.append(parte)
-
-        if not rotacionadas:
-            continue
-
-        por_mes: dict[str, list[str]] = {}
-        datas: list[date] = []
-        for data_sec, parte in rotacionadas:
-            datas.append(data_sec)
-            por_mes.setdefault(data_sec.strftime("%Y-%m"), []).append(parte)
-
-        pasta_cofre_rel = f"{COFRE_REL}/agent-memory/{agente}"
-        destinos_rel = [f"{pasta_cofre_rel}/MEMORY-{ym}.md" for ym in sorted(por_mes)]
-        ponteiro = f"> Cronologia rotacionada (>{retencao_dias}d): `{pasta_cofre_rel}/`\n"
-        novo_txt = _montar_memoria_rotacionada(mantidas, ponteiro)
-        chars_depois = len(novo_txt)
-
-        if aplicar:
-            ts = _agora_iso()
-            for ym in sorted(por_mes):
-                _anexar_secoes_rotacionadas(
-                    raiz / pasta_cofre_rel / f"MEMORY-{ym}.md",
-                    agente,
-                    ym,
-                    por_mes[ym],
-                )
-            mem_path.write_text(novo_txt, encoding="utf-8", newline="\n")
-            faixa = (
-                min(datas).isoformat()
-                if min(datas) == max(datas)
-                else f"{min(datas).isoformat()}..{max(datas).isoformat()}"
-            )
-            registrar_na_lapide(
-                f"{rel_mem}#{faixa}",
-                f"auto-rotacao HAC ({chars_antes}->{chars_depois} chars, {len(rotacionadas)} secoes >= {retencao_dias}d)",
-                ", ".join(destinos_rel),
-                motor="auto-rotacao-hac",
-                lapide_path=lapide,
-                ts_iso=ts,
-            )
-
-        resultados.append(
-            {
-                "agente": agente,
-                "arquivo": rel_mem,
-                "chars_antes": chars_antes,
-                "chars_depois": chars_depois,
-                "secoes_rotacionadas": len(rotacionadas),
-                "destinos": destinos_rel,
-                "aplicado": aplicar,
-            }
-        )
+        res = _processar_memoria_agente(mem_path, raiz, hoje, aplicar, limiar_chars, retencao_dias, lapide)
+        if res is not None:
+            resultados.append(res)
     return resultados
+
+
+def _classificar_obsoletos(
+    registros: list[dict[str, Any]],
+    sup_map: dict[str, list[str]],
+    hoje: date,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    arquivar: list[dict[str, Any]] = []
+    retidos: list[dict[str, Any]] = []
+    for reg in registros:
+        if reg.get("estado") != record_index.OBSOLETO:
+            continue
+        rel = str(reg["arquivo"])
+        obs_date = _data_obsolescencia(reg, sup_map, hoje)
+        idade = (hoje - obs_date).days
+        if idade >= RETENCAO_OBSOLETO_DIAS:
+            destino = _destino_cofre(rel, obs_date)
+            motivo = f"OBSOLETO ha {idade}d (desde {obs_date}, retencao 7d cumprida)"
+            arquivar.append({"item": rel, "destino": destino, "motivo": motivo, "motor": "deterministico-n0"})
+        else:
+            retidos.append({"item": rel, "obs_date": obs_date.isoformat(), "idade_dias": idade})
+    return arquivar, retidos
+
+
+def _classificar_sem_fm_lote(
+    sem_fm: list[str],
+    hoje: date,
+    *,
+    triar_s1: bool,
+    prefer_cloud: bool,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    reclassificar: list[dict[str, Any]] = []
+    arquivar: list[dict[str, Any]] = []
+    for rel in sem_fm:
+        acao, motivo, motor = _classificar_sem_frontmatter(rel, triar_s1=triar_s1, prefer_cloud=prefer_cloud)
+        if acao == "RECLASSIFICAR_VIGENTE":
+            reclassificar.append({"item": rel, "motivo": motivo, "motor": motor})
+        else:
+            destino = _destino_cofre(rel, _extrair_data_nome(rel) or hoje)
+            arquivar.append({"item": rel, "destino": destino, "motivo": motivo, "motor": motor})
+    return reclassificar, arquivar
+
+
+def _aplicar_plano_ciclo(plano: dict[str, Any], raiz: Path, lapide: Path, hoje: date) -> None:
+    ts = _agora_iso()
+    for entry in (*plano["obsoletos_arquivar"], *plano["sem_fm_arquivar"]):
+        _mover_para_cofre(entry["item"], entry["destino"], raiz)
+        registrar_na_lapide(
+            entry["item"], entry["motivo"], entry["destino"], motor=entry["motor"], lapide_path=lapide, ts_iso=ts
+        )
+    for entry in plano["sem_fm_reclassificar"]:
+        _adicionar_frontmatter_minimo(raiz / entry["item"], entry["item"], hoje)
 
 
 def executar_ciclo(
@@ -392,59 +459,26 @@ def executar_ciclo(
     hoje = hoje or date.today()
     lapide = lapide_path or (raiz / LAPIDE_REL)
     indice = record_index.construir(raiz, hoje=hoje)
-    registros = indice["registros"]
-    sup_map = _supersede_map(registros)
-
+    sup_map = _supersede_map(indice["registros"])
+    obs_arquivar, obs_retidos = _classificar_obsoletos(indice["registros"], sup_map, hoje)
+    sem_fm_recl, sem_fm_arq = _classificar_sem_fm_lote(
+        indice.get("sem_frontmatter", []),
+        hoje,
+        triar_s1=triar_s1,
+        prefer_cloud=prefer_cloud,
+    )
     plano: dict[str, Any] = {
         "hoje": hoje.isoformat(),
         "retencao_dias": RETENCAO_OBSOLETO_DIAS,
         "aplicado": aplicar,
-        "obsoletos_retidos_7d": [],
-        "obsoletos_arquivar": [],
-        "sem_fm_reclassificar": [],
-        "sem_fm_arquivar": [],
+        "obsoletos_retidos_7d": obs_retidos,
+        "obsoletos_arquivar": obs_arquivar,
+        "sem_fm_reclassificar": sem_fm_recl,
+        "sem_fm_arquivar": sem_fm_arq,
         "memorias_rotacionadas": [],
     }
-
-    for reg in registros:
-        if reg.get("estado") != record_index.OBSOLETO:
-            continue
-        rel = str(reg["arquivo"])
-        obs_date = _data_obsolescencia(reg, sup_map, hoje)
-        idade = (hoje - obs_date).days
-        if idade >= RETENCAO_OBSOLETO_DIAS:
-            destino = _destino_cofre(rel, obs_date)
-            motivo = f"OBSOLETO ha {idade}d (desde {obs_date}, retencao 7d cumprida)"
-            plano["obsoletos_arquivar"].append(
-                {"item": rel, "destino": destino, "motivo": motivo, "motor": "deterministico-n0"}
-            )
-        else:
-            plano["obsoletos_retidos_7d"].append({"item": rel, "obs_date": obs_date.isoformat(), "idade_dias": idade})
-
-    for rel in indice.get("sem_frontmatter", []):
-        acao, motivo, motor = _classificar_sem_frontmatter(rel, triar_s1=triar_s1, prefer_cloud=prefer_cloud)
-        if acao == "RECLASSIFICAR_VIGENTE":
-            plano["sem_fm_reclassificar"].append({"item": rel, "motivo": motivo, "motor": motor})
-        else:
-            ref_d = _extrair_data_nome(rel) or hoje
-            destino = _destino_cofre(rel, ref_d)
-            plano["sem_fm_arquivar"].append({"item": rel, "destino": destino, "motivo": motivo, "motor": motor})
-
     if aplicar:
-        ts = _agora_iso()
-        for entry in plano["obsoletos_arquivar"]:
-            _mover_para_cofre(entry["item"], entry["destino"], raiz)
-            registrar_na_lapide(
-                entry["item"], entry["motivo"], entry["destino"], motor=entry["motor"], lapide_path=lapide, ts_iso=ts
-            )
-        for entry in plano["sem_fm_arquivar"]:
-            _mover_para_cofre(entry["item"], entry["destino"], raiz)
-            registrar_na_lapide(
-                entry["item"], entry["motivo"], entry["destino"], motor=entry["motor"], lapide_path=lapide, ts_iso=ts
-            )
-        for entry in plano["sem_fm_reclassificar"]:
-            _adicionar_frontmatter_minimo(raiz / entry["item"], entry["item"], hoje)
-
+        _aplicar_plano_ciclo(plano, raiz, lapide, hoje)
     plano["memorias_rotacionadas"] = rotacionar_memorias_agentes(
         raiz=raiz,
         hoje=hoje,
@@ -479,7 +513,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[LAPIDE] {'registrado' if gravou else 'ja existente'}: {args.registrar_obsoleto}")
         return 0
 
-    hoje = date.fromisoformat(args.hoje) if args.hoje else date.today()
+    try:
+        hoje = date.fromisoformat(args.hoje) if args.hoje else date.today()
+    except ValueError as exc:
+        sys.stderr.write(f"[CICLO OBSOLESCENCIA] --hoje invalido ({args.hoje!r}): {exc}\n")
+        return 2
+
     if args.rotacionar_memorias:
         rot = rotacionar_memorias_agentes(hoje=hoje, aplicar=args.aplicar)
         if args.json:
@@ -490,35 +529,33 @@ def main(argv: list[str] | None = None) -> int:
                     indent=2,
                 )
             )
-            return 0
-        modo = "APLICADO" if args.aplicar else "DRY-RUN"
-        print(f"[AUTO-ROTACAO HAC — {modo}] memorias processadas: {len(rot)}")
-        for item in rot:
+        else:
+            modo = "APLICADO" if args.aplicar else "DRY-RUN"
+            print(f"[AUTO-ROTACAO HAC — {modo}] memorias processadas: {len(rot)}")
+            for item in rot:
+                print(
+                    f"  - {item['arquivo']}: {item['chars_antes']} -> {item['chars_depois']} chars "
+                    f"({item['secoes_rotacionadas']} secoes -> {', '.join(item['destinos'])})"
+                )
+    else:
+        res = executar_ciclo(
+            hoje=hoje,
+            aplicar=args.aplicar,
+            triar_s1=args.triar_s1,
+            prefer_cloud=args.prefer_cloud,
+        )
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        else:
+            modo = "APLICADO" if res["aplicado"] else "DRY-RUN"
             print(
-                f"  - {item['arquivo']}: {item['chars_antes']} -> {item['chars_depois']} chars "
-                f"({item['secoes_rotacionadas']} secoes -> {', '.join(item['destinos'])})"
+                f"[CICLO OBSOLESCENCIA — {modo}] "
+                f"OBSOLETO arquivar (>=7d): {len(res['obsoletos_arquivar'])} | "
+                f"retidos (<7d): {len(res['obsoletos_retidos_7d'])} | "
+                f"sem_fm reclassificar: {len(res['sem_fm_reclassificar'])} | "
+                f"sem_fm arquivar: {len(res['sem_fm_arquivar'])} | "
+                f"memorias rotacionar: {len(res['memorias_rotacionadas'])}"
             )
-        return 0
-
-    res = executar_ciclo(
-        hoje=hoje,
-        aplicar=args.aplicar,
-        triar_s1=args.triar_s1,
-        prefer_cloud=args.prefer_cloud,
-    )
-    if args.json:
-        print(json.dumps(res, ensure_ascii=False, indent=2))
-        return 0
-
-    modo = "APLICADO" if res["aplicado"] else "DRY-RUN"
-    print(
-        f"[CICLO OBSOLESCENCIA — {modo}] "
-        f"OBSOLETO arquivar (>=7d): {len(res['obsoletos_arquivar'])} | "
-        f"retidos (<7d): {len(res['obsoletos_retidos_7d'])} | "
-        f"sem_fm reclassificar: {len(res['sem_fm_reclassificar'])} | "
-        f"sem_fm arquivar: {len(res['sem_fm_arquivar'])} | "
-        f"memorias rotacionar: {len(res['memorias_rotacionadas'])}"
-    )
     return 0
 
 

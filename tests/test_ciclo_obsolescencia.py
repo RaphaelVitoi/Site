@@ -6,8 +6,6 @@ from datetime import date
 from pathlib import Path
 import sys
 
-import pytest
-
 RAIZ = Path(__file__).resolve().parent.parent
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
@@ -151,7 +149,7 @@ def test_cli_registrar_obsoleto(tmp_path, monkeypatch, capsys):
     assert rc == 0
     assert "registrado" in capsys.readouterr().out
     assert "`scripts/legacy.py`" in lapide.read_text(encoding="utf-8")
-    assert pytest.approx(7) == co.RETENCAO_OBSOLETO_DIAS
+    assert co.RETENCAO_OBSOLETO_DIAS == 7
 
 
 def test_rotacionar_memorias_abaixo_do_limiar_fica_intacto(tmp_path):

@@ -194,17 +194,39 @@ def nao_rastreados() -> list[str]:
     ]
 
 
+def _caminhos_submodulos() -> tuple[str, ...]:
+    """Le os `path = ...` declarados em `.gitmodules` (fallback: skills e core/vendor/eigen)."""
+    gitmodules = RAIZ / ".gitmodules"
+    if not gitmodules.is_file():
+        return ("skills", "core/vendor/eigen")
+    caminhos: list[str] = []
+    try:
+        for linha in gitmodules.read_text(encoding="utf-8", errors="replace").splitlines():
+            chave, sep, valor = linha.partition("=")
+            if sep and chave.strip() == "path":
+                limpo = valor.strip().replace("\\", "/").strip("/")
+                if limpo:
+                    caminhos.append(limpo)
+    except OSError:
+        return ("skills", "core/vendor/eigen")
+    return tuple(caminhos) if caminhos else ("skills", "core/vendor/eigen")
+
+
 def submodulo_sujo() -> list[str]:
     """Fonte modificada DENTRO de submodulo, que `ignore = dirty` esconderia."""
+    submodulos = _caminhos_submodulos()
     return [
         linha
         for linha in _git("status", "--porcelain", "--ignore-submodules=none").splitlines()
         if (
             linha.strip()
             and len(linha) >= 4
-            and linha[:2] != "??"
+            and not linha.startswith("??")
             and linha[1] != " "
-            and linha[3:].split()[0].startswith("skills/")
+            and any(
+                (caminho := linha[3:].split()[0].replace("\\", "/")) == sub or caminho.startswith(f"{sub}/")
+                for sub in submodulos
+            )
         )
     ]
 
@@ -843,25 +865,31 @@ def _extrair_workers_cmd(cmd: list[str]) -> int | None:
     return None
 
 
+def _passo_flag_paralelismo(cmd: list[str], i: int, workers: int) -> int:
+    """Retorna quantos tokens pular (0=manter, 1=so flag, 2=flag+valor)."""
+    arg = cmd[i]
+    if arg == "-n" and i + 1 < len(cmd):
+        return 2
+    if arg.startswith("-n") and len(arg) > 2:
+        return 1
+    if workers <= 1 and arg == "--dist" and i + 1 < len(cmd):
+        return 2
+    if workers <= 1 and arg.startswith("--dist="):
+        return 1
+    return 0
+
+
 def _aplicar_workers_cmd(cmd: list[str], workers: int) -> list[str]:
     """Reescreve o paralelismo do comando pytest; em workers<=1 cai para serie (`-p no:xdist`)."""
     novo: list[str] = []
-    pular = False
-    for i, arg in enumerate(cmd):
-        if pular:
-            pular = False
+    i = 0
+    while i < len(cmd):
+        salto = _passo_flag_paralelismo(cmd, i, workers)
+        if salto:
+            i += salto
             continue
-        if arg == "-n" and i + 1 < len(cmd):
-            pular = True
-            continue
-        if arg.startswith("-n") and len(arg) > 2:
-            continue
-        if workers <= 1 and arg == "--dist" and i + 1 < len(cmd):
-            pular = True
-            continue
-        if workers <= 1 and arg.startswith("--dist="):
-            continue
-        novo.append(arg)
+        novo.append(cmd[i])
+        i += 1
     if workers <= 1:
         if _NO_XDIST not in novo:
             novo += ["-p", _NO_XDIST]

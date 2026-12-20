@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+import importlib
 import importlib.metadata
 import importlib.util
 from math import isfinite
@@ -380,14 +381,20 @@ def _resolve_lp_bounds(
     n_var: int,
     k_inf: float,
 ) -> tuple[np.ndarray, np.ndarray]:
-    if isinstance(bounds, tuple) and len(bounds) == 2 and not isinstance(bounds[0], (list, tuple)):
-        col_lo = np.full(n_var, -k_inf if bounds[0] is None else float(bounds[0]))
-        col_hi = np.full(n_var, k_inf if bounds[1] is None else float(bounds[1]))
-        return col_lo, col_hi
-    seq = list(bounds)  # type: ignore[arg-type]
-    col_lo = np.array([-k_inf if lo is None else float(lo) for lo, _ in seq], dtype=np.float64)
-    col_hi = np.array([k_inf if hi is None else float(hi) for _, hi in seq], dtype=np.float64)
-    return col_lo, col_hi
+    if isinstance(bounds, tuple) and len(bounds) == 2:
+        b0, b1 = bounds
+        if not isinstance(b0, (list, tuple)) and not isinstance(b1, (list, tuple)):
+            col_lo = np.full(n_var, -k_inf if b0 is None else float(b0))
+            col_hi = np.full(n_var, k_inf if b1 is None else float(b1))
+            return col_lo, col_hi
+    los: list[float] = []
+    his: list[float] = []
+    for item in bounds:
+        if isinstance(item, tuple) and len(item) == 2:
+            lo, hi = item
+            los.append(-k_inf if lo is None else float(lo))
+            his.append(k_inf if hi is None else float(hi))
+    return np.array(los, dtype=np.float64), np.array(his, dtype=np.float64)
 
 
 def _configure_lp_matrix(
@@ -397,12 +404,12 @@ def _configure_lp_matrix(
     row_hi: list[np.ndarray],
     highspy: Any,
 ) -> None:
-    from scipy.sparse import csc_matrix  # noqa: PLC0415
+    sp: Any = importlib.import_module("scipy.sparse")
 
     if not blocks:
         lp.num_row_ = 0
         return
-    asp = csc_matrix(np.vstack(blocks))
+    asp: Any = sp.csc_matrix(np.vstack(blocks))
     lp.num_row_ = int(asp.shape[0])
     lp.row_lower_ = np.concatenate(row_lo)
     lp.row_upper_ = np.concatenate(row_hi)
@@ -465,7 +472,7 @@ def solve_lp_highspy(
 
     optimal, sol, obj, status = _run_highspy_model(lp, highspy)
     return HighsLpResult(
-        success=bool(optimal),
+        success=optimal,
         status=0 if optimal else 1,
         message=status,
         objective_value=obj,
@@ -481,13 +488,10 @@ def solve_cvar_clarabel(returns: Sequence[float], alpha: float = 0.95) -> dict[s
     (classe lp_mip_optimization). Levanta RuntimeError sem o pacote clarabel.
     """
     try:
-        import clarabel  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+        clarabel_mod: Any = importlib.import_module("clarabel")
     except ImportError as exc:
         raise RuntimeError("clarabel nao instalado; instale via extra pmev (uv sync --extra pmev)") from exc
-    from scipy.sparse import csc_matrix  # noqa: PLC0415
-    from scipy.sparse import eye as sp_eye  # noqa: PLC0415
-    from scipy.sparse import hstack as sp_hstack  # noqa: PLC0415
-    from scipy.sparse import vstack as sp_vstack  # noqa: PLC0415
+    sp: Any = importlib.import_module("scipy.sparse")
 
     r = np.asarray(returns, dtype=np.float64)
     if r.ndim != 1 or r.shape[0] < 1 or not bool(np.all(np.isfinite(r))):
@@ -496,18 +500,18 @@ def solve_cvar_clarabel(returns: Sequence[float], alpha: float = 0.95) -> dict[s
         raise ValueError("alpha must be in (0, 1)")
     m = r.shape[0]
     c_vec = np.concatenate([[1.0], np.full(m, 1.0 / (m * (1.0 - float(alpha))))])
-    a_cl = sp_vstack(
+    a_cl = sp.vstack(
         [
-            sp_hstack([-np.ones((m, 1)), -sp_eye(m, format="csc")]),
-            sp_hstack([np.zeros((m, 1)), -sp_eye(m, format="csc")]),
+            sp.hstack([-np.ones((m, 1)), -sp.eye(m, format="csc")]),
+            sp.hstack([np.zeros((m, 1)), -sp.eye(m, format="csc")]),
         ]
     ).tocsc()
     b_cl = np.concatenate([r, np.zeros(m)])
-    cones = [clarabel.NonnegativeConeT(m), clarabel.NonnegativeConeT(m)]
-    settings = clarabel.DefaultSettings()
+    cones = [clarabel_mod.NonnegativeConeT(m), clarabel_mod.NonnegativeConeT(m)]
+    settings = clarabel_mod.DefaultSettings()
     settings.verbose = False
-    p_zero = csc_matrix((m + 1, m + 1))
-    solver = clarabel.DefaultSolver(p_zero, c_vec, a_cl, b_cl, cones, settings)
+    p_zero = sp.csc_matrix((m + 1, m + 1))
+    solver = clarabel_mod.DefaultSolver(p_zero, c_vec, a_cl, b_cl, cones, settings)
     sol = solver.solve()
     x = np.asarray(sol.x, dtype=np.float64)
     obj = float(c_vec @ x)
@@ -517,7 +521,7 @@ def solve_cvar_clarabel(returns: Sequence[float], alpha: float = 0.95) -> dict[s
         "cvar": obj,
         "var_threshold": float(x[0]),
         "alpha": float(alpha),
-        "n_samples": int(m),
+        "n_samples": m,
         "assumptions": list(PORTFOLIO_ASSUMPTIONS),
         "limitations": list(PORTFOLIO_LIMITATIONS),
     }
@@ -570,10 +574,12 @@ def verify_akq_conditions_smt(pot: float, bet: float, *, engine: str = "cvc5") -
         if r != z3.sat:
             return {"engine": "z3", "sat": False, "alpha": None, "c": None}
         model = s.model()
+        val_a: Any = model[a]
+        val_c: Any = model[c_]
         return {
             "engine": "z3",
             "sat": True,
-            "alpha": float(model[a].as_fraction()),
-            "c": float(model[c_].as_fraction()),
+            "alpha": float(val_a.as_fraction()),
+            "c": float(val_c.as_fraction()),
         }
     raise ValueError(f"engine desconhecida: {engine!r} (use 'cvc5' ou 'z3')")

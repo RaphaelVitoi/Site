@@ -60,7 +60,7 @@
     "markdownlint-cli": "^0.50.1",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "0.8.1",
-    "rimraf": "6.1.5",
+    "rimraf": "6.1.6",
     "turbo": "2.11.17",
     "vitest": "^5.1.2"
   },
@@ -132,7 +132,7 @@
     "@higgsfield/client": "^0.2.6",
     "dotenv": "^18.0.10",
     "vega": "^6.4.3",
-    "vega-embed": "^7.5.0",
+    "vega-embed": "^8.0.0",
     "vega-lite": "^6.5.0"
   }
 }

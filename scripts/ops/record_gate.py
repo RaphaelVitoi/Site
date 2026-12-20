@@ -24,7 +24,7 @@ divida preexistente e portao que se desliga na primeira semana.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 import contextlib
 from datetime import date
 
@@ -228,6 +228,33 @@ def caminhos_removidos_em_stage() -> list[str]:
     return removidos
 
 
+def _buscar_candidatos_md_em_stage(ativos: list[str], stage_set: set[str], chunk_size: int = 100) -> set[str]:
+    candidatos_set: set[str] = set()
+    for i in range(0, len(ativos), chunk_size):
+        fatia = ativos[i : i + chunk_size]
+        padroes: list[str] = []
+        for r in fatia:
+            padroes.extend(["-e", r])
+        for rel in _git("grep", "--cached", "-l", "-F", *padroes, "--", "*.md").splitlines():
+            rel_s = rel.strip()
+            if rel_s and rel_s not in stage_set:
+                candidatos_set.add(rel_s)
+    return candidatos_set
+
+
+def _formatar_erros_citacoes_removidas(mortas_por_doc: dict[str, list[str]], ativos: list[str]) -> list[str]:
+    erros: list[str] = []
+    for rel in sorted(mortas_por_doc):
+        mortas_set = set(mortas_por_doc[rel])
+        for removido in ativos:
+            if removido in mortas_set:
+                erros.append(
+                    f"{rel} cita `{removido}`, que este commit apaga ou move. Atualize a citacao, "
+                    "ou -- se o registro e historico -- declare o caminho em referencias_nao_resolviveis."
+                )
+    return erros
+
+
 def citacoes_ao_que_o_commit_remove(em_stage: list[str]) -> list[str]:
     """G6b: documento prescritivo FORA do stage que cita caminho que este commit apaga ou move.
 
@@ -246,34 +273,14 @@ def citacoes_ao_que_o_commit_remove(em_stage: list[str]) -> list[str]:
     ativos = [r for r in removidos if r.replace("\\", "/") not in lapide]
     if not ativos:
         return []
-    stage_set = set(em_stage)
-    candidatos_set: set[str] = set()
-    chunk_size = 100
-    for i in range(0, len(ativos), chunk_size):
-        fatia = ativos[i : i + chunk_size]
-        padroes: list[str] = []
-        for r in fatia:
-            padroes.extend(["-e", r])
-        for rel in _git("grep", "--cached", "-l", "-F", *padroes, "--", "*.md").splitlines():
-            rel_s = rel.strip()
-            if rel_s and rel_s not in stage_set:
-                candidatos_set.add(rel_s)
+    candidatos_set = _buscar_candidatos_md_em_stage(ativos, set(em_stage))
     if not candidatos_set:
         return []
     prescritivos = prescritivos_no_corpus(sorted(candidatos_set))
     if not prescritivos:
         return []
     mortas_por_doc = referencias_mortas_em_lote(list(prescritivos), textos=prescritivos)
-    erros: list[str] = []
-    for rel in sorted(mortas_por_doc):
-        mortas_set = set(mortas_por_doc[rel])
-        for removido in ativos:
-            if removido in mortas_set:
-                erros.append(
-                    f"{rel} cita `{removido}`, que este commit apaga ou move. Atualize a citacao, "
-                    "ou -- se o registro e historico -- declare o caminho em referencias_nao_resolviveis."
-                )
-    return erros
+    return _formatar_erros_citacoes_removidas(mortas_por_doc, ativos)
 
 
 def _blob(revisao_e_caminho: str) -> str | None:
@@ -567,7 +574,7 @@ def referencias_mortas(rel: str) -> list[str]:
     return referencias_mortas_em_lote([rel]).get(rel, [])
 
 
-def _resolver_textos_lote(rels: list[str], textos: dict[str, str | None] | None) -> dict[str, str | None]:
+def _resolver_textos_lote(rels: list[str], textos: Mapping[str, str | None] | None) -> dict[str, str | None]:
     resolvidos: dict[str, str | None] = {} if textos is None else dict(textos)
     faltantes = [r for r in rels if r not in resolvidos]
     if not faltantes:
@@ -664,7 +671,9 @@ def _coletar_pendentes_documento(
     return itens
 
 
-def referencias_mortas_em_lote(rels: list[str], *, textos: dict[str, str | None] | None = None) -> dict[str, list[str]]:
+def referencias_mortas_em_lote(
+    rels: list[str], *, textos: Mapping[str, str | None] | None = None
+) -> dict[str, list[str]]:
     """Versao em lote de `referencias_mortas`: elimina N+1 spawns git e deduplica stat por caminho."""
     if not rels:
         return {}
@@ -1079,6 +1088,36 @@ def _verificar_frontmatter(rel: str, hoje: date, ambiente: dict, erros: list[str
         erros.append(f"{rel}: config_medida divergente -- {d}. Remeca ou marque o registro.")
 
 
+def _validar_lista_nao_vazia_str(valor: object) -> list[str] | None:
+    if not isinstance(valor, list) or not valor:
+        return None
+    if any(not isinstance(item, str) or not item.strip() for item in valor):
+        return None
+    return [item.strip() for item in valor]
+
+
+def _extrair_ids_alvo_revisao(
+    rel: str,
+    indice: int,
+    registro: object,
+    registros: object,
+    erros: list[str],
+) -> tuple[list[str], bool] | None:
+    if registro is not None and registros is not None:
+        erros.append(f"{rel}: revisoes_de_ancora[{indice}] deve declarar 'registro' OU 'registros', nao ambos.")
+        return None
+    if registros is not None:
+        ids_lote = _validar_lista_nao_vazia_str(registros)
+        if ids_lote is None:
+            erros.append(f"{rel}: revisoes_de_ancora[{indice}].registros deve ser uma lista nao vazia de ids.")
+            return None
+        return ids_lote, True
+    if not isinstance(registro, str) or not registro.strip():
+        erros.append(f"{rel}: revisoes_de_ancora[{indice}].registro deve ser um id nao vazio.")
+        return None
+    return [registro.strip()], False
+
+
 def _coletar_revisao(
     rel: str,
     indice: int,
@@ -1089,38 +1128,15 @@ def _coletar_revisao(
     if not isinstance(revisao, dict):
         erros.append(f"{rel}: revisoes_de_ancora[{indice}] deve ser um mapa.")
         return
-    registro = revisao.get("registro")
-    registros = revisao.get("registros")
-    caminhos = revisao.get("caminhos")
-    parecer = revisao.get("parecer")
-    tem_unico = registro is not None
-    tem_lote = registros is not None
-    if tem_unico and tem_lote:
-        erros.append(f"{rel}: revisoes_de_ancora[{indice}] deve declarar 'registro' OU 'registros', nao ambos.")
+    alvo = _extrair_ids_alvo_revisao(rel, indice, revisao.get("registro"), revisao.get("registros"), erros)
+    if alvo is None:
         return
-    if tem_lote:
-        if (
-            not isinstance(registros, list)
-            or not registros
-            or any(not isinstance(item, str) or not item.strip() for item in registros)
-        ):
-            erros.append(f"{rel}: revisoes_de_ancora[{indice}].registros deve ser uma lista nao vazia de ids.")
-            return
-        ids_alvo = [item.strip() for item in registros]
-        em_lote = True
-    else:
-        if not isinstance(registro, str) or not registro.strip():
-            erros.append(f"{rel}: revisoes_de_ancora[{indice}].registro deve ser um id nao vazio.")
-            return
-        ids_alvo = [registro.strip()]
-        em_lote = False
-    if (
-        not isinstance(caminhos, list)
-        or not caminhos
-        or any(not isinstance(caminho, str) or not caminho.strip() for caminho in caminhos)
-    ):
+    ids_alvo, em_lote = alvo
+    caminhos = revisao.get("caminhos")
+    if _validar_lista_nao_vazia_str(caminhos) is None or not isinstance(caminhos, list):
         erros.append(f"{rel}: revisoes_de_ancora[{indice}].caminhos deve ser uma lista nao vazia de caminhos.")
         return
+    parecer = revisao.get("parecer")
     if not isinstance(parecer, str) or not parecer.strip():
         erros.append(f"{rel}: revisoes_de_ancora[{indice}].parecer deve explicar a revisao.")
         return
@@ -1346,6 +1362,59 @@ def verificar(hoje: date | None = None) -> tuple[list[str], list[str]]:
     return erros, avisos
 
 
+def _coletar_grupos_reconciliacao(
+    registros_lidos: list[tuple[str, dict]],
+    supersedidos_em_stage: set[str],
+    tocados: set[str],
+    revisoes_aceitas: dict[str, set[str]],
+    ignorados: set[str],
+    aposentados: set[str],
+    hoje: date,
+    ambiente: dict,
+    ancestrais: _AncestraisHead | None,
+) -> tuple[dict[tuple[str, ...], list[str]], list[tuple[str, str]]]:
+    grupos_vigentes: dict[tuple[str, ...], list[str]] = {}
+    suspeitos: list[tuple[str, str]] = []
+    for rel, fm, doc_id, atingidos in _ancoras_atingidas(registros_lidos, supersedidos_em_stage, tocados):
+        pendentes = sorted(set(atingidos) - revisoes_aceitas.get(doc_id, set()) - ignorados)
+        if not pendentes:
+            continue
+        motivos, ancestral, _ = avaliar_registro(fm, RAIZ, hoje, ambiente, caminho=rel, ancestrais=ancestrais)
+        estado = estado_de(motivos, ancestral, doc_id in aposentados)
+        if estado == VIGENTE:
+            grupos_vigentes.setdefault(tuple(pendentes), []).append(doc_id or rel)
+        elif estado != OBSOLETO:
+            suspeitos.append((doc_id or rel, motivos[0] if motivos else "nao vigente"))
+    return grupos_vigentes, suspeitos
+
+
+def _renderizar_yaml_reconciliacao(
+    grupos_vigentes: dict[tuple[str, ...], list[str]],
+    suspeitos: list[tuple[str, str]],
+) -> str:
+    linhas: list[str] = []
+    if grupos_vigentes:
+        linhas.append("revisoes_de_ancora:")
+        for caminhos_chave, ids in sorted(grupos_vigentes.items()):
+            ids_ord = sorted(ids)
+            if len(ids_ord) == 1:
+                linhas.append(f"- registro: {ids_ord[0]}")
+            else:
+                linhas.append("- registros:")
+                linhas.extend(f"  - {rid}" for rid in ids_ord)
+            linhas.append("  caminhos:")
+            linhas.extend(f"  - {cam}" for cam in caminhos_chave)
+            linhas.append('  parecer: "<descreva por que a mudanca preserva ou ajusta as ancoras>"')
+    if suspeitos:
+        if linhas:
+            linhas.append("")
+        linhas.append("supersede:")
+        linhas.extend(f"- {rid}  # {motivo}" for rid, motivo in sorted(suspeitos))
+    if not linhas:
+        return "# Nenhuma ancora VIGENTE ou SUSPEITO pendente para os arquivos em stage.\n"
+    return "\n".join(linhas) + "\n"
+
+
 def gerar_plano_reconciliacao(hoje: date | None = None) -> str:
     """Gera YAML compacto pronto para colar com revisoes em lote e supersedes sugeridos."""
     hoje = hoje or date.today()
@@ -1366,48 +1435,21 @@ def gerar_plano_reconciliacao(hoje: date | None = None) -> str:
         dec = fm_anc.get("caminhos") or []
         ancorados.update(str(c) for c in ([dec] if isinstance(dec, str) else dec))
     comuns = sorted(ancorados & tocados)
-    so_cresceram = jsonl_que_so_cresceram(comuns)
-    transversais = manifestos_transversais_tocados(comuns)
+    ignorados = jsonl_que_so_cresceram(comuns) | manifestos_transversais_tocados(comuns)
     ancestrais = _carregar_ancestrais_head(RAIZ)
 
-    grupos_vigentes: dict[tuple[str, ...], list[str]] = {}
-    suspeitos: list[tuple[str, str]] = []
-    for rel, fm, doc_id, atingidos in _ancoras_atingidas(registros_lidos, supersedidos_em_stage, tocados):
-        pendentes = sorted(set(atingidos) - revisoes_aceitas.get(doc_id, set()) - so_cresceram - transversais)
-        if not pendentes:
-            continue
-        motivos, ancestral, _ = avaliar_registro(fm, RAIZ, hoje, ambiente, caminho=rel, ancestrais=ancestrais)
-        estado = estado_de(motivos, ancestral, doc_id in aposentados)
-        if estado == VIGENTE:
-            grupos_vigentes.setdefault(tuple(pendentes), []).append(doc_id or rel)
-        elif estado != OBSOLETO:
-            motivo = motivos[0] if motivos else "nao vigente"
-            suspeitos.append((doc_id or rel, motivo))
-
-    linhas: list[str] = []
-    if grupos_vigentes:
-        linhas.append("revisoes_de_ancora:")
-        for caminhos_chave, ids in sorted(grupos_vigentes.items()):
-            ids_ord = sorted(ids)
-            if len(ids_ord) == 1:
-                linhas.append(f"- registro: {ids_ord[0]}")
-            else:
-                linhas.append("- registros:")
-                for rid in ids_ord:
-                    linhas.append(f"  - {rid}")
-            linhas.append("  caminhos:")
-            for cam in caminhos_chave:
-                linhas.append(f"  - {cam}")
-            linhas.append('  parecer: "<descreva por que a mudanca preserva ou ajusta as ancoras>"')
-    if suspeitos:
-        if linhas:
-            linhas.append("")
-        linhas.append("supersede:")
-        for rid, motivo in sorted(suspeitos):
-            linhas.append(f"- {rid}  # {motivo}")
-    if not linhas:
-        return "# Nenhuma ancora VIGENTE ou SUSPEITO pendente para os arquivos em stage.\n"
-    return "\n".join(linhas) + "\n"
+    grupos_vigentes, suspeitos = _coletar_grupos_reconciliacao(
+        registros_lidos,
+        supersedidos_em_stage,
+        tocados,
+        revisoes_aceitas,
+        ignorados,
+        aposentados,
+        hoje,
+        ambiente,
+        ancestrais,
+    )
+    return _renderizar_yaml_reconciliacao(grupos_vigentes, suspeitos)
 
 
 # O aviso tem a forma `{rel} ({estado}, {motivo}) ancora {pendentes}. ...` e o

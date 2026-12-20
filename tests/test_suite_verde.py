@@ -89,6 +89,15 @@ def test_submodulo_sujo_nao_pode_passar_por_arvore_limpa(monkeypatch):
     assert "submodulo" in porque
 
 
+def test_submodulo_eigen_sujo_nao_pode_passar_por_arvore_limpa(monkeypatch):
+    """Submodulo fora de skills/ (core/vendor/eigen) tambem deve bloquear o cache."""
+    for linha in (" M core/vendor/eigen\n", " M core/vendor/eigen/Eigen/Core\n"):
+        monkeypatch.setattr(sv, "_git", lambda *a, _l=linha: _l if a[0] == "status" else "")
+        pode, porque = sv.cacheavel()
+        assert pode is False
+        assert "submodulo" in porque
+
+
 def test_gitlink_staged_limpo_continua_cacheavel(monkeypatch):
     """Bump ou remocao limpa de gitlink (coluna 2 vazia) e representada na arvore staged."""
     monkeypatch.setattr(

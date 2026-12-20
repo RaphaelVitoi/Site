@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from collections.abc import Iterator
+from collections.abc import Generator
 import contextlib
 import json
 from pathlib import Path
@@ -129,7 +129,7 @@ def _render_human(result: dict) -> str:
 
 
 @contextlib.contextmanager
-def _stdio_utf8() -> Iterator[None]:
+def _stdio_utf8() -> Generator[None]:
     """Garante UTF-8 no stdout/stderr do console Windows."""
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)

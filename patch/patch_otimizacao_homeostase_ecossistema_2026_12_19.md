@@ -727,15 +727,19 @@ jobs:
 
 - Binários `ruff`, `pyright`, `pytest-asyncio` e `pytest-cov` não estão instalados no `/venv` do sandbox; executar no host local antes de commitar:
   - Em `Site`:
+
     ```powershell
     uv run ruff check . && uv run ruff format --check .
     uv run pyright
     uv run pytest -q tests/test_fleuma_pulse.py tests/test_solver_backends_parity.py tests/test_pmev_engines_consumption.py
     ```
+
   - Em `raiz-multiprojeto`:
+
     ```powershell
     pytest -q tests/test_limites_de_contexto.py tests/test_nucleo_compartilhado.py tests/test_rules_ssot.py
     ```
+
 - **Fora da visibilidade do sandbox ($\Delta_{crit}$ de runtime local):** estado gitignored em `~/.gemini/config/*`, `.env`, daemons Nod/Slack (`Phlegma`), banco vivo `data/orca_rl_ledger.jsonl` (preenchimento de `actual_s` na fonte produtora em `orca_bridge.py`/worker), compactação do conteúdo real de `Site/.claude/agent-memory/tinsel-alpha/MEMORY.md` (`82.723 B -> <= 11.000 B` alvo `55%`), e triagem dos `40/52` MCPs `nao_sondavel` e `8` repositórios satélite inativos desde `11/12`.
 
 ---
@@ -743,6 +747,7 @@ jobs:
 ## 5. Impacto Esperado no Índice de Convergência Homeostática
 
 Com a aplicação deste patch (sem exigir reescrita arquitetural):
+
 - **Exportação de entropia contínua ($\dot{S}_e$):** CI de `Site` retorna ao verde (`emit_digest.py`), cobre `httpmesh` e solvers PMev (`3.12`), e `raiz-multiprojeto` ganha CI remoto portátil.
 - **Imunidade a *deleteriome* e envenenamento de memória:** `raiz/CLAUDE.md` volta de `98,0%` para `86,98%` (`+2.196` chars de margem), `.claude/` bloqueia re-infecção de `1,23 MiB`, e `autopoietic_daily_cycle.py` substitui a trava cega `dry_run=True` por portões determinísticos HAC + TCB (impedindo cristalização de regras corrompidas sobre `58,8%` de nulos ou memória de `82 KB`, enquanto habilita promoção segura `--promote` assim que os sinais forem saneados) [1](https://openalex.org/W7130481838)[3](https://doi.org/10.48550/arxiv.2509.03990)[4](https://openalex.org/W7155245598)[5](https://doi.org/10.1145/3805621.3807648).
 - **Taxa de sucesso autônomo do pulso Fleuma:** alívio do teto de saída/tempo de `cauter`, failover de chave (`max_key_tries=2`) e retry compacto sem persona atacam diretamente os dois modos dominantes de falha observados (`JSON truncado` e `503` transitório) [6](https://openalex.org/W7140001632)[7](https://doi.org/10.7759/cureus.107548)[8](https://openalex.org/W7162893508).
