@@ -151,3 +151,94 @@ def test_cli_registrar_obsoleto(tmp_path, monkeypatch, capsys):
     assert "registrado" in capsys.readouterr().out
     assert "`scripts/legacy.py`" in lapide.read_text(encoding="utf-8")
     assert pytest.approx(7) == co.RETENCAO_OBSOLETO_DIAS
+
+
+def test_rotacionar_memorias_abaixo_do_limiar_fica_intacto(tmp_path):
+    mem = tmp_path / ".claude" / "agent-memory" / "alpha" / "MEMORY.md"
+    mem.parent.mkdir(parents=True)
+    conteudo = (
+        "# Memoria\n\n## Cronologia destilada\n\n### 2026-12-01 - antiga\n- detalhe\n\n### 2026-12-19 - recente\n- ok\n"
+    )
+    mem.write_text(conteudo, encoding="utf-8")
+    lapide = tmp_path / "docs" / "governanca" / "LAPIDE_OBSOLESCENCIA.md"
+    lapide.parent.mkdir(parents=True)
+    lapide.write_text(
+        "| Data/Hora | Item | Motivo | Destino | Motor |\n| :--- | :--- | :--- | :--- | :--- |\n", "utf-8"
+    )
+
+    res = co.rotacionar_memorias_agentes(
+        raiz=tmp_path,
+        hoje=date(2026, 12, 20),
+        aplicar=True,
+        teto_chars=20000,
+        lapide_path=lapide,
+    )
+    assert res == []
+    assert mem.read_text(encoding="utf-8") == conteudo
+
+
+def test_rotacionar_memorias_acima_do_limiar_e_idempotente(tmp_path):
+    mem = tmp_path / ".claude" / "agent-memory" / "alpha" / "MEMORY.md"
+    mem.parent.mkdir(parents=True)
+    bloco_antigo = "- " + ("x" * 180) + "\n"
+    conteudo = (
+        "---\ntitle: alpha\n---\n\n# Memoria\n\n## Licoes permanentes\n\n- regra fixa\n\n"
+        "## Cronologia destilada\n\n"
+        f"### 2026-12-10 - antiga\n{bloco_antigo}\n"
+        "### 2026-12-13 - limite 7d\n- detalhe 7d\n\n"
+        "### 2026-12-14 - recente 6d\n- fica\n\n"
+        "### 2026-12-20 - hoje\n- fica hoje\n"
+    )
+    mem.write_text(conteudo, encoding="utf-8")
+    lapide = tmp_path / "docs" / "governanca" / "LAPIDE_OBSOLESCENCIA.md"
+    lapide.parent.mkdir(parents=True)
+    lapide.write_text(
+        "| Data/Hora | Item | Motivo | Destino | Motor |\n| :--- | :--- | :--- | :--- | :--- |\n", "utf-8"
+    )
+
+    res1 = co.rotacionar_memorias_agentes(
+        raiz=tmp_path,
+        hoje=date(2026, 12, 20),
+        aplicar=True,
+        teto_chars=300,
+        limiar_pct=0.75,
+        retencao_dias=7,
+        lapide_path=lapide,
+    )
+    assert len(res1) == 1
+    assert res1[0]["secoes_rotacionadas"] == 2
+    assert res1[0]["chars_depois"] < res1[0]["chars_antes"]
+
+    novo = mem.read_text(encoding="utf-8")
+    assert "## Licoes permanentes" in novo
+    assert "### 2026-12-14 - recente 6d" in novo
+    assert "### 2026-12-20 - hoje" in novo
+    assert "### 2026-12-10 - antiga" not in novo
+    assert "### 2026-12-13 - limite 7d" not in novo
+    assert "> Cronologia rotacionada (>7d): `archive/obsoletos/agent-memory/alpha/`" in novo
+
+    cofre = tmp_path / "archive" / "obsoletos" / "agent-memory" / "alpha" / "MEMORY-2026-12.md"
+    assert cofre.is_file()
+    arq_txt = cofre.read_text(encoding="utf-8")
+    assert "### 2026-12-10 - antiga" in arq_txt
+    assert bloco_antigo.strip() in arq_txt
+    assert "### 2026-12-13 - limite 7d" in arq_txt
+
+    lapide_linhas = lapide.read_text(encoding="utf-8").splitlines()
+    assert len(lapide_linhas) == 3
+    assert "auto-rotacao-hac" in lapide_linhas[2]
+
+    # Idempotencia: segunda execucao nao altera arquivo nem duplica cofre/lapide
+    res2 = co.rotacionar_memorias_agentes(
+        raiz=tmp_path,
+        hoje=date(2026, 12, 20),
+        aplicar=True,
+        teto_chars=300,
+        limiar_pct=0.75,
+        retencao_dias=7,
+        lapide_path=lapide,
+    )
+    assert res2 == []
+    assert cofre.read_text(encoding="utf-8") == arq_txt
+    assert len(lapide.read_text(encoding="utf-8").splitlines()) == 3
+    assert co._anexar_secoes_rotacionadas(cofre, "alpha", "2026-12", ["### 2026-12-10 - antiga\n- dup\n"]) == 0

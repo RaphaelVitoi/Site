@@ -35,12 +35,20 @@ if str(RAIZ) not in sys.path:
 from scripts.ops import record_index  # noqa: E402
 
 RETENCAO_OBSOLETO_DIAS = 7
+TETO_MEMORIA_HAC = 20000
+LIMIAR_ROTACAO_MEMORIA_PCT = 0.75
+RETENCAO_MEMORIA_DIAS = 7
+AGENT_MEMORY_REL = ".claude/agent-memory"
 LAPIDE_REL = "docs/governanca/LAPIDE_OBSOLESCENCIA.md"
 COFRE_REL = "archive/obsoletos"
 
 _RE_DATA = re.compile(r"(20\d\d-\d\d-\d\d)")
 _RE_DATA_COMPACTA = re.compile(r"(20\d\d)(\d\d)(\d\d)")
 _RE_LINHA_LAPIDE = re.compile(r"^\|\s*`[^`]+`\s*\|\s*`([^`]+)`\s*\|")
+_RE_SECAO_SPLIT = re.compile(r"(?m)^(?=#{1,3} )")
+_RE_HEADING_DATA = re.compile(r"^### (20\d\d-\d\d-\d\d)(?:\b|/|\s|$)")
+_RE_HEADING_H3 = re.compile(r"(?m)^(### .+)$")
+_RE_PONTEIRO_ROTACAO = re.compile(r"(?m)^> Cronologia rotacionada \([^)]*\): .*$\n?")
 _PREFIXO_SUITE_ENCERRADA = "reports/orca-team-test-2026-12-08/"
 _PREFIXO_DAILY = "reports/agent-calibration/daily/"
 _DATA_CORTE_ATIVO = date(2026, 12, 1)
@@ -231,6 +239,146 @@ def _mover_para_cofre(rel: str, destino_rel: str, raiz: Path) -> None:
     shutil.move(str(origem), str(destino))
 
 
+def _anexar_secoes_rotacionadas(destino: Path, agente: str, ym: str, secoes: list[str]) -> int:
+    """Anexa secoes rotacionadas ao arquivo mensal no cofre (idempotente por heading exato)."""
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    if destino.is_file():
+        existente = destino.read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+    else:
+        existente = f"# Arquivo de memoria rotacionada - {agente} ({ym})\n\n"
+    headings_existentes = {m.group(1).strip() for m in _RE_HEADING_H3.finditer(existente)}
+    novas: list[str] = []
+    for secao in secoes:
+        primeira = secao.splitlines()[0].strip() if secao.strip() else ""
+        if primeira and primeira in headings_existentes:
+            continue
+        if primeira:
+            headings_existentes.add(primeira)
+        novas.append(secao.strip())
+    if not novas:
+        return 0
+    base = existente.rstrip()
+    bloco = "\n\n".join(novas)
+    destino.write_text(f"{base}\n\n{bloco}\n", encoding="utf-8", newline="\n")
+    return len(novas)
+
+
+def _montar_memoria_rotacionada(mantidas: list[str], ponteiro: str) -> str:
+    """Reconstroi MEMORY.md com ponteiro unico de cronologia rotacionada."""
+    texto = "".join(mantidas)
+    texto = _RE_PONTEIRO_ROTACAO.sub("", texto)
+    marcador = re.search(r"(?m)^## Cronologia destilada[ \t]*\n", texto)
+    if marcador:
+        pos = marcador.end()
+        texto = f"{texto[:pos]}\n{ponteiro}\n{texto[pos:].lstrip(chr(10))}"
+    else:
+        primeiro_h3 = re.search(r"(?m)^### ", texto)
+        if primeiro_h3:
+            pos = primeiro_h3.start()
+            texto = f"{texto[:pos].rstrip()}\n\n{ponteiro}\n\n{texto[pos:]}"
+        else:
+            texto = f"{texto.rstrip()}\n\n{ponteiro}\n"
+    texto = re.sub(r"\n{3,}", "\n\n", texto)
+    return texto.rstrip() + "\n"
+
+
+def rotacionar_memorias_agentes(
+    *,
+    raiz: Path = RAIZ,
+    hoje: date | None = None,
+    aplicar: bool = False,
+    teto_chars: int = TETO_MEMORIA_HAC,
+    limiar_pct: float = LIMIAR_ROTACAO_MEMORIA_PCT,
+    retencao_dias: int = RETENCAO_MEMORIA_DIAS,
+    lapide_path: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Rotaciona secoes `### YYYY-MM-DD` com idade >= `retencao_dias` quando MEMORY.md excede `limiar_pct`."""
+    hoje = hoje or date.today()
+    lapide = lapide_path or (raiz / LAPIDE_REL)
+    limiar_chars = int(teto_chars * limiar_pct)
+    base_dir = raiz / AGENT_MEMORY_REL
+    if not base_dir.is_dir():
+        return []
+
+    resultados: list[dict[str, Any]] = []
+    for mem_path in sorted(base_dir.glob("*/MEMORY.md")):
+        agente = mem_path.parent.name
+        rel_mem = mem_path.relative_to(raiz).as_posix()
+        txt = mem_path.read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+        chars_antes = len(txt)
+        if chars_antes <= limiar_chars:
+            continue
+
+        partes = [p for p in _RE_SECAO_SPLIT.split(txt) if p]
+        mantidas: list[str] = []
+        rotacionadas: list[tuple[date, str]] = []
+        for parte in partes:
+            primeira = parte.splitlines()[0].strip() if parte.strip() else ""
+            m = _RE_HEADING_DATA.match(primeira)
+            if m:
+                try:
+                    data_sec = date.fromisoformat(m.group(1))
+                except ValueError:
+                    mantidas.append(parte)
+                    continue
+                if (hoje - data_sec).days >= retencao_dias:
+                    rotacionadas.append((data_sec, parte))
+                    continue
+            mantidas.append(parte)
+
+        if not rotacionadas:
+            continue
+
+        por_mes: dict[str, list[str]] = {}
+        datas: list[date] = []
+        for data_sec, parte in rotacionadas:
+            datas.append(data_sec)
+            por_mes.setdefault(data_sec.strftime("%Y-%m"), []).append(parte)
+
+        pasta_cofre_rel = f"{COFRE_REL}/agent-memory/{agente}"
+        destinos_rel = [f"{pasta_cofre_rel}/MEMORY-{ym}.md" for ym in sorted(por_mes)]
+        ponteiro = f"> Cronologia rotacionada (>{retencao_dias}d): `{pasta_cofre_rel}/`\n"
+        novo_txt = _montar_memoria_rotacionada(mantidas, ponteiro)
+        chars_depois = len(novo_txt)
+
+        if aplicar:
+            ts = _agora_iso()
+            for ym in sorted(por_mes):
+                _anexar_secoes_rotacionadas(
+                    raiz / pasta_cofre_rel / f"MEMORY-{ym}.md",
+                    agente,
+                    ym,
+                    por_mes[ym],
+                )
+            mem_path.write_text(novo_txt, encoding="utf-8", newline="\n")
+            faixa = (
+                min(datas).isoformat()
+                if min(datas) == max(datas)
+                else f"{min(datas).isoformat()}..{max(datas).isoformat()}"
+            )
+            registrar_na_lapide(
+                f"{rel_mem}#{faixa}",
+                f"auto-rotacao HAC ({chars_antes}->{chars_depois} chars, {len(rotacionadas)} secoes >= {retencao_dias}d)",
+                ", ".join(destinos_rel),
+                motor="auto-rotacao-hac",
+                lapide_path=lapide,
+                ts_iso=ts,
+            )
+
+        resultados.append(
+            {
+                "agente": agente,
+                "arquivo": rel_mem,
+                "chars_antes": chars_antes,
+                "chars_depois": chars_depois,
+                "secoes_rotacionadas": len(rotacionadas),
+                "destinos": destinos_rel,
+                "aplicado": aplicar,
+            }
+        )
+    return resultados
+
+
 def executar_ciclo(
     *,
     raiz: Path = RAIZ,
@@ -255,6 +403,7 @@ def executar_ciclo(
         "obsoletos_arquivar": [],
         "sem_fm_reclassificar": [],
         "sem_fm_arquivar": [],
+        "memorias_rotacionadas": [],
     }
 
     for reg in registros:
@@ -296,6 +445,12 @@ def executar_ciclo(
         for entry in plano["sem_fm_reclassificar"]:
             _adicionar_frontmatter_minimo(raiz / entry["item"], entry["item"], hoje)
 
+    plano["memorias_rotacionadas"] = rotacionar_memorias_agentes(
+        raiz=raiz,
+        hoje=hoje,
+        aplicar=aplicar,
+        lapide_path=lapide,
+    )
     return plano
 
 
@@ -304,6 +459,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--aplicar", action="store_true", help="executa movimentacoes, frontmatters e append na lapide")
     parser.add_argument("--triar-s1", action="store_true", help="usa Laya S1/Gemini Decision 2 em legados ambiguos")
     parser.add_argument("--prefer-cloud", action="store_true", help="prioriza gemini-decision-2 na cascata S1")
+    parser.add_argument(
+        "--rotacionar-memorias",
+        action="store_true",
+        help="executa somente a auto-rotacao HAC de .claude/agent-memory/*/MEMORY.md",
+    )
     parser.add_argument("--hoje", type=str, default=None, help="data de referencia ISO (YYYY-MM-DD)")
     parser.add_argument("--json", action="store_true", help="emite resumo JSON")
     parser.add_argument("--registrar-obsoleto", type=str, default=None, help="registra 1 item avulso na lapide")
@@ -320,6 +480,26 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     hoje = date.fromisoformat(args.hoje) if args.hoje else date.today()
+    if args.rotacionar_memorias:
+        rot = rotacionar_memorias_agentes(hoje=hoje, aplicar=args.aplicar)
+        if args.json:
+            print(
+                json.dumps(
+                    {"hoje": hoje.isoformat(), "aplicado": args.aplicar, "memorias_rotacionadas": rot},
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
+            return 0
+        modo = "APLICADO" if args.aplicar else "DRY-RUN"
+        print(f"[AUTO-ROTACAO HAC — {modo}] memorias processadas: {len(rot)}")
+        for item in rot:
+            print(
+                f"  - {item['arquivo']}: {item['chars_antes']} -> {item['chars_depois']} chars "
+                f"({item['secoes_rotacionadas']} secoes -> {', '.join(item['destinos'])})"
+            )
+        return 0
+
     res = executar_ciclo(
         hoje=hoje,
         aplicar=args.aplicar,
@@ -336,7 +516,8 @@ def main(argv: list[str] | None = None) -> int:
         f"OBSOLETO arquivar (>=7d): {len(res['obsoletos_arquivar'])} | "
         f"retidos (<7d): {len(res['obsoletos_retidos_7d'])} | "
         f"sem_fm reclassificar: {len(res['sem_fm_reclassificar'])} | "
-        f"sem_fm arquivar: {len(res['sem_fm_arquivar'])}"
+        f"sem_fm arquivar: {len(res['sem_fm_arquivar'])} | "
+        f"memorias rotacionar: {len(res['memorias_rotacionadas'])}"
     )
     return 0
 
