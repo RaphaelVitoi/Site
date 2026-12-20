@@ -1,3 +1,20 @@
+---
+id: docs-devin-auto-reviewer-sota
+tipo: guia
+escopo: Documentacao tecnica ativa do repositorio Site
+ecossistema: site
+autor: Gemini 4 Neon <noreply@google.com>
+criado_em: '2026-12-20T00:00:00-03:00'
+atualizado_em: '2026-12-20T14:56:46-03:00'
+classes:
+- interno
+- reclassificado
+verificado:
+- Reclassificado com frontmatter canonico por scripts/ops/ciclo_obsolescencia.py
+nao_verificado:
+- Revisao semantica integral do corpo historico
+---
+
 # Devin Auto-Reviewer — Prompt SOTA Padrão Ouro (24/7)
 
 > **Uso:** cole o bloco abaixo (a partir de `--- PROMPT ---`) no campo de instruções

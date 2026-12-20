@@ -1,3 +1,26 @@
+---
+id: reports-relatorio-sessao-2026-08-24-sota-v8-gold
+tipo: registro
+escopo: Relatorio oficial de sessao 2026-08-24 SOTA v8.0 GOLD (declarado em docs/document_manifest.json)
+ecossistema: site
+autor: Gemini 4 Neon <noreply@google.com>
+criado_em: '2026-08-24T00:00:00-03:00'
+atualizado_em: '2026-12-20T15:08:00-03:00'
+classes:
+- interno
+- reclassificado
+verificado:
+- Preservado em reports/ por ser referenciado em docs/document_manifest.json e docs/INDEX.md
+nao_verificado:
+- Revisao semantica integral do corpo historico
+referencias_nao_resolviveis:
+- llm/adapters.py
+- llm/routing_policy.py
+- scripts/routines/audit_monthly_modus_operandi_and_routing.py
+- tests/test_model_registry.py
+- tests/test_routing_policy.py
+---
+
 # RELATÓRIO OFICIAL DE SESSÃO: ARQUITETURA PADRÃO-OURO, PMEV & ROTINAS SOTA v8.0 GOLD
 
 > **Data da Sessão:** 24 de Agosto de 2026  

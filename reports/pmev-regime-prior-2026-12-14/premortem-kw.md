@@ -1,3 +1,20 @@
+---
+id: reports-pmev-regime-prior-2026-12-14-premortem-kw
+tipo: registro
+escopo: Registro reclassificado automaticamente (premortem-kw.md)
+ecossistema: site
+autor: Gemini 4 Neon <noreply@google.com>
+criado_em: '2026-12-14T00:00:00-03:00'
+atualizado_em: '2026-12-20T14:56:46-03:00'
+classes:
+- interno
+- reclassificado
+verificado:
+- Reclassificado com frontmatter canonico por scripts/ops/ciclo_obsolescencia.py
+nao_verificado:
+- Revisao semantica integral do corpo historico
+---
+
 # Pre-mortem preditivo — injecao regime-aware kappa_by_regime/theta_opt no solver MFG-1D
 
 - Missao: req_0ca3a3b552f6 PMev Fase 7 (injecao de prior regime-aware no solver ativo solve_pmev_mfg_1d), fatia pre-mortem L1 req_79dda447395e, lideranca Virtus. Insumo pre-gate, NUNCA veredito — o gate e do Ars.

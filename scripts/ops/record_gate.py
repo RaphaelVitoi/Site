@@ -557,6 +557,25 @@ def _historicas_do_texto(texto: str) -> set[str]:
     return {historicas} if isinstance(historicas, str) else set(historicas)
 
 
+_LAPIDE_REL = "docs/governanca/LAPIDE_OBSOLESCENCIA.md"
+_RE_LINHA_LAPIDE = re.compile(r"^\|\s*`[^`]+`\s*\|\s*`([^`]+)`\s*\|")
+
+
+def _itens_na_lapide() -> set[str]:
+    """Caminhos formalmente registrados como arquivados/purgados na lapide canonica."""
+    texto = texto_como_vai_ao_commit(_LAPIDE_REL)
+    if not texto:
+        return set()
+    itens: set[str] = set()
+    for linha in texto.splitlines():
+        m = _RE_LINHA_LAPIDE.match(linha.strip())
+        if m:
+            raw = m.group(1).strip().replace("\\", "/")
+            itens.add(raw)
+            itens.add(raw.removeprefix("./"))
+    return itens
+
+
 def _citar_nao_resolvido(
     citado: str,
     historicas: set[str],
@@ -564,12 +583,17 @@ def _citar_nao_resolvido(
     escopos: set[str],
     caminho: Path,
     existe_cache: dict[tuple[str, Path], bool],
+    lapide: set[str] | None = None,
 ) -> tuple[str, list[str]] | None:
     if "/" not in citado and "\\" not in citado:
         return None  # nome solto e nome, nao endereco
     if citado in historicas:
         return None
     limpo = citado.replace("\\_", "_").replace("\\", "/")
+    if lapide and (
+        limpo in lapide or any(g.replace("\\", "/") in lapide for g in _grafias_a_partir_da_raiz(limpo, caminho))
+    ):
+        return None
     if prefixos_vazio and limpo.startswith(prefixos_vazio):
         return None
     chave_existe = (limpo, caminho.parent)
@@ -588,6 +612,7 @@ def _coletar_pendentes_documento(
     prefixos_vazio: tuple[str, ...],
     escopos: set[str],
     existe_cache: dict[tuple[str, Path], bool],
+    lapide: set[str] | None = None,
 ) -> list[tuple[str, list[str]]]:
     historicas = _historicas_do_texto(texto)
     itens: list[tuple[str, list[str]]] = []
@@ -595,7 +620,9 @@ def _coletar_pendentes_documento(
         if "$$" in linha:
             continue
         for m in RE_CAMINHO_CITADO.finditer(linha):
-            pendente = _citar_nao_resolvido(m.group(1), historicas, prefixos_vazio, escopos, caminho, existe_cache)
+            pendente = _citar_nao_resolvido(
+                m.group(1), historicas, prefixos_vazio, escopos, caminho, existe_cache, lapide=lapide
+            )
             if pendente is not None:
                 itens.append(pendente)
     return itens
@@ -608,6 +635,7 @@ def referencias_mortas_em_lote(rels: list[str], *, textos: dict[str, str | None]
     textos_resolvidos = _resolver_textos_lote(rels, textos)
     prefixos_vazio = _prefixos_submodulos_vazios()
     escopos = raizes_de_escopo()
+    lapide = _itens_na_lapide()
     existe_cache: dict[tuple[str, Path], bool] = {}
     pendentes: dict[str, list[tuple[str, list[str]]]] = {}
     todas_grafias: set[str] = set()
@@ -616,7 +644,7 @@ def referencias_mortas_em_lote(rels: list[str], *, textos: dict[str, str | None]
         texto = textos_resolvidos.get(rel)
         if texto is None:
             continue
-        itens = _coletar_pendentes_documento(texto, RAIZ / rel, prefixos_vazio, escopos, existe_cache)
+        itens = _coletar_pendentes_documento(texto, RAIZ / rel, prefixos_vazio, escopos, existe_cache, lapide=lapide)
         if not itens:
             continue
         pendentes[rel] = itens

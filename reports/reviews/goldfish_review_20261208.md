@@ -1,3 +1,31 @@
+---
+id: reports-reviews-goldfish-review-20261208
+tipo: registro
+escopo: Registro reclassificado automaticamente (goldfish_review_20261208.md)
+ecossistema: site
+autor: Gemini 4 Neon <noreply@google.com>
+criado_em: '2026-12-08T00:00:00-03:00'
+atualizado_em: '2026-12-20T14:56:46-03:00'
+classes:
+- interno
+- reclassificado
+verificado:
+- Reclassificado com frontmatter canonico por scripts/ops/ciclo_obsolescencia.py
+nao_verificado:
+- Revisao semantica integral do corpo historico
+referencias_nao_resolviveis:
+- app/sitemap.ts
+- biblioteca/page.tsx
+- components/ui/layout/ArticleShell.tsx
+- constants/routes.ts
+- enciclopedia/page.tsx
+- lib/content-article.ts
+- lib/editorial-catalog.ts
+- lib/encyclopedia-catalog.ts
+- lib/encyclopedia.ts
+- lib/heading-slugger.ts
+---
+
 # Goldfish Review Report — Biblioteca
 
 **Alvo:** seção Biblioteca do Site (`frontend/src/app/(public)/biblioteca/` —

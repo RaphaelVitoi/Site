@@ -1,3 +1,20 @@
+---
+id: reports-residuais-harmonizacao-2026-12-14-direcao-tipografica-kw
+tipo: registro
+escopo: Registro reclassificado automaticamente (direcao-tipografica-kw.md)
+ecossistema: site
+autor: Gemini 4 Neon <noreply@google.com>
+criado_em: '2026-12-14T00:00:00-03:00'
+atualizado_em: '2026-12-20T14:56:46-03:00'
+classes:
+- interno
+- reclassificado
+verificado:
+- Reclassificado com frontmatter canonico por scripts/ops/ciclo_obsolescencia.py
+nao_verificado:
+- Revisao semantica integral do corpo historico
+---
+
 # Direcao tipografica aplicada — residuais pos-f792de08 (R-N01..R-N07)
 
 - Missao: req_9811ed7a4e0e fatia KW-CRIATIVA (modo criador/escritor), ordem Tier0 via Tier1b (emendas RACI req_5320ff6b391f + req_0941eb857649). Recorte aprovado lavrado no item 30 (Virtus, pos-Fio req_a390776fb420): R-N01 chips ModuleExplorer:154 min-h-11; R-N02 links-tool page.tsx:443 min-h-11; R-N03 CTAs page.tsx:537/650 min-h-11; R-N04 slider DownwardDriftWidget wrapper h-11 com progress h-1 re-centrado top-1/2; R-N05 Footer nav min-w-11 uniforme centrada; R-N06 promover @theme font-display/font-serif com DESIGN.md no mesmo patch; R-N07 ritmo 24 segmentos -> px-6 py-8 sm:p-12 lg:p-16. HOME-FLAG: page.tsx tocado por R-N02/R-N03/R-N07-home exige re-baseline axe da home (Sentinela) + re-gate Ars antes/depois do patch.

@@ -1,3 +1,20 @@
+---
+id: reports-pmev-regime-prior-2026-12-14-especificacao-aceite-virtus
+tipo: registro
+escopo: Registro reclassificado automaticamente (especificacao-aceite-virtus.md)
+ecossistema: site
+autor: Gemini 4 Neon <noreply@google.com>
+criado_em: '2026-12-14T00:00:00-03:00'
+atualizado_em: '2026-12-20T14:56:46-03:00'
+classes:
+- interno
+- reclassificado
+verificado:
+- Reclassificado com frontmatter canonico por scripts/ops/ciclo_obsolescencia.py
+nao_verificado:
+- Revisao semantica integral do corpo historico
+---
+
 # Especificacao vinculante do aceite — PMev Fase 7 (req_0ca3a3b552f6)
 
 Virtus (lider Tier 1.5), 2026-12-14. Fontes: censo Argus req_1737ab143382, pre-mortem KW req_79dda447395e (PM-1..PM-5/H-KW19..23),

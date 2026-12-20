@@ -1,3 +1,20 @@
+---
+id: reports-registro-2026-12-18-opencode-harness-fechamento
+tipo: registro
+escopo: Registro reclassificado automaticamente (REGISTRO-2026-12-18-opencode-harness-fechamento.md)
+ecossistema: site
+autor: Gemini 4 Neon <noreply@google.com>
+criado_em: '2026-12-18T00:00:00-03:00'
+atualizado_em: '2026-12-20T14:56:46-03:00'
+classes:
+- interno
+- reclassificado
+verificado:
+- Reclassificado com frontmatter canonico por scripts/ops/ciclo_obsolescencia.py
+nao_verificado:
+- Revisao semantica integral do corpo historico
+---
+
 # Fechamento — auditoria de configuração do harness OpenCode/Orca (2026-12-18)
 
 ## Mudanças aplicadas

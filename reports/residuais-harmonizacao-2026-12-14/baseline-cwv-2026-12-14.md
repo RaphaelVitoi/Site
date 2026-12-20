@@ -1,3 +1,20 @@
+---
+id: reports-residuais-harmonizacao-2026-12-14-baseline-cwv-2026-12-14
+tipo: registro
+escopo: Registro reclassificado automaticamente (baseline-cwv-2026-12-14.md)
+ecossistema: site
+autor: Gemini 4 Neon <noreply@google.com>
+criado_em: '2026-12-14T00:00:00-03:00'
+atualizado_em: '2026-12-20T14:56:46-03:00'
+classes:
+- interno
+- reclassificado
+verificado:
+- Reclassificado com frontmatter canonico por scripts/ops/ciclo_obsolescencia.py
+nao_verificado:
+- Revisao semantica integral do corpo historico
+---
+
 # Baseline CWV por rota — residuos harmonizacao (missao L3 req_9811ed7a4e0e)
 
 Artefato de coordenacao Virtus a partir da medicao da Sentinela (fatia 6 final, envelope req_291dc79eab03).

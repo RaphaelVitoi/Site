@@ -1,3 +1,22 @@
+---
+id: reports-design-harmonization-2026-12-14-direcao-criativa-kw
+tipo: registro
+escopo: Registro reclassificado automaticamente (direcao-criativa-kw.md)
+ecossistema: site
+autor: Gemini 4 Neon <noreply@google.com>
+criado_em: '2026-12-14T00:00:00-03:00'
+atualizado_em: '2026-12-20T14:56:46-03:00'
+classes:
+- interno
+- reclassificado
+verificado:
+- Reclassificado com frontmatter canonico por scripts/ops/ciclo_obsolescencia.py
+nao_verificado:
+- Revisao semantica integral do corpo historico
+referencias_nao_resolviveis:
+- aulas/page.tsx
+---
+
 # Direcao criativa aplicada — harmonizacao estetica frontend (KW-N01..KW-N11)
 
 - Missao: req_a1fed47df0a2 (fatia KW-CRIATIVA, modo criador/escritor), pos-d5644a08 (KW-02..07/KW-10 integrados, CI verde).

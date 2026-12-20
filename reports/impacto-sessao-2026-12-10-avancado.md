@@ -1,3 +1,20 @@
+---
+id: reports-impacto-sessao-2026-12-10-avancado
+tipo: registro
+escopo: Registro reclassificado automaticamente (impacto-sessao-2026-12-10-avancado.md)
+ecossistema: site
+autor: Gemini 4 Neon <noreply@google.com>
+criado_em: '2026-12-10T00:00:00-03:00'
+atualizado_em: '2026-12-20T14:56:46-03:00'
+classes:
+- interno
+- reclassificado
+verificado:
+- Reclassificado com frontmatter canonico por scripts/ops/ciclo_obsolescencia.py
+nao_verificado:
+- Revisao semantica integral do corpo historico
+---
+
 ### Painel de Avaliacao de Impacto da Sessao (Agnostico Tier 1-2-3)
 
 | Metrica de Impacto | Valor Medido | Status / Observacao |
