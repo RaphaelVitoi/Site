@@ -30,7 +30,7 @@ ordem.
 | Ollama autostart              | religado (`Startup\Ollama.lnk`)                                                                                                                                                                                                                                                                                                          |
 | Orca terminal-host            | env `ORCA_TERMINAL_HOST_BIN` (usuario) + copias em `runtime\bun-aot\1.4.310\` — se o Orca atualizar de versao, a pasta muda: o env cobre                                                                                                                                                                                                 |
 | Whisper                       | restaurado hash-verificado; engine ja era whisper no `profile-state.db`                                                                                                                                                                                                                                                                  |
-| Supervisor dead-man           | desabilitado (ROI: nao recriar bot agora — ver MEMORY.md)                                                                                                                                                                                                                                                                                |
+| Supervisor dead-man           | ATIVO como bot automation sob Fio `1a44462c` (diaria 09:00; alerta no Home Chat do Fio + linha datada em MEMORY.md); antiga workspace-run `76f6a230` desabilitada e marcada `[OBSOLETO]`                                                                                                                                                 |
 
 ## Pos-boot — sequencia obrigatoria
 
@@ -76,10 +76,11 @@ ordem.
 ## Fora de escopo deste runbook
 
 - Automacoes do Orca: herdam o estado do `profile-state.db` (Aeris, CI, Fio
-  heartbeat ativas; supervisor desabilitada por decisao ROI registrada).
-- `supervisor-bot-prompt.txt` (neste diretorio) e snapshot datado de 2026-12-15
-  com 1 delta (caminho absoluto da memoria); fonte da verdade e a automacao viva
-  `76f6a230-6ec3-4c2f-b1ea-4b47f9343edc` — regenerar a partir dela, nao editar o
+  heartbeat e supervisor dead-man ativos; a workspace-run antiga `76f6a230`
+  ficou desabilitada/`[OBSOLETO]`).
+- `supervisor-bot-prompt.txt` (neste diretorio) e snapshot datado de 2026-12-20
+  do prompt da automacao viva `1a44462c-2102-4fcf-b0d8-00292ced3af1`
+  ("Supervisor dead-man v2.2 (Fio bot)"); regenerar a partir dela, nao editar o
   snapshot como canonico.
 - `Llama.lnk.bak-20261215-versioned` (neste diretorio) e untracked intencional:
   artefato binario de rollback local do atalho, fora do git por design.
