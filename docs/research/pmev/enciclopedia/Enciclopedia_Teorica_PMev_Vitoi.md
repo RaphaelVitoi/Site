@@ -41,8 +41,8 @@ SUMÁRIO GERAL
 
    - 2.1 Definição do Estado Global de Torneio (S_t)
    - 2.2 O Operador de Continuação em Horizonte Finito (Lookahead Truncado)
-   - 2.3 O Axioma do Aninhamento Formal: $\mathcal{M}{\text{ICM}} \subset
-     \mathcal{M}{\text{PMev}}$
+   - 2.3 O Axioma do Aninhamento Formal: $\mathcal{M}_{\text{ICM}} \subset
+     \mathcal{M}_{\text{PMev}}$
    - 2.4 A Escada Hierárquica de Modelos (PMev-0 a PMev-F)
 
 3. Volume III: Microeconomia, Contest Theory e a Geometria do Risco
@@ -145,7 +145,7 @@ se o torneio se encerrasse naquele instante ($H = 0$), ignorando:
    implícita (Pacto Silencioso). 1.4 A Distinção Epistemológica Fundamental A
    consolidação científica da PMev exige a separação rigorosa entre três
    dimensões probatórias:
-   $$\underbrace{\text{Superioridade Representacional}}{\text{Demonstrada formalmente por aninhamento}} \quad \neq \quad \underbrace{\text{Superioridade Preditiva}}{\text{Exige validação empírica fora da amostra (CRPS/Log-Loss)}} \quad \neq \quad \underbrace{\text{Superioridade Decisória}}_{\text{Exige mensuração de regret monetário realizado}}$$
+   $$\underbrace{\text{Superioridade Representacional}}_{\text{Demonstrada formalmente por aninhamento}} \quad \neq \quad \underbrace{\text{Superioridade Preditiva}}_{\text{Exige validação empírica fora da amostra (CRPS/Log-Loss)}} \quad \neq \quad \underbrace{\text{Superioridade Decisória}}_{\text{Exige mensuração de regret monetário realizado}}$$
 
 ---
 
@@ -153,7 +153,7 @@ VOLUME II: A ARQUITETURA ANINHADA DA PMEV E O FORMALISMO POSG 2.1 Definição do
 Estado Global de Torneio ($S_t$) Um torneio multimesas no instante $t$ é
 formalizado como um Jogo Estocástico Parcialmente Observável (POSG):
 $$S_t = (\mathbf{s}_t, \mathbf{p}, \mathbf{z}_t, h_t, \tau_t) \in \mathcal{S}$$
-onde $\mathbf{s}t \in \Delta^N \cdot S{\text{total}}$ é o vetor de stacks de
+onde $\mathbf{s}_t \in \Delta^N \cdot S_{\text{total}}$ é o vetor de stacks de
 todos os $N$ jogadores ativos, $\mathbf{p} = (p_1, \dots, p_K)$ é o vetor
 decrescente de premiação, $\mathbf{z}_t$ são os atributos de mesa e posições,
 $h_t$ é o histórico de ações e $\tau_t$ é o relógio institucional. 2.2 O
@@ -163,10 +163,10 @@ $$Q_{\text{PMev}}^H(S_t, a_t, b_t) = \mathbb{E}{\pi_i, \pi{-i}} \left[ \sum_{k=0
 com condição terminal de contorno mínima $\Phi(S_{t+H}) =
 V_{\text{ICM}}(S_{t+H})$. 2.3 O Axioma do Aninhamento Formal A PMev assume como
 axioma de compatibilidade científica:
-$$\mathcal{M}{\text{ICM}} \subset \mathcal{M}{\text{FGS}} \subset \mathcal{M}{\text{PMev}}$$
+$$\mathcal{M}_{\text{ICM}} \subset \mathcal{M}_{\text{FGS}} \subset \mathcal{M}_{\text{PMev}}$$
 Existe um vetor de restrições paramétricas $\eta_0$ tal que a PMev recupera
 exatamente o baseline clássico:
-$$V{\text{PMev}}(S_t; \eta_0) = V_{\text{ICM}}(S_t)$$ 2.4 A Escada Hierárquica
+$$V_{\text{PMev}}(S_t; \eta_0) = V_{\text{ICM}}(S_t)$$ 2.4 A Escada Hierárquica
 de Modelos
 
 | Modelo     | Escopo de Modelagem                                                         | Função no Programa de Validação              |
@@ -401,8 +401,8 @@ de Falsificação $H_1$ Superioridade Preditiva OOS: A PMev-D reduz o erro de
 previsão de colocação final em relação ao Harville ICM. $\text{PMev-0}$
 (Harville ICM) e $\text{FGS}$ Holdout temporal estrito por eventos independentes
 (WSOP + Online). Continuous Ranked Probability Score (CRPS) e Log-Loss
-$\mathbb{E}[\mathcal{L}{\text{PMev-D}}^{\text{OOS}}] \ge
-\mathbb{E}[\mathcal{L}{\text{ICM}}^{\text{OOS}}] - \delta$ com $\delta \le 0$.
+$\mathbb{E}[\mathcal{L}_{\text{PMev-D}}^{\text{OOS}}] \ge
+\mathbb{E}[\mathcal{L}_{\text{ICM}}^{\text{OOS}}] - \delta$ com $\delta \le 0$.
 $H_2$ Mediação do Resíduo de Kim: O viés sistemático do ICM em função da stack
 ($\varepsilon_{\text{ICM}} \sim \text{Stack}$) é mitigado pelas variáveis da
 PMev. Modelo residual de Kim (2025) Regressão linear: $\varepsilon_{\text{ICM}}
@@ -466,7 +466,7 @@ informação de Akaike (AIC) e Bayesiano (BIC) fora da amostra. $\Delta
 de Validação Fora da Amostra (OOS) A validação definitiva exige a demonstração
 estatística de que o modelo aninhado supera os baselines com significância
 estatística:
-$$\Delta_{\text{OOS}} = \mathcal{L}{\text{ICM/FGS}}^{\text{OOS}} - \mathcal{L}{\text{PMev}}^{\text{OOS}} > \delta > 0$$
+$$\Delta_{\text{OOS}} = \mathcal{L}_{\text{ICM/FGS}}^{\text{OOS}} - \mathcal{L}_{\text{PMev}}^{\text{OOS}} > \delta > 0$$
 10.3 Testes Adversariais e Controles Negativos
 
 1. Controle de Permutação de Habilidade: Embaralhar aleatoriamente os índices de

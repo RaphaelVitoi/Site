@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import importlib.util
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 
 SITE = Path(__file__).resolve().parents[1]
 SCRIPT = SITE / "scripts" / "ops" / "check_latex_integridade.py"
@@ -59,3 +59,7 @@ def test_cerca_parcial_nao_engole_erro_posterior():
 def test_cerca_parcial_ignora_interior():
     texto = "```\n$V^(s)$\n```\n"
     assert not list(guard.achados_em_texto(texto, {2}))
+
+
+def test_reprova_estrela_antes_de_chave_em_matematica(tmp_path):
+    assert _rodar(tmp_path, r"$\text{MDF}*{\text{GTO}}$") == 1

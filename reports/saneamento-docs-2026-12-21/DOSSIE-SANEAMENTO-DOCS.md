@@ -45,13 +45,9 @@ nao_verificado:
   - "F4 gate Ars e curadoria Fio: fechados após o envelope FINAL
     `msg_cd865ac706af`; não re-executados nesta atualização"
 residuos:
-  - "Revitalização editorial dos 4+ docs constitucionais (MODUS_OPERANDI +
-    anexo, GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE,
-    docs/GOVERNANCA_PIRAMIDAL_SOTA): missão separada da cadeia Virtus/Ars, fora
-    do batch de 74 docs operacionais"
   - "54 docs (53 entradas) do bucket ARQUIVAR mantidos: todos declaram status active;
     arquivamento exigiria reclassificação por doc do campo status"
-  - "Divida LaTeX 2026-12-21: 0 invalidos no guard; familia de 81 grupos sem subscrito em 46 linhas em aberto; 6 underscores escapados"
+  - "Divida LaTeX 2026-12-21: 0 invalidos no guard; 68 grupos {\\text{...}} sem subscrito + subscritos adjacentes restaurados nos 11 arquivos da Enciclopedia (Opcao A); restam 6 underscores escapados de estilo"
 revisoes_de_ancora:
 - registros:
   - auditoria-2026-11-09-governanca-contexto-memoria-routing-cosmovisao
@@ -422,8 +418,5 @@ deletadas. Push de raiz e Site ordenado pelo Tier 0 em 2026-12-21.
 
 ## Resta
 
-- Revitalização editorial dos 4+ docs constitucionais (MODUS_OPERANDI + anexo,
-  GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE, docs/GOVERNANCA_PIRAMIDAL_SOTA):
-  missão separada da cadeia Virtus/Ars.
 - Reclassificação por doc dos 54 docs (53 entradas) do bucket ARQUIVAR (status active declarado),
   se o Tier 0 quiser arquivamento mais agressivo.
