@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T09:39:00-03:00"
+atualizado_em: "2026-12-21T09:44:00-03:00"
 classes:
   - interno
 verificado:
@@ -360,6 +360,8 @@ fora da correção pontual do MKA (2C).
 **Censo de ciclo de vida e resgate (2026-12-21)**: dos 207 docs, 142 vigentes, 45 snapshots (14 ainda referenciados), 2 arquivados (citados por lapide ou historico, nao por consumidor vivo) e 18 arbitrados: 8 ATUALIZAR, 5 HISTORICO, 4 SNAPSHOT, 1 VIGENTE. Dos 14 snapshots referenciados, 13 tem resgate concreto (contrato, decisao, formula ou checklist) mapeado para um destino vivo. Primeira talhada aplicada: SECRET_ROTATION_CHECKLIST aponta a lacuna real de varredura de segredo e o portao vigente; FINAL_SECURITY_REPORT_V6 foi marcado snapshot, com caminhos e fallback de auth corrigidos.
 
 **Atualizacao dos 6 ATUALIZAR (2026-12-21)**: PROTOCOL_LATENCY, SPEC_ARTICLE_PAGE, SPEC_BLOG_HOME, SPEC_CODE_BLOCK, SPEC_CONTENT_MACHINE e SPEC_SIMULADOR_ICM ganharam frontmatter canonico e nota de estado datada apontando as rotas/componentes vivos; os corpos foram preservados como registro. Caminhos mortos citados (app/blog, ArticleCard, CodeBlock, MarkdownRenderer, SimuladorICM/RiskVisualizer/ArchetypeSelector) foram declarados inexistentes, nao apagados.
+
+**5 HISTORICO arquivados (2026-12-21)**: SPEC_FRONTPAGE_SOTA, cv_carta_vendas, rascunho_carta_vendas_icm, HISTORY_REWRITE_RUNBOOK e SPEC_cortex_chaos foram movidos para docs/archive/2026-12-21/ preservando o caminho relativo, com lapide no caminho original e copia do original ja canonicalizado. O .gitignore ignora archive/, entao as copias exigem git add -f -- armadilha registrada para os proximos lotes.
 
 ## Validação (F3)
 
