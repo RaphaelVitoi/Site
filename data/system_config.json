@@ -266,6 +266,7 @@
       "gemini-4-argon",
       "gemini-4-carbon",
       "gemini-4-neon",
+      "gemini-4-helium",
       "gemini-4-hydrogen",
       "gemini-3.8-flash",
       "gemini-3.5-flash-lite",
@@ -280,6 +281,7 @@
     "deep_thinking": [
       "gemini-3.8-flash",
       "gemini-3.5-flash-lite",
+      "gemini-4-helium",
       "gemini-4-hydrogen",
       "gemini-4-neon",
       "gemini-4-argon",
@@ -302,7 +304,8 @@
       "qwen2.5-coder:0.5b",
       "qwen-code-surgical",
       "gemma4:e4b",
-      "gemini-3.8-flash"
+      "gemini-3.8-flash",
+      "gemini-4-helium"
     ],
     "coding": [
       "qwen2.5-coder:7b-instruct-q5_K_M",
@@ -312,6 +315,7 @@
       "nvidia/nemotron-3-ultra-550b-a55b:free",
       "qwen2.5-coder:1.5b",
       "gemini-3.8-flash",
+      "gemini-4-helium",
       "gemini-4-hydrogen"
     ],
     "general_purpose": [
@@ -321,6 +325,7 @@
       "google/gemma-4-31b-it:free",
       "qwen2.5-coder:7b-instruct-q5_K_M",
       "gemma4:e4b",
+      "gemini-4-helium",
       "gemini-4-hydrogen",
       "gemini-4-neon",
       "gemini-4-argon",

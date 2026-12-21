@@ -45,10 +45,10 @@ nao_verificado:
                                         ▼
  ┌─────────────────────────────────────────────────────────────────────────────┐
  │ CAMADA 2: EXECUÇÃO AGÊNTICA, TOOL RETRIEVAL, A2UI 1.0 & FILE SLICING        │
- │ • Primário Agêntico: Gemini 4 Hydrogen ($1.50/$7.50 Std | $0.75/$3.75 Flex) │
+ │ • Primário Agêntico: Gemini 4 Helium/Hydrogen ($1.50/$7.50 Std | Flex)     │
  │   e Gemini 3.8 Flash (Low/Med/High no App; $0.75/$3.75 -> $1.50/$7.50 01/01)│
  │ • Antigravity 2.35.1 Orchestrator: Argon/Carbon/Neon/Claude Opus 5.5       │
- │   orquestram -> Hydrogen/Sonnet 5.5 executam; Devin Next SWE 2.0/1.7       │
+ │   orquestram -> Helium/Hydrogen/Sonnet 5.5 executam; Devin SWE 2.0/1.7     │
  │ • UI & MCP: Google A2UI 1.0 + Stitch MCP + AI Studio + Shared Gateway :8933 │
  └──────────────────────────────────────┬──────────────────────────────────────┘
                                         │
@@ -96,15 +96,15 @@ nao_verificado:
    - `decide_control_plane()` empacota `route_tier`, `thinking_effort`, `needs_long_decode` e `complexity_score` em **1 único forward pass** (`$0.10/1M` input, `0` output tokens, `3x` mais barato que `3.5-flash-lite` no input; gratuito no Free Tier até `10K RPD`).
    - Chaves `choice` são ordenadas alfabeticamente em UTF-8; probabilidades `noul` operam em `[0, 1]` pleno; `confidence` de `score` mede agrupamento em torno do score (topo de probabilidade em `max(probabilities)`); `resolution` `ultra_high` é imagem-only (vídeo/PDF: `low|medium|high`; áudio sem `resolution`); limiares herdados do Decision 1 devem ser recalibrados com tráfego rotulado.
 2. **CAMADA 2 — Execução Agêntica, Suite Antigravity & Ecossistema Multi-Condutor:**
-   - **Antigravity Desktop `2.35.1` (`IDE 2.9.0`, `CLI 1.5.17`, `SDK v0.1.24`, `Visual Studio v1.0.261116.0`, `Zed v1.5.0 ACP`):** Orquestradores: **`Argon`**, **`Carbon`**, **`Neon`** e **`Claude Opus 5.5`**; executores: **`Hydrogen`** e **`Claude Sonnet 5.5`** (Sonnet não opera solo nem orquestra; `Opus` pode operar solo ou orquestrar; `Gemini 3.8 Flash` em `Low/Medium/High`), reduzindo `-24%` cota e `-19%` tempo no *Terminal-Bench 4.1*.
+   - **Antigravity Desktop `2.35.1` (`IDE 2.9.0`, `CLI 1.5.17`, `SDK v0.1.24`, `Visual Studio v1.0.261116.0`, `Zed v1.5.0 ACP`):** Orquestradores: **`Argon`**, **`Carbon`**, **`Neon`** e **`Claude Opus 5.5`**; executores: **`Helium`**, **`Hydrogen`** e **`Claude Sonnet 5.5`** (Sonnet não opera solo nem orquestra; `Opus` pode operar solo ou orquestrar; `Gemini 3.8 Flash` em `Low/Medium/High`), reduzindo `-24%` cota e `-19%` tempo no *Terminal-Bench 4.1*.
    - **Frota Multi-Condutor Harmonizada:** **Devin Next** (`SWE 2.0 Flash Medium` & `SWE 1.7 Slow`), **Codex** (`GPT-6 Luna` / `Sol` / `Terra`), **Hermes-Agent** (`Laguna :free` + roteamento `b`), **VSCode / VSCode Insiders** com Copilot, **Google A2UI 1.0** + **Stitch** (`Obsidian Analytics`) + **AI Studio**.
-   - **Nota `gemini-3.1-pro-preview`:** Mantido aposentado (`autorizado=False`, `+ROI` inferior a `Hydrogen`/`Neon`).
+   - **Nota `gemini-3.1-pro-preview`:** Mantido aposentado (`autorizado=False`, `+ROI` inferior a `Helium`/`Hydrogen`/`Neon`).
 3. **CAMADA 3 — Raciocínio Formal, PMev & Grafos 1M:**
    - `Gemini 4 Neon` (`RiemannBench 84.0%`, `GraphWalks 95.2%`, `xhigh`, incluso no AI Pro) é o titular para provas $H_1$–$H_{12}$ do PMev, Rust/WASM (`trueicm.com`) e verificação axiomática do *Manifesto OmniMaster*.
    - `Gemini 4 Carbon` (`GraphWalks 96.2%`, `RiemannBench 80.0%`) e `Argon` ficam reservados a escalonamento cirúrgico pontual (aproveitar `$2/$10` até `30/11/2026`, migrando para **Flex API `$2/$10`** após `01/12/2026`).
 4. **CAMADA 4 — Implicit Caching, Long Decode, Thought Signatures & Cliffs:**
    - **Implicit Caching (`95%` off):** Prefixo mínimo de **`4.096` tokens** no Gemini 4 e 3.x (`2.048` apenas no 2.5); delta incremental mínimo de **`2.050` tokens** por turno no Gemini 4 para evitar reprocessamento da cauda.
-   - **Long Decode (`1.048.576 - input`):** `background=True` ou `automatic_continuation=True` (no REST sem streaming, `Carbon/Argon` quebram hops em `32.768` vs. `65.536` no `Neon/Hydrogen`). Em modo *stateless*, reenviar intactos blocos `thought` **e** assinaturas de ferramentas nativas.
+   - **Long Decode (`1.048.576 - input`):** `background=True` ou `automatic_continuation=True` (no REST sem streaming, `Carbon/Argon` quebram hops em `32.768` vs. `65.536` no `Neon/Helium/Hydrogen`). Em modo *stateless*, reenviar intactos blocos `thought` **e** assinaturas de ferramentas nativas.
    - **Cliffs de Preço & Depreciação:** `01/12/2026` (`Carbon/Argon` `$2/$10 -> $4/$20`; `2.5-pro -> 3.8-flash`; `2.5-flash -> 3.5-flash-lite`); `03/12/2026` (`omni-1.1 -> omni-1.2`); `01/01/2027` (`3.8-flash` `$0.75/$3.75 -> $1.50/$7.50`).
    - **FinOps BR:** `Google AI Pro` (`R$ 96,99/mês`, líquido `~US$ 6,70` após `$10` GCP) atinge *break-even* em `~3` tarefas pesadas de `Neon`/mês; manter `AI Pro` + `API Tier 1/2` (`Flex/Batch` + `Decision 2`) captura ~98% da capacidade do `AI Ultra` (`R$ 779,90/mês`) por `<30%` do custo.
 

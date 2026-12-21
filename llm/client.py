@@ -66,9 +66,12 @@ _PROJECT_QUOTA_MARKERS = (
 # qualquer nivel (~5 s), mas 3.8-flash REJEITA 'minimal' (HTTP 400) e o default
 # (high) estoura timeout. 'low' e o unico nivel explicito aceito pelos dois.
 _GEMINI_LOW_THINKING_MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash")
+_GEMINI_HELIUM_PREFIX = "gemini-4-helium"
 
 
-def _gemini_thinking_config(model: str) -> dict[str, str] | None:
+def _gemini_thinking_config(model: str, *, heavy: bool = False) -> dict[str, str] | None:
+    if model.startswith(_GEMINI_HELIUM_PREFIX):
+        return {"thinkingLevel": "high" if heavy else "minimal"}
     if model.startswith(_GEMINI_LOW_THINKING_MODELS):
         return {"thinkingLevel": "low"}
     return None

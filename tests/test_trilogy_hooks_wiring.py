@@ -11,6 +11,8 @@ def test_pre_commit_verifica_trilogia_em_diffs_nao_triviais() -> None:
     src = (RAIZ / ".husky" / "pre-commit").read_text(encoding="utf-8")
     assert "hook_trilogy_post_compact.py" in src
     assert "--verificar-fechamento" in src
+    assert "--modelo" in src
+    assert "TRILOGY_SESSION_ID" in src
     assert "TRILOGY_GATE_STRICT" in src
 
 
@@ -20,3 +22,16 @@ def test_register_feedback_expoe_trilogy_state_sem_alterar_ledger() -> None:
     assert "trilogy_state" in src
     assert "sessao_match" in src
     assert "ttl_ok" in src
+
+
+def test_gemini_4_helium_integrado_em_config_e_thinking_level() -> None:
+    import json
+
+    from llm.client import _gemini_thinking_config
+
+    cfg = json.loads((RAIZ / "data" / "system_config.json").read_text(encoding="utf-8"))
+    assert "gemini-4-helium" in cfg["model_health_gate"]["protect_models"]
+    for bucket in ("deep_thinking", "fast_operations", "coding", "general_purpose"):
+        assert "gemini-4-helium" in cfg["model_routing"][bucket], bucket
+    assert _gemini_thinking_config("gemini-4-helium") == {"thinkingLevel": "minimal"}
+    assert _gemini_thinking_config("gemini-4-helium", heavy=True) == {"thinkingLevel": "high"}
