@@ -107,26 +107,37 @@ def arquivos_em_stage() -> list[str]:
     return [p for p in r.stdout.splitlines() if p.endswith(".md")]
 
 
-def main(argv: list[str]) -> int:
-    achados = []
-    if argv:
-        arquivos = []
-        for a in argv:
-            p = Path(a)
-            if p.is_dir():
-                arquivos.extend(sorted(p.rglob("*.md")))
-            elif p.is_file():
-                arquivos.append(p)
-        for arq in arquivos:
-            texto = arq.read_text(encoding="utf-8", errors="replace")
-            for n, motivo, trecho in achados_em_texto(texto):
-                achados.append((str(arq), n, motivo, trecho))
-    else:
-        for rel in arquivos_em_stage():
-            adicionadas = linhas_adicionadas(rel)
-            for n, motivo, trecho in achados_em_texto(conteudo_em_stage(rel), adicionadas):
-                achados.append((rel, n, motivo, trecho))
+def _coletar_arquivos(argv: list[str]) -> list[Path]:
+    arquivos: list[Path] = []
+    for a in argv:
+        p = Path(a)
+        if p.is_dir():
+            arquivos.extend(sorted(p.rglob("*.md")))
+        elif p.is_file():
+            arquivos.append(p)
+    return arquivos
 
+
+def _verificar_caminhos(argv: list[str]) -> list[tuple[str, int, str, str]]:
+    achados: list[tuple[str, int, str, str]] = []
+    for arq in _coletar_arquivos(argv):
+        texto = arq.read_text(encoding="utf-8", errors="replace")
+        for n, motivo, trecho in achados_em_texto(texto):
+            achados.append((str(arq), n, motivo, trecho))
+    return achados
+
+
+def _verificar_stage() -> list[tuple[str, int, str, str]]:
+    achados: list[tuple[str, int, str, str]] = []
+    for rel in arquivos_em_stage():
+        adicionadas = linhas_adicionadas(rel)
+        for n, motivo, trecho in achados_em_texto(conteudo_em_stage(rel), adicionadas):
+            achados.append((rel, n, motivo, trecho))
+    return achados
+
+
+def main(argv: list[str]) -> int:
+    achados = _verificar_caminhos(argv) if argv else _verificar_stage()
     for arq, n, motivo, trecho in achados:
         print(f"{arq}:{n}: {motivo}: {trecho}", file=sys.stderr)
     if achados:

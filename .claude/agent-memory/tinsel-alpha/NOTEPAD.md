@@ -3,7 +3,7 @@ title: "NOTEPAD (memoria de trabalho) - @tinsel-alpha"
 type: memory
 status: active
 owner: site-governance
-updated_at: 2026-12-18
+updated_at: 2026-12-21
 ---
 
 # NOTEPAD — memória de trabalho do Tinsel Alpha Free
@@ -13,20 +13,32 @@ updated_at: 2026-12-18
 > número) para `MEMORY.md` e limpo este arquivo. O que é "o que foi feito" (log)
 > morre aqui — não vai para memória.
 
-## Âncora da sessão (2026-12-18)
+## Âncora da sessão (2026-12-21)
 
-- **Poda de memória (ordem do Tier 0, "Aprovo").** 16–17/12 consolidados no
-  `MEMORY.md` nesta data; frontmatter do MEMORY bumpado. Backup pré-poda:
-  `MEMORY.md.bak-20261218-pre-poda` e `NOTEPAD.md.bak-20261218-pre-poda`.
-- **Default do harness corrigido:** root `model` do
-  `~/.config/opencode/opencode.json` estava em
-  `local-ollama/qwen2.5-coder:7b-instruct-q5_K_M`; agora
-  `opencode/deepseek-v4.1-flash-free` (backup
-  `opencode.json.bak-20261218-pre-default-model`). Contradizia o M.O. §1.5 e o
-  `model_catalog.json`.
-- **Backend do condutor:** `opencode/muse-ember-1.1-free` (16/12) →
-  `opencode/deepseek-v4.1-flash-free` (18/12). Identidade `tinsel-alpha-free`
-  inalterada — o tier é do modelo, a identidade é do condutor.
+- **Sprint L3 saneamento documental/governança (item Orca 54,
+  `req_c4a1ac9b064b`)**: fechada com `verdict=pass`, envelope FINAL
+  `msg_cd865ac706af` validado no schema (0 erros), item 54 `done` às 05:14-03.
+  Detalhe consolidado em `MEMORY.md` 2026-12-21; dossiê em
+  `Site/reports/saneamento-docs-2026-12-21/DOSSIE-SANEAMENTO-DOCS.md` (commit
+  local `1f5363d9` no worktree `docs-saneamento-site-2026-12-21`).
+- **Integração e push concluídos (2026-12-21)**: commits da raiz `1a89079` e do
+  Site `2f79d399` pushed; worktrees `docs-saneamento-*` removidos e branches
+  deletadas.
+- **Arbitragem do Tier 0 (item 2) aplicada**: `CLAUDE.md` raiz ganhou §9
+  (páginas constitucionais por escopo + declaração de constitucionalidade);
+  `Site/CLAUDE.md` declarou constitucionalidade por escopo;
+  `COSMOVISAO_MALHA_SOTA_v8_GOLD.md` marcada como continuação da COSMOVISAO
+  (fonte `Site/.claude/GOVERNANCA/COSMOVISAO.md` referencia a continuação;
+  espelho `antigravity/.claude/COSMOVISAO.md` regerado).
+- **Decisão fatias 2+ (item 4)**: nova missão sob clearance por fatia (dono
+  Virtus) — ATUALIZAR 74, ARQUIVAR restantes, índices, ponteiro quebrado
+  `Site/.github/copilot-instructions.md:15`; revitalização editorial dos 4+ docs
+  constitucionais = missão separada (Virtus/Ars).
+- **Timer de acompanhamento** `aut_29767dcfe00135E6WU2fjm1yjj`: removido no
+  fechamento (`automation.delete` → removed:true).
+- **Memória (18/12)**: poda conservadora 1282→1209 linhas; backups
+  `.bak-20261218-pre-poda`. Default do harness =
+  `opencode/deepseek-v4.1-flash-free`.
 
 ## Fila de carry-over (pendências herdadas — dono: Tier 0)
 
@@ -54,11 +66,11 @@ edição retroativa.
   `reports/REGISTRO-2026-12-07-auditoria-quinzenal-integral.md`.
 - Permissão de shell: git add/commit/push = allow desde 2026-12-07 (config do
   harness).
-- Malha medida em 18/12: `saude_da_malha.py` limpo; portas 3000/8788/8931/8933/
-  9931/11434/17042 ouvindo; HEAD `15f81080`; 3 relatórios do ritual 17/12
-  modificados e não commitados.
-- R7 (destilar MEMORY) exercido nesta sessão: poda conservadora — 1282→1209
-  linhas (87541→82114 B antes da entrada de fecho) em `MEMORY.md`, fatos caros
-  preservados, logs efêmeros/intermediários superados descartados; ver
-  `MEMORY.md` 2026-12-18. `NOTEPAD.md` 382→61 linhas no reset; backups em
-  `.bak-20261218-pre-poda`. Alterações de memória não commitadas (sem ordem).
+- Malha medida em 21/12: HEAD Site `c6dea25e` (dirty=1:
+  `data/orca_rl_ledger.jsonl`), HEAD raiz `2aa3734d` (limpo); worktrees
+  `docs-saneamento-*` removidos e branches deletadas.
+- **Mailbox Tier 1 canônico**: terminal
+  `term_d7f3f978-00ab-472b-bb94-634f44391ca9` (criado via
+  `scripts/ops/Resolve-TinselMailbox.ps1`); leitura por
+  `orca orchestration check --terminal <handle>`; bot só responde nele se o
+  envio usar `--from <handle>`.

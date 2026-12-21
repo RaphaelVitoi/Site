@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
 import re
 
 SOTA_BLOCK = """# ==============================================================================
@@ -28,8 +33,8 @@ win-npx() { npx.cmd "$@"; }
 """
 
 
-def update_root_bashrc():
-    path = "/root/.bashrc"
+def update_root_bashrc(root_home: Path) -> None:
+    path = root_home / ".bashrc"
     print(f"Updating {path}...")
     content = (
         """# ~/.bashrc: executed by bash(1) for non-login shells.
@@ -55,12 +60,11 @@ def update_root_bashrc():
 """
         + SOTA_BLOCK
     )
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(content)
+    path.write_text(content, encoding="utf-8")
 
 
-def update_root_profile():
-    path = "/root/.profile"
+def update_root_profile(root_home: Path) -> None:
+    path = root_home / ".profile"
     print(f"Updating {path}...")
     content = """# ~/.profile: executed by Bourne-compatible login shells.
 
@@ -75,15 +79,13 @@ export UV_PROJECT_ENVIRONMENT=.venv-wsl
 export PYTHONDONTWRITEBYTECODE=1
 export NODE_OPTIONS="--max-old-space-size=4096"
 """
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(content)
+    path.write_text(content, encoding="utf-8")
 
 
-def update_user_bashrc():
-    path = "/home/RaphaelVitoi/.bashrc"
+def update_user_bashrc(user_home: Path) -> None:
+    path = user_home / ".bashrc"
     print(f"Updating {path}...")
-    with open(path, encoding="utf-8") as f:
-        lines = f.read()
+    lines = path.read_text(encoding="utf-8")
 
     # Locate where the early return is, and insert SOTA_BLOCK before it
     interactive_regex = re.compile(
@@ -108,15 +110,13 @@ def update_user_bashrc():
         # Fallback to appending at the top
         new_content = SOTA_BLOCK + "\n" + lines
 
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(new_content)
+    path.write_text(new_content, encoding="utf-8")
 
 
-def update_user_profile():
-    path = "/home/RaphaelVitoi/.profile"
+def update_user_profile(user_home: Path) -> None:
+    path = user_home / ".profile"
     print(f"Updating {path}...")
-    with open(path, encoding="utf-8") as f:
-        content = f.read()
+    content = path.read_text(encoding="utf-8")
 
     # Strip existing SOTA variables
     content = re.sub(r"export UV_PROJECT_ENVIRONMENT=.venv-wsl\n?", "", content)
@@ -129,13 +129,30 @@ def update_user_profile():
         + '\n\n# Environment optimizations\nexport UV_PROJECT_ENVIRONMENT=.venv-wsl\nexport PYTHONDONTWRITEBYTECODE=1\nexport NODE_OPTIONS="--max-old-space-size=4096"\n'
     )
 
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(content)
+    path.write_text(content, encoding="utf-8")
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Atualiza perfis .bashrc/.profile do ambiente WSL.")
+    parser.add_argument(
+        "--root-home",
+        type=Path,
+        default=Path(os.environ["WSL_ROOT_HOME"]) if os.environ.get("WSL_ROOT_HOME") else Path("/", "root"),
+        help="Diretorio home do usuario root (ou env WSL_ROOT_HOME).",
+    )
+    parser.add_argument(
+        "--user-home",
+        type=Path,
+        default=Path(os.environ["WSL_USER_HOME"]) if os.environ.get("WSL_USER_HOME") else Path.home(),
+        help="Diretorio home do usuario (ou env WSL_USER_HOME).",
+    )
+    return parser.parse_args(argv)
 
 
 if __name__ == "__main__":
-    update_root_bashrc()
-    update_root_profile()
-    update_user_bashrc()
-    update_user_profile()
+    args = parse_args()
+    update_root_bashrc(args.root_home)
+    update_root_profile(args.root_home)
+    update_user_bashrc(args.user_home)
+    update_user_profile(args.user_home)
     print("WSL profiles updated successfully.")

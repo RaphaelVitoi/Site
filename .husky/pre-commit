@@ -4,7 +4,7 @@
 # `set -e` e obrigatorio aqui. Sem ele o codigo de saida do hook e o do ULTIMO
 # comando, entao acrescentar uma verificacao ao fim faria a anterior deixar de
 # bloquear silenciosamente.
-# Ordem Fail-Fast: ancora (~1s) -> registro (~2s) -> sota:audit (somente codigo/config) -> suite_verde (cacheada por arvore).
+# Ordem Fail-Fast: ancora (~1s) -> registro (~2s) -> latex_md (~0.2s) -> ruff_py (~0.2s) -> sota:audit (somente codigo/config) -> suite_verde (cacheada por arvore).
 set -e
 
 # Isola o ambiente Python do Site contra UV_PROJECT_ENVIRONMENT / VIRTUAL_ENV herdados
@@ -31,6 +31,36 @@ elif [ -x ".venv/bin/python" ]; then
     .venv/bin/python "scripts/ops/record_gate.py"
 else
     python "scripts/ops/record_gate.py"
+fi
+
+# 2b. Guard de integridade LaTeX em .md staged (~0.2s).
+if command -v uv >/dev/null 2>&1; then
+    uv run --no-sync python "scripts/ops/check_latex_integridade.py"
+elif [ -x ".venv/Scripts/python.exe" ]; then
+    .venv/Scripts/python.exe "scripts/ops/check_latex_integridade.py"
+elif [ -x ".venv/bin/python" ]; then
+    .venv/bin/python "scripts/ops/check_latex_integridade.py"
+else
+    python "scripts/ops/check_latex_integridade.py"
+fi
+
+# 2c. Ruff lint em .py staged (~0.2s).
+set --
+while IFS= read -r py_path; do
+    [ -n "$py_path" ] && set -- "$@" "$py_path"
+done <<EOF
+$(git diff --cached --name-only --diff-filter=ACMR -- '*.py')
+EOF
+if [ "$#" -gt 0 ]; then
+    if command -v uv >/dev/null 2>&1; then
+        uv run --no-sync ruff check "$@"
+    elif [ -x ".venv/Scripts/ruff.exe" ]; then
+        .venv/Scripts/ruff.exe check "$@"
+    elif [ -x ".venv/bin/ruff" ]; then
+        .venv/bin/ruff check "$@"
+    else
+        ruff check "$@"
+    fi
 fi
 
 # 3. Portao de qualidade existente (CWV, a11y, CVE, SRI) — pula em commits puramente documentais (.md/.txt/.rst).
