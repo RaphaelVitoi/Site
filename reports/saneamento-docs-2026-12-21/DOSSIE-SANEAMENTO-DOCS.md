@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T07:35:00-03:00"
+atualizado_em: "2026-12-21T07:40:00-03:00"
 classes:
   - interno
 verificado:
@@ -46,124 +46,125 @@ residuos:
   - "Fatias 2+ como nova missão sob clearance por fatia (dono Virtus): ATUALIZAR
     74, ARQUIVAR restantes, índices com entradas mortas"
 revisoes_de_ancora:
-  - registros:
-      - auditoria-2026-11-09-governanca-contexto-memoria-routing-cosmovisao
-      - handoff-2026-12-01-cosmovisao-modus-operandi-skills-hygiene
-      - registro-2026-11-09-saneamento-governanca-memoria-e-contexto-auditado
-      - registro-2026-12-07-cosmovisao-agregacao-tinsel
-      - registro-2026-12-16-cosmovisao-conferencia
-    caminhos:
-      - .claude/GOVERNANCA/COSMOVISAO.md
-    parecer:
-      "Arbitragem do Tier 0 (2026-12-21): a COSMOVISAO segue fonte canonica de
-      ontologia, etica e estetica; a unica mudanca e a nota que declara a
-      COSMOVISAO_MALHA como pagina de continuacao. Nenhuma ancora semantica do
-      registro foi removida ou redirecionada."
-  - registros:
-      - handoff-2026-12-17-fleuma-casa-nod-e-pulso
-      - registro-2026-12-08-emenda-e-tier1-orca
-      - registro-2026-12-13-ondas-0-3-pmev-tier15-orca
-      - registro-2026-12-16-auditoria-canonicos-cosmovisao-modus-claude
-      - registro-2026-12-16-migracao-gemini-decision-2
-      - registro-2026-12-16-reconciliacao-ancoras-fleuma
-      - registro-2026-12-17-elevacao-insumo-consumo-e-reconciliacao
-      - registro-2026-12-17-fleuma-casa-nod-e-pulso
-    caminhos:
-      - .claude/GOVERNANCA/COSMOVISAO.md
-      - CLAUDE.md
-    parecer:
-      "Arbitragem do Tier 0 (2026-12-21): a COSMOVISAO segue canonica e o
-      CLAUDE.md da raiz segue constitucional no seu escopo; a nota de
-      continuacao e o indice da secao 9 preservam os mesmos documentos como
-      destino das ancoras do registro."
-  - registro: handoff-2026-11-26-arquitetura-gemini4-llamacpp-a2ui-antigravity-2351
-    caminhos:
-      - .github/copilot-instructions.md
-      - CLAUDE.md
-    parecer:
-      O ponteiro morto de .github/copilot-instructions.md foi corrigido para o
-      CLAUDE.md vivo; o CLAUDE.md da raiz apenas ganhou o indice da secao 9. As
-      ancoras do registro continuam resolvendo para os mesmos documentos.
-  - registros:
-      - auditoria-2026-09-03-trabalho-do-gemini-3-8-flash
-      - auditoria-2026-09-12-o-ci-vermelho-que-nenhum-portao-local-media
-      - auditoria-2026-09-12-proveniencia-executavel-do-feedback
-      - auditoria-2026-09-22-paridade-config-identidade
-      - auditoria-2026-09-24-mcp-gateway-compartilhado-e-persistencia
-      - auditoria-2026-11-18-pools-chaves-observatorio-e-roteamento
-      - auditoria-2026-12-02-documentos-canonicos
-      - auditoria-2026-12-13-trilogia-tier1-e-realocacao-devin-1b
-      - checkpoint-2026-06-14-infrastructure-hardening
-      - handoff-2026-09-12-reconciliacao-calibracao-e-proveniencia
-      - handoff-2026-09-22-integracao-system1-llm-dashboard
-      - handoff-2026-09-22-paridade-config-identidade
-      - handoff-2026-09-25-governanca-pools-openrouter-e-impacto
-      - handoff-2026-09-29-contraste-acessibilidade-e-identidade-de-condutor
-      - handoff-2026-10-20-harmonizacao-tier1-gemini-38
-      - handoff-2026-11-18-deps-openrouter-free-worker-hud-e-calibracao
-      - handoff-2026-11-18-observatorio-chaves-roteamento-e-calibracao
-      - handoff-2026-11-21-deps-sota-roi-neon-orchestrator-e-calibracao
-      - registro-2026-09-01-ancora-de-merge-e-instrucao-indexada
-      - registro-2026-09-02-correcao-de-escala-e-timestamp-no-ledger
-      - registro-2026-09-02-portao-de-calibracao-por-sessao
-      - registro-2026-09-03-triade-fronteira-chico-e-concorrencia
-      - registro-2026-09-05-regua-para-agente-autonomo-de-nuvem
-      - registro-2026-09-07-integracao-gpt6-astra-e-retirada-do-fable
-      - registro-2026-09-08-arbitragem-soberana-sobre-a-lei-de-concorrencia
-      - registro-2026-09-09-saneamento-medicao-datada-identificacao-agentes
-      - registro-2026-09-12-preludio-o-instrumento-que-sabia-abrir-e-nao-fechar
-      - registro-2026-09-14-correcoes-pos-auditoria-handoff-tier-e-dependencias
-      - registro-2026-09-14-harmonizacao-canonicos-astra-luna-gemini-anthropic
-      - registro-2026-09-22-skill-handoff-e-calibracao
-      - registro-2026-09-24-mcp-gateway-compartilhado-e-persistencia
-      - registro-2026-09-25-precedencia-economica-assinaturas-pro-e-nuvem-free
-      - registro-2026-09-25-skill-avaliacao-impacto-sessao
-      - registro-2026-09-25-soberania-commit-push-e-staging-perpetuo
-      - registro-2026-09-25-teto-de-commits-e-push-obrigatorio
-      - registro-2026-10-20-harmonizacao-tier1-e-gemini-38
-      - registro-2026-11-12-anatomia-assinatura-5-campos
-      - registro-2026-11-12-governanca-identidades-e-assinaturas
-      - registro-2026-11-12-pool-multimodal-e-refactors-sonar
-      - registro-2026-11-12-pools-chaves-reposicao-e-doc-consolidada
-      - registro-2026-11-12-preferencia-devin-e-data-governanca
-      - registro-2026-11-14-correcao-devin-e-entrypoints-gemini-3-1-pro
-      - registro-2026-11-14-identidade-e-governanca-gemini-4-hydrogen
-      - registro-2026-11-14-regua-graduada-familia-gemini-tier1
-      - registro-2026-11-15-blindagem-calibracao-presencial-tier0
-      - registro-2026-11-17-arbitragem-soberana-bypass-portao
-      - registro-2026-11-17-auto-configuracao-harness-devin-swe2
-      - registro-2026-11-17-fase-4-governanca-estrutural-sota
-      - registro-2026-11-18-worker-hud-governanca-argon-hydrogen-e-handoff
-      - registro-2026-11-28-saneamento-governanca-piramide-devin-cloud
-      - registro-2026-12-07-claude-otimizacao-classes-relogio-substrato
-      - registro-2026-12-08-relatorio-equipe-orca
-      - registro-2026-12-13-devin-tier1b-e-trilogia-fronteira
-      - registro-2026-12-13-trilogia-sessao-e-calibracao-seq114
-      - registro-2026-12-13-trilogia-tier1-denso-e-refinamentos
-      - registro-2026-12-15-deps-md032-reconciliacao
-      - registro-2026-12-16-claude-coletivos
-      - registro-2026-12-16-claude-piramide-tier7
-      - registro-2026-12-16-claude-refino-entropia
-      - registro-2026-12-20-helium-record-gate-deps-cwv-verde
-      - registro-2026-12-20-helium-verificado-impacto-v2-e-matriz-fastops
-      - relatorio-2026-06-16-auditoria-e-harmonizacao-v8-gold
-      - taxonomia-canonica-de-documentacao-e-relatorios
-      - validacao-2026-09-12-a-grade-que-nao-cabia-e-o-aviso-que-virou-bloqueio
-      - validacao-2026-09-12-a-identidade-de-autoria-deixa-de-ser-prosa
-    caminhos:
-      - CLAUDE.md
-    parecer:
-      "Arbitragem do Tier 0 (2026-12-21): o CLAUDE.md da raiz segue
-      constitucional no seu escopo; a secao 9 nova apenas indexa as paginas
-      constitucionais por escopo. Nenhuma ancora semantica do registro foi
-      removida ou redirecionada."
+- registros:
+  - auditoria-2026-11-09-governanca-contexto-memoria-routing-cosmovisao
+  - handoff-2026-12-01-cosmovisao-modus-operandi-skills-hygiene
+  - registro-2026-11-09-saneamento-governanca-memoria-e-contexto-auditado
+  - registro-2026-12-07-cosmovisao-agregacao-tinsel
+  - registro-2026-12-16-cosmovisao-conferencia
+  caminhos:
+  - .claude/GOVERNANCA/COSMOVISAO.md
+  parecer: 'Arbitragem do Tier 0 (2026-12-21): a COSMOVISAO segue fonte canonica de ontologia, etica e estetica; a unica mudanca e a nota que declara a COSMOVISAO_MALHA como pagina de continuacao. Nenhuma ancora semantica do registro foi removida ou redirecionada.'
+- registros:
+  - handoff-2026-12-17-fleuma-casa-nod-e-pulso
+  - registro-2026-12-08-emenda-e-tier1-orca
+  - registro-2026-12-13-ondas-0-3-pmev-tier15-orca
+  - registro-2026-12-16-auditoria-canonicos-cosmovisao-modus-claude
+  - registro-2026-12-16-migracao-gemini-decision-2
+  - registro-2026-12-16-reconciliacao-ancoras-fleuma
+  - registro-2026-12-17-elevacao-insumo-consumo-e-reconciliacao
+  - registro-2026-12-17-fleuma-casa-nod-e-pulso
+  caminhos:
+  - .claude/GOVERNANCA/COSMOVISAO.md
+  - CLAUDE.md
+  parecer: 'Arbitragem do Tier 0 (2026-12-21): a COSMOVISAO segue canonica e o CLAUDE.md da raiz segue constitucional no seu escopo; a nota de continuacao e o indice da secao 9 preservam os mesmos documentos como destino das ancoras do registro.'
+- registro: handoff-2026-11-26-arquitetura-gemini4-llamacpp-a2ui-antigravity-2351
+  caminhos:
+  - .github/copilot-instructions.md
+  - CLAUDE.md
+  parecer: O ponteiro morto de .github/copilot-instructions.md foi corrigido para o CLAUDE.md vivo; o CLAUDE.md da raiz apenas ganhou o indice da secao 9. As ancoras do registro continuam resolvendo para os mesmos documentos.
+- registros:
+  - auditoria-2026-09-03-trabalho-do-gemini-3-8-flash
+  - auditoria-2026-09-12-o-ci-vermelho-que-nenhum-portao-local-media
+  - auditoria-2026-09-12-proveniencia-executavel-do-feedback
+  - auditoria-2026-09-22-paridade-config-identidade
+  - auditoria-2026-09-24-mcp-gateway-compartilhado-e-persistencia
+  - auditoria-2026-11-18-pools-chaves-observatorio-e-roteamento
+  - auditoria-2026-12-02-documentos-canonicos
+  - auditoria-2026-12-13-trilogia-tier1-e-realocacao-devin-1b
+  - checkpoint-2026-06-14-infrastructure-hardening
+  - handoff-2026-09-12-reconciliacao-calibracao-e-proveniencia
+  - handoff-2026-09-22-integracao-system1-llm-dashboard
+  - handoff-2026-09-22-paridade-config-identidade
+  - handoff-2026-09-25-governanca-pools-openrouter-e-impacto
+  - handoff-2026-09-29-contraste-acessibilidade-e-identidade-de-condutor
+  - handoff-2026-10-20-harmonizacao-tier1-gemini-38
+  - handoff-2026-11-18-deps-openrouter-free-worker-hud-e-calibracao
+  - handoff-2026-11-18-observatorio-chaves-roteamento-e-calibracao
+  - handoff-2026-11-21-deps-sota-roi-neon-orchestrator-e-calibracao
+  - registro-2026-09-01-ancora-de-merge-e-instrucao-indexada
+  - registro-2026-09-02-correcao-de-escala-e-timestamp-no-ledger
+  - registro-2026-09-02-portao-de-calibracao-por-sessao
+  - registro-2026-09-03-triade-fronteira-chico-e-concorrencia
+  - registro-2026-09-05-regua-para-agente-autonomo-de-nuvem
+  - registro-2026-09-07-integracao-gpt6-astra-e-retirada-do-fable
+  - registro-2026-09-08-arbitragem-soberana-sobre-a-lei-de-concorrencia
+  - registro-2026-09-09-saneamento-medicao-datada-identificacao-agentes
+  - registro-2026-09-12-preludio-o-instrumento-que-sabia-abrir-e-nao-fechar
+  - registro-2026-09-14-correcoes-pos-auditoria-handoff-tier-e-dependencias
+  - registro-2026-09-14-harmonizacao-canonicos-astra-luna-gemini-anthropic
+  - registro-2026-09-22-skill-handoff-e-calibracao
+  - registro-2026-09-24-mcp-gateway-compartilhado-e-persistencia
+  - registro-2026-09-25-precedencia-economica-assinaturas-pro-e-nuvem-free
+  - registro-2026-09-25-skill-avaliacao-impacto-sessao
+  - registro-2026-09-25-soberania-commit-push-e-staging-perpetuo
+  - registro-2026-09-25-teto-de-commits-e-push-obrigatorio
+  - registro-2026-10-20-harmonizacao-tier1-e-gemini-38
+  - registro-2026-11-12-anatomia-assinatura-5-campos
+  - registro-2026-11-12-governanca-identidades-e-assinaturas
+  - registro-2026-11-12-pool-multimodal-e-refactors-sonar
+  - registro-2026-11-12-pools-chaves-reposicao-e-doc-consolidada
+  - registro-2026-11-12-preferencia-devin-e-data-governanca
+  - registro-2026-11-14-correcao-devin-e-entrypoints-gemini-3-1-pro
+  - registro-2026-11-14-identidade-e-governanca-gemini-4-hydrogen
+  - registro-2026-11-14-regua-graduada-familia-gemini-tier1
+  - registro-2026-11-15-blindagem-calibracao-presencial-tier0
+  - registro-2026-11-17-arbitragem-soberana-bypass-portao
+  - registro-2026-11-17-auto-configuracao-harness-devin-swe2
+  - registro-2026-11-17-fase-4-governanca-estrutural-sota
+  - registro-2026-11-18-worker-hud-governanca-argon-hydrogen-e-handoff
+  - registro-2026-11-28-saneamento-governanca-piramide-devin-cloud
+  - registro-2026-12-07-claude-otimizacao-classes-relogio-substrato
+  - registro-2026-12-08-relatorio-equipe-orca
+  - registro-2026-12-13-devin-tier1b-e-trilogia-fronteira
+  - registro-2026-12-13-trilogia-sessao-e-calibracao-seq114
+  - registro-2026-12-13-trilogia-tier1-denso-e-refinamentos
+  - registro-2026-12-15-deps-md032-reconciliacao
+  - registro-2026-12-16-claude-coletivos
+  - registro-2026-12-16-claude-piramide-tier7
+  - registro-2026-12-16-claude-refino-entropia
+  - registro-2026-12-20-helium-record-gate-deps-cwv-verde
+  - registro-2026-12-20-helium-verificado-impacto-v2-e-matriz-fastops
+  - relatorio-2026-06-16-auditoria-e-harmonizacao-v8-gold
+  - taxonomia-canonica-de-documentacao-e-relatorios
+  - validacao-2026-09-12-a-grade-que-nao-cabia-e-o-aviso-que-virou-bloqueio
+  - validacao-2026-09-12-a-identidade-de-autoria-deixa-de-ser-prosa
+  caminhos:
+  - CLAUDE.md
+  parecer: 'Arbitragem do Tier 0 (2026-12-21): o CLAUDE.md da raiz segue constitucional no seu escopo; a secao 9 nova apenas indexa as paginas constitucionais por escopo. Nenhuma ancora semantica do registro foi removida ou redirecionada.'
+- registro: auditoria-2026-12-02-documentos-canonicos
+  caminhos:
+  - .claude/INDEX_CLAUDE.md
+  - docs/INDEX.md
+  parecer: 'Fatia 2A (2026-12-21): os indices ganharam ponteiros para a continuacao da COSMOVISAO e para o indice constitucional da secao 9; nenhuma referencia existente foi removida. As ancoras dos registros continuam resolvendo para os mesmos documentos.'
+- registros:
+  - auditoria-2026-11-18-pools-chaves-observatorio-e-roteamento
+  - handoff-2026-11-18-observatorio-chaves-roteamento-e-calibracao
+  caminhos:
+  - docs/INDEX.md
+  parecer: 'Fatia 2A (2026-12-21): docs/INDEX.md ganhou uma linha para as paginas constitucionais por escopo (secao 9 da raiz e CLAUDE.md do Site); nenhuma referencia existente foi removida. As ancoras dos registros continuam resolvendo para o mesmo documento.'
+- registros:
+  - auditoria-2026-09-29-elo-de-autonomia-entre-politica-e-runtime
+  - registro-2026-10-20-saneamento-quality-gate-ascii-e-reconciliacao-de-ancoras
+  caminhos:
+  - governance/KERNEL.md
+  parecer: 'Fatia 2A (2026-12-21): governance/KERNEL.md corrigiu 3 referencias mortas a agents/autonomy.py, hoje em archive/nexus_v8/agents/autonomy.py; o texto normativo e a ordem de autoridade nao mudaram. As ancoras dos registros continuam resolvendo para o mesmo documento.'
 referencias_nao_resolviveis:
   - "nucleo/rules_ssot/souls/phlegma_soul.md"
   - "memoria/diario/HERMES-2026-12-B.md"
   - "docs/ARQUITETURA_CALIBRADA_SKILLS_SOTA.md"
   - "tests/test_limites_de_contexto.py"
   - "nucleo/limites_de_contexto.json"
-  - "pendencias/_indice.md"
 ---
 
 # Dossiê de saneamento documental e de governança (2026-12-21)
@@ -279,8 +280,9 @@ ATUALIZAR+ARQUIVAR mostra 25 com frontmatter ativo e `last_commit >= 2026-12-01`
 Fatias propostas, cada uma com clearance e commit próprios:
 
 1. **2A índices**: reconciliar `WORKSPACE_INDEX.md`, `docs/INDEX.md`,
-   `.claude/INDEX_CLAUDE.md`, `governance/KERNEL.md` e `pendencias/_indice.md`
-   contra o censo fresco (entradas mortas e docs não indexados).
+   `.claude/INDEX_CLAUDE.md` e `governance/KERNEL.md` contra o censo fresco
+   (entradas mortas e docs não indexados); o índice de pendências do Site não
+   existe (referência removida).
 2. **2B ativos recentes (25)**: revisar um a um; MANTER salvo achado concreto.
 3. **2C ATUALIZAR (52)**: por diretório, diff <= 150 linhas por doc.
 4. **2D ARQUIVAR (50)**: lote por lote, lápide +
@@ -290,6 +292,13 @@ Fatias propostas, cada uma com clearance e commit próprios:
 
 A revitalização editorial dos 4+ docs constitucionais segue fora deste plano
 (missão Virtus/Ars).
+
+**2A executada (2026-12-21)**: `WORKSPACE_INDEX.md` ganhou a linha do índice
+constitucional (§9) e a declaração de continuação da MALHA; `INDEX_CLAUDE.md` e
+`docs/INDEX.md` apontam a continuação; `governance/KERNEL.md` corrigiu 3
+referências mortas ao script de autonomia legado (hoje em
+`archive/nexus_v8/agents/autonomy.py`); o índice de pendências do Site não
+existe.
 
 ## Validação (F3)
 

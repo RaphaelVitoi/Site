@@ -3,7 +3,7 @@ title: "Governance Kernel — ponteiro"
 type: governance
 status: active
 owner: site-governance
-updated_at: 2026-12-05
+updated_at: 2026-12-21
 ---
 
 # Governance Kernel — ponteiro
@@ -43,13 +43,14 @@ vivem onde pertencem, e foram preservadas intactas:
 de 2026-05-22 exige que o runtime _"loads and validates
 `governance/autonomy.yaml`"_, e `governance/environment.md` promete que a
 ausência do arquivo leva a fallback estrito. Nenhuma das duas coisas acontece:
-`agents/autonomy.py` nunca menciona `autonomy.yaml` — os cinco modos estão
-hardcoded no código — e o modo efetivo vem de `system_state.autonomy_mode` no
-banco `queue/tasks.db` (medido: `'full'`), que tem precedência sobre o leitor
-legado. O arquivo é **documento de intenção, não instrumento de execução**:
-descreve uma política que o runtime não aplica, e `protected_paths` lista
-`governance` — o que significa que ele é protegido, não que ele é lido. Um
-arquivo que parece normativo e não é é pior que um ausente. Ver §3.
+`archive/nexus_v8/agents/autonomy.py` nunca menciona `autonomy.yaml` — os cinco
+modos estão hardcoded no código — e o modo efetivo vem de
+`system_state.autonomy_mode` no banco `queue/tasks.db` (medido: `'full'`), que
+tem precedência sobre o leitor legado. O arquivo é **documento de intenção, não
+instrumento de execução**: descreve uma política que o runtime não aplica, e
+`protected_paths` lista `governance` — o que significa que ele é protegido, não
+que ele é lido. Um arquivo que parece normativo e não é é pior que um ausente.
+Ver §3.
 
 O que **não** sobrevive é a redefinição de Tiers. Um número que dois documentos
 atribuem a coisas diferentes não é documento: é ambiguidade com aparência de
@@ -106,9 +107,9 @@ nexus autonomy <modo>  ──►  system_state.autonomy_mode  (queue/tasks.db)
 
 Três fatos, todos medidos:
 
-1. **A fonte de verdade é o banco.** `agents/autonomy.py:105` consulta
-   `system_state.autonomy_mode` primeiro; o arquivo só é lido se o banco estiver
-   vazio. Estado medido hoje: `'full'`.
+1. **A fonte de verdade é o banco.** `archive/nexus_v8/agents/autonomy.py:105`
+   consulta `system_state.autonomy_mode` primeiro; o arquivo só é lido se o
+   banco estiver vazio. Estado medido hoje: `'full'`.
 2. **O arquivo de fallback é código morto.** `Path("autonomy.json")` resolve
    contra o CWD. Esse arquivo **nunca foi versionado**
    (`git log --all -- autonomy.json` é vazio) e o `.gitignore` não o cobre — mas
@@ -132,8 +133,8 @@ Três fatos, todos medidos:
 
 3. **A política declarada não é aplicada.** A especificação de 2026-05-22 exige
    que o runtime carregue e valide `autonomy.yaml`; `environment.md` promete
-   fallback estrito na ausência dele. `agents/autonomy.py` **não menciona o
-   arquivo uma única vez** — os cinco modos estão hardcoded.
+   fallback estrito na ausência dele. `archive/nexus_v8/agents/autonomy.py`
+   **não menciona o arquivo uma única vez** — os cinco modos estão hardcoded.
 
 **Consequência.** `autonomy.yaml` é documento de intenção. Ler o modo efetivo
 dele é ler uma ficção: `deny_state_changing_commands: false` sob `full` parece

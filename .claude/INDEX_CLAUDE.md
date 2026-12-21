@@ -3,7 +3,7 @@ title: "Indice de contexto e documentacao do Site"
 type: index
 status: active
 owner: site-governance
-updated_at: 2026-12-05
+updated_at: 2026-12-21
 ---
 
 # Indice de contexto e documentacao do Site
@@ -26,8 +26,10 @@ autoridade (essa e a
 
 ## Mapa da arvore `.claude/`
 
-- `GOVERNANCA/` — documentos canonicos de escopo `.claude`: `COSMOVISAO.md`,
-  `GLOBAL_INSTRUCTIONS.md`, `CLAUDE.md` (ponteiro de identidade),
+- `GOVERNANCA/` — documentos canonicos de escopo `.claude`: `COSMOVISAO.md`
+  (fonte canonica; topologia/pacto continua em
+  `../../COSMOVISAO_MALHA_SOTA_v8_GOLD.md`), `GLOBAL_INSTRUCTIONS.md`,
+  `CLAUDE.md` (ponteiro de identidade),
   `LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md`, `PRODUCT_OWNERSHIP.md`,
   `ETHICAL_PLAYBOOKS.md`. (`COHERENCE_MANIFEST.md` e
   `ESTADO_ARTE_APRENDIZADO_GENERATIVO.md` foram arquivados em `.ARQUIVE/` em

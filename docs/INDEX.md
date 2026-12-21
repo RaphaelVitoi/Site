@@ -5,7 +5,7 @@ title: "Índice Canônico de Engenharia"
 type: index
 status: active
 owner: site-governance
-updated_at: 2026-12-05
+updated_at: 2026-12-21
 escopo:
   "Site -- Indice Canonico de Engenharia com fontes de verdade e apontamento
   para governanca e pools de chaves"
@@ -25,16 +25,18 @@ Este índice é o ponto de entrada documental do repositório. Ele organiza as
 fontes de verdade por decisão, não por ferramenta ou sessão de agente.
 
 **Papel:** índice documental — _o que ler, por tema_. **Não é:** ordem de
-autoridade (essa é [`governance/KERNEL.md`](../governance/KERNEL.md#ordem-de-autoridade-do-projeto-site)) nem mapa
-da árvore `.claude/` (esse é
+autoridade (essa é
+[`governance/KERNEL.md`](../governance/KERNEL.md#ordem-de-autoridade-do-projeto-site))
+nem mapa da árvore `.claude/` (esse é
 [`.claude/INDEX_CLAUDE.md`](../.claude/INDEX_CLAUDE.md)).
 
 ## Trilha de leitura sugerida
 
 **Ordem de conveniência, não de precedência.** Em conflito entre documentos,
-vale a ordem de [`governance/KERNEL.md`](../governance/KERNEL.md#ordem-de-autoridade-do-projeto-site). A trilha
-abaixo abre pelo que decide e segue para o que descreve. A Pirâmide de 8 Tiers
-do [`CLAUDE.md`](../CLAUDE.md) §0 classifica **modelos** — não decide
+vale a ordem de
+[`governance/KERNEL.md`](../governance/KERNEL.md#ordem-de-autoridade-do-projeto-site).
+A trilha abaixo abre pelo que decide e segue para o que descreve. A Pirâmide de
+8 Tiers do [`CLAUDE.md`](../CLAUDE.md) §0 classifica **modelos** — não decide
 precedência entre documentos.
 
 O [`governance/KERNEL.md`](../governance/KERNEL.md) é ponteiro para a
@@ -77,6 +79,7 @@ consolidação em Setembro/2026, o KERNEL.md foi rebaixado a ponteiro.
 | Segurança                                  | [security](security)                                                                                                                         |
 | Pools de Chaves & Credenciais              | [POOLS-DE-CHAVES.md](POOLS-DE-CHAVES.md) — inventário sha8, tiers OpenRouter/Gemini/Decision/Multimodal/Ollama e skill `key-pool-audit`      |
 | Pesquisa de produto e teoria               | [research](research)                                                                                                                         |
+| Páginas constitucionais por escopo         | `../../CLAUDE.md` §9 (raiz) e `../CLAUDE.md` (projeto `Site`)                                                                                |
 
 Auditoria temporal recente:
 [quarentena do catálogo de plugins Claude — 2026-08-21](audits/2026-08-21-claude-plugin-quarantine.md).
