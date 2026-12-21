@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T08:06:00-03:00"
+atualizado_em: "2026-12-21T08:22:00-03:00"
 classes:
   - interno
 verificado:
@@ -36,6 +36,7 @@ verificado:
     GLOBAL_INSTRUCTIONS com roteamento vivo e constitucionalidade por escopo;
     LIDERANCA com fonte de injecao viva (do.ps1/memory_rag); PIRAMIDAL com
     rosters/contagens trocados por ponteiros e assinatura de 6 campos"
+  - "Ciclo de vida 2026-12-21: 207 docs -> 142 vigentes, 45 snapshots, 2 arquivados, 18 arbitrados (8 ATUALIZAR, 5 HISTORICO, 4 SNAPSHOT, 1 VIGENTE); 13/14 snapshots com resgate concreto; SECRET_ROTATION_CHECKLIST e FINAL_SECURITY_REPORT_V6 corrigidos"
 nao_verificado:
   - "guards da raiz executados no worktree falham por ambiente (Site/ e config/
     ausentes) - revalidados na raiz real"
@@ -355,6 +356,8 @@ Nenhum é arquivado sem supersessão declarada, e nenhum é editado nesta missã
 fora da correção pontual do MKA (2C).
 
 **Missão editorial dos constitucionais (2026-12-21)**: os 4+ docs da arbitragem foram revitalizados sem redefinir doutrina. No MODUS_OPERANDI saíram ponteiros mortos (TierAgente/routing_policy e nexus_voice), a atribuição camada→modelo passou a apontar model_registry + model_catalog, o trailer de commit foi alinhado à assinatura real de 6 campos e a §9 constitucional foi citada. Em GLOBAL_INSTRUCTIONS o roteamento vivo (model_registry + fallback de core/config) substituiu o ponteiro morto e as páginas constitucionais por escopo foram declaradas. Em LIDERANCA a fonte de injeção passou de engine/cognitive (arquivado) para o launcher do.ps1 / memory_rag. Em GOVERNANCA_PIRAMIDAL os rosters Ollama e as contagens MCP viraram ponteiros aos catálogos, a anatomia de assinatura foi de 5 para 6 campos e o papel constitucional foi declarado. Nenhuma regra de hierarquia ou soberania foi alterada; todas as páginas seguem dentro dos tetos.
+
+**Censo de ciclo de vida e resgate (2026-12-21)**: dos 207 docs, 142 vigentes, 45 snapshots (14 ainda referenciados), 2 arquivados (citados por lapide ou historico, nao por consumidor vivo) e 18 arbitrados: 8 ATUALIZAR, 5 HISTORICO, 4 SNAPSHOT, 1 VIGENTE. Dos 14 snapshots referenciados, 13 tem resgate concreto (contrato, decisao, formula ou checklist) mapeado para um destino vivo. Primeira talhada aplicada: SECRET_ROTATION_CHECKLIST aponta a lacuna real de varredura de segredo e o portao vigente; FINAL_SECURITY_REPORT_V6 foi marcado snapshot, com caminhos e fallback de auth corrigidos.
 
 ## Validação (F3)
 
