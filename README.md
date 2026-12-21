@@ -6,7 +6,7 @@ O que você encontra:
 
 - **Simulador ICM/PMev (WASM)** — laboratório de mesa final com execução WASM no navegador: escolha um cenário do Atlas, ajuste stacks e prêmios e compare equidade, pressão e frequências entre ChipEV e ICMev. (`/simulador`)
 - **Biblioteca** — artigos teóricos, mecânicos e laboratórios documentados, com busca instantânea e categorias como Enciclopédia e Tratados. (`/biblioteca`)
-- **Enciclopédia PMev** — a teoria da Perspectiva Matemática reunida em `docs/research/pmev/enciclopedia/`.
+- **Enciclopédia PMev** — 17 obras de pesquisa reunindo a teoria da Perspectiva Matemática, dos fundamentos axiomáticos aos modelos formais. (`docs/research/pmev/`)
 - **Benchmark PMev** — paper vivo e falsificável: 15.459 estados reais ICM × ChipEV, matriz de sensibilidade PMev vs ICMev, ledger de hipóteses H1–H12 e exportação JSON/CSV. (`/benchmark-pmev`)
 
 ## Quickstart

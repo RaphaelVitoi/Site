@@ -80,7 +80,7 @@ fontes:
 revisoes_de_ancora:
   - registro: registro-2026-10-20-harmonizacao-tier1-e-gemini-38
     caminhos: [README.md]
-    parecer: "README.md reescrito como vitrine externa em 2026-12-21 (docs(vitrine)); sem mudanca de regra, tier ou threshold; ancora reavaliada no commit corrente."
+    parecer: "README.md reescrito como vitrine externa em 2026-12-21 (docs(vitrine)); sem mudanca de regra, tier ou threshold; ancora reavaliada; rev. 2: contagem 17 da Enciclopedia restaurada no README (medida em docs/research/pmev/)."
   - registros:
       - handoff-2026-10-20-harmonizacao-tier1-gemini-38
       - registro-2026-11-08-saneamento-ancoras-historicas-e-congelamento-medicoes

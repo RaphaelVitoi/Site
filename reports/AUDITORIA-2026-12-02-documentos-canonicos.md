@@ -81,7 +81,7 @@ nao_verificado:
 revisoes_de_ancora:
   - registro: auditoria-2026-12-02-documentos-canonicos
     caminhos: [README.md]
-    parecer: "README.md reescrito como vitrine externa em 2026-12-21 (docs(vitrine)); sem mudanca de regra, tier ou threshold; ancora reavaliada no commit corrente."
+    parecer: "README.md reescrito como vitrine externa em 2026-12-21 (docs(vitrine)); sem mudanca de regra, tier ou threshold; ancora reavaliada; rev. 2: contagem 17 da Enciclopedia restaurada no README (medida em docs/research/pmev/)."
 ---
 
 # Auditoria dos documentos canônicos — 2026-12-02
