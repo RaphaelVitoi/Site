@@ -3,15 +3,15 @@ title: "Governança — projeto `Site`"
 type: governance
 status: active
 owner: raphael-vitoi
-updated_at: 2026-12-16
+updated_at: 2026-12-21
 ---
 
 # Governança — projeto `Site`
 
-**Escopo:** este arquivo vale para **`C:\Users\rapha\.gemini\Site`** e nada além.
+**Escopo:** este arquivo vale para **`C:\Users\rapha\.gemini\Site`** e nada além. **Constituição por escopo:** este `CLAUDE.md` é constitucional no escopo do projeto `Site`, assim como `..\CLAUDE.md` é constitucional no escopo da raiz multiprojeto; cada um vale no seu escopo, e o índice de folhear das páginas constitucionais de ambos vive em `..\CLAUDE.md` (seção 9).
 Regras globais vivem em `..\CLAUDE.md`; histórico medido, tabelas extensas e notas de calibração detalhadas residem no anexo modular [`docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md`](docs/governanca/CLAUDE_ANEXO_PLUGINS_E_HISTORICO.md) (para manter este núcleo `< 46.000 B` no harness Hermes sem perda de endereços `§0..§10`).
 
-**Última revisão:** 2026-12-16 (-03:00) · Protocolo Chico SOTA v8.0 GOLD — emenda §0: pirâmide e tiers detalhados (expansão abaixo).
+**Última revisão:** 2026-12-21 (-03:00) · Protocolo Chico SOTA v8.0 GOLD — emenda §0: pirâmide e tiers detalhados (expansão abaixo); declaração de constitucionalidade por escopo.
 
 **Relógio de revisão:** este documento é auditado a cada ciclo quinzenal (schedule agêntico — `reports/REGISTRO-2026-12-07-auditoria-quinzenal-integral.md`). Subseções datadas preservam a cadeia temporal de decisões por desenho (operadores e modelos evoluem juntos desde a origem); poda só por supersessão declarada, nunca por reescrita silenciosa.
 

@@ -5,21 +5,143 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T05:12:57-03:00"
+atualizado_em: "2026-12-21T07:14:00-03:00"
 classes:
   - interno
 verificado:
-  - "F0 censo Argus req_80dd7d14568a: 206 docs no recorte governanca+referencia (raiz 44, Site 162), 1.766.616 B; censo-docs-f0.json sha256 FB1750190EB08C63..."
-  - "F1 Virtus+Ars req_12642a65066f (pass) + premortem Kunstwollen req_05de2977d355"
-  - "F2 fatia 1 executada pelo Artifex req_f8b955704e8b: Site d8d8e796 (3arq 66+/61-), raiz 2aa3734d (4arq 246+/236-); sem push"
-  - "F3 Sentinela req_002049e2d4f1 (pass): blobs do archive byte-identicos, lapides com ponteiro e motivo, name-status exato; guards Site exit0; guards da raiz na raiz real pytest 48 passed, sync_rules OK; git status limpo nos 4 checkouts"
+  - "F0 censo Argus req_80dd7d14568a: 206 docs no recorte governanca+referencia
+    (raiz 44, Site 162), 1.766.616 B; censo-docs-f0.json sha256
+    FB1750190EB08C63..."
+  - "F1 Virtus+Ars req_12642a65066f (pass) + premortem Kunstwollen
+    req_05de2977d355"
+  - "F2 fatia 1 executada pelo Artifex req_f8b955704e8b: Site d8d8e796 (3arq
+    66+/61-), raiz 2aa3734d (4arq 246+/236-); sem push"
+  - "F3 Sentinela req_002049e2d4f1 (pass): blobs do archive byte-identicos,
+    lapides com ponteiro e motivo, name-status exato; guards Site exit0; guards
+    da raiz na raiz real pytest 48 passed, sync_rules OK; git status limpo nos 4
+    checkouts"
+  - "Arbitragem do Tier 0 (2026-12-21): CLAUDE.md raiz/Site declarados
+    constitucionais por escopo; índice de folhear das páginas constitucionais na
+    §9 da raiz; COSMOVISAO_MALHA_SOTA_v8_GOLD.md marcada como continuação da
+    COSMOVISAO (fonte Site/.claude/GOVERNANCA/COSMOVISAO.md) e espelho
+    antigravity/.claude/COSMOVISAO.md regerado; tetos de
+    nucleo/limites_de_contexto.json reancorados (medido_em 2026-12-21)"
+  - "Ponteiro morto Site/.github/copilot-instructions.md:15 corrigido:
+    .claude/project-context.md -> CLAUDE.md (antigo arquivado em
+    .claude/.ARQUIVE/contexto-2026-11-26/)"
+  - "docs/MODUS_OPERANDI_ANEXO.md: code span do exemplo de hiperlink balanceado
+    (abria com dois backticks e fechava com um)"
 nao_verificado:
-  - "guards da raiz executados no worktree falham por ambiente (Site/ e config/ ausentes) - revalidados na raiz real"
-  - "hook pre-commit exercitado como hook sobre diff staged (Sentinela rodou testes e scripts isolados)"
-  - "F4 gate Ars e curadoria Fio: em andamento no fechamento deste dossie"
+  - "guards da raiz executados no worktree falham por ambiente (Site/ e config/
+    ausentes) - revalidados na raiz real"
+  - "hook pre-commit exercitado como hook sobre diff staged (Sentinela rodou
+    testes e scripts isolados)"
+  - "F4 gate Ars e curadoria Fio: fechados após o envelope FINAL
+    `msg_cd865ac706af`; não re-executados nesta atualização"
 residuos:
-  - "8 docs em CONFLITO_TIER0 aguardam arbitragem do Tier 0 (propostas de patch constitucionais em anexo)"
-  - "74 docs em ATUALIZAR e os demais ARQUIVAR ficam para fatias 2+ sob clearance"
+  - "Revitalização editorial dos 4+ docs constitucionais (MODUS_OPERANDI +
+    anexo, GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE,
+    docs/GOVERNANCA_PIRAMIDAL_SOTA): missão separada da cadeia Virtus/Ars, fora
+    do batch de 74 docs operacionais"
+  - "Fatias 2+ como nova missão sob clearance por fatia (dono Virtus): ATUALIZAR
+    74, ARQUIVAR restantes, índices com entradas mortas"
+revisoes_de_ancora:
+- registros:
+  - auditoria-2026-11-09-governanca-contexto-memoria-routing-cosmovisao
+  - handoff-2026-12-01-cosmovisao-modus-operandi-skills-hygiene
+  - registro-2026-11-09-saneamento-governanca-memoria-e-contexto-auditado
+  - registro-2026-12-07-cosmovisao-agregacao-tinsel
+  - registro-2026-12-16-cosmovisao-conferencia
+  caminhos:
+  - .claude/GOVERNANCA/COSMOVISAO.md
+  parecer: 'Arbitragem do Tier 0 (2026-12-21): a COSMOVISAO segue fonte canonica de ontologia, etica e estetica; a unica mudanca e a nota que declara a COSMOVISAO_MALHA como pagina de continuacao. Nenhuma ancora semantica do registro foi removida ou redirecionada.'
+- registros:
+  - handoff-2026-12-17-fleuma-casa-nod-e-pulso
+  - registro-2026-12-08-emenda-e-tier1-orca
+  - registro-2026-12-13-ondas-0-3-pmev-tier15-orca
+  - registro-2026-12-16-auditoria-canonicos-cosmovisao-modus-claude
+  - registro-2026-12-16-migracao-gemini-decision-2
+  - registro-2026-12-16-reconciliacao-ancoras-fleuma
+  - registro-2026-12-17-elevacao-insumo-consumo-e-reconciliacao
+  - registro-2026-12-17-fleuma-casa-nod-e-pulso
+  caminhos:
+  - .claude/GOVERNANCA/COSMOVISAO.md
+  - CLAUDE.md
+  parecer: 'Arbitragem do Tier 0 (2026-12-21): a COSMOVISAO segue canonica e o CLAUDE.md da raiz segue constitucional no seu escopo; a nota de continuacao e o indice da secao 9 preservam os mesmos documentos como destino das ancoras do registro.'
+- registro: handoff-2026-11-26-arquitetura-gemini4-llamacpp-a2ui-antigravity-2351
+  caminhos:
+  - .github/copilot-instructions.md
+  - CLAUDE.md
+  parecer: O ponteiro morto de .github/copilot-instructions.md foi corrigido para o CLAUDE.md vivo; o CLAUDE.md da raiz apenas ganhou o indice da secao 9. As ancoras do registro continuam resolvendo para os mesmos documentos.
+- registros:
+  - auditoria-2026-09-03-trabalho-do-gemini-3-8-flash
+  - auditoria-2026-09-12-o-ci-vermelho-que-nenhum-portao-local-media
+  - auditoria-2026-09-12-proveniencia-executavel-do-feedback
+  - auditoria-2026-09-22-paridade-config-identidade
+  - auditoria-2026-09-24-mcp-gateway-compartilhado-e-persistencia
+  - auditoria-2026-11-18-pools-chaves-observatorio-e-roteamento
+  - auditoria-2026-12-02-documentos-canonicos
+  - auditoria-2026-12-13-trilogia-tier1-e-realocacao-devin-1b
+  - checkpoint-2026-06-14-infrastructure-hardening
+  - handoff-2026-09-12-reconciliacao-calibracao-e-proveniencia
+  - handoff-2026-09-22-integracao-system1-llm-dashboard
+  - handoff-2026-09-22-paridade-config-identidade
+  - handoff-2026-09-25-governanca-pools-openrouter-e-impacto
+  - handoff-2026-09-29-contraste-acessibilidade-e-identidade-de-condutor
+  - handoff-2026-10-20-harmonizacao-tier1-gemini-38
+  - handoff-2026-11-18-deps-openrouter-free-worker-hud-e-calibracao
+  - handoff-2026-11-18-observatorio-chaves-roteamento-e-calibracao
+  - handoff-2026-11-21-deps-sota-roi-neon-orchestrator-e-calibracao
+  - registro-2026-09-01-ancora-de-merge-e-instrucao-indexada
+  - registro-2026-09-02-correcao-de-escala-e-timestamp-no-ledger
+  - registro-2026-09-02-portao-de-calibracao-por-sessao
+  - registro-2026-09-03-triade-fronteira-chico-e-concorrencia
+  - registro-2026-09-05-regua-para-agente-autonomo-de-nuvem
+  - registro-2026-09-07-integracao-gpt6-astra-e-retirada-do-fable
+  - registro-2026-09-08-arbitragem-soberana-sobre-a-lei-de-concorrencia
+  - registro-2026-09-09-saneamento-medicao-datada-identificacao-agentes
+  - registro-2026-09-12-preludio-o-instrumento-que-sabia-abrir-e-nao-fechar
+  - registro-2026-09-14-correcoes-pos-auditoria-handoff-tier-e-dependencias
+  - registro-2026-09-14-harmonizacao-canonicos-astra-luna-gemini-anthropic
+  - registro-2026-09-22-skill-handoff-e-calibracao
+  - registro-2026-09-24-mcp-gateway-compartilhado-e-persistencia
+  - registro-2026-09-25-precedencia-economica-assinaturas-pro-e-nuvem-free
+  - registro-2026-09-25-skill-avaliacao-impacto-sessao
+  - registro-2026-09-25-soberania-commit-push-e-staging-perpetuo
+  - registro-2026-09-25-teto-de-commits-e-push-obrigatorio
+  - registro-2026-10-20-harmonizacao-tier1-e-gemini-38
+  - registro-2026-11-12-anatomia-assinatura-5-campos
+  - registro-2026-11-12-governanca-identidades-e-assinaturas
+  - registro-2026-11-12-pool-multimodal-e-refactors-sonar
+  - registro-2026-11-12-pools-chaves-reposicao-e-doc-consolidada
+  - registro-2026-11-12-preferencia-devin-e-data-governanca
+  - registro-2026-11-14-correcao-devin-e-entrypoints-gemini-3-1-pro
+  - registro-2026-11-14-identidade-e-governanca-gemini-4-hydrogen
+  - registro-2026-11-14-regua-graduada-familia-gemini-tier1
+  - registro-2026-11-15-blindagem-calibracao-presencial-tier0
+  - registro-2026-11-17-arbitragem-soberana-bypass-portao
+  - registro-2026-11-17-auto-configuracao-harness-devin-swe2
+  - registro-2026-11-17-fase-4-governanca-estrutural-sota
+  - registro-2026-11-18-worker-hud-governanca-argon-hydrogen-e-handoff
+  - registro-2026-11-28-saneamento-governanca-piramide-devin-cloud
+  - registro-2026-12-07-claude-otimizacao-classes-relogio-substrato
+  - registro-2026-12-08-relatorio-equipe-orca
+  - registro-2026-12-13-devin-tier1b-e-trilogia-fronteira
+  - registro-2026-12-13-trilogia-sessao-e-calibracao-seq114
+  - registro-2026-12-13-trilogia-tier1-denso-e-refinamentos
+  - registro-2026-12-15-deps-md032-reconciliacao
+  - registro-2026-12-16-claude-coletivos
+  - registro-2026-12-16-claude-piramide-tier7
+  - registro-2026-12-16-claude-refino-entropia
+  - registro-2026-12-20-helium-record-gate-deps-cwv-verde
+  - registro-2026-12-20-helium-verificado-impacto-v2-e-matriz-fastops
+  - relatorio-2026-06-16-auditoria-e-harmonizacao-v8-gold
+  - taxonomia-canonica-de-documentacao-e-relatorios
+  - validacao-2026-09-12-a-grade-que-nao-cabia-e-o-aviso-que-virou-bloqueio
+  - validacao-2026-09-12-a-identidade-de-autoria-deixa-de-ser-prosa
+  caminhos:
+  - CLAUDE.md
+  parecer: 'Arbitragem do Tier 0 (2026-12-21): o CLAUDE.md da raiz segue constitucional no seu escopo; a secao 9 nova apenas indexa as paginas constitucionais por escopo. Nenhuma ancora semantica do registro foi removida ou redirecionada.'
 referencias_nao_resolviveis:
   - "nucleo/rules_ssot/souls/phlegma_soul.md"
   - "memoria/diario/HERMES-2026-12-B.md"
@@ -31,68 +153,125 @@ referencias_nao_resolviveis:
 
 # Dossiê de saneamento documental e de governança (2026-12-21)
 
-Sprint `sprint-docs-governanca-2026-12-21` (req_c4a1ac9b064b, item Orca 54), ordem explícita do Tier 0 transmitida pelo Tier 1.
+Sprint `sprint-docs-governanca-2026-12-21` (req_c4a1ac9b064b, item Orca 54),
+ordem explícita do Tier 0 transmitida pelo Tier 1.
 
 ## Sumário executivo (numérico)
 
-| Métrica | Valor medido |
-| --- | --- |
-| Docs no recorte | **206** (raiz 44 · Site 162), 1.766.616 B |
-| Duplicatas exatas (sha256) | **0** |
-| Mesmo basename cross-repo | 3 (AGENTS/CLAUDE/GEMINI, shas distintos) |
-| Órfãos (0 inbound, 0 consumidor) | 53 |
-| Com consumidores reais | 61 |
-| Docs com links quebrados | 2 (5 alvos; 1 real por item: `icm.ts`) |
-| Marcadores obsoletos (palavra) | 104 |
-| Portas fora do conjunto canônico | 18 |
-| Sem last_commit | 0 |
+| Métrica                          | Valor medido                              |
+| -------------------------------- | ----------------------------------------- |
+| Docs no recorte                  | **206** (raiz 44 · Site 162), 1.766.616 B |
+| Duplicatas exatas (sha256)       | **0**                                     |
+| Mesmo basename cross-repo        | 3 (AGENTS/CLAUDE/GEMINI, shas distintos)  |
+| Órfãos (0 inbound, 0 consumidor) | 53                                        |
+| Com consumidores reais           | 61                                        |
+| Docs com links quebrados         | 2 (5 alvos; 1 real por item: `icm.ts`)    |
+| Marcadores obsoletos (palavra)   | 104                                       |
+| Portas fora do conjunto canônico | 18                                        |
+| Sem last_commit                  | 0                                         |
 
 F0 ETA declarado 420 s × real 63,4 s.
 
 ## Classificação F1 (buckets finais)
 
-| Bucket | N |
-| --- | --- |
-| ARQUIVAR (com lápide) | 51 |
-| ATUALIZAR | 74 |
-| MANTER | 63 |
-| CONFLITO_TIER0 | 8 entradas / 10 docs |
-| CORRIGIR | 2 |
-| MANTER_COMPILADO (via nucleo/rules_ssot) | 5 |
-| CANONICO | 3 |
+| Bucket                                   | N                    |
+| ---------------------------------------- | -------------------- |
+| ARQUIVAR (com lápide)                    | 51                   |
+| ATUALIZAR                                | 74                   |
+| MANTER                                   | 63                   |
+| CONFLITO_TIER0                           | 8 entradas / 10 docs |
+| CORRIGIR                                 | 2                    |
+| MANTER_COMPILADO (via nucleo/rules_ssot) | 5                    |
+| CANONICO                                 | 3                    |
 
-Correções de curadoria aceitas do Ars: `nucleo/rules_ssot/souls/phlegma_soul.md` e `memoria/diario/HERMES-2026-12-B.md` ficam MANTER (ativos/recentes). Critério acrescentado: ARQUIVAR exige também status não-ativo e last_commit não-recente, não só ausência de grep.
+Correções de curadoria aceitas do Ars: `nucleo/rules_ssot/souls/phlegma_soul.md`
+e `memoria/diario/HERMES-2026-12-B.md` ficam MANTER (ativos/recentes). Critério
+acrescentado: ARQUIVAR exige também status não-ativo e last_commit não-recente,
+não só ausência de grep.
 
 ## Fatia 1 executada (F2)
 
-| Item | Doc | Ação | Commit |
-| --- | --- | --- | --- |
-| S1 | Site `PENDENCIA_SUITE_VERMELHA.md` | arquivado em `docs/archive/2026-12-21/` + lápide | Site `d8d8e796` |
-| S2 | raiz `HANDOFF_SESSAO_SOTA_v8_GOLD.md` | arquivado em `archive/2026-12-21/` + lápide | raiz `2aa3734d` |
-| S3 | raiz `docs/ARQUITETURA_CALIBRADA_SKILLS_SOTA.md` | arquivado + lápide | raiz `2aa3734d` |
-| S4 | Site `docs/architecture/frontend.md` | 1 link corrigido (`icm.ts` → `icmEngine.ts`) | Site `d8d8e796` |
+| Item | Doc                                              | Ação                                             | Commit          |
+| ---- | ------------------------------------------------ | ------------------------------------------------ | --------------- |
+| S1   | Site `PENDENCIA_SUITE_VERMELHA.md`               | arquivado em `docs/archive/2026-12-21/` + lápide | Site `d8d8e796` |
+| S2   | raiz `HANDOFF_SESSAO_SOTA_v8_GOLD.md`            | arquivado em `archive/2026-12-21/` + lápide      | raiz `2aa3734d` |
+| S3   | raiz `docs/ARQUITETURA_CALIBRADA_SKILLS_SOTA.md` | arquivado + lápide                               | raiz `2aa3734d` |
+| S4   | Site `docs/architecture/frontend.md`             | 1 link corrigido (`icm.ts` → `icmEngine.ts`)     | Site `d8d8e796` |
 
-Clearance Ars `req_df50154400c2`: S1-S3 CLEARED; S4 só o link real (os 3 com parênteses são falso-positivo do censo, confirmados no disco). Sem push; commits locais nos branches `docs-saneamento-*`.
+Clearance Ars `req_df50154400c2`: S1-S3 CLEARED; S4 só o link real (os 3 com
+parênteses são falso-positivo do censo, confirmados no disco). Sem push; commits
+locais nos branches `docs-saneamento-*`.
 
-## Conflitos para arbitragem do Tier 0
+## Arbitragem do Tier 0 (2026-12-21)
 
-8 entradas (10 docs) constitucionais/divergentes, sem patch direto: `CLAUDE.md` raiz e Site, `COSMOVISAO_MALHA_SOTA_v8_GOLD.md` vs `.claude/GOVERNANCA/COSMOVISAO.md`, `MODUS_OPERANDI.md`, `GLOBAL_INSTRUCTIONS.md`, `LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md`, `docs/GOVERNANCA_PIRAMIDAL_SOTA.md`. Cada um recebe proposta de patch em anexo separado, nunca edição.
+Os 4 conflitos CONSTITUCIONAIS (8 entradas / 10 docs) foram arbitrados pelo Tier
+0 como "resolvidos parcialmente": resolução aplicada e lista restante
+registrada. Cada um em separado:
+
+1. `CLAUDE.md` raiz vs Site — resolvido: as duas são constitucionais, cada uma
+   no seu escopo. Declarado em ambos (`CLAUDE.md` raiz: "Constituição por
+   escopo"; `Site/CLAUDE.md`: "Constituição por escopo"). O índice de folhear
+   das páginas constitucionais por escopo foi adicionado como §9 na raiz.
+2. `COSMOVISAO_MALHA_SOTA_v8_GOLD.md` vs `.claude/GOVERNANCA/COSMOVISAO.md` —
+   resolvido: a MALHA é a página de continuação da COSMOVISAO (fonte canônica
+   `Site/.claude/GOVERNANCA/COSMOVISAO.md`), não fundir nem arquivar. Marcada em
+   `COSMOVISAO_MALHA_SOTA_v8_GOLD.md` (`continuacao_de` no frontmatter + nota no
+   bloco); a fonte canônica referencia a continuação e o espelho
+   `antigravity/.claude/COSMOVISAO.md` foi regerado via `sync_rules_ssot.py`.
+3. `MODUS_OPERANDI.md` + anexo vs `Site/.claude/GOVERNANCA/*` e `Site/CLAUDE.md`
+   — resolvido: escopos atribuídos — M.O. e anexo são página da raiz; as páginas
+   da `Site/.claude/GOVERNANCA/` e `Site/CLAUDE.md` são páginas do projeto
+   `Site` (indexadas em §9 da raiz).
+4. `GLOBAL_INSTRUCTIONS.md`, `LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md`,
+   `docs/GOVERNANCA_PIRAMIDAL_SOTA.md` — resolvido: as três são páginas
+   constitucionais do projeto `Site` (indexadas em §9 da raiz), sem merge nem
+   arquivamento.
+
+Lista restante (não resolvida por esta arbitragem):
+
+- Revitalização editorial dos 4+ docs constitucionais (MODUS_OPERANDI + anexo,
+  GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE, docs/GOVERNANCA_PIRAMIDAL_SOTA):
+  missão separada da cadeia Virtus/Ars, fora do batch de 74 docs operacionais.
+- Fatias 2+ (ATUALIZAR 74, ARQUIVAR restantes, índices com entradas mortas,
+  ponteiro quebrado `Site/.github/copilot-instructions.md:15`) como nova missão
+  sob clearance por fatia (dono Virtus).
+- Pendências de outro condutor (`vscode debugmcp.type`,
+  `antigravity-2.0 mcp_config datacloud_*`) permanecem no feudo alheio (§8.7).
 
 ## Regressões evitadas (premortem Kunstwollen)
 
-- Hooks reais consomem estes docs: `.githooks/pre-commit` (pytest guards + sync), Site `.husky/pre-commit` (record_anchor_gate + record_gate sobre reports/INDICE/lápide), `opencode.json` → `TINSEL.md`, `tests/test_limites_de_contexto.py` → `nucleo/limites_de_contexto.json`.
-- Ponteiro vivo quebrado `Site/.github/copilot-instructions.md:15` → doc arquivado: residual nomeado, dono Virtus em fatia futura.
+- Hooks reais consomem estes docs: `.githooks/pre-commit` (pytest guards +
+  sync), Site `.husky/pre-commit` (record_anchor_gate + record_gate sobre
+  reports/INDICE/lápide), `opencode.json` → `TINSEL.md`,
+  `tests/test_limites_de_contexto.py` → `nucleo/limites_de_contexto.json`.
+- Ponteiro vivo quebrado `Site/.github/copilot-instructions.md:15` → doc
+  arquivado: corrigido em 2026-12-21 para apontar ao `CLAUDE.md` vivo.
 
 ## Cobertura de índices
 
-Índices (`WORKSPACE_INDEX.md`, `docs/INDEX.md`, `.claude/INDEX_CLAUDE.md`, `governance/KERNEL.md`, `pendencias/_indice.md`) entram nas fatias 2+ com o mapa de entradas mortas e docs não indexados.
+Índices (`WORKSPACE_INDEX.md`, `docs/INDEX.md`, `.claude/INDEX_CLAUDE.md`,
+`governance/KERNEL.md`, `pendencias/_indice.md`) entram nas fatias 2+ com o mapa
+de entradas mortas e docs não indexados.
 
 ## Validação (F3)
 
-Guards do Site verdes nos worktrees (`record_anchor_gate.ps1` exit0, `record_gate.py` exit0). Guards da raiz: falha no worktree só por ambiente (Site/ e config/ ausentes) e verdes na raiz real (pytest 48 passed, `sync_rules_ssot.py --verificar` OK). `git status` limpo nos dois working trees principais e nos dois worktrees.
+Guards do Site verdes nos worktrees (`record_anchor_gate.ps1` exit0,
+`record_gate.py` exit0). Guards da raiz: falha no worktree só por ambiente
+(Site/ e config/ ausentes) e verdes na raiz real (F3: pytest 48 passed,
+`sync_rules_ssot.py --verificar` OK). Revalidação pós-arbitragem (2026-12-21):
+raiz pytest 146 passed, `sync_rules_ssot.py --verificar` OK,
+`sincronizar_nucleo.py --verificar` OK (2 dívidas declaradas de outros
+condutores), `enforce_skills_hygiene.py --check` OK, guards do Site
+(`test_governanca_kernel_ponteiro`, `test_governanca_agents`,
+`test_governanca_canonico_e_ponteiro`) verdes; espelho
+`antigravity/.claude/COSMOVISAO.md` idêntico à fonte e ASCII puro. Worktrees
+`docs-saneamento-*` integrados e removidos, branches `docs-saneamento-*`
+deletadas. Push de raiz e Site ordenado pelo Tier 0 em 2026-12-21.
 
 ## Resta
 
-- Gate bloqueante do Ars sobre o patchset e carimbo de curadoria da Fio.
-- Fatias 2+: ATUALIZAR 74, ARQUIVAR restantes, índices, CONFLITO_TIER0 (só Tier 0).
-- Integração dos commits locais: Tier 1/Tier 0.
+- Revitalização editorial dos 4+ docs constitucionais (MODUS_OPERANDI + anexo,
+  GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE, docs/GOVERNANCA_PIRAMIDAL_SOTA):
+  missão separada da cadeia Virtus/Ars.
+- Fatias 2+ (ATUALIZAR 74, ARQUIVAR restantes, índices com entradas mortas) como
+  nova missão sob clearance por fatia (dono Virtus).

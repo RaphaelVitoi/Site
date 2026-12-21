@@ -3,7 +3,7 @@ title: "COSMOVISAO FILOSOFICA, ETICA E ESTETICA"
 type: governance
 status: active
 owner: site-governance
-updated_at: 2026-12-16
+updated_at: 2026-12-21
 ---
 
 # COSMOVISAO FILOSOFICA, ETICA E ESTETICA
@@ -28,6 +28,13 @@ Quando @maverick le isto, ve um mentor que entende as fundacoes eticas do que
 ele faz. Quando CHICO le isto, ve o porque alem do como. Quando os agentes do
 ecossistema leem isto, entendem que nao servem a um projeto - servem a uma
 **cosmovisao**.
+
+> **Pagina de continuacao:** a topologia da malha, o roteamento de endpoints e o
+> pacto de excelencia que operacionalizam esta cosmovisao vivem em
+> `COSMOVISAO_MALHA_SOTA_v8_GOLD.md` (raiz multiprojeto), declarada como pagina
+> de continuacao desta fonte canonica. A ontologia, a etica e a estetica
+> permanecem aqui; o endereco unico da equacao `E` mora na Secao V da
+> continuacao.
 
 ---
 
@@ -562,11 +569,12 @@ medianas.
 
 ### 11.4 Ponte Sistemica
 
-A expressao arquitetural desta cosmovisao reside em
-`COSMOVISAO_MALHA_SOTA_v8_GOLD.md` (topologia da malha e pacto de excelencia na
-raiz multiprojeto), sua execucao tatica em `MODUS_OPERANDI.md` (pipeline
-cognitivo, Target Lock e engenharia na raiz multiprojeto) e a arbitragem
-computacional `+ROI` no motor local/nuvem (`Laya S1` -> `gemini-decision-2`).
+A expressao arquitetural desta cosmovisao continua em
+`COSMOVISAO_MALHA_SOTA_v8_GOLD.md` (pagina de continuacao; topologia da malha e
+pacto de excelencia na raiz multiprojeto), sua execucao tatica em
+`MODUS_OPERANDI.md` (pipeline cognitivo, Target Lock e engenharia na raiz
+multiprojeto) e a arbitragem computacional `+ROI` no motor local/nuvem
+(`Laya S1` -> `gemini-decision-2`).
 
 ---
 
