@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T09:52:00-03:00"
+atualizado_em: "2026-12-21T09:58:00-03:00"
 classes:
   - interno
 verificado:
@@ -370,6 +370,8 @@ fora da correção pontual do MKA (2C).
 **5 HISTORICO arquivados (2026-12-21)**: SPEC_FRONTPAGE_SOTA, cv_carta_vendas, rascunho_carta_vendas_icm, HISTORY_REWRITE_RUNBOOK e SPEC_cortex_chaos foram movidos para docs/archive/2026-12-21/ preservando o caminho relativo, com lapide no caminho original e copia do original ja canonicalizado. O .gitignore ignora archive/, entao as copias exigem git add -f -- armadilha registrada para os proximos lotes.
 
 **Resgates promovidos (2026-12-21)**: a formula de amortizacao de edge por stack foi preservada em PERSPECTIVA_MATEMATICA_PMEV_MASTER (nota de resgate, fonte datada); os 5 contratos O2-O6 foram consolidados em docs/architecture/frontend.md secao 5; o requisito de sensibilidade do harness ICM ja estava coberto em TestSensibilidade. Ficam na fila: quarentena do .cerebro, regra dos submodulos, checklist de auditoria, decisao Ling, procedencia do HandRanks e a topologia HOLOGRAPHIC; a pendencia de task_executor perdeu o destino (arquivo nao existe).
+
+**Correcao pos-checkpoint (2026-12-21)**: o commit 33cee6a1 teve PERSPECTIVA_MATEMATICA_PMEV_MASTER e frontend.md reescritos pelo auto-formatador da ferramenta de edicao (307+/108- para ~25 linhas reais), corrompendo LaTeX (`*`->`_`, `_`->`\_`, blocos \[ \] colapsados). Os dois arquivos foram restaurados de 61f13774 e a adicao real reaplicada por escrita controlada em Python; o diff final e de 16 e 14 linhas. O parecer de ancora 'sem alterar os teoremas' vale para o estado final, nao para 33cee6a1.
 
 ## Validação (F3)
 
