@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T07:54:00-03:00"
+atualizado_em: "2026-12-21T07:57:00-03:00"
 classes:
   - interno
 verificado:
@@ -345,6 +345,8 @@ Nenhum conteúdo alterado sem achado concreto. Os 9 foram revisados em
 inexistente anotado como histórico). 2C residual = 0.
 
 **2D triada (2026-12-21)**: dos 53 do bucket ARQUIVAR, 0 elegíveis: todos declaram status active (e 3 são ativos/recentes). Pelo critério aceito na F1 (ARQUIVAR exige status não-ativo e last_commit não-recente, não só ausência de grep), os 53 ficam MANTER. Nenhum arquivamento executado; reclassificar exigiria revisar o campo status doc a doc.
+
+**2E decidida (2026-12-21)**: os docs de memória (HERMES.md, diários HERMES-*, MKA_CASEIRO, OPS_SOTA_GOLD) são append-only ou memória histórica; ficam MANTER. Nenhum é arquivado sem supersessão declarada, e nenhum é editado nesta missão fora da correção pontual do MKA (2C).
 
 ## Validação (F3)
 
