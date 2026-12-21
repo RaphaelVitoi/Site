@@ -64,7 +64,7 @@ A comunicação entre browser e serviços internos passa exclusivamente pelos Ro
 
 ## 4. Arquitetura Modular da Calculadora e Simuladores (`ICM` / `PMev`)
 
-- **Lógica Pura ([`icm.ts`](../../frontend/src/lib/icm.ts)):** Motor puro Independent Chip Model desacoplado da UI, facilitando testes determinísticos e paridade contra WASM/Rust (`src/lib/wasm/*`).
+- **Lógica Pura ([`icmEngine.ts`](../../frontend/src/lib/icmEngine.ts)):** Motor puro Independent Chip Model desacoplado da UI, facilitando testes determinísticos e paridade contra WASM/Rust (`src/lib/wasm/*`).
 - **Gateway de Motores ([`engineExecutionGateway.ts`](../../frontend/src/lib/engineExecutionGateway.ts)):** Unifica execução cliente/WASM e validação server-side (`createPluribusBffExecutor`) sem acoplar painéis a URLs hardcoded.
 - **Calculadora ICM Universal (`frontend/src/components/icm/`):**
   - `PlayerInput.tsx`, `PrizeInput.tsx`, `ResultsDisplay.tsx` (Recharts), orquestrados por `ICMCalculator.tsx`.
