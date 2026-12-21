@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T10:52:00-03:00"
+atualizado_em: "2026-12-21T11:12:00-03:00"
 classes:
   - interno
 verificado:
@@ -389,6 +389,8 @@ fora da correção pontual do MKA (2C).
 **Resgates Ling/HandRanks e guard LaTeX (2026-12-21)**: a decisao Ling foi para ARQUITETURA_PADRAO_OURO (hardware/frota, nao o doc de chaves): nao instalar via Ollama, 4 GB de VRAM e torch sem ROCm. A proveniencia do HandRanks foi para a LAPIDE (nota com sha256, URL e commit de recuperacao), sem tocar .py e sem invalidar o cache documental. Criado o guard `scripts/ops/check_latex_integridade.py` (reprova `^_` e `^(` em linhas adicionadas) com teste de 4 casos; a fiacao no `.husky/pre-commit` foi negada pelo harness e fica pendente de autorizacao.
 
 **Divida LaTeX descoberta (2026-12-21)**: varredura integral do guard em docs + .claude/GOVERNANCA: 22 achados em 13 arquivos. Invalidos (16): 13 circunflexo-underscore e 3 circunflexo-parentese, todos nos 11 arquivos da enciclopedia PMev (Arco_01..10_12 e Enciclopedia_Teorica_PMev_Vitoi). Estilo (6): underscore escapado antes de chave, em MTT (5) e ARQUITETURA_ESTRATEGICA (1). Nenhum foi corrigido nesta missao: a divida fica registrada e o guard so bloqueia linhas novas.
+
+**Censo calibrado e 53 mapeados (2026-12-21)**: a calibracao contra o F0 fresco provou os invariantes: 181 docs estaveis byte-a-byte; 28 auto-referencias removidas do inbound; 1 falso positivo de link removido (placeholder intencional do M.O. anexo); 34 divergencias (26 de bytes, 8 de inbound) explicadas por edicoes posteriores ao censo. Mapeamento dos 53 do bucket ARQUIVAR: 30 snapshots, 18 revisar (os mesmos 18 ja arbitrados), 5 vigentes e 1 ja arquivado. Nenhum novo arquivamento: o bucket nao sobrevive ao criterio de status.
 
 ## Validação (F3)
 
