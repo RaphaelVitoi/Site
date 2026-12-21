@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T05:10:00-03:00"
+atualizado_em: "2026-12-21T05:12:57-03:00"
 classes:
   - interno
 verificado:
