@@ -376,6 +376,17 @@ def _build_lp_row_constraints(
     return blocks, row_lo, row_hi
 
 
+def _bound_value(val: float | None, default: float) -> float:
+    return default if val is None else float(val)
+
+
+def _parse_lp_bound_pair(item: object, k_inf: float) -> tuple[float, float]:
+    if not isinstance(item, (tuple, list)) or len(item) != 2:
+        raise ValueError(f"invalid LP bound entry: {item!r}")
+    lo, hi = item
+    return _bound_value(lo, -k_inf), _bound_value(hi, k_inf)
+
+
 def _resolve_lp_bounds(
     bounds: tuple[float | None, float | None] | Sequence[tuple[float | None, float | None]],
     n_var: int,
@@ -384,20 +395,17 @@ def _resolve_lp_bounds(
     if isinstance(bounds, tuple) and len(bounds) == 2:
         b0, b1 = bounds
         if not isinstance(b0, (list, tuple)) and not isinstance(b1, (list, tuple)):
-            col_lo = np.full(n_var, -k_inf if b0 is None else float(b0))
-            col_hi = np.full(n_var, k_inf if b1 is None else float(b1))
-            return col_lo, col_hi
-    los: list[float] = []
-    his: list[float] = []
-    for item in bounds:
-        if not isinstance(item, (tuple, list)) or len(item) != 2:
-            raise ValueError(f"invalid LP bound entry: {item!r}")
-        lo, hi = item
-        los.append(-k_inf if lo is None else float(lo))
-        his.append(k_inf if hi is None else float(hi))
-    if len(los) != n_var:
-        raise ValueError(f"expected {n_var} LP bounds, got {len(los)}")
-    return np.array(los, dtype=np.float64), np.array(his, dtype=np.float64)
+            return (
+                np.full(n_var, _bound_value(b0, -k_inf)),
+                np.full(n_var, _bound_value(b1, k_inf)),
+            )
+    pairs = [_parse_lp_bound_pair(item, k_inf) for item in bounds]
+    if len(pairs) != n_var:
+        raise ValueError(f"expected {n_var} LP bounds, got {len(pairs)}")
+    return (
+        np.array([lo for lo, _ in pairs], dtype=np.float64),
+        np.array([hi for _, hi in pairs], dtype=np.float64),
+    )
 
 
 def _configure_lp_matrix(
@@ -453,7 +461,7 @@ def solve_lp_highspy(
     levanta RuntimeError orientando a instalacao, nunca fabrica disponibilidade.
     """
     try:
-        import highspy  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+        highspy: Any = importlib.import_module("highspy")
     except ImportError as exc:
         raise RuntimeError("highspy nao instalado; instale via extra pmev (uv sync --extra pmev)") from exc
 
@@ -548,23 +556,23 @@ def verify_akq_conditions_smt(pot: float, bet: float, *, engine: str = "cvc5") -
 
     if engine == "cvc5":
         try:
-            from cvc5.pythonic import Real, Solver, sat  # noqa: PLC0415
+            cvc5_mod: Any = importlib.import_module("cvc5.pythonic")
         except ImportError as exc:
             raise RuntimeError("cvc5 nao instalado; instale via extra control-plane") from exc
-        a = Real("alpha")
-        c_ = Real("c")
-        s = Solver()
+        a = cvc5_mod.Real("alpha")
+        c_ = cvc5_mod.Real("c")
+        s = cvc5_mod.Solver()
         s.add(a >= 0, a <= 1, c_ >= 0, c_ <= 1)
         s.add(a * (p_f + b_f) == b_f)
         s.add(c_ * (p_f + b_f) == p_f - b_f)
         r = s.check()
-        if r != sat:
+        if r != cvc5_mod.sat:
             return {"engine": "cvc5", "sat": False, "alpha": None, "c": None}
         model = s.model()
         return {"engine": "cvc5", "sat": True, "alpha": frac_to_float(model[a]), "c": frac_to_float(model[c_])}
     if engine == "z3":
         try:
-            import z3  # noqa: PLC0415
+            z3: Any = importlib.import_module("z3")
         except ImportError as exc:
             raise RuntimeError("z3 nao instalado; instale via extra control-plane") from exc
         a = z3.Real("alpha")

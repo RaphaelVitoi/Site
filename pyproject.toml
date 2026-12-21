@@ -136,7 +136,7 @@ legacy-chroma = [
 # Instalado com: uv sync --extra dev (ou pip install -e .[dev])
 dev = [
     "ruff>=0.17.8",
-    "pylint>=4.2.0",
+    "pylint>=4.2.1",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
@@ -254,7 +254,7 @@ all = [
 # As duas listas DEVEM permanecer identicas; "deduplicar" quebra um dos lados.
 dev = [
     "ruff>=0.17.8",
-    "pylint>=4.2.0",
+    "pylint>=4.2.1",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",

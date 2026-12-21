@@ -488,7 +488,7 @@ def executar_ciclo(
     return plano
 
 
-def main(argv: list[str] | None = None) -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Ciclo de obsolescencia (7d), reclassificacao e lapide canonica")
     parser.add_argument("--aplicar", action="store_true", help="executa movimentacoes, frontmatters e append na lapide")
     parser.add_argument("--triar-s1", action="store_true", help="usa Laya S1/Gemini Decision 2 em legados ambiguos")
@@ -504,6 +504,45 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--motivo", type=str, default="", help="motivo conciso para --registrar-obsoleto")
     parser.add_argument("--destino", type=str, default="PURGADO", help="destino (archive/... ou PURGADO)")
     parser.add_argument("--motor", type=str, default="manual-tier0", help="motor/autor da decisao")
+    return parser
+
+
+def _imprimir_rotacao_memorias(rot: list[dict[str, Any]], hoje: date, *, aplicar: bool, as_json: bool) -> None:
+    if as_json:
+        print(
+            json.dumps(
+                {"hoje": hoje.isoformat(), "aplicado": aplicar, "memorias_rotacionadas": rot},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
+    modo = "APLICADO" if aplicar else "DRY-RUN"
+    print(f"[AUTO-ROTACAO HAC — {modo}] memorias processadas: {len(rot)}")
+    for item in rot:
+        print(
+            f"  - {item['arquivo']}: {item['chars_antes']} -> {item['chars_depois']} chars "
+            f"({item['secoes_rotacionadas']} secoes -> {', '.join(item['destinos'])})"
+        )
+
+
+def _imprimir_resultado_ciclo(res: dict[str, Any], *, as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return
+    modo = "APLICADO" if res["aplicado"] else "DRY-RUN"
+    print(
+        f"[CICLO OBSOLESCENCIA — {modo}] "
+        f"OBSOLETO arquivar (>=7d): {len(res['obsoletos_arquivar'])} | "
+        f"retidos (<7d): {len(res['obsoletos_retidos_7d'])} | "
+        f"sem_fm reclassificar: {len(res['sem_fm_reclassificar'])} | "
+        f"sem_fm arquivar: {len(res['sem_fm_arquivar'])} | "
+        f"memorias rotacionar: {len(res['memorias_rotacionadas'])}"
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_parser()
     args = parser.parse_args(argv)
 
     if args.registrar_obsoleto:
@@ -521,22 +560,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.rotacionar_memorias:
         rot = rotacionar_memorias_agentes(hoje=hoje, aplicar=args.aplicar)
-        if args.json:
-            print(
-                json.dumps(
-                    {"hoje": hoje.isoformat(), "aplicado": args.aplicar, "memorias_rotacionadas": rot},
-                    ensure_ascii=False,
-                    indent=2,
-                )
-            )
-        else:
-            modo = "APLICADO" if args.aplicar else "DRY-RUN"
-            print(f"[AUTO-ROTACAO HAC — {modo}] memorias processadas: {len(rot)}")
-            for item in rot:
-                print(
-                    f"  - {item['arquivo']}: {item['chars_antes']} -> {item['chars_depois']} chars "
-                    f"({item['secoes_rotacionadas']} secoes -> {', '.join(item['destinos'])})"
-                )
+        _imprimir_rotacao_memorias(rot, hoje, aplicar=args.aplicar, as_json=args.json)
     else:
         res = executar_ciclo(
             hoje=hoje,
@@ -544,18 +568,7 @@ def main(argv: list[str] | None = None) -> int:
             triar_s1=args.triar_s1,
             prefer_cloud=args.prefer_cloud,
         )
-        if args.json:
-            print(json.dumps(res, ensure_ascii=False, indent=2))
-        else:
-            modo = "APLICADO" if res["aplicado"] else "DRY-RUN"
-            print(
-                f"[CICLO OBSOLESCENCIA — {modo}] "
-                f"OBSOLETO arquivar (>=7d): {len(res['obsoletos_arquivar'])} | "
-                f"retidos (<7d): {len(res['obsoletos_retidos_7d'])} | "
-                f"sem_fm reclassificar: {len(res['sem_fm_reclassificar'])} | "
-                f"sem_fm arquivar: {len(res['sem_fm_arquivar'])} | "
-                f"memorias rotacionar: {len(res['memorias_rotacionadas'])}"
-            )
+        _imprimir_resultado_ciclo(res, as_json=args.json)
     return 0
 
 
