@@ -236,12 +236,37 @@ try {
     }
     $record = New-HashChainedRecord -Sequence ([int]$tail.sequence + 1) -RecordType 'feedback' -RecordedAt ([DateTimeOffset]::Now.ToString('o')) -PreviousHash ([string]$tail.record_hash) -Fields $campos
     [System.IO.File]::AppendAllText($ledgerPath, (($record | ConvertTo-Json -Compress -Depth 8) + [Environment]::NewLine), $utf8NoBom)
+    $trilogyPath = Join-Path (Split-Path $repositoryRoot -Parent) 'data\trilogy_state.json'
+    $trilogyInfo = [ordered]@{
+        present      = $false
+        fase         = ''
+        sessao_match = $false
+        ttl_ok       = $false
+    }
+    if (Test-Path -LiteralPath $trilogyPath) {
+        try {
+            $tsObj = Get-Content -LiteralPath $trilogyPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            $trilogyInfo['present'] = $true
+            $trilogyInfo['fase'] = [string]$tsObj.fase
+            $savedSid = ([string]$tsObj.sessao).Trim()
+            $curSid = $SessionId.Trim()
+            $trilogyInfo['sessao_match'] = (-not [string]::IsNullOrWhiteSpace($curSid)) -and ($savedSid -eq $curSid)
+            if (-not [string]::IsNullOrWhiteSpace([string]$tsObj.ttl_utc)) {
+                $ttlDt = [DateTimeOffset]::Parse([string]$tsObj.ttl_utc)
+                $trilogyInfo['ttl_ok'] = ([DateTimeOffset]::UtcNow -le $ttlDt.ToUniversalTime())
+            }
+        }
+        catch {
+            $trilogyInfo['present'] = $true
+        }
+    }
     [pscustomobject]@{
-        status      = 'appended'
-        sequence    = $record.sequence
-        record_hash = $record.record_hash
-        ledger_path = $ledgerPath
-    } | ConvertTo-Json -Compress
+        status        = 'appended'
+        sequence      = $record.sequence
+        record_hash   = $record.record_hash
+        ledger_path   = $ledgerPath
+        trilogy_state = $trilogyInfo
+    } | ConvertTo-Json -Compress -Depth 4
 }
 finally {
     if ($null -ne $lockStream) { $lockStream.Dispose() }

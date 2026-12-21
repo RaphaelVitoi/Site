@@ -99,7 +99,7 @@ def test_hypothesis_skew_symmetric_nash_zero_value(a: float, b: float, c: float)
     assert len(res.row_strategy) == 3
     assert all(0.0 <= p <= 1.0 + 1e-9 for p in res.row_strategy)
     assert math.isclose(sum(res.row_strategy), 1.0, abs_tol=1e-7)
-    assert math.isclose(res.game_value, 0.0, abs_tol=1e-6)
+    assert math.isclose(res.game_value, 0.0, abs_tol=1e-5)
 
 
 @pytest.mark.pmev

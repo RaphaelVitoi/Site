@@ -67,6 +67,30 @@ if [ "$#" -gt 0 ]; then
     fi
 fi
 
+# 2d. Verificacao leve de persistencia da Trilogia Tier 1 em diffs nao-triviais (aviso; bloqueio com TRILOGY_GATE_STRICT=1).
+trilogy_hook="../scripts/ops/hook_trilogy_post_compact.py"
+if [ -f "$trilogy_hook" ]; then
+    staged_files=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMRD | wc -l | tr -d ' ')
+    staged_lines=$(git -c core.quotePath=false diff --cached --numstat --diff-filter=ACMRD | awk '{if ($1 ~ /^[0-9]+$/) s+=$1; if ($2 ~ /^[0-9]+$/) s+=$2} END {print s+0}')
+    if [ "${staged_files:-0}" -gt 3 ] || [ "${staged_lines:-0}" -gt 100 ]; then
+        if [ -x ".venv/Scripts/python.exe" ]; then
+            trilogy_out=$(.venv/Scripts/python.exe "$trilogy_hook" --verificar-fechamento --repo-cwd . 2>&1) || trilogy_rc=$?
+        elif [ -x ".venv/bin/python" ]; then
+            trilogy_out=$(.venv/bin/python "$trilogy_hook" --verificar-fechamento --repo-cwd . 2>&1) || trilogy_rc=$?
+        else
+            trilogy_out=$(python "$trilogy_hook" --verificar-fechamento --repo-cwd . 2>&1) || trilogy_rc=$?
+        fi
+        trilogy_rc=${trilogy_rc:-0}
+        if [ "$trilogy_rc" -ne 0 ]; then
+            echo "[TRILOGIA] $trilogy_out (files=$staged_files, lines=$staged_lines)"
+            if [ "${TRILOGY_GATE_STRICT:-0}" = "1" ]; then
+                echo "[TRILOGIA] bloqueado por TRILOGY_GATE_STRICT=1; grave interludio/handoff com hook_trilogy_post_compact.py --fase."
+                exit 1
+            fi
+        fi
+    fi
+fi
+
 # 3. Portao de qualidade existente (CWV, a11y, CVE, SRI) — pula em commits puramente documentais (.md/.txt/.rst).
 has_non_doc=0
 while IFS= read -r staged_path; do
