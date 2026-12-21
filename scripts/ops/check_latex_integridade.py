@@ -6,12 +6,14 @@ O auto-formatador da ferramenta de edicao ja converteu `*` em `_` e escapou
 33cee6a1). Este guard reprova padroes suspeitos, ignorando codigo:
 
 - `^_` e `^(`: circunflexo sem grupo -- SEMPRE LaTeX invalido;
-- `\\_`: underscore escapado onde a convencao do repo e `_{` (596 vs 6);
+- `\\_{`: underscore escapado antes de chave onde a convencao do repo e `_{`
+  (6 vs 596); `nome\\_variavel` em prosa NAO entra;
 - `*{` em linha matematica: asterisco onde se espera subscrito.
 
-Em modo stage (sem argumentos) so as linhas ADICIONADAS contam, e o estado de
-bloco de codigo vem do conteudo integral em stage (`git show :arquivo`), nao do
-fragmento do diff. Divida preexistente nao bloqueia commit alheio.
+Em modo stage (sem argumentos) o conteudo INTEGRAL em stage (`git show
+:arquivo`) passa uma unica vez pelo rastreador de cerca; depois so as linhas
+adicionadas pelo diff sao reportadas. Divida preexistente nao bloqueia commit
+alheio.
 
 Uso:
     python scripts/ops/check_latex_integridade.py              # .md em stage
@@ -20,16 +22,16 @@ Uso:
 
 from __future__ import annotations
 
+from pathlib import Path
 import re
 import subprocess
 import sys
-from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
 
 CARET_UNDERSCORE = re.compile(r"\^_")
 CARET_PAREN = re.compile(r"\^\(")
-UNDERSCORE_ESCAPADO = re.compile(r"\\_")
+UNDERSCORE_ESCAPADO = re.compile(r"\\_\{")
 ESTRELA_CHAVE = re.compile(r"\*\{")
 MATEMATICA = re.compile(r"\$|\\\[|\\\(|\\text|\\frac|\\mathbf|\\Omega|\\Delta")
 CERCA = re.compile(r"^\s*(```|~~~)")
@@ -51,12 +53,19 @@ def linhas_suspeitas(linhas):
         elif CARET_PAREN.search(limpa):
             yield n, "circunflexo seguido de parentese (^()", linha.strip()[:120]
         elif UNDERSCORE_ESCAPADO.search(limpa):
-            yield n, "underscore escapado em vez de subscrito (\\_)", linha.strip()[:120]
+            yield n, "underscore escapado antes de chave (\\_{)", linha.strip()[:120]
         elif ESTRELA_CHAVE.search(limpa) and MATEMATICA.search(limpa):
             yield n, "asterisco antes de chave em contexto matematico (*{)", linha.strip()[:120]
 
 
-def linhas_adicionadas(rel: str):
+def achados_em_texto(texto: str, permitidas: set[int] | None = None):
+    """Uma unica passada de cerca sobre o texto; filtra pelas linhas pedidas."""
+    for n, motivo, trecho in linhas_suspeitas(enumerate(texto.splitlines(), 1)):
+        if permitidas is None or n in permitidas:
+            yield n, motivo, trecho
+
+
+def linhas_adicionadas(rel: str) -> set[int]:
     r = subprocess.run(
         ["git", "-C", str(RAIZ), "diff", "--cached", "-U0", "--", rel],
         capture_output=True,
@@ -64,6 +73,7 @@ def linhas_adicionadas(rel: str):
         encoding="utf-8",
         errors="replace",
     )
+    numeros: set[int] = set()
     novo = 0
     for linha in r.stdout.splitlines():
         if linha.startswith("@@"):
@@ -71,11 +81,11 @@ def linhas_adicionadas(rel: str):
             novo = int(m.group(1)) - 1 if m else 0
         elif linha.startswith("+") and not linha.startswith("+++"):
             novo += 1
-            yield novo, linha[1:]
+            numeros.add(novo)
+    return numeros
 
 
-def mascara_de_codigo(rel: str) -> set[int]:
-    """Numeros de linha dentro de cerca de codigo no conteudo INTEGRAL em stage."""
+def conteudo_em_stage(rel: str) -> str:
     r = subprocess.run(
         ["git", "-C", str(RAIZ), "show", f":{rel}"],
         capture_output=True,
@@ -83,16 +93,7 @@ def mascara_de_codigo(rel: str) -> set[int]:
         encoding="utf-8",
         errors="replace",
     )
-    mascara: set[int] = set()
-    em_codigo = False
-    for n, linha in enumerate(r.stdout.splitlines(), 1):
-        if CERCA.match(linha):
-            em_codigo = not em_codigo
-            mascara.add(n)
-            continue
-        if em_codigo:
-            mascara.add(n)
-    return mascara
+    return r.stdout
 
 
 def arquivos_em_stage() -> list[str]:
@@ -118,14 +119,13 @@ def main(argv: list[str]) -> int:
                 arquivos.append(p)
         for arq in arquivos:
             texto = arq.read_text(encoding="utf-8", errors="replace")
-            for n, motivo, trecho in linhas_suspeitas(enumerate(texto.splitlines(), 1)):
+            for n, motivo, trecho in achados_em_texto(texto):
                 achados.append((str(arq), n, motivo, trecho))
     else:
         for rel in arquivos_em_stage():
-            mascara = mascara_de_codigo(rel)
-            for n, motivo, trecho in linhas_suspeitas(linhas_adicionadas(rel)):
-                if n not in mascara:
-                    achados.append((rel, n, motivo, trecho))
+            adicionadas = linhas_adicionadas(rel)
+            for n, motivo, trecho in achados_em_texto(conteudo_em_stage(rel), adicionadas):
+                achados.append((rel, n, motivo, trecho))
 
     for arq, n, motivo, trecho in achados:
         print(f"{arq}:{n}: {motivo}: {trecho}", file=sys.stderr)

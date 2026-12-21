@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T10:38:00-03:00"
+atualizado_em: "2026-12-21T11:57:00-03:00"
 classes:
   - interno
 verificado:
@@ -45,13 +45,9 @@ nao_verificado:
   - "F4 gate Ars e curadoria Fio: fechados após o envelope FINAL
     `msg_cd865ac706af`; não re-executados nesta atualização"
 residuos:
-  - "Revitalização editorial dos 4+ docs constitucionais (MODUS_OPERANDI +
-    anexo, GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE,
-    docs/GOVERNANCA_PIRAMIDAL_SOTA): missão separada da cadeia Virtus/Ars, fora
-    do batch de 74 docs operacionais"
-  - "53 docs do bucket ARQUIVAR mantidos: todos declaram status active;
+  - "54 docs (53 entradas) do bucket ARQUIVAR mantidos: todos declaram status active;
     arquivamento exigiria reclassificação por doc do campo status"
-  - "Divida LaTeX 2026-12-21: 16 invalidos (enciclopedia PMev) + 16 underscores escapados; guard no Site bloqueia so linhas novas"
+  - "Divida LaTeX 2026-12-21: 0 invalidos no guard; 68 grupos {\\text{...}} sem subscrito + subscritos adjacentes restaurados nos 11 arquivos da Enciclopedia (Opcao A); restam 6 underscores escapados de estilo"
 revisoes_de_ancora:
 - registros:
   - auditoria-2026-11-09-governanca-contexto-memoria-routing-cosmovisao
@@ -205,6 +201,15 @@ revisoes_de_ancora:
   caminhos:
   - docs/governanca/LAPIDE_OBSOLESCENCIA.md
   parecer: 'Resgate de 2026-12-21: a LAPIDE ganhou uma nota de proveniencia do HandRanks.dat (sha256, URL e commit de recuperacao), sem alterar nenhuma linha do livro-razao existente. As ancoras do registro continuam resolvendo para o mesmo documento.'
+- registro: registro-2026-12-15-s01-reconciliacao
+  caminhos:
+  - docs/research/pmev/enciclopedia/Enciclopedia_Teorica_PMev_Vitoi.md
+  parecer: 'Correcao de 2026-12-21: tres trechos LaTeX corrompidos (E, MDF e Def%) foram restaurados a partir do pai do commit que os corrompeu (2e062193^); nenhum teorema foi alterado e a linha de V permanece em aberto.'
+- registro: registro-2026-12-15-s01-reconciliacao
+  caminhos:
+  - docs/research/pmev/enciclopedia/Arco_01_12.md
+  - docs/research/pmev/enciclopedia/Enciclopedia_Teorica_PMev_Vitoi.md
+  parecer: 'Fatia LaTeX de 2026-12-21: subscritos de V e E restaurados conforme a notacao canonica do tratado; a familia de 81 grupos sem subscrito permanece em aberto e declarada. Nenhuma ancora semantica do registro foi removida.'
 referencias_nao_resolviveis:
   - "nucleo/rules_ssot/souls/phlegma_soul.md"
   - "memoria/diario/HERMES-2026-12-B.md"
@@ -295,7 +300,7 @@ Lista restante (não resolvida por esta arbitragem):
 - Revitalização editorial dos 4+ docs constitucionais (MODUS_OPERANDI + anexo,
   GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE, docs/GOVERNANCA_PIRAMIDAL_SOTA):
   missão separada da cadeia Virtus/Ars, fora do batch de 74 docs operacionais.
-- 2D: 53 docs do bucket ARQUIVAR mantidos (todos status active); eventual
+- 2D: 54 docs (53 entradas) do bucket ARQUIVAR mantidos (todos status active); eventual
   arquivamento exige reclassificação por doc. Plano reconciliado abaixo.
 - Pendências de outro condutor (`vscode debugmcp.type`,
   `antigravity-2.0 mcp_config datacloud_*`) permanecem no feudo alheio (§8.7).
@@ -363,7 +368,7 @@ Nenhum conteúdo alterado sem achado concreto. Os 9 foram revisados em
 2026-12-21: 8 MANTER (0 link morto) e 1 correção pontual em MKA_CASEIRO (runner
 inexistente anotado como histórico). 2C residual = 0.
 
-**2D triada (2026-12-21)**: dos 53 do bucket ARQUIVAR, 0 elegíveis: todos
+**2D triada (2026-12-21)**: dos 54 docs (53 entradas) do bucket ARQUIVAR, 0 elegíveis: todos
 declaram status active (e 3 são ativos/recentes). Pelo critério aceito na F1
 (ARQUIVAR exige status não-ativo e last_commit não-recente, não só ausência de
 grep), os 53 ficam MANTER. Nenhum arquivamento executado; reclassificar exigiria
@@ -388,7 +393,13 @@ fora da correção pontual do MKA (2C).
 
 **Resgates Ling/HandRanks e guard LaTeX (2026-12-21)**: a decisao Ling foi para ARQUITETURA_PADRAO_OURO (hardware/frota, nao o doc de chaves): nao instalar via Ollama, 4 GB de VRAM e torch sem ROCm. A proveniencia do HandRanks foi para a LAPIDE (nota com sha256, URL e commit de recuperacao), sem tocar .py e sem invalidar o cache documental. Criado o guard `scripts/ops/check_latex_integridade.py` (reprova `^_` e `^(` em linhas adicionadas) com teste de 4 casos; a fiacao no `.husky/pre-commit` foi negada pelo harness e fica pendente de autorizacao.
 
-**Divida LaTeX descoberta (2026-12-21)**: varredura integral do guard em docs + .claude/GOVERNANCA: 32 achados em 17 arquivos. Invalidos (16): 13 circunflexo-underscore e 3 circunflexo-parentese, todos nos 11 arquivos da enciclopedia PMev (Arco_01..10_12 e Enciclopedia_Teorica_PMev_Vitoi). Estilo (16): underscore escapado em vez de subscrito, em MTT (8), SOTA_v7 (4), PROTOCOL_LATENCY (1), aula-icm-rp (1), ARQUITETURA_ESTRATEGICA (1) e PMEV_SPEC (1). Nenhum foi corrigido nesta missao: a divida fica registrada e o guard so bloqueia linhas novas.
+**Divida LaTeX (atualizada 2026-12-21)**: apos a fatia da Enciclopedia o guard nao acusa mais matematica invalida (0 de 16). Restam 6 underscores escapados antes de chave (estilo), em MTT (5) e ARQUITETURA_ESTRATEGICA (1). A varredura da mesma familia (grupos de texto sem subscrito) mediu 81 ocorrencias em 46 linhas nos 11 arquivos da Enciclopedia: nova frente para arbitragem, nao corrigida.
+
+**Resgates restantes (2026-12-21)**: dos 4 da fila, 1 promovido e 3 sem destino vivo. Promovido: a regra de submodulos entrou no invariante 3 de `governance/REPOSITORY_RULES.md` (submodulo existente nao e resetado nem habilitado sem revisao do diff, teste e decisao registrada). Nao promovidos: quarentena do .cerebro (diretorio ausente da arvore atual; decisao sem objeto), checklist de auditoria (sem consumidor vivo; script sem gate violaria a antientropia) e topologia HOLOGRAPHIC (ideia nao validada; a matriz de roteamento e normativa). Os snapshots permanecem no lugar.
+
+**Censo calibrado e 53 mapeados (2026-12-21)**: a calibracao contra o F0 fresco provou os invariantes: 181 docs estaveis byte-a-byte; 28 auto-referencias removidas do inbound; 1 falso positivo de link removido (placeholder intencional do M.O. anexo); 34 divergencias (26 de bytes, 8 de inbound) explicadas por edicoes posteriores ao censo. Mapeamento dos 54 docs (53 entradas) do bucket ARQUIVAR: 30 snapshots, 18 revisar (os mesmos 18 ja arbitrados), 5 vigentes e 1 ja arquivado. Nenhum novo arquivamento: o bucket nao sobrevive ao criterio de status.
+
+**Arqueologia LaTeX (2026-12-21)**: o historico resolveu 3 das 16 ocorrencias por prova direta (pai de 2e062193); as outras 14 vieram na criacao em 2929aa96, sem versao limpa no historico, e foram corrigidas pela notacao canonica fixada pelo Tier 0 (V^*, E^*, MDF) em escrita controlada, com diff de 15 linhas. Nenhuma linha ambigua foi chutada; a familia de 81 grupos sem subscrito fica para arbitragem.
 
 ## Validação (F3)
 
@@ -407,8 +418,5 @@ deletadas. Push de raiz e Site ordenado pelo Tier 0 em 2026-12-21.
 
 ## Resta
 
-- Revitalização editorial dos 4+ docs constitucionais (MODUS_OPERANDI + anexo,
-  GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE, docs/GOVERNANCA_PIRAMIDAL_SOTA):
-  missão separada da cadeia Virtus/Ars.
-- Reclassificação por doc dos 53 do bucket ARQUIVAR (status active declarado),
+- Reclassificação por doc dos 54 docs (53 entradas) do bucket ARQUIVAR (status active declarado),
   se o Tier 0 quiser arquivamento mais agressivo.
