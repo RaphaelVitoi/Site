@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 from dataclasses import dataclass
+from datetime import UTC, datetime
 import json
 import os
 from pathlib import Path
@@ -1734,6 +1735,10 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p_rl_rec.add_argument("--actual-s", type=float)
     p_rl_rec.add_argument(
+        "--started-at",
+        help="Timestamp ISO-8601 de inicio do despacho para calcular actual_s automaticamente quando sem selo.",
+    )
+    p_rl_rec.add_argument(
         "--actual-unknown-reason",
         choices=["pre_dispatch_estimate", "stamp_unavailable", "pending_close"],
         help="Usado quando nao ha actual_s medido; gravado no registro.",
@@ -1776,6 +1781,16 @@ def _run_rl_record(args: argparse.Namespace) -> int:
     # B1/B2: validacao ANTES de gravar no ledger.
     if args.eta_s is not None and args.eta_source is None:
         return _emit({"ok": False, "error": "--eta-source e obrigatorio quando --eta-s e informado"}, False)
+    if args.actual_s is None and getattr(args, "started_at", None):
+        raw_start = str(args.started_at).strip().replace("Z", "+00:00")
+        try:
+            parsed_start = datetime.fromisoformat(raw_start)
+            if parsed_start.tzinfo is None:
+                parsed_start = parsed_start.replace(tzinfo=UTC)
+            args.actual_s = round(max(0.01, (datetime.now(UTC) - parsed_start).total_seconds()), 2)
+            args.actual_unknown_reason = None
+        except ValueError:
+            return _emit({"ok": False, "error": f"--started-at ISO-8601 invalido: {args.started_at!r}"}, False)
     if args.actual_s is None and args.actual_unknown_reason in (None, "stamp_unavailable"):
         medido = orca_rl.elapsed_since_dispatch(args.request_id)
         if medido is not None:

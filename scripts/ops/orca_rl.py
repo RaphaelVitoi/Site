@@ -6,8 +6,39 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 import json
 from pathlib import Path
+import sys
 import time
 from typing import Any
+
+if sys.platform == "win32":
+    import msvcrt
+else:
+    import fcntl
+
+
+def _locked_append(path: Path, line: str) -> None:
+    """Anexa uma linha com lock exclusivo de arquivo (Windows/POSIX)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as handle:
+        try:
+            if sys.platform == "win32":
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+            else:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            handle.seek(0, 2)
+            handle.write(line.encode("utf-8"))
+            handle.flush()
+        finally:
+            try:
+                if sys.platform == "win32":
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            except OSError:
+                pass
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RL_LEDGER = REPO_ROOT / "data" / "orca_rl_ledger.jsonl"
@@ -211,8 +242,7 @@ def register_dispatch_stamp(
     """Grava o selo (epoch) do despacho; fonte de `actual_s` quando o fechamento nao o informa."""
     path.parent.mkdir(parents=True, exist_ok=True)
     _rotate_dispatch_stamps(path)
-    with path.open("a", encoding="utf-8", newline="\n") as handle:
-        handle.write(json.dumps({"request_id": request_id, "t": time.time() if now is None else now}) + "\n")
+    _locked_append(path, json.dumps({"request_id": request_id, "t": time.time() if now is None else now}) + "\n")
 
 
 def elapsed_since_dispatch(
@@ -287,9 +317,7 @@ def record_rl_event(
     payload["weights"] = reward["weights"]
     payload["eta_ratio"] = reward["eta_ratio"]
 
-    ledger_path.parent.mkdir(parents=True, exist_ok=True)
-    with ledger_path.open("a", encoding="utf-8", newline="\n") as handle:
-        handle.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    _locked_append(ledger_path, json.dumps(payload, ensure_ascii=False) + "\n")
     return payload
 
 

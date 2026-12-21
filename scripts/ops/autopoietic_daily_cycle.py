@@ -230,19 +230,34 @@ def execute_autopoietic_cycle(promote: bool = False) -> dict[str, Any]:
     logger.info("=== INICIANDO CICLO DIARIO AUTOPOIETICO SOTA v8.0 GOLD ===")
     logger.info("Horario: %s | Repositorio: RaphaelVitoi/Site", now_utc)
 
-    jules_ok = _run_logged_sync(
-        1, "Sincronizando Google Jules Cloud (Gemini 3.8 Flash & Gemini 4 Neon)...", "scripts/ops/sync_jules_report.py"
-    )
-    stitch_ok = _run_logged_sync(
-        2,
-        "Sincronizando Google Stitch MCP (Gemini 3.8 Flash & 3.5 Flash-Lite)...",
-        "scripts/ops/sync_stitch_report.py",
-    )
     tests_ok, test_targets = _run_homeostasis_tests()
     hac_report = evaluate_admissibility_gates(tests_ok=tests_ok)
     effective_dry_run = not (promote and hac_report["passed"])
     if promote and effective_dry_run:
         logger.warning("  -> Promocao bloqueada por HAC: %s", ", ".join(hac_report["reasons"]))
+
+    if effective_dry_run:
+        logger.info("  -> Modo dry-run ativo: pulando syncs externos com --write.")
+        jules_ok = True
+        stitch_ok = True
+        external_writes: list[str] = []
+        jules_status = "skipped_dry_run"
+        stitch_status = "skipped_dry_run"
+    else:
+        jules_ok = _run_logged_sync(
+            1,
+            "Sincronizando Google Jules Cloud (Gemini 3.8 Flash & Gemini 4 Neon)...",
+            "scripts/ops/sync_jules_report.py",
+        )
+        stitch_ok = _run_logged_sync(
+            2,
+            "Sincronizando Google Stitch MCP (Gemini 3.8 Flash & 3.5 Flash-Lite)...",
+            "scripts/ops/sync_stitch_report.py",
+        )
+        external_writes = ["jules_report(--write)", "stitch_report(--write)"]
+        jules_status = "OK" if jules_ok else "ERROR"
+        stitch_status = "OK" if stitch_ok else "ERROR"
+
     cp_summary = _run_control_plane_dry_run(dry_run=effective_dry_run)
 
     elapsed = time.monotonic() - start_time
@@ -254,17 +269,17 @@ def execute_autopoietic_cycle(promote: bool = False) -> dict[str, Any]:
         "dry_run": effective_dry_run,
         "promote_requested": promote,
         "admissibility_gates": hac_report,
-        "dry_run_scope": "control_plane_slow_loop_only",
-        "external_writes": ["jules_report(--write)", "stitch_report(--write)"],
+        "dry_run_scope": "control_plane_slow_loop_only" if not effective_dry_run else "full_cycle_dry_run",
+        "external_writes": external_writes,
         "duration_seconds": round(elapsed, 2),
         "jules": {
-            "status": "OK" if jules_ok else "ERROR",
+            "status": jules_status,
             "report": "reports/integrations/JULES_REPORT.md",
             "active_model": "Gemini 3.8 Flash (Default)",
             "deep_model": "Gemini 4 Neon",
         },
         "stitch": {
-            "status": "OK" if stitch_ok else "ERROR",
+            "status": stitch_status,
             "report": "reports/integrations/STITCH_REPORT.md",
             "balanced_model": "Gemini 3.8 Flash (Default)",
             "speed_model": "Gemini 3.5 Flash-Lite",

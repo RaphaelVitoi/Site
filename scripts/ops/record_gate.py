@@ -64,6 +64,7 @@ from scripts.ops.saude_da_malha import imprimir as imprimir_saude_da_malha  # no
 
 CAMPOS_OBRIGATORIOS = ("id", "tipo", "escopo", "autor", "criado_em", "verificado", "nao_verificado")
 DIFF_FILTER_ACM = "--diff-filter=ACM"
+REVISOES_LEDGER_REL = "reports/revisoes_ancora_ledger.jsonl"
 
 # Caminho citado em crase, link markdown ou parenteses.
 # A alternancia vai da extensao MAIS LONGA para a mais curta, e isso nao e
@@ -1176,6 +1177,36 @@ def _revisoes_do_registro(
     _coletar_revisoes(rel, revisoes, revisoes_candidatas, erros)
 
 
+def _revisoes_no_ledger_em_stage(
+    em_stage: list[str],
+    revisoes_candidatas: list[tuple[str, dict]],
+    erros: list[str],
+) -> None:
+    """Le entradas JSONL recem-adicionadas em `reports/revisoes_ancora_ledger.jsonl`."""
+    if REVISOES_LEDGER_REL not in em_stage:
+        return
+    adicionadas = linhas_adicionadas_numeradas(REVISOES_LEDGER_REL)
+    if not adicionadas:
+        texto = texto_como_vai_ao_commit(REVISOES_LEDGER_REL) or ""
+        adicionadas = list(enumerate(texto.splitlines(), start=1))
+    entries: list[dict] = []
+    for num, raw in adicionadas:
+        line = raw.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError as exc:
+            erros.append(f"{REVISOES_LEDGER_REL}:{num}: linha JSONL invalida no ledger de revisoes: {exc.msg}")
+            continue
+        if not isinstance(obj, dict):
+            erros.append(f"{REVISOES_LEDGER_REL}:{num}: entrada do ledger deve ser um objeto JSON.")
+            continue
+        entries.append(obj)
+    if entries:
+        _coletar_revisoes(REVISOES_LEDGER_REL, entries, revisoes_candidatas, erros)
+
+
 def _ancoras_pendentes(
     rel: str,
     doc_id: str,
@@ -1301,6 +1332,7 @@ def _verificar_detalhado(hoje: date | None = None) -> tuple[list[str], list[str]
 
     tocados = set(em_stage) - caminhos_herdados_de_merge()
     supersedidos_em_stage, revisoes_candidatas = _revisoes_em_stage(registros_em_stage, erros)
+    _revisoes_no_ledger_em_stage(em_stage, revisoes_candidatas, erros)
 
     registros_por_id, registros_lidos = _ler_registros_ancorados()
     revisoes_aceitas = _aceitar_revisoes(revisoes_candidatas, registros_por_id, erros)
@@ -1426,6 +1458,7 @@ def gerar_plano_reconciliacao(hoje: date | None = None) -> str:
     tocados = set(em_stage) - caminhos_herdados_de_merge()
     erros_tmp: list[str] = []
     supersedidos_em_stage, revisoes_candidatas = _revisoes_em_stage(registros_em_stage, erros_tmp)
+    _revisoes_no_ledger_em_stage(em_stage, revisoes_candidatas, erros_tmp)
     registros_por_id, registros_lidos = _ler_registros_ancorados()
     revisoes_aceitas = _aceitar_revisoes(revisoes_candidatas, registros_por_id, erros_tmp)
     aposentados = _registros_aposentados(registros_lidos)
@@ -1510,6 +1543,59 @@ def _imprimir_erros(erros: list[str]) -> None:
     print("\nNao contorne. A governanca proibe bypass: investigue o achado.\n")
 
 
+def registrar_revisoes_no_ledger(parecer: str, hoje: date | None = None) -> int:
+    """Anexa ao ledger dedicado 1 linha JSONL por grupo de ancoras VIGENTE pendente no stage."""
+    parecer_limpo = parecer.strip()
+    if not parecer_limpo:
+        raise ValueError("parecer nao pode ser vazio")
+    hoje = hoje or date.today()
+    em_stage = arquivos_em_stage()
+    if not em_stage:
+        return 0
+    ambiente = resolvedores_de_ambiente(RAIZ)
+    registros_em_stage = [r for r in em_stage if _e_registro(r)]
+    tocados = set(em_stage) - caminhos_herdados_de_merge()
+    erros_tmp: list[str] = []
+    supersedidos_em_stage, revisoes_candidatas = _revisoes_em_stage(registros_em_stage, erros_tmp)
+    _revisoes_no_ledger_em_stage(em_stage, revisoes_candidatas, erros_tmp)
+    registros_por_id, registros_lidos = _ler_registros_ancorados()
+    revisoes_aceitas = _aceitar_revisoes(revisoes_candidatas, registros_por_id, erros_tmp)
+    aposentados = _registros_aposentados(registros_lidos)
+    ancorados: set[str] = set()
+    for _rel, fm_anc in registros_lidos:
+        dec = fm_anc.get("caminhos") or []
+        ancorados.update(str(c) for c in ([dec] if isinstance(dec, str) else dec))
+    comuns = sorted(ancorados & tocados)
+    ignorados = jsonl_que_so_cresceram(comuns) | manifestos_transversais_tocados(comuns)
+    ancestrais = _carregar_ancestrais_head(RAIZ)
+    grupos_vigentes, _ = _coletar_grupos_reconciliacao(
+        registros_lidos,
+        supersedidos_em_stage,
+        tocados,
+        revisoes_aceitas,
+        ignorados,
+        aposentados,
+        hoje,
+        ambiente,
+        ancestrais,
+    )
+    if not grupos_vigentes:
+        return 0
+    ledger_path = RAIZ / REVISOES_LEDGER_REL
+    ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    ts = date.isoformat(hoje)
+    with ledger_path.open("a", encoding="utf-8", newline="\n") as handle:
+        for caminhos_chave, ids in sorted(grupos_vigentes.items()):
+            row = {
+                "ts": ts,
+                "registros": sorted(ids),
+                "caminhos": list(caminhos_chave),
+                "parecer": parecer_limpo,
+            }
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return len(grupos_vigentes)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Portao de registro e ancoras (M.O. 13.F)")
     parser.add_argument("--saude", action="store_true", help="exibe saude da malha e pendencias abertas")
@@ -1518,8 +1604,17 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="gera YAML compacto de revisoes_de_ancora em lote e supersedes sugeridos para o stage atual",
     )
+    parser.add_argument(
+        "--registrar-ledger",
+        metavar="PARECER",
+        help=f"anexa grupos VIGENTE pendentes do stage em {REVISOES_LEDGER_REL}",
+    )
     args = parser.parse_args([] if argv is None else argv)
 
+    if args.registrar_ledger is not None:
+        n = registrar_revisoes_no_ledger(args.registrar_ledger)
+        print(f"[LEDGER] {n} grupo(s) anexado(s) em {REVISOES_LEDGER_REL}.")
+        return 0
     if args.plano_reconciliacao:
         print(gerar_plano_reconciliacao(), end="")
         return 0
