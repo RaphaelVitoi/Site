@@ -29,7 +29,15 @@ def test_reprova_caret_parentese(tmp_path):
 
 
 def test_aceita_latex_valido(tmp_path):
-    assert _rodar(tmp_path, r"$EV_{\text{fold}} \neq 0$ e \text{FGS}\_{\text{health}}") == 0
+    assert _rodar(tmp_path, r"$EV_{\text{fold}} \neq 0$") == 0
+
+
+def test_reprova_underscore_escapado(tmp_path):
+    assert _rodar(tmp_path, r"$\text{FGS}\_{\text{health}}$") == 1
+
+
+def test_reprova_estrela_antes_de_chave_em_matematica(tmp_path):
+    assert _rodar(tmp_path, r"$\text{MDF}*{\text{GTO}}$") == 1
 
 
 def test_ignora_bloco_de_codigo(tmp_path):
