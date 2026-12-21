@@ -276,7 +276,7 @@ mais favoráveis. A incerteza expande a Zona de Histerese Estratégica ($W_H$):
 $$W_H = S_{\text{entry}}^* - S_{\text{exit}}^*$$ fundamentando por que o limiar
 ótimo de investimento de fichas em MTTs deve ser estritamente superior ao
 break-even de ChipEV. 5.3 Formalização da Opcionalidade Contrafactual
-$\Omega(s)$ $$\Omega(S_t) = V^(S_t) - V^{\mathcal{A}{\text{restrito}}}(S_t)$$
+$\Omega(s)$ $$\Omega(S_t) = V^*(S_t) - V^{\mathcal{A}_{\text{restrito}}}(S_t)$$
 onde $\mathcal{A}_{\text{restrito}}$ representa a perda de manobrabilidade
 tática pós-flop por compressão severa de SPR. 5.4 Macro-Dinâmica por Mean Field
 Games (MFG) Para torneios com $N \to \infty$ participantes, a macro-evolução da
@@ -419,7 +419,7 @@ MDF no River: Em alto Bubble Factor ($BF > 1,!5$), a defesa de bluffcatchers é
 limitada por $E^*(BF)$ e não pela MDF linear. $\text{MDF}_{\text{GTO}} =
 \frac{P}{P+B}$ (Janda) Solves pareados de river variando a matriz de payouts com
 árvore idêntica. Frequência de Defesa $\text{Def}_{\%}$ vs. $1 - E^*(BF)$
-$\text{Def}\%$ converge para $\text{MDF}{\text{GTO}}$ ignorando a penalidade do
+$\text{Def}\%$ converge para $\text{MDF}_{\text{GTO}}$ ignorando a penalidade do
 Bubble Factor. $H_5$ Amortização da Edge por Stack: A diferença de winrate
 ($\text{bb}/100$) entre jogadores de skills distintas decresce com a redução de
 $S_{\text{eff}}$. Modelo de Edge Constante ($\text{Edge} \propto \text{Skill}$)
@@ -435,7 +435,7 @@ realizado inferior ao node-lock fixo. $H_7$ Opcionalidade Contrafactual do SPR:
 Preservar cobertura e flexibilidade pós-flop possui valor estocástico positivo
 ($\Omega(s) > 0$). Modelo sem opcionalidade ($\Omega(s) \equiv 0$) Simulações
 pareadas de trajetória com e sem restrição artificial de linhas pós-flop.
-$\Delta V = V^(s) - V^_{\text{restr}}(s)$ $\Omega(s) \le 0$ em estados com
+$\Delta V = V^*(s) - V^*_{\text{restr}}(s)$ $\Omega(s) \le 0$ em estados com
 profundidade efetiva $S_{\text{eff}} \ge 40\text{bb}$. $H_8$ Downward Drift
 Condicional de Sizings: Assimetrias de risco desfavoráveis suprimem apostas
 grandes em favor de checks e small bets (20-25%). Estrutura de apostas em ChipEV
