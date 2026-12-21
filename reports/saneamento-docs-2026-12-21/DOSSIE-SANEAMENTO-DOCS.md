@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T07:27:00-03:00"
+atualizado_em: "2026-12-21T07:35:00-03:00"
 classes:
   - interno
 verificado:
@@ -230,8 +230,9 @@ registrada. Cada um em separado:
 2. `COSMOVISAO_MALHA_SOTA_v8_GOLD.md` vs `.claude/GOVERNANCA/COSMOVISAO.md` —
    resolvido: a MALHA é a página de continuação da COSMOVISAO (fonte canônica
    `Site/.claude/GOVERNANCA/COSMOVISAO.md`), não fundir nem arquivar. Marcada em
-   `COSMOVISAO_MALHA_SOTA_v8_GOLD.md` (`continuacao_de` no frontmatter + nota no
-   bloco); a fonte canônica referencia a continuação e o espelho
+   `COSMOVISAO_MALHA_SOTA_v8_GOLD.md` (`continuacao_de` no frontmatter; a nota
+   do bloco foi removida manualmente pelo Tier 0 em 2026-12-21); a fonte
+   canônica referencia a continuação e o espelho
    `antigravity/.claude/COSMOVISAO.md` foi regerado via `sync_rules_ssot.py`.
 3. `MODUS_OPERANDI.md` + anexo vs `Site/.claude/GOVERNANCA/*` e `Site/CLAUDE.md`
    — resolvido: escopos atribuídos — M.O. e anexo são página da raiz; as páginas
