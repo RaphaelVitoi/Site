@@ -33,11 +33,6 @@ nao_verificado:
 pendencias: []
 pendencias_resolvidas:
   - pend-2026-12-18-slack-por-bot
-revisoes_de_ancora:
-  - registro: registro-2026-12-13-sonarlint-deps-e-reconciliacao-ancoras
-    caminhos:
-      - scripts/ops/orca_worktree_housekeeping.py
-    parecer: "Caminho ancora alterado de forma aditiva em 2026-12-20 (adicionada OrcaRuntimeUnavailableError para retornar [SKIP] exit 0 quando o app Orca estiver fechado); erros reais seguem em SystemExit."
 ---
 
 # Fechamento R7 Slack e consolidacao de homeostase (2026-12-20)

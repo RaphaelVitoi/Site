@@ -40,46 +40,6 @@ pendencias:
     o_que: Decidir como reduzir o custo do G2 -- esta otimizacao de 30 linhas exigiu revisar 13 registros historicos a mao
     dono: Tier 0
     prazo: 2026-09-20
-revisoes_de_ancora:
-  - registro: taxonomia-canonica-de-documentacao-e-relatorios
-    caminhos: [scripts/ops/record_gate.py]
-    parecer: Nenhum artefato muda de pasta.
-  - registro: auditoria-2026-09-12-o-ci-vermelho-que-nenhum-portao-local-media
-    caminhos: [.husky/pre-push, scripts/ops/record_gate.py]
-    parecer: O pre-push continua rodando a suite por suite_verde.py, que e o que aquela auditoria prescreveu. Sai so a repeticao do sota audit, que segue no pre-commit e no CI.
-  - registro: handoff-2026-08-29-quatro-pendencias-e-o-que-elas-eram
-    caminhos: [scripts/ops/record_gate.py]
-    parecer: Leitura do corpus em lote, com as mesmas regras e a mesma saida.
-  - registro: handoff-2026-08-30-auditoria-malha-agentica-e-trava-de-lfs
-    caminhos: [.husky/commit-msg, .husky/pre-push]
-    parecer: A trava de LFS continua como primeira etapa do pre-push. O commit-msg mantem o padrao e o limite de 100 caracteres.
-  - registro: interludio-2026-08-28-concorrencia-e-isolamento
-    caminhos: [scripts/ops/record_gate.py]
-    parecer: Nenhuma regra de concorrencia passa pelo trecho alterado; muda so o numero de processos git.
-  - registro: plano-2b-painel-de-estado
-    caminhos: [scripts/ops/record_gate.py]
-    parecer: As verificacoes do painel sao as mesmas; a leitura ficou mais rapida.
-  - registro: registro-2026-08-29-o-portao-le-o-indice
-    caminhos: [scripts/ops/record_gate.py]
-    parecer: A leitura continua sendo do indice, com queda para a arvore apenas fora dele. tests/test_portao_le_o_indice.py aprovado.
-  - registro: registro-2026-09-01-ancora-de-merge-e-instrucao-indexada
-    caminhos: [scripts/ops/record_gate.py]
-    parecer: Ancoras e merge intocados. tests/test_record_gate_merge.py aprovado.
-  - registro: registro-2026-09-01-resolucao-de-skill-e-referencia-por-ponto-de-partida
-    caminhos: [scripts/ops/record_gate.py]
-    parecer: Resolucao de referencia intocada.
-  - registro: registro-2026-09-08-alternancia-de-extensoes-no-portao-de-registro
-    caminhos: [scripts/ops/record_gate.py]
-    parecer: RE_CAMINHO_CITADO intocado.
-  - registro: registro-2026-09-12-a-identidade-do-antigravity-e-o-catalogo-que-faltava
-    caminhos: [.husky/commit-msg]
-    parecer: Mesma checagem de identidade e de catalogo; so a mensagem encurtou.
-  - registro: validacao-2026-09-12-a-grade-que-nao-cabia-e-o-aviso-que-virou-bloqueio
-    caminhos: [.husky/commit-msg]
-    parecer: A ausencia de Assinatura continua bloqueando.
-  - registro: validacao-2026-09-12-a-identidade-de-autoria-deixa-de-ser-prosa
-    caminhos: [.husky/commit-msg, scripts/ops/record_gate.py]
-    parecer: Regras identicas, e as pendencias continuam impressas com stage vazio.
 ---
 
 # Portões enxutos e horizontais

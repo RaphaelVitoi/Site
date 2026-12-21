@@ -19,11 +19,6 @@ caminhos:
 - httpmesh/bridge.py
 - data/governance_operators.json
 - tests/test_httpmesh_bridge.py
-revisoes_de_ancora:
-- registro: registro-2026-12-16-barramento-autopoietico-e-revisao-de-ancoras
-  caminhos:
-  - httpmesh/bridge.py
-  parecer: 'O campo backend da descida deixou de ser rotulo fixo aiohttp-failover e passou a agregar os backends reais devolvidos pelo gateway (httpx, httpx-retry, aiohttp-failover). A ponte aditiva, as rotas e o loop de retroalimentacao no LanceDB permanecem identicos; apenas a observabilidade foi corrigida. O achado historico sobre o barramento segue valido.'
 ---
 
 # 2026-12-16 — Backend honesto e assinatura do manifesto

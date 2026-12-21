@@ -60,21 +60,6 @@ verificado:
 nao_verificado:
   - >-
     Execucao sob navegadores headless sem aceleracao de hardware WebGL.
-revisoes_de_ancora:
-  - registro: registro-2026-09-04-refinamento-sota-radar-telemetria-scanner-e-mcps
-    caminhos: [frontend/src/components/simulator/MasterSimulator.tsx]
-    parecer: >-
-      Revisado e mantido valido. A troca do wrapper por nav, a centralizacao
-      visual e o offset sticky abaixo do header compacto reorganizam apenas o
-      chrome de navegacao. activeWorkspaceTab, getWorkspaceTabMeta, handlers
-      de selecao e o conteudo de Cockpit, Telemetria, Referencial e Lente
-      seguem sem alteracao funcional ou matematica.
-  - registro: registro-2026-09-02-tensor-portavel-e-varredura-fora-de-python
-    caminhos: [frontend/src/app/api/v1/telemetry/route.ts]
-    parecer: >
-      Revisado e mantido valido. A rota de telemetria teve tipagem e rotas
-      saneadas para compatibilidade de schema com o novo payload do radar,
-      preservando integralmente a integracao com o motor de tensores portaveis.
 ---
 
 # REGISTRO: Refinamento SOTA — Radar, Telemetria, Scanner Gravitacional e MCP Bridges

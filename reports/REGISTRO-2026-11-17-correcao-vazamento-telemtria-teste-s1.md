@@ -17,23 +17,6 @@ config_medida:
 caminhos:
 - tests/test_s1_mesh_universal.py
 - reports/REGISTRO-2026-11-17-correcao-vazamento-telemtria-teste-s1.md
-revisoes_de_ancora:
-- registro: registro-2026-09-25-malha-universal-s1s2-execucao-sota
-  caminhos:
-  - tests/test_s1_mesh_universal.py
-  parecer: 'Revisado em 2026-11-17: a alteracao em tests/test_s1_mesh_universal.py
-    foi cirurgica — registrar_telemetria=False na chamada de poda do teste, eliminando
-    o vazamento de fixture sintetico para data/mcp_tool_telemetry.jsonl. Nenhuma asserção,
-    assinatura ou comportamento do interceptor foi alterado; os 6 testes seguem verdes
-    e a suite nao escreve mais na telemetria de producao.'
-- registro: registro-2026-10-19-evolucao-telemetria-mcp-s1-e-benchmark-regime
-  caminhos:
-  - tests/test_s1_mesh_universal.py
-  parecer: 'Revisado em 2026-11-17: a alteracao em tests/test_s1_mesh_universal.py
-    foi cirurgica — registrar_telemetria=False na chamada de poda do teste, eliminando
-    o vazamento de fixture sintetico para data/mcp_tool_telemetry.jsonl. Nenhuma asserção,
-    assinatura ou comportamento do interceptor foi alterado; os 6 testes seguem verdes
-    e a suite nao escreve mais na telemetria de producao.'
 verificado:
 - 'reproducao: suite do arquivo gravava 1 registro sintetico em data/mcp_tool_telemetry.jsonl
   por execucao (369->370 linhas)'

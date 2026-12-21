@@ -590,7 +590,15 @@ def _resolver_textos_lote(rels: list[str], textos: Mapping[str, str | None] | No
 def _historicas_do_texto(texto: str) -> set[str]:
     fm, _ = ler_frontmatter_de_texto(texto)
     historicas = (fm or {}).get("referencias_nao_resolviveis") or []
-    return {historicas} if isinstance(historicas, str) else set(historicas)
+    if isinstance(historicas, str):
+        return {historicas}
+    out: set[str] = set()
+    for item in historicas:
+        if isinstance(item, str):
+            out.add(item)
+        elif isinstance(item, dict):
+            out.update(str(k) for k in item)
+    return out
 
 
 _LAPIDE_REL = "docs/governanca/LAPIDE_OBSOLESCENCIA.md"
@@ -995,10 +1003,12 @@ def _ancoras_atingidas(
 
 
 def _verificar_referencias(em_stage: list[str], erros: list[str]) -> None:
+    prescritivos = prescritivos_no_corpus(em_stage)
+    if not prescritivos:
+        return
+    mortas_por_doc = referencias_mortas_em_lote(list(prescritivos), textos=prescritivos)
     for rel in em_stage:
-        if not _e_prescritivo(rel):
-            continue
-        for morta in referencias_mortas(rel):
+        for morta in mortas_por_doc.get(rel, ()):
             erros.append(
                 f"{rel} cita `{morta}`, que nao existe em nenhuma raiz plausivel. "
                 "Corrija o caminho ou remova a referencia -- documento que instrui "

@@ -38,14 +38,6 @@ verificado:
 nao_verificado:
   - "Reexecucao do portao pre-commit apos o fix depende do proximo commit que
     tocar reports/; validacao incremental coberta pelo proprio hook"
-revisoes_de_ancora:
-  - registro: handoff-2026-09-10-lint-lighthouse-e-aceite-cve
-    caminhos:
-      - scripts/ops/record_anchor_gate.ps1
-    parecer:
-      "Revisado em 2026-11-17. Correcao de regex no portao de ancora (indentless
-      sequence YAML); sem mudanca de contrato de ancora nem de campos
-      obrigatorios."
 ---
 
 # Correcao do portao de ancora: indentless sequence YAML

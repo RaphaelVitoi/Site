@@ -32,17 +32,6 @@ verificado:
   - "tests/test_hook_commit_msg.py permanece verde com 0 erros e 0 warnings apos a correcao"
 nao_verificado:
   - "os demais catalogos de identidade do ecossistema (raiz e agentes externos), que nao foram inspecionados nesta sessao"
-revisoes_de_ancora:
-  - registro: registro-2026-09-12-a-identidade-do-antigravity-e-o-catalogo-que-faltava
-    caminhos:
-      - data/agent_identities.json
-    parecer: >-
-      Revisado em 2026-10-05. A tese central deste registro -- que um catalogo de
-      identidade precisa EXISTIR para que a autoria seja conferivel, e nao basta que o
-      autor escreva o proprio nome -- segue integralmente valida, e esta revisao e a
-      prova de que ela funciona: o catalogo recusou uma assinatura ate que passasse a
-      refletir o tier concedido. Sem ele, a autoria seria conferida apenas por quem
-      assina.
 ---
 
 # Registro: O Catalogo Precisa do Tier Efetivo, nao do Regime Padrao

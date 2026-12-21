@@ -27,15 +27,6 @@ nao_verificado:
   - "job Security Headers & Architecture Quality Gate: skipped na run
     48504783173 (needs nao satisfeito pela falha do frontend) - fora do escopo
     desta correcao"
-revisoes_de_ancora:
-  - registro: "registro-2026-10-05-atlas-cenarios-acessibilidade-e-design-system"
-    caminhos:
-      - "frontend/playwright.quality.config.ts"
-    parecer:
-      "Bloco env.webServer adicionado com AUTH_SECRET descartavel de harness
-      (fallback apos o env real) para o next start de producao do gate de
-      qualidade bootar no CI sem .env/secret; testDir, projetos, timeouts e
-      demais declaracoes do registro preservados."
 ---
 
 # REGISTRO — AUTH_SECRET descartável no harness do gate WCAG

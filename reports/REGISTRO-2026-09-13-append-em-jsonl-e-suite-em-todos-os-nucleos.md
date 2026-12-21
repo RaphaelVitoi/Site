@@ -36,10 +36,6 @@ nao_verificado:
   - dependencia de ordem entre testes, que so o CI em serie revela
   - chamada real ao google-genai 2.x, porque as chaves estao revogadas
   - remocao das dependencias orfas apontadas pelo knip
-revisoes_de_ancora:
-  - registro: taxonomia-canonica-de-documentacao-e-relatorios
-    caminhos: [scripts/ops/record_gate.py]
-    parecer: A taxonomia descreve onde cada artefato mora. O G2 passa a distinguir append de reescrita em .jsonl; nenhum artefato muda de pasta e o formato do registro nao muda.
 ---
 
 # Append em `.jsonl` sem revisão de âncora, e suíte em todos os núcleos

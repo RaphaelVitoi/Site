@@ -34,12 +34,6 @@ verificado:
   - "Avaliacao factual de impacto via avaliar_impacto_sessao.py executada com sucesso"
 nao_verificado:
   - "Execucao sob ambiente sem suporte a loopback TCP local"
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-01-retrospectiva-prioridade-sessao
-    caminhos:
-      - frontend/src/app/(user)/dashboard/page.tsx
-    parecer: >-
-      Revisado em 2026-10-18 e mantido valido. Integracao visual do NexusWarmupMeshPanel na pagina de dashboard sem alterar a logica de orquestracao preexistente ou fallbacks resilientes.
 referencias_nao_resolviveis:
   - core/subagents_mesh.py
 ---

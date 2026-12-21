@@ -12,20 +12,6 @@ caminhos:
   - frontend/src/app/(public)/biblioteca/nos-de-calibragem/page.tsx
   - frontend/src/app/(public)/biblioteca/page.tsx
   - reports/REGISTRO-2026-09-18-integracao-referencial-aula12-e-downward-drift.md
-revisoes_de_ancora:
-  - registro: registro-2026-09-14-saneamento-linters-pmev-e-engines
-    caminhos:
-      - frontend/src/app/(public)/biblioteca/nos-de-calibragem/page.tsx
-    parecer: >
-      Integracao do componente interativo ReferencialAula12.tsx na pagina
-      /biblioteca/nos-de-calibragem com formulacao canonica de Risk Premium
-      SOTA v8.0 GOLD, matrizes orbitais 9-max e visualizacao de heatmaps 13x13.
-  - registro: handoff-2026-09-14-pagina-icm-contra-a-mesa-real
-    caminhos:
-      - frontend/src/app/(public)/biblioteca/page.tsx
-    parecer: >
-      Atualizacao do catalogo geral da biblioteca para sinalizar o status de
-      laboratorio interativo em nos-de-calibragem e resumo tecnico atualizado.
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master

@@ -26,27 +26,6 @@ caminhos:
 - tests/test_orca_roi_telemetry.py
 - reports/agent-calibration/dossie-calibracao-pos-seq107-2026-12-13.md
 - reports/agent-calibration/dossie-calibracao-pos-seq107-2026-12-13.json
-revisoes_de_ancora:
-- registro: registro-2026-12-13-upgrade-equipe-orca-5-pontos
-  caminhos:
-  - scripts/ops/orca_bridge.py
-  - tests/test_orca_upgrade.py
-  parecer: 'Mantido vigente: estreia cross-harness amplia chat-send com chat_fanout (teto <=2), fallback unproven e telemetria read-only.'
-- registro: registro-2026-12-13-otimizacao-harness-orca-subagentes
-  caminhos:
-  - scripts/ops/orca_bridge.py
-  - tests/test_orca_upgrade.py
-  parecer: 'Mantido vigente: auditorias de harness e memoria seguem intactas com status ok e 0 warnings apos limpeza de caches residuais.'
-- registro: registro-2026-12-13-fio-mailbox-cross-cli-e-reasoning-max
-  caminhos:
-  - scripts/ops/orca_bridge.py
-  - tests/test_orca_upgrade.py
-  parecer: 'Mantido vigente: frota em 4 familias com reasoning no teto efetivo preservada e quantificada (H_norm=0.6038).'
-- registro: registro-2026-12-13-orcamento-orca-1-4-309-chat-e-github
-  caminhos:
-  - scripts/ops/orca_bridge.py
-  - tests/test_orca_upgrade.py
-  parecer: 'Mantido vigente: corrige o nao_verificado anterior ao validar chat-send vivo em 4 familias Orca 1.4.309 e adicionar fallback unproven.'
 ---
 
 # Estreia Cross-Harness (Neon High + Hydrogen High + Frota Orca em 4 Famílias)

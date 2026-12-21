@@ -14,13 +14,6 @@ caminhos:
   - frontend/src/lib/server/operator.ts
   - frontend/src/tests/api/authVerifiedEmail.test.ts
   - reports/REGISTRO-2026-09-19-operador-local-dev-autenticacao.md
-revisoes_de_ancora:
-  - registro: registro-2026-09-18-saneamento-geral-de-linters-e-gate-remocao-citada
-    caminhos:
-      - frontend/src/components/auth/LoginContent.tsx
-    parecer: >
-      Adicao do icone do provedor dev-operator para habilitar login com 1-clique
-      em ambiente de desenvolvimento local.
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master

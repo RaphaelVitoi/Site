@@ -14,15 +14,42 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 import json
+import os
+import secrets
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from .clients import GatewayResponse, ResilientGateway, UpstreamError
 from .config import Config
 from .lancedb_store import GovernanceStore
+
+
+def _verify_httpmesh_auth(authorization: str | None = Header(default=None)) -> None:
+    """Autenticacao Bearer fail-closed em Cloud Run ou quando HTTPMESH_REQUIRE_AUTH=1."""
+    require_auth = os.getenv("HTTPMESH_REQUIRE_AUTH", "").strip() == "1" or bool(
+        os.getenv("K_SERVICE") or os.getenv("CLOUD_RUN_JOB")
+    )
+    configured_token = os.getenv("HTTPMESH_API_KEY", "").strip()
+    if not configured_token and require_auth:
+        configured_token = os.getenv("API_SECRET_TOKEN", "").strip()
+    if not configured_token:
+        if require_auth:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="httpmesh sem token de autenticacao configurado (fail-closed).",
+            )
+        return
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Autorizacao ausente ou mal formatada.",
+        )
+    token = authorization[7:].strip()
+    if not secrets.compare_digest(token, configured_token):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Token invalido.")
 
 
 class FanoutIn(BaseModel):
@@ -83,7 +110,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             "governanca": store.health(),
         }
 
-    @app.post("/governance/query")
+    @app.post("/governance/query", dependencies=[Depends(_verify_httpmesh_auth)])
     async def governance_query(payload: GovernanceQueryIn) -> dict[str, Any]:
         """Recupera contexto da base de governança via LanceDB."""
         store: GovernanceStore = app.state.store
@@ -99,12 +126,12 @@ def create_app(config: Config | None = None) -> FastAPI:
         store: GovernanceStore = app.state.store
         return store.health()
 
-    @app.get("/metrics")
+    @app.get("/metrics", dependencies=[Depends(_verify_httpmesh_auth)])
     async def metrics() -> dict[str, Any]:
         gw: ResilientGateway = app.state.gateway
         return gw.metrics.snapshot()
 
-    @app.get("/circuit")
+    @app.get("/circuit", dependencies=[Depends(_verify_httpmesh_auth)])
     async def circuit() -> dict[str, object]:
         gw: ResilientGateway = app.state.gateway
         return gw.circuit.snapshot()
@@ -139,9 +166,10 @@ def create_app(config: Config | None = None) -> FastAPI:
             methods=[_metodo],
             operation_id=f"proxy_{_metodo.lower()}",
             include_in_schema=(_metodo == "GET"),
+            dependencies=[Depends(_verify_httpmesh_auth)],
         )
 
-    @app.post("/fanout")
+    @app.post("/fanout", dependencies=[Depends(_verify_httpmesh_auth)])
     async def fanout(payload: FanoutIn) -> JSONResponse:
         gw: ResilientGateway = app.state.gateway
         resultados = await gw.fanout(

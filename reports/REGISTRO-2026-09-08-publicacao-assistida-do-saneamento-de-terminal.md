@@ -10,34 +10,6 @@ classes: [interno, medido, publicacao, concorrencia]
 caminhos:
   - scripts/llm_inference/run_inference.py
   - tests/test_run_inference_contrato.py
-revisoes_de_ancora:
-- registro: registro-2026-09-05-saneamento-nexus-ollama-e-auto-diagnostico
-  caminhos:
-  - scripts/llm_inference/run_inference.py
-  - tests/test_run_inference_contrato.py
-  parecer: >-
-    Aquele registro ancora quatro propriedades nestes dois caminhos, e as quatro
-    foram medidas nesta arvore, uma a uma. (1) "Streaming token-a-token com buffer
-    liberado (flush=True), latencia inicial < 100ms": PRESERVADO -- o filtro novo
-    e uma camada de saneamento SOBRE o stream, nao no lugar dele; `_flush_buffer`
-    e `out_stream.flush()` seguem nas linhas 250, 256, 278-286 e o `print(...,
-    flush=True)` da linha 644 esta intacto. (2) "Mantida query_gemma_proxy para
-    testes de contrato": PRESERVADA em run_inference.py:356. (3) "52/52 testes
-    aprovados em test_run_inference_contrato.py e test_cli_nexus.py": SUPERADO PARA
-    MAIS, medido em 55/55 -- os tres testes novos do saneamento, nenhum removido.
-    (4) "ASCII Guard: Pure ASCII verificado em todos os modulos alterados":
-    ESTA ANCORA DEIXOU DE SER VERDADEIRA, e a divergencia se declara em vez de se
-    omitir. Medido: 3 bytes >127 em run_inference.py (uma seta U+2192 na diretiva
-    de persona) e 6 em test_run_inference_contrato.py (tres "e" acentuados, dois
-    deles em fixtures que existem justamente para exercitar o filtro com texto em
-    portugues). Sao arquivos .py, que o Python 3 le como UTF-8 por padrao, e a
-    fase 5 do portao so cobra nao-ASCII em .ps1 -- por isso nada quebra e a suite
-    completa segue verde. O que caducou foi a AFIRMACAO daquele registro, nao o
-    funcionamento do codigo. RATIFICADO PELO TIER 0 em 2026-09-08, ao ser
-    apresentado: o nao-ASCII e adequado ao chat conversacional, cuja saida e em
-    portugues. A ancora nao e violacao a corrigir; e uma propriedade que a
-    finalidade do modulo tornou obsoleta. Nao reescrevo registro publicado: a
-    divergencia fica aqui, datada, medida e ratificada.
 config_medida:
   congelada_em: '2026-11-13'
   raiz: C:/Users/rapha/.gemini/Site

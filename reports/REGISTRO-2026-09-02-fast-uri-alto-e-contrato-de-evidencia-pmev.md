@@ -16,28 +16,6 @@ config_medida:
   branch: master
   so: Windows
   pwsh: 7.6.5
-revisoes_de_ancora:
-  - registro: relatorio-fusao-cerebro-claude-quality-gate-2026-09-01
-    caminhos:
-      - package-lock.json
-    parecer: >-
-      Revisado e mantido valido. Aquele relatorio mediu o portao de qualidade da
-      fusao em 2026-09-01, quando `npm audit` acusava zero vulnerabilidades --
-      medicao correta para a data. A alteracao de agora e de UMA linha logica no
-      lockfile, subindo `fast-uri` de 3.1.5 para 3.1.7 em resposta a advisories
-      publicados DEPOIS daquela medicao. Nao contradiz nem invalida o que aquele
-      registro afirmou; apenas o sucede no tempo. Nenhum numero dele precisa ser
-      reescrito.
-  - registro: auditoria-cwv-lighthouse-2026-09-01
-    caminhos:
-      - package-lock.json
-    parecer: >-
-      Revisado e mantido valido. Aquela auditoria trata de Core Web Vitals e do
-      artefato Lighthouse; o lockfile entra nela como ancora de ambiente, nao
-      como objeto de analise. A subida de `fast-uri` e transitiva de quinto
-      nivel sob @prisma/client, nao toca dependencia de runtime do frontend e
-      nao altera fingerprint de bundle. As conclusoes de CWV daquele registro
-      seguem de pe.
 verificado:
   - npm audit passou de 1 vulnerabilidade alta para 0
   - o diff do lockfile e de 3 linhas, num unico pacote

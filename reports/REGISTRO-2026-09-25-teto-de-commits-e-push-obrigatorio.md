@@ -37,12 +37,7 @@ verificado:
   - "resolucao-corpus-sem-irmao: declarada referencia_nao_resolvivel para nucleo/nucleo_compartilhado.json no handoff e ajustada regex de contagem de testes no CLAUDE.md"
 nao_verificado:
   - "intercepcao automatica de hook client-side antes da verificacao de politica (governanca manual e procedimental vinculante)"
-revisoes_de_ancora:
-  - registro: registro-2026-09-25-teto-de-commits-e-push-obrigatorio
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado e mantido valido. A governanca v8.0 Gold e respeitada integralmente, incorporando a salvaguarda de publicacao remota frequente. Revisado em 2026-09-29; diff desta revisada: +290/-259.
+
 
 ---
 

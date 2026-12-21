@@ -59,17 +59,6 @@ pendencias:
     o_que: Implementar laya predict() full S1 (choice/score/noul) apenas em hosts GPU locais, com feedback TimesFM/solvers.
     dono: Tier 6 (GPU-gated Edge AI)
 pendencias_resolvidas: []
-revisoes_de_ancora:
-  - registro: 2026-09-22-auditoria-frontend-4-itens
-    caminhos: [scripts/ops/cwv_gate.ps1]
-    parecer: >-
-      Revisado. O registro exigia extrair accessibility_score e exibi-lo como
-      fallback. O coletor extrai o campo quando Lighthouse realmente o retorna;
-      no artefato medido hoje a categoria não existe. A correção mantém o
-      fallback quando há score numérico e passa a declarar NAO MEDIDO quando o
-      campo está ausente, sem converter ausência em 0/100 nem alterar a medição
-      axe independente. A finalidade do registro permanece atendida sem
-      alegação de categoria Lighthouse não executada.
 ---
 
 # Handoff — sincronização, calibração e gates

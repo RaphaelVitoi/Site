@@ -18,25 +18,6 @@ caminhos:
   - frontend/src/tests/api/operatorProxy.test.ts
   - tests/test_backend_hardening.py
   - reports/REGISTRO-2026-09-19-loopback-e-visualizador-pdf-chrome.md
-revisoes_de_ancora:
-  - registro: registro-2026-09-19-universal-document-viewer-e-seguranca-csp-pdf
-    caminhos: [frontend/next.config.js]
-    parecer: >-
-      A renderizacao PDF anteriormente declarada nao se sustentava no Chrome Dev
-      156: COEP require-corp e a ausencia de frame-src para chrome-extension
-      impediam o visualizador nativo. A excecao e agora restrita a superficie de
-      documentos, e a CSP continua recusando frames web externos.
-  - registro: registro-2026-09-14-saneamento-linters-pmev-e-engines
-    caminhos: [frontend/next.config.js]
-    parecer: >-
-      allowedDevOrigins continua parametrizavel; a CSP acrescenta somente os tres
-      hosts loopback e seus esquemas/portas de desenvolvimento.
-  - registro: registro-2026-09-13-ci-typecheck-e-fronteira-de-capacidades
-    caminhos: [api/v1/middleware.py]
-    parecer: >-
-      A separacao produto-operador e a autenticacao permanecem inalteradas. CORS
-      aceita HTTP/HTTPS somente quando o hostname analisado e localhost,
-      127.0.0.1 ou ::1, recusando lookalikes, userinfo, caminhos e portas invalidas.
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master

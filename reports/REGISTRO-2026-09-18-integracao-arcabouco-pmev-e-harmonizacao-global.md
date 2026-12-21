@@ -19,14 +19,6 @@ caminhos:
   - frontend/src/app/(public)/biblioteca/teto-equidade-river-icm/page.tsx
   - frontend/src/app/layout.tsx
   - reports/REGISTRO-2026-09-18-integracao-arcabouco-pmev-e-harmonizacao-global.md
-revisoes_de_ancora:
-  - registro: registro-2026-09-18-integracao-referencial-aula12-e-downward-drift
-    caminhos:
-      - frontend/src/app/(public)/biblioteca/page.tsx
-    parecer: >
-      Atualizacao dos metadados de catalogo da biblioteca para incluir a marcacao
-      isLab em teto-equidade-river-icm, laboratorio-chipev-vs-icmev e teoria-da-perspectiva,
-      alem do ajuste da contagem canonica para 97 nos pareados da Aula 1.2.
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master

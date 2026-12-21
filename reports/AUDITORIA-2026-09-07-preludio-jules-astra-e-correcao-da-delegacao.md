@@ -68,39 +68,6 @@ nao_verificado:
     Doze dos 17 findings do Astra: conferi B01 no codigo (fechado nos dois
     lados) e casei sete contra a descricao do relatorio dele. Os demais nao
     foram verificados contra o codigo, apenas contra o texto.
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-03-trabalho-do-gemini-3-8-flash
-    caminhos:
-      - llm/model_registry.py
-    parecer: >-
-      A auditoria fixou a autoridade do registro unificado como fonte unica de
-      capacidade e preco. Esta alteracao nao toca capacidade, preco nem
-      procedencia: acrescenta a declaracao de faixa de acesso em cada uma das 14
-      entradas e devolve o default do campo a False. A autoridade do registro
-      unificado sai reforcada, porque um campo declarado por entrada e auditavel
-      e um default global nao e.
-  - registro: registro-2026-09-07-integracao-gpt6-astra-e-retirada-do-fable
-    caminhos:
-      - llm/model_registry.py
-      - tests/test_gpt6_astra.py
-      - tests/test_model_registry.py
-    parecer: >-
-      Aquele registro criou cota_por_assinatura com o default False significando
-      NAO DECLARADO, e delegou o levantamento. O levantamento voltou correto, mas
-      aplicado como inversao do default -- que apagava o discriminante entre o
-      Astra e o Fable, exatamente o que aquele registro estabeleceu. A correcao
-      preserva a decisao original: o guard renomeado exige as duas metades, faixa
-      levantada em todo ativo E nenhuma herdada do default.
-  - registro: registro-2026-09-07-delegacao-gemini-flash-lite-cinco-itens
-    caminhos:
-      - llm/model_registry.py
-      - tests/test_gpt6_astra.py
-      - tests/test_model_registry.py
-    parecer: >-
-      O dado que ele levantou esta correto e foi preservado integralmente: os 14
-      ativos tem cota. O que muda e o mecanismo. O proprio registro tinha
-      caminhos incompleto -- alterou tests/test_gpt6_astra.py sem declara-lo --
-      e o campo foi acrescentado nesta sessao.
 referencias_nao_resolviveis:
   - tests/test_gpt6_astra.py
 ---

@@ -39,12 +39,6 @@ verificado:
   - "avaliacao-impacto: S1 token economy -39.46%, fast-path ingress 0.0395 ms, 16/16 chaves OpenRouter ativas, 100% de resolucao de pendencias abertas"
 nao_verificado:
   - "comportamento do sentinela apos hibernacao profunda do Windows por mais de 48 horas seguidas"
-revisoes_de_ancora:
-  - registro: handoff-2026-09-25-pool-rotacional-gemini-flash-lite
-    caminhos:
-      - tests/test_gemini_pool.py
-    parecer: >-
-      Revisado e mantido valido. A correcao no fixture mock_pool_keys de tests/test_gemini_pool.py garante o isolamento hermetico dos testes contra chaves reais GEMINI_* preexistentes no ambiente host, preservando integralmente o contrato e as invariantes de teste do pool rotacional.
 referencias_nao_resolviveis:
   - scripts/ops/Invoke-SotaAutopoieticMesh.ps1
   - scripts/ops/Repair-SharedMcpGateway.ps1

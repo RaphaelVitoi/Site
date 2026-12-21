@@ -11,17 +11,6 @@ verificado:
   - npm --workspace frontend run build -- (70 rotas estaticas geradas, exit 0)
 nao_verificado:
   - Auditoria dinamica de CWV via CDP 9222/9223 (requer dev server e navegador ativo)
-revisoes_de_ancora:
-  - registro: registro-2026-09-19-refatoracao-sonar-python-e-icm
-    caminhos:
-      - api/v1/middleware.py
-    parecer: >-
-      Revisado em 2026-10-01 e mantido valido. Implementada validacao criptografica deterministica edge/hibrida e cabecalhos canonicos CORS preservando integridade de contratos.
-  - registro: 2026-09-22-auditoria-frontend-4-itens
-    caminhos:
-      - frontend/package.json
-    parecer: >-
-      Revisado em 2026-10-01 e mantido valido. Removida dependencia orfa zustand mantendo o gerenciamento de estado unificado em hooks e contextos nativos.
 referencias_nao_resolviveis:
   - frontend/src/components/simulator/hooks/useMounted.ts
   - frontend/src/hooks/useLlamaEngine.ts

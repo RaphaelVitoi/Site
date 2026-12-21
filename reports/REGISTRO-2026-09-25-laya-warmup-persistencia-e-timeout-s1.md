@@ -34,19 +34,6 @@ verificado:
   - "blindagem-ascii: conformidade estrita Pure ASCII preservada em todos os arquivos modificados"
 nao_verificado:
   - "aceleracao nativa ROCm em hardware AMD RX 570 no Windows (operando em modo CPU override por limitacao de drivers oficiais da AMD para a arquitetura Polaris no Windows 11)"
-revisoes_de_ancora:
-  - registro: registro-2026-09-24-laya-pesos-carregados-e-microservico
-    caminhos:
-      - frontend/src/app/api/sota/laya/predict/route.ts
-      - frontend/src/app/api/sota/laya/solve/route.ts
-      - frontend/src/app/api/sota/laya/status/route.ts
-      - scripts/ops/Start-LayaService.ps1
-      - scripts/ops/homologar_laya_gpu.py
-    parecer: >-
-      Revisado. Corrigida a causa raiz da exibicao de Fallback Heuristico na interface:
-      o cold start do mmBERT de 322M levava ~31s no primeiro forward pass, estourando o timeout
-      de 1800ms do Next.js. Implementado warmup mandatorio no startup via lifespan FastAPI,
-      calibracao de timeout para 6000ms e persistencia como tarefa agendada no Windows.
 ---
 
 # REGISTRO DE GOVERNANCA E DIAGNOSTICO: WARMUP MANDATORIO E PERSISTENCIA LAYA S1

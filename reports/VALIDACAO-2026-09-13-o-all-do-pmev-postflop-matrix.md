@@ -26,16 +26,6 @@ verificado:
   - nenhum consumidor dos nomes antigos fora do proprio modulo -- git grep no HEAD
 nao_verificado:
   - se compute_multivariate_hypergeometric_bunching deveria ser multivariado de fato; o alias aponta para o fator escalar existente
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-13-rearquitetura-computacional-pmev
-    caminhos: [engine/pmev_postflop_matrix.py]
-    parecer: Correcao de exportacao. Nenhuma funcao, constante ou resultado medido por aquela auditoria mudou.
-  - registro: handoff-2026-09-13-rearquitetura-computacional-pmev
-    caminhos: [engine/pmev_postflop_matrix.py]
-    parecer: Completa o trabalho que o handoff entregou. O commit publicado deixou o __all__ inconsistente, e esta e a correcao que a propria sessao escreveu.
-  - registro: registro-2026-09-13-rearquitetura-computacional-pmev
-    caminhos: [engine/pmev_postflop_matrix.py]
-    parecer: Mesma API medida no registro, agora importavel por inteiro. Nenhum valor numerico foi tocado.
 ---
 
 # O `__all__` do `pmev_postflop_matrix`

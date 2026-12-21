@@ -34,27 +34,6 @@ verificado:
 nao_verificado:
   - >-
     Testes em ambientes Linux/macOS neste ciclo local.
-revisoes_de_ancora:
-  - registro: auditoria-cwv-lighthouse-2026-09-01
-    caminhos:
-      - .vscode/settings.json
-    parecer: >-
-      Revisado e mantido valido. As alteracoes em .vscode/settings.json focaram
-      estritamente na remocao de chave de API em texto claro, inclusao de .husky
-      no watcherExclude e alinhamento do languageServer para Default, preservando
-      as exclusoes de coverage e configuracoes de analise auditadas anteriormente.
-  - registro: handoff-2026-08-30-resolucao-coderabbit-linters-e-malha-sota
-    caminhos:
-      - .vscode/settings.json
-    parecer: >-
-      Revisado e mantido valido. A configuracao de linters (ruff, sonarlint, eslint)
-      permaneceu intacta, com adicao de blindagem de watcher para pastas de cache.
-  - registro: relatorio-handoff-20260830-teoria-dos-jogos-pmev-sota-v8-gold
-    caminhos:
-      - .vscode/settings.json
-    parecer: >-
-      Revisado e mantido valido. Os custom commands e configuracoes de build
-      do motor matematico e tensor engine foram integralmente preservados.
 ---
 
 # Registro: Otimizacao de Settings, Seguranca e I/O de Workspace

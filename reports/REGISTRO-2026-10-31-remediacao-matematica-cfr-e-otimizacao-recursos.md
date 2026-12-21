@@ -38,22 +38,6 @@ verificado:
   - "Persistencia de SOTA_SUITE_WORKERS=4 no registro do Windows garantindo execucao estavel de testes sem concorrencia em disco"
 nao_verificado:
   - "Build de producao turbopack completo da aplicacao neste ciclo"
-revisoes_de_ancora:
-  - registro: auditoria-2026-10-08-integralidade-frontend
-    caminhos:
-      - frontend/src/components/simulator/panels/CfrRegretPanel.tsx
-    parecer: >-
-      Revisado em 2026-10-31. Otimizacao do painel CFR e do worker off-thread para modelagem matematica rigorosa de Holdem, batching de iteracoes e integracao com TimesFM.
-  - registro: handoff-2026-10-08-remediacao-e-evolucao-frontend
-    caminhos:
-      - frontend/src/components/simulator/panels/CfrRegretPanel.tsx
-    parecer: >-
-      Revisado em 2026-10-31. Otimizacao do painel CFR e do worker off-thread para modelagem matematica rigorosa de Holdem, batching de iteracoes e integracao com TimesFM.
-  - registro: registro-2026-10-08-auditoria-e-evolucao-frontend
-    caminhos:
-      - frontend/src/components/simulator/panels/CfrRegretPanel.tsx
-    parecer: >-
-      Revisado em 2026-10-31. Otimizacao do painel CFR e do worker off-thread para modelagem matematica rigorosa de Holdem, batching de iteracoes e integracao com TimesFM.
 ---
 
 # REGISTRO: Remediacao Matematica do Motor CFR e Otimizacao Global de Recursos

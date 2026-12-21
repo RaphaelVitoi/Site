@@ -33,41 +33,6 @@ pendencias:
       por tipo de documento, ou aceitar a divida declarada.
     dono: Tier 0
     prazo: "2026-11-27"
-revisoes_de_ancora:
-  - registro: taxonomia-canonica-de-documentacao-e-relatorios
-    caminhos: [scripts/ops/record_gate.py]
-    parecer: >-
-      Revisto: a mudanca no portao e de apresentacao do digest de nao vigentes
-      (agora nomeia cada registro e nao trunca motivo com parenteses). O
-      criterio de bloqueio nao mudou -- VIGENTE continua exigindo revisao.
-  - registro: handoff-2026-08-29-quatro-pendencias-e-o-que-elas-eram
-    caminhos: [scripts/ops/record_gate.py]
-    parecer: >-
-      Revisto: mesma mudanca de digest acima; sem alteracao na semantica de
-      ancora, pendencias ou bloqueio.
-  - registro: interludio-2026-08-28-concorrencia-e-isolamento
-    caminhos: [scripts/ops/record_gate.py]
-    parecer: >-
-      Revisto: o portao continua lido do indice num unico processo; a edicao
-      tocou apenas _resumir_nao_vigentes, sem efeito na leitura do corpus.
-  - registro: plano-2b-painel-de-estado
-    caminhos: [scripts/ops/record_gate.py]
-    parecer: >-
-      Revisto: mudanca restrita a impressao de avisos; nenhuma superficie de
-      estado, painel ou telemetria foi tocada.
-  - registro: registro-2026-08-29-o-portao-le-o-indice
-    caminhos: [scripts/ops/record_gate.py]
-    parecer: >-
-      Revisto: invariante central preservado -- o portao segue recalculando via
-      record_index.avaliar_registro/estado_de; nada do que o registro atesta foi
-      alterado.
-  - registro: registro-2026-09-19-refatoracao-sonar-python-e-icm
-    caminhos: [scripts/ops/record_gate.py, scripts/ops/saude_da_malha.py]
-    parecer: >-
-      Revisto: em saude_da_malha o sinal de lastro atrasado passou a emitir
-      somente com >=2 dias de atraso (1 dia e o estado esperado antes das
-      23:59); ausencia, JSON corrompido, auditoria parada e tarefa desabilitada
-      seguem graves. Em record_gate, apenas o digest de nao vigentes mudou.
 verificado:
   - "pytest tests/test_saude_da_malha.py tests/test_record_index.py -q: 67
     passed, zero warnings"

@@ -41,28 +41,6 @@ pendencias:
     dono: Codex e Tier 0
     prazo: 2026-09-30
 pendencias_resolvidas: []
-revisoes_de_ancora:
-  - registro: taxonomia-canonica-de-documentacao-e-relatorios
-    caminhos: [CLAUDE.md]
-    parecer: A adicao da regra de cooperacao do Tier 1 nao altera a taxonomia de diretorios, frontmatter ou portoes documentais; a especificacao permanece vigente.
-  - registro: auditoria-2026-09-12-proveniencia-executavel-do-feedback
-    caminhos: [CLAUDE.md]
-    parecer: A regra nova remete ao catalogo de identidade e nao modifica escritor, validador, escala ou proveniencia do feedback; a auditoria mantem seu alcance original.
-  - registro: checkpoint-2026-06-14-infrastructure-hardening
-    caminhos: [CLAUDE.md]
-    parecer: O checkpoint descreve estado historico de junho. A regra aditiva de compartilhamento nao altera seus fatos situados no tempo nem promove suas contagens antigas a estado atual.
-  - registro: handoff-2026-09-12-reconciliacao-calibracao-e-proveniencia
-    caminhos: [CLAUDE.md]
-    parecer: A governanca acrescenta compartilhamento de recursos entre condutores; o contrato de feedback e identidade tratado nesse handoff permanece igual.
-  - registro: registro-2026-09-19-refatoracao-sonar-python-e-icm
-    caminhos: [scripts/ops/suite_verde.py]
-    parecer: A suite agora limita workers pela RAM e serializa chamadas concorrentes, preservando a mesma selecao de testes e o contrato de cache pela arvore; o registro anterior de refatoracao Sonar continua historicamente valido.
-  - registro: relatorio-2026-06-16-auditoria-e-harmonizacao-v8-gold
-    caminhos: [CLAUDE.md]
-    parecer: O relatorio e historico de junho e sua descricao de infraestrutura nao e reinterpretada como medicao presente pela regra nova de cooperacao.
-  - registro: handoff-2026-09-23-nucleo-mcp-curadoria-codex
-    caminhos: [.mcp.json]
-    parecer: Revisao do proprio registro em 2026-12-18 - o command do nexus-bridge passou de `uv` ao caminho absoluto de uv.exe e o formato do arquivo foi restaurado; nenhuma conclusao desta curadoria MCP muda.
 ---
 
 # Handoff — nucleo compartilhado e curadoria do Codex

@@ -28,15 +28,6 @@ config_medida:
   branch: master
   host: Windows 11 Pro 10.0.26300
   data_das_medicoes: 2026-11-14
-revisoes_de_ancora:
-  - registro: handoff-2026-11-14-evolucao-skill-impacto-e-calibracao
-    caminhos:
-      - reports/agent-calibration/feedback-ledger.jsonl
-      - reports/agent-calibration/daily/2026-11-14.json
-      - reports/agent-calibration/daily/2026-11-14.md
-      - memory/feedback/feedback_20261114_meta_agente_zoom_out.md
-    parecer:
-      "Revisado apos feedback seq 92 (sessao a3cc9ace) e homologacao da calibracao seq 93 (0fa6509e-06cd-4a03-b2b0-bceebbfce686), que fecham o ciclo aberto apos seq 89."
 verificado:
   - "cadeia SHA-256 do ledger integra em pwsh 7+ -- 94 registros, tail_hash dd453b98159300d2348f6058b66dd68e8b130e56857ae0be0df626f1105a671e"
   - "quorum de 3 sessoes distintas elegiveis confirmado pre-calibracao (0549537c, 2d6c9a22, a3cc9ace; score_mean 9.50, 0 excluidos)"

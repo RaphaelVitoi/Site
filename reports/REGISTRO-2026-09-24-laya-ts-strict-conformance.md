@@ -26,13 +26,6 @@ verificado:
   - "record-gate: pre-flight record_gate.py verificado e aprovado"
 nao_verificado:
   - "execucao em CI remoto do GitHub Actions (validado hermeticamente em ambiente local)"
-revisoes_de_ancora:
-  - registro: registro-2026-09-24-laya-gpu-homologacao-e-solver-bridge
-    caminhos:
-      - frontend/src/lib/laya.ts
-    parecer: >-
-      Revisado. Adequacao estrita de tipagem TypeScript (TS4111 noPropertyAccessFromIndexSignature)
-      em adaptForSolverClient e adaptFromSolverResponse para garantir 100% de sucesso no build de producao Next.js.
 ---
 
 # REGISTRO DE CONFORMIDADE TYPESCRIPT ESTRITO DO ADAPTADOR LAYA S1

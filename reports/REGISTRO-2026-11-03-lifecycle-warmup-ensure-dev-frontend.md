@@ -40,15 +40,6 @@ verificado:
   - git diff --check limpo
 nao_verificado:
   - Inicializacao de cold start a partir de porta 3000 livre com npm run dev em ambiente sem frontend ativo
-revisoes_de_ancora:
-- registro: registro-2026-10-08-skill-sota-server-lifecycle-warmup
-  caminhos:
-  - scripts/ops/Invoke-SotaServerLifecycle.ps1
-  parecer: Revisado em 2026-11-03. Warmup ampliado com /api/auth/csrf e /api/auth/session, drenagem TCP e delegacao ao ensure-dev-frontend.
-- registro: registro-2026-10-31-estabilizacao-lifecycle-warmup-turbopack
-  caminhos:
-  - scripts/ops/Invoke-SotaServerLifecycle.ps1
-  parecer: Revisado em 2026-11-03. Warmup ampliado com /api/auth/csrf e /api/auth/session, drenagem TCP e delegacao ao ensure-dev-frontend.
 ---
 
 # Registro: Lifecycle Warmup, ensure-dev-frontend e Saneamento de Auditoria Backend

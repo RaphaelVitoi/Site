@@ -40,25 +40,6 @@ verificado:
     eslint e tsc --noEmit executados com zero erros no frontend.
 nao_verificado:
   - nenhuma verificacao omitida no escopo do frontend.
-revisoes_de_ancora:
-  - registro: auditoria-2026-08-31-integridade-e-integracao-antigravity
-    caminhos:
-      - frontend/src/content/editorialRegistry.ts
-    parecer: >
-      Promocao da entrada para published e public apos criacao da rota dedicada.
-      A integridade estrutural do catalogo e o contrato de fontes permanecem intactos.
-  - registro: registro-2026-09-11-teoria-sota-e-saneamento-multimodal
-    caminhos:
-      - frontend/src/constants/routes.ts
-    parecer: >
-      Inclusao puramente cumulativa da constante GENEALOGIA_SOLVERS no objeto ROUTES.LIBRARY
-      sem alterar rotas preexistentes. Typecheck aprovado.
-  - registro: registro-2026-09-12-ativacao-solvers-teoria-dos-jogos-e-multiway-pmev
-    caminhos:
-      - frontend/src/content/editorialRegistry.ts
-    parecer: >
-      Concretizacao da publicacao publica do artigo criado na sessao anterior,
-      apontando agora para sua respectiva rota dedicada na Biblioteca SOTA.
 ---
 
 # Publicacao Dedicada do Artigo Genealogia dos Solvers na Biblioteca SOTA

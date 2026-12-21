@@ -57,27 +57,6 @@ pendencias_resolvidas:
   - pend-2026-09-13-frontend-src-projects
   - pend-2026-09-16-branch-local-submodule-ownership
   - pend-2026-09-17-evidencia-fora-de-fixtures
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-12-proveniencia-executavel-do-feedback
-    caminhos:
-      - CLAUDE.md
-    parecer: "A unica alteracao no CLAUDE.md e o ultimo paragrafo da secao 8.1.1 (barreira de hooks). A proveniencia executavel do feedback vive na secao 8.3, que nao foi tocada; o que este registro atesta segue valido."
-  - registro: checkpoint-2026-06-14-infrastructure-hardening
-    caminhos:
-      - CLAUDE.md
-    parecer: "Alteracao restrita a secao 8.1.1: troca a barreira de hooks que nao existia pelo estado medido e registra o interceptador de reincidencia. Nao toca a infraestrutura nem a paridade de governanca que este checkpoint registra."
-  - registro: handoff-2026-09-12-reconciliacao-calibracao-e-proveniencia
-    caminhos:
-      - CLAUDE.md
-    parecer: "Nenhuma regra de calibracao, portao de suficiencia ou proveniencia da secao 8.3 mudou. A alteracao e so o paragrafo final da secao 8.1.1, sobre hooks."
-  - registro: relatorio-2026-06-16-auditoria-e-harmonizacao-v8-gold
-    caminhos:
-      - CLAUDE.md
-    parecer: "Alteracao restrita a secao 8.1.1, sobre a barreira de hooks. A harmonizacao V8.0 GOLD auditada por este relatorio nao depende desse paragrafo."
-  - registro: taxonomia-canonica-de-documentacao-e-relatorios
-    caminhos:
-      - CLAUDE.md
-    parecer: "A taxonomia de relatorios, documentacao e memoria (secao 9) nao mudou. A alteracao e o paragrafo final da secao 8.1.1, sobre hooks."
 ---
 
 # Interceptador silencioso, correção sobre o par 2, e Dream-RSI sem consumidor

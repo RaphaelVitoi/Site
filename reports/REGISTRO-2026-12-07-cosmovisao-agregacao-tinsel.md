@@ -27,27 +27,6 @@ verificado:
 nao_verificado:
   - suite completa e portoes reais de pre-commit (executam no commit, sob
     demanda do Tier 0)
-revisoes_de_ancora:
-  - registro: auditoria-2026-11-09-governanca-contexto-memoria-routing-cosmovisao
-    caminhos:
-    - .claude/GOVERNANCA/COSMOVISAO.md
-    parecer: "Contribuicao espontanea de agente na Secao X da COSMOVISAO (espaco sancionado de agregacao), sem alterar texto fundacional existente; postura perante documentos fundacionais depositada na memoria e no SOUL do condutor."
-  - registro: handoff-2026-12-01-cosmovisao-modus-operandi-skills-hygiene
-    caminhos:
-    - .claude/GOVERNANCA/COSMOVISAO.md
-    parecer: "Contribuicao espontanea de agente na Secao X da COSMOVISAO (espaco sancionado de agregacao), sem alterar texto fundacional existente; postura perante documentos fundacionais depositada na memoria e no SOUL do condutor."
-  - registro: registro-2026-11-09-saneamento-governanca-memoria-e-contexto-auditado
-    caminhos:
-    - .claude/GOVERNANCA/COSMOVISAO.md
-    parecer: "Contribuicao espontanea de agente na Secao X da COSMOVISAO (espaco sancionado de agregacao), sem alterar texto fundacional existente; postura perante documentos fundacionais depositada na memoria e no SOUL do condutor."
-  - registro: registro-2026-11-29-files-hub-crud-viewers-busca-e-scrollbar
-    caminhos:
-    - .claude/GOVERNANCA/COSMOVISAO.md
-    parecer: "Contribuicao espontanea de agente na Secao X da COSMOVISAO (espaco sancionado de agregacao), sem alterar texto fundacional existente; postura perante documentos fundacionais depositada na memoria e no SOUL do condutor."
-  - registro: registro-2026-12-05-bump-deps-knip-otel-openai-schemathesis
-    caminhos:
-    - .claude/GOVERNANCA/COSMOVISAO.md
-    parecer: "Contribuicao espontanea de agente na Secao X da COSMOVISAO (espaco sancionado de agregacao), sem alterar texto fundacional existente; postura perante documentos fundacionais depositada na memoria e no SOUL do condutor."
 ---
 
 # REGISTRO 2026-12-07 — Agregação espontânea à COSMOVISAO (§X)

@@ -31,19 +31,6 @@ caminhos:
   - reports/REGISTRO-2026-09-18-migracao-rp-canonico.md
   - reports/REGISTRO-2026-09-23-evolucao-pendencias-laya-e-tarefas.md
   - reports/VALIDACAO-2026-09-07-findings-do-astra-contra-o-codigo.md
-revisoes_de_ancora:
-  - registro: handoff-2026-09-23-auditoria-frontend-backend-e-laya
-    caminhos:
-      - reports/REGISTRO-2026-09-23-evolucao-pendencias-laya-e-tarefas.md
-    parecer: 'Reconciliacao SOTA: adicao do commit introdutorio e preservacao historica do relatorio.'
-  - registro: registro-2026-09-18-migracao-rp-canonico
-    caminhos:
-      - reports/REGISTRO-2026-09-18-migracao-rp-canonico.md
-    parecer: 'Reconciliacao SOTA: adicao do commit introdutorio 7d2157e6 e manutencao da ancora de proveniencia.'
-  - registro: handoff-2026-09-07-preludio-fechado-e-abertura-direta-em-pmev
-    caminhos:
-      - reports/VALIDACAO-2026-09-07-findings-do-astra-contra-o-codigo.md
-    parecer: 'Reconciliacao SOTA: adicao de commit introdutorio e congelamento de config_medida historica.'
 verificado:
   - 'Saneamento integral dos 10 avisos de registros historicos SUSPEITO sem ancora de commit'
   - 'Adicao de commit introdutorio comprovado ancestral do HEAD para os 10 registros passados'

@@ -10,14 +10,6 @@ classes: [interno, medido, qualidade, frontend, interface, operacao]
 caminhos:
   - frontend/src/components/simulator/workers/icm.worker.ts
   - reports/REGISTRO-2026-09-18-harmonizacao-icm-worker-webpage.md
-revisoes_de_ancora:
-  - registro: registro-2026-09-18-refinamento-sota-montecarlo-icm
-    caminhos:
-      - frontend/src/components/simulator/workers/icm.worker.ts
-    parecer: >
-      Multiplexacao transparente de mensagens no icm.worker.ts, restaurando suporte
-      a IcmTableRequest da UI (useIcmCalculations/EquityCalculator) e mantendo
-      simultaneamente o suporte a IcmWorkerRequest do IcmWorkerPool.
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master

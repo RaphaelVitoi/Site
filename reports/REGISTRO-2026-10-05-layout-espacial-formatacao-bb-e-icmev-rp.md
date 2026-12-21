@@ -16,34 +16,6 @@ caminhos:
   - frontend/src/components/ui/layout/SotaMarkdown.tsx
   - frontend/src/tests/simulator/masterTableAndSpatialControls.test.tsx
   - reports/REGISTRO-2026-10-05-layout-espacial-formatacao-bb-e-icmev-rp.md
-revisoes_de_ancora:
-  - registro: auditoria-2026-10-02-frontend-sota-subagents
-    caminhos:
-      - frontend/src/components/simulator/hooks/useMasterSpotLogic.ts
-      - frontend/src/components/simulator/hooks/useQuantumEngine.ts
-    parecer: >-
-      Revisado em 2026-10-05. Os hooks useMasterSpotLogic e useQuantumEngine
-      tiveram o predicado isBaseline corrigido para verificar exclusivamente
-      o id do cenario (scenario.id === 'chipev') em vez da categoria inteira,
-      preservando o Risk Premium positivo e genuino do cenario icmev-puro
-      sem alterar as demais rotinas quanticas ou dependencias de hooks.
-  - registro: handoff-2026-10-02-frontend-sota-harmonizacao
-    caminhos:
-      - frontend/src/components/simulator/hooks/useMasterSpotLogic.ts
-      - frontend/src/components/simulator/hooks/useQuantumEngine.ts
-    parecer: >-
-      Revisado em 2026-10-05. A correcao em useMasterSpotLogic e useQuantumEngine
-      restaura o calculo de Risk Premium tradicional para cenarios de categoria
-      baseline que possuam estrutura de premiacao (como o ICMev puro), mantendo
-      a integridade de renderizacao e contratos estabelecidos.
-  - registro: 2026-09-22-auditoria-frontend-4-itens
-    caminhos:
-      - frontend/src/components/ui/layout/SotaMarkdown.tsx
-    parecer: >-
-      Revisado em 2026-10-05. O componente SotaMarkdown recebeu normalizacao
-      preventiva de regex para converter tags HTML residuais (strong, b, em, i)
-      em marcadores Markdown validos antes do parsing, evitando que codigo HTML
-      vaze para o DOM como texto puro sem alterar os contratos de seguranca.
 config_medida:
   congelada_em: '2026-10-05'
   raiz: C:/Users/rapha/.gemini/Site

@@ -17,30 +17,6 @@ referencias_nao_resolviveis:
   # decisao do Tier 0, depois de o recorte do fingerprint torna-la inerte para o
   # portao. O caminho e citado para dizer que sumiu, nao para apontar.
   - frontend/src/tests/simulator/__d5probe.test.ts
-revisoes_de_ancora:
-- registro: registro-2026-09-04-lighthouse-certificado-e-o-certificado-que-nao-viajava
-  caminhos: [reports/cwv/latest_lighthouse_production.json]
-  parecer: >-
-    Aquele registro existe para que o certificado VIAJE -- seja versionado em vez
-    de local. Esta atualizacao e o comportamento prescrito por ele: o fingerprint
-    expirou e recertifiquei. Veredito identico ao dele: TBT 0 ms, CLS 0, score
-    1.0, exit 0. LCP 400.27 ms, dentro dos mesmos limiares.
-- registro: registro-2026-09-08-contraste-icmev-chipev-executado
-  caminhos: [reports/cwv/latest_lighthouse_production.json]
-  parecer: >-
-    E o registro desta mesma sessao, e ele ancora o certificado apenas como
-    prova de que o contraste foi verificado sob TBT zerado. A propriedade segue
-    intacta nesta recertificacao -- TBT 0 ms, exit 0 --, e nenhum dos oito
-    achados do contraste depende do valor de LCP, que e o unico que mudou
-    (377.72 -> 400.27 ms, ambos com 5x de margem contra o teto).
-- registro: registro-2026-09-07-certificacao-tbt-e-zero-warnings-cwv
-  caminhos: [reports/cwv/latest_lighthouse_production.json]
-  parecer: >-
-    Aquele registro ancora o certificado pelo TBT zerado e pela ausencia de
-    warnings; as duas propriedades seguem verdadeiras nesta 13a execucao. Este
-    handoff nao muda limiar nem instrumento -- so mede que o TBT segue 0 e
-    documenta que o GATILHO de recertificacao dispara por arquivo que nao entra
-    no bundle.
 config_medida:
   congelada_em: '2026-11-13'
   raiz: C:/Users/rapha/.gemini/Site

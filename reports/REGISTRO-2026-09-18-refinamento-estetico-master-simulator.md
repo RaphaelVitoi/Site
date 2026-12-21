@@ -15,14 +15,6 @@ caminhos:
   - frontend/src/styles/fontawesome/manifest.json
   - frontend/src/styles/fontawesome/fontawesome-subset.css
   - frontend/src/styles/fontawesome/fa-solid-900.woff2
-revisoes_de_ancora:
-  - registro: registro-2026-09-11-teoria-sota-e-saneamento-multimodal
-    caminhos:
-      - frontend/src/components/simulator/panels/NashPanel.tsx
-    parecer: >-
-      Refinamento ergonomico do painel de frequencias ICM Quantum -- reducao de padding global
-      excessivo, isolamento de acoes IP e OOP em cards com bordas semanticas e resolucao
-      de corte horizontal de dados.
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master

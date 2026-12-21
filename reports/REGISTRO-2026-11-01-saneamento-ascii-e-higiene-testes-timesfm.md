@@ -11,19 +11,6 @@ caminhos:
   - tests/conftest.py
   - tests/test_timesfm_engine.py
   - reports/REGISTRO-2026-11-01-saneamento-ascii-e-higiene-testes-timesfm.md
-revisoes_de_ancora:
-  - registro: registro-2026-10-19-verificacao-neural-timesfm-e-evolucao-ecossistema
-    caminhos:
-      - tests/test_timesfm_engine.py
-    parecer: >-
-      Revisado em 2026-11-01. Removido import os redundante e aplicada sanitizacao
-      Pure ASCII na mensagem de skip de teste isolado no Windows sem alterar a logica.
-  - registro: registro-2026-10-26-saneamento-tipagem-linters-e-reconciliacao-de-ancoras
-    caminhos:
-      - tests/test_timesfm_engine.py
-    parecer: >-
-      Revisado em 2026-11-01. Mantida a conformidade de tipagem estrita e linters
-      apos limpeza de importacao redundante em test_timesfm_engine.py.
 config_medida:
   congelada_em: '2026-11-01'
   raiz: C:/Users/rapha/.gemini/Site

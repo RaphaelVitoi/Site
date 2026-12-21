@@ -41,24 +41,6 @@ nao_verificado:
   - >-
     Ambiente Linux de producao, visto que a execucao e operacao dos named pipes
     foram validadas no ambiente nativo Windows do operador.
-revisoes_de_ancora:
-  - registro: registro-2026-09-03-saneamento-regras-instrucoes-e-contexto-sota-v8-gold
-    caminhos:
-      - scripts/ops/datacloud_mcp_proxy.js
-    parecer: >-
-      Revisado e mantido valido. A correcao em scripts/ops/datacloud_mcp_proxy.js
-      preserva integralmente a especificacao de resiliencia JSON-RPC do MCP,
-      erradica o fork-bomb de retries ($2^N$), implementa guarda atomica contra
-      chamadas concorrentes, backoff exponencial e formatacao canonica do pipe
-      Windows sem corrupcao de caminhos.
-  - registro: registro-2026-09-04-higienizacao-memoria-e-harmonizacao-fractal
-    caminhos:
-      - scripts/ops/datacloud_mcp_proxy.js
-    parecer: >-
-      Revisado e mantido valido. A correcao aprofunda e consolida a higienizacao
-      de memoria iniciada no registro anterior: elimina a duplicacao de eventos
-      de retry entre error e close e fixa consumo constante de RSS em ~35 MB,
-      erradicando por completo o erro exit status 134.
 ---
 
 # Registro: Correcao do Erro Exit Status 134 nos Servidores MCP notebooks e visualization

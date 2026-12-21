@@ -28,17 +28,6 @@ verificado:
   - "testes-unitarios: 48 testes unitarios em test_cli_nexus.py e test_dashboard_notifications.py executados com 100% de sucesso"
 nao_verificado:
   - "inferencia em GPU fisica NVIDIA (ambiente local opera em modo CPU override)"
-revisoes_de_ancora:
-  - registro: registro-2026-09-19-refatoracao-sonar-python-e-icm
-    caminhos:
-      - scripts/cli/nexus.py
-    parecer: >-
-      Revisado. Ajustes operacionais e ergonomicos no painel do CEO Dashboard (rotulagem factual de VRAM em CPU mode, estilizacao dinamica de saude e inclusao dos atalhos simetricos [A] e [P]). A logica central de mensageria, filas SQLite e subcomandos operacionais foi preservada e validada por testes unitarios.
-  - registro: registro-2026-09-19-warning-sem-backtracking
-    caminhos:
-      - scripts/cli/nexus.py
-    parecer: >-
-      Revisado. A inclusao dos atalhos [A] e [P] e refinamentos visuais do painel nao impactam nem alteram as rotinas de parsing de warnings ou contagem de erros de subprocessos. Blindagem sem backtracking preservada.
 referencias_nao_resolviveis:
   - scripts/cli/nexus.py
   - tests/test_dashboard_notifications.py

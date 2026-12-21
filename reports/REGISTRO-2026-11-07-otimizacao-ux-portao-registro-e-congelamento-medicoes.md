@@ -31,15 +31,6 @@ caminhos:
   - reports/REGISTRO-2026-11-03-otimizacao-agentes-watchdog-e-calibracao.md
   - reports/REGISTRO-2026-11-03-remediacao-dependabot-pypdf-pyasn1-minimatch.md
   - reports/REGISTRO-2026-11-04-otimizacao-layout-header-e-elevacao-dependencias.md
-revisoes_de_ancora:
-  - registro: taxonomia-canonica-de-documentacao-e-relatorios
-    caminhos:
-      - scripts/ops/record_gate.py
-    parecer: 'Otimizacao UX na exibicao de avisos e reducao de complexidade cognitiva SonarLint S3776 preservando contrato de verificacao.'
-  - registro: registro-2026-09-19-refatoracao-sonar-python-e-icm
-    caminhos:
-      - scripts/ops/record_gate.py
-    parecer: 'Otimizacao UX na exibicao de avisos e reducao de complexidade cognitiva SonarLint S3776 preservando contrato de verificacao.'
 verificado:
   - 'Otimizacao de UX em scripts/ops/record_gate.py com sumarizacao executiva de avisos nao vigentes quando > 5'
   - 'Refatoracao modular com extracao de helpers (_imprimir_avisos, _resumir_nao_vigentes, _imprimir_erros) sanando SonarLint S3776'

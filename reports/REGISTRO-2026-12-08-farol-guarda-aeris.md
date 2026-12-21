@@ -34,31 +34,6 @@ nao_verificado:
     pos-clique e acessibilidade completa seguem residuos nomeados do veredito
   - automacao das 23:30 registrada e ativa (id e59d7db1) -- primeira execucao
     agendada de hoje ainda nao ocorreu nesta medicao
-revisoes_de_ancora:
-  - registro: registro-2026-10-19-refinamento-sota-frontend-header-layout-e-surface
-    caminhos:
-    - frontend/src/components/ui/layout/HeaderAuthAction.tsx
-    parecer: "Correcao minima do SAIR no HeaderAuthAction (1 linha, gateada e revalidada) e secao de guarda do Aeris na skill fractal-delegation (2026-12-08); mudancas aditivas sob gate, nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-12-08-criterio-skill-metacognicao
-    caminhos:
-    - .agents/skills/fractal-delegation/SKILL.md
-    parecer: "Correcao minima do SAIR no HeaderAuthAction (1 linha, gateada e revalidada) e secao de guarda do Aeris na skill fractal-delegation (2026-12-08); mudancas aditivas sob gate, nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-12-08-emenda-e-tier1-orca
-    caminhos:
-    - .agents/skills/fractal-delegation/SKILL.md
-    parecer: "Correcao minima do SAIR no HeaderAuthAction (1 linha, gateada e revalidada) e secao de guarda do Aeris na skill fractal-delegation (2026-12-08); mudancas aditivas sob gate, nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-12-08-ritual-2330-aeris
-    caminhos:
-    - .agents/skills/fractal-delegation/SKILL.md
-    parecer: "Correcao minima do SAIR no HeaderAuthAction (1 linha, gateada e revalidada) e secao de guarda do Aeris na skill fractal-delegation (2026-12-08); mudancas aditivas sob gate, nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-12-08-skill-fractal-delegation
-    caminhos:
-    - .agents/skills/fractal-delegation/SKILL.md
-    parecer: "Correcao minima do SAIR no HeaderAuthAction (1 linha, gateada e revalidada) e secao de guarda do Aeris na skill fractal-delegation (2026-12-08); mudancas aditivas sob gate, nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-12-08-snapshot-saude-e-paralelismo
-    caminhos:
-    - .agents/skills/fractal-delegation/SKILL.md
-    parecer: "Correcao minima do SAIR no HeaderAuthAction (1 linha, gateada e revalidada) e secao de guarda do Aeris na skill fractal-delegation (2026-12-08); mudancas aditivas sob gate, nenhuma declaracao anterior invalidada."
 ---
 
 # REGISTRO 2026-12-08 — Operação Farol e gatilho de guarda do Aeris

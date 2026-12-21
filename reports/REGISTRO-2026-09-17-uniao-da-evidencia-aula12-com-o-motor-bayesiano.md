@@ -46,16 +46,6 @@ pendencias:
     o_que: Ligar os demais nos do bayesianRangeEngine a ponte de evidencia, um par por vez
     dono: Tier 0
     prazo: 2026-10-17
-revisoes_de_ancora:
-  - registro: registro-2026-09-17-spot-aula12-filtragem-e-indiferenca-nash
-    caminhos:
-      - frontend/src/lib/bayesianRangeEngine.ts
-      - frontend/src/tests/simulator/bayesianRangeEngine.test.ts
-    parecer: "Harmonizacao e conexao do motor bayesiano com a evidencia canonica da Aula 1.2 sem duplicacao."
-  - registro: taxonomia-canonica-de-documentacao-e-relatorios
-    caminhos:
-      - scripts/ops/record_gate.py
-    parecer: "Adicao de hook acessorio de saude da malha ao record_gate sem alteracao na taxonomia."
 ---
 
 # União da evidência da Aula 1.2 com o motor bayesiano

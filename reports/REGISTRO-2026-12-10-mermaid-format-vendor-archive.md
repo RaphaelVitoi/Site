@@ -26,14 +26,6 @@ nao_verificado:
     fora de ~/.vscode/extensions; medicao depende da proxima abertura apos
     reload)"
   - "CI remoto do push"
-revisoes_de_ancora:
-  - registro: "registro-2026-09-13-otimizacoes-helpers-antientropia-e-feedback"
-    caminhos:
-      - ".prettierignore"
-    parecer:
-      ".agents/skills_archive/ adicionado ao .prettierignore espelhando
-      .gitignore:264 e .markdownlintignore:51-52; protecoes existentes
-      (.pytest_cache/, .ruff_cache/, AGENTS.md, CLAUDE.md) preservadas intactas."
 ---
 
 # REGISTRO — Diagnósticos mermaid-format em vendor arquivado (chromium-bidi)

@@ -16,20 +16,6 @@ nao_verificado: nenhuma mudanca de comportamento — apenas comentario e rotulo 
 caminhos:
 - httpmesh/bridge.py
 - data/governance_operators.json
-revisoes_de_ancora:
-- registro: registro-2026-12-16-arbitragem-do-limiar-de-transbordo
-  caminhos:
-  - data/governance_operators.json
-  parecer: 'Renomeacao da chave da medicao historica para descida_com_limiar_desligado, explicitando que o limiar 0 era o estado anterior a arbitragem. O bloco arbitragem_do_limiar_2026_12_16, o default 40 e todos os numeros medidos permanecem intactos.'
-- registro: registro-2026-12-16-barramento-autopoietico-e-revisao-de-ancoras
-  caminhos:
-  - httpmesh/bridge.py
-  parecer: 'Aponte aditivo de comentario no bloco de observabilidade. Rotas, contrato de handle_descend agregando backends reais e loop de retroalimentacao no LanceDB permanecem identicos; nenhuma logica ancorada foi alterada.'
-- registro: registro-2026-12-16-backend-honesto-e-assinatura-do-manifesto
-  caminhos:
-  - httpmesh/bridge.py
-  - data/governance_operators.json
-  parecer: 'O comentario deixou de afirmar que o default do limiar e 0 (passou a ser 40). A medicao historica com limiar 0 foi renomeada para explicar que descreve o estado anterior a arbitragem, sem reescrever seus numeros. A correcao de assinatura e de backend honesto segue valida.'
 ---
 
 # 2026-12-16 — Comentário de backend coerente

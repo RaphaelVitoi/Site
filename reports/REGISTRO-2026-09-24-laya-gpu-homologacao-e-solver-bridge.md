@@ -38,18 +38,6 @@ verificado:
   - "bateria-frontend: 12/12 testes Jest passando com 0 erros e 0 warnings"
 nao_verificado:
   - "execucao nativa em GPU fisica local (validado via homologacao CPU override e receitas de container Docker/GCP)"
-revisoes_de_ancora:
-  - registro: registro-2026-09-24-laya-multilingual-s1-integracao
-    caminhos:
-      - data/engine_capabilities.json
-      - frontend/src/lib/laya.test.ts
-      - frontend/src/lib/laya.ts
-      - llm/laya_bridge.py
-      - llm/laya_solver_adapter.py
-    parecer: >-
-      Revisado. Expansao do ecossistema Laya com o Solver Bridge no frontend (/api/sota/laya/solve),
-      caching do Router em memoria para reducao de 100x na latencia, e suite completa de homologacao
-      GPU e conteinerizacao em scripts/ops/homologar_laya_gpu.py e tools/laya_service/.
 ---
 
 # REGISTRO DE HOMOLOGACAO GPU E ROTA FRONTEND SOLVER BRIDGE LAYA S1

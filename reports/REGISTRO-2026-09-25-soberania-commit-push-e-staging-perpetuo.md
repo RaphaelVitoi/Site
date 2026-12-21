@@ -32,12 +32,7 @@ verificado:
   - "suite-verde-otimizada: Cache da arvore de testes validado via python scripts/ops/suite_verde.py, garantindo zero repeticao e pre-push instantaneo"
 nao_verificado:
   - "nenhuma verificacao omitida"
-revisoes_de_ancora:
-  - registro: registro-2026-09-25-soberania-commit-push-e-staging-perpetuo
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado e mantido valido. O protocolo v8.0 Gold permanece com plena autoridade piramidal, incorporando a governanca refinada de ciclo git. Revisado em 2026-09-29; diff desta revisada: +290/-259.
+
 
 ---
 

@@ -40,26 +40,6 @@ nao_verificado:
   - os sete alertas Dependabot remotos nao foram classificados por metadados concretos nesta sessao
   - a resposta humana ao ticket GitHub #4716843 ainda nao foi recebida
 supersede: null
-revisoes_de_ancora:
-  - registro: auditoria-2026-08-30-coderabbit-resolucao-e-integridade
-    caminhos:
-      - .claude/agent-memory/chico/HANDOFF_LATEST.md
-      - .claude/agent-memory/chico/MEMORY.md
-    parecer: A memoria central foi substituida por um handoff atual; as conclusoes do registro de 2026-08-30 permanecem historicas e nao sao reclassificadas.
-  - registro: handoff-2026-08-30-auditoria-malha-agentica-e-trava-de-lfs
-    caminhos:
-      - .claude/agent-memory/chico/MEMORY.md
-    parecer: A memoria recebeu uma regra posterior de prioridade; a evidencia de malha e LFS permanece vinculada a sua janela de medicao original.
-  - registro: handoff-2026-08-30-resolucao-coderabbit-linters-e-malha-sota
-    caminhos:
-      - .claude/agent-memory/chico/HANDOFF_LATEST.md
-      - .claude/agent-memory/chico/MEMORY.md
-    parecer: A referencia de memoria foi atualizada para continuidade PMev; as correcoes de CodeRabbit e linters nao foram alteradas por esta revisao.
-  - registro: relatorio-handoff-20260830-teoria-dos-jogos-pmev-sota-v8-gold
-    caminhos:
-      - .claude/agent-memory/chico/HANDOFF_LATEST.md
-      - .claude/agent-memory/chico/MEMORY.md
-    parecer: O handoff atual sucede a memoria operacional sem converter alegacoes teoricas historicas em validacao empirica nova.
 ---
 
 # Auditoria oficial da sessão — prioridade, execução e continuidade

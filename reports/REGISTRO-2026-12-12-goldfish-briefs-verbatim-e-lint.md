@@ -47,16 +47,6 @@ nao_verificado:
   - "regeneracao feita por script ad-hoc em TEMP do harness (nao versionado):
     proxima sincronizacao verbatim+lint exige recriar o procedimento"
   - "diagnosticos de IDE ate re-scan pos-pull; CI pos-push em watch"
-revisoes_de_ancora:
-  - registro: "registro-2026-12-12-laya-060-migracao-e-saneamento-lint"
-    caminhos:
-      - ".claude/goldfish/modus-operandi-codebase.md"
-    parecer:
-      "Revisado contra o diff: o brief codebase e regenerado com o verbatim
-      atual do MODUS_OPERANDI.md (documento enxuto pos-rotacao de 2026-12-05) e
-      segue lint zero; as afirmacoes factuais do registro anterior (migracao
-      laya 0.6.0, S3776, medicoes) nao dependem do conteudo embutido do brief e
-      permanecem validas."
 ---
 
 # Briefs Goldfish — verbatim regenerado + lint zero (2026-12-12)

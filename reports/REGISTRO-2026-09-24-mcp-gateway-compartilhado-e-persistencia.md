@@ -27,38 +27,6 @@ verificado:
   - "revisoes-de-ancora: 5 ancoras do CLAUDE.md reconciliadas com parecer formal puro ASCII"
 nao_verificado:
   - "execucao em CI remoto do GitHub Actions (validado em runtime local)"
-revisoes_de_ancora:
-  - registro: taxonomia-canonica-de-documentacao-e-relatorios
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado e mantido valido. A alteracao no CLAUDE.md e aditiva na secao 8.0,
-      referenciando explicitamente a arquitetura do Gateway MCP compartilhado nas portas 8933 e 8931,
-      sem alterar estruturas taxonomicas ou contratos do projeto.
-  - registro: auditoria-2026-09-12-proveniencia-executavel-do-feedback
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado e mantido valido. A nota de arquitetura MCP em CLAUDE.md nao afeta o subsistema de
-      feedback, proveniencia ou metricas de calibracao da secao 8.3.
-  - registro: checkpoint-2026-06-14-infrastructure-hardening
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado e mantido valido. O endurecimento de infraestrutura historico e preservado; a adicao
-      ao CLAUDE.md apenas explicita os barramentos de conexao do Gateway compartilhado.
-  - registro: handoff-2026-09-12-reconciliacao-calibracao-e-proveniencia
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado e mantido valido. Nenhuma diretriz de handoff precedente e quebrada ou modificada pela
-      referencia aditiva ao barramento MCP unificado.
-  - registro: relatorio-2026-06-16-auditoria-e-harmonizacao-v8-gold
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado e mantido valido. Registro historico mantido integro; a clarificacao operacional
-      reforca a soberania e a ausencia de duplicacoes no ecossistema SOTA v8.0 Gold.
 ---
 
 # REGISTRO DE REFERENCIA E GOVERNANCA DO GATEWAY MCP COMPARTILHADO

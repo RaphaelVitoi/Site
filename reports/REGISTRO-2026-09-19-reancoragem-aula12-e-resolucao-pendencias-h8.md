@@ -16,19 +16,6 @@ caminhos:
   - frontend/src/components/simulator/solver/evidencia/aula12Pairs.ts
   - tests/test_hrc_evidence.py
   - reports/REGISTRO-2026-09-19-reancoragem-aula12-e-resolucao-pendencias-h8.md
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-01-retrospectiva-prioridade-sessao
-    caminhos:
-      - docs/research/pmev/AULA_1_2_EVIDENCE_LEDGER.md
-    parecer: >
-      Re-ancoragem da procedencia da Aula 1.2 no hash SHA-256 da versao atual do
-      documento (b3fc15ba), editada em 2026-09-02 com 329 paragrafos e 97 figuras.
-  - registro: handoff-2026-09-01-prioridade-pmev-continuacao
-    caminhos:
-      - docs/research/pmev/AULA_1_2_EVIDENCE_LEDGER.md
-    parecer: >
-      Re-ancoragem da procedencia da Aula 1.2 no hash SHA-256 da versao atual do
-      documento (b3fc15ba), com confirmacao integral dos 7 pares e metadados.
 pendencias_resolvidas:
   - pend-2026-09-18-reancorar-aula12-na-versao-atual
   - pend-2026-09-18-h8-convencao-de-raise

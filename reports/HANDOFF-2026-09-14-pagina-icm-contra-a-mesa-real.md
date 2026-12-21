@@ -35,14 +35,6 @@ caminhos:
   - frontend/src/tests/library/pmevBenchmark.test.ts
   - frontend/src/tests/library/RealTableLab.test.tsx
   - engine/gemma_server.py
-revisoes_de_ancora:
-  - registro: registro-2026-08-29-tres-orfaos
-    caminhos: [engine/gemma_server.py]
-    parecer: >-
-      O registro decide o veredito de _MODEL_31B, a constante ligada a MODEL_ID. A alteracao
-      de hoje, do Tier 0, troca so a origem de TypedDict para typing_extensions; MODEL_ID,
-      _MODEL_31B e a leitura de SOTA_LOCAL_MODEL ficam como o registro os deixou. O modulo
-      importa e o ruff nao acusa nada.
 verificado:
   - artefato publico deterministico -- 15459 estados em 4 estruturas, 64 KB, digest b4e4f8ef6093 identico nas duas geracoes
   - privacidade -- sem nome, id de torneio ou id de mao; teste Python e teste Jest reprovam se voltarem

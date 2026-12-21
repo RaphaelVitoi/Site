@@ -19,14 +19,4 @@ verificado:
 nao_verificado:
   - "Merito historico dos registros ancorados; revisao de ancora, nao de
     conteudo."
-revisoes_de_ancora:
-  - registro: "auditoria-2026-09-29-elo-de-autonomia-entre-politica-e-runtime"
-    caminhos: ["agents/autonomy.py"]
-    parecer: "Ancora reconferida em 2026-12-14. Este commit toca agents/autonomy.py. Natureza da mudanca: correcao pos-CI da resolucao de python por caminho completo no executor Windows - o match de alias passa a usar o basename separado por barras duplas ou simples, independente da plataforma, preservando o comportamento nos demais casos cobertos pela regressao. Revisao de ancora, nao de merito; o registro historico nao foi reescrito."
-  - registro: "registro-2026-09-19-refatoracao-sonar-python-e-icm"
-    caminhos: ["agents/autonomy.py"]
-    parecer: "Ancora reconferida em 2026-12-14. Este commit toca agents/autonomy.py. Natureza da mudanca: correcao pos-CI da resolucao de python por caminho completo no executor Windows - o match de alias passa a usar o basename separado por barras duplas ou simples, independente da plataforma, preservando o comportamento nos demais casos cobertos pela regressao. Revisao de ancora, nao de merito; o registro historico nao foi reescrito."
-  - registro: "registro-2026-12-06-nexus-orquestrador-routing-e-autonomia"
-    caminhos: ["agents/autonomy.py"]
-    parecer: "Ancora reconferida em 2026-12-14. Este commit toca agents/autonomy.py. Natureza da mudanca: correcao pos-CI da resolucao de python por caminho completo no executor Windows - o match de alias passa a usar o basename separado por barras duplas ou simples, independente da plataforma, preservando o comportamento nos demais casos cobertos pela regressao. Revisao de ancora, nao de merito; o registro historico nao foi reescrito."
 ---

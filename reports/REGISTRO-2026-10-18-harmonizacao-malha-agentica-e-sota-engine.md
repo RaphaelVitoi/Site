@@ -34,23 +34,6 @@ verificado:
   - "Execucao de 400 testes unitarios e de integracao do ecossistema com zero erros e zero warnings"
 nao_verificado:
   - "Despacho real contra daemon Ollama com modelos pesados em VRAM (validado sob fixtures hermeticas e mock de fallback gracioso)"
-revisoes_de_ancora:
-  - registro: registro-2026-10-01-harmonizacao-malha-subagentes
-    caminhos:
-      - tests/test_subagents_mesh.py
-    parecer: >-
-      Revisado em 2026-10-18 e mantido valido. Adicao do teste unitario test_gemma4_protocols_and_formatting validando protocolos de reflexao e orcamentos visuais sem regressoes na suite existente.
-  - registro: registro-2026-10-10-evolucao-malha-agentica-sota-v8-gold
-    caminhos:
-      - core/subagents_mesh.py
-      - tests/test_subagents_mesh.py
-    parecer: >-
-      Revisado em 2026-10-18 e mantido valido. Integracao de format_gemma4_system_prompt e parse_gemma4_channel_output no pipeline Ollama, preservando canais de pensamento em metadata e otimizando timeout de conexao sob testes unitarios.
-  - registro: registro-2026-10-18-resolucao-sonarqube-e-saneamento-global
-    caminhos:
-      - tests/test_sota_triad_mesh.py
-    parecer: >-
-      Revisado em 2026-10-18 e mantido valido. Adicao de teste defensivo test_plan_triad_workflow_rejects_empty_objective para rejeicao deterministica de objetivos vazios na triade.
 ---
 
 # Registro: Harmonizacao da Malha Agentica, Canais Cognitivos Gemma 4 e SOTA Engine

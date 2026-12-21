@@ -24,12 +24,6 @@ verificado:
   - "broadcast-windows: evento WM_SETTINGCHANGE emitido para atualizacao transparente de novos processos"
 nao_verificado:
   - "esgotamento simultaneo de todas as 16 chaves em producao real sob carga continua de 24 horas"
-revisoes_de_ancora:
-  - registro: registro-2026-08-29-tres-orfaos
-    caminhos:
-      - llm/budget.py
-    parecer: >-
-      Revisado e mantido valido. A remocao anterior dos orfaos e a definicao canonica de orcamento permanecem intactas. Foram adicionados os pools particionados OPENROUTER_TIER1_KEYS a TIER4_KEYS e o helper get_openrouter_key_for_tier sem reintroduzir literais duplicados ou estruturas orfas.
 referencias_nao_resolviveis:
   - llm/openrouter_pool.py
 ---

@@ -16,16 +16,6 @@ caminhos:
   - frontend/src/tests/simulator/icmWorkerPool.test.ts
   - frontend/src/tests/simulator/montecarlo.test.ts
   - reports/REGISTRO-2026-09-18-refinamento-sota-montecarlo-icm.md
-revisoes_de_ancora:
-  - registro: registro-2026-09-18-harmonizacao-e-merge-montecarlo-semente-explicita
-    caminhos:
-      - frontend/src/lib/icmWorkerPool.ts
-      - frontend/src/lib/montecarlo.ts
-      - frontend/src/lib/perspectiva.ts
-    parecer: >
-      Evolucao do simulador Monte Carlo com estimador de variancia amostral real,
-      eliminacao de NaN no agregador paralelo do worker pool, conservacao estrita de
-      massa com stacks zero e emissao da matriz de colocacao completa.
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master

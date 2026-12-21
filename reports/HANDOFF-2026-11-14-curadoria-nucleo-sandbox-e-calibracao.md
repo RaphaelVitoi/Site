@@ -37,15 +37,6 @@ referencias_nao_resolviveis:
   - tests/test_nucleo_aditivo.py
   - config/mcp_config.json
   - antigravity-cli/settings.json
-revisoes_de_ancora:
-  - registro: handoff-2026-11-14-evolucao-skill-impacto-e-calibracao
-    caminhos:
-      - memory/feedback/feedback_20261114_meta_agente_zoom_out.md
-      - reports/agent-calibration/daily/2026-11-14.json
-      - reports/agent-calibration/daily/2026-11-14.md
-      - reports/agent-calibration/feedback-ledger.jsonl
-    parecer:
-      "Revisado na sessao a3cc9ace: o segundo feedback 9.5/10 (seq 92) completou o quorum 3/3 e a segunda corroboracao independente do padrao de zoom-out/meta-agencia, fechando o ciclo na calibracao seq 93 (0fa6509e-06cd-4a03-b2b0-bceebbfce686)."
 verificado:
   - "Raiz ~/.gemini: commits c5b4e4d e 3cc8284 empurrados para origin/main; sincronizar_nucleo.py --verificar verde ('todos os hospedeiros batem com o nucleo') e pytest tests -q 81 passed (0 failed)"
   - "Gateway MCP compartilhado (:8933) reiniciado via SOTA_Shared_MCP_Gateway (PID 32508, 6 servidores stdio); AppContainer sandbox ativo em Site, Principal Project = PMev e swarm_board; antigravity-cli/settings.json em Orchestrator (Argon)"

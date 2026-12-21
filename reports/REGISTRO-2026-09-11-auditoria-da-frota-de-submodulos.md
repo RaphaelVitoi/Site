@@ -53,20 +53,6 @@ nao_verificado:
   - 'superpowers nao tem suite integral: tests/brainstorm-server e skills/brainstorming nao foram
     executados, e render-graphs.js nao foi rodado contra o graphviz.'
   - 'Nao abri pull request para nenhum upstream. Estao em standby por decisao do Tier 0.'
-revisoes_de_ancora:
-  - registro: registro-2026-09-11-o-fork-e-destino-do-patch-nao-nova-origem
-    caminhos:
-      - docs/architecture/DEPENDENCY_BOUNDARY_INDEX.md
-    parecer: >-
-      Revisado e mantido valido, e ampliado sem contradicao. Aquele registro decidiu o destino de um
-      submodulo e declarou, em nao_verificado, que as outras sete alteracoes locais nao haviam sido
-      lidas. Esta revisao supre exatamente essa lacuna: as sete foram auditadas por diff e a secao
-      que ele criou no indice passa de um caso para a tabela dos oito. A tese central dele --
-      o fork e destino do patch, nao nova origem, e nem a origem declarada nem o ponteiro do
-      superprojeto mudam -- nao so continua verdadeira como foi aplicada de forma identica aos sete
-      novos casos, e conferida ao final: 8 gitlinks intactos. Nenhuma linha da tabela de origens
-      declaradas foi tocada. O que o indice ganha e classificacao, verificacao e localizacao de
-      patch; o que ele afirma sobre fronteira permanece palavra por palavra.
 ---
 
 # Auditoria da frota de submódulos

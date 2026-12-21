@@ -22,20 +22,6 @@ caminhos:
   - scripts/routines/invoke_scripts_dashboard.ps1
 referencias_nao_resolviveis:
   - math/rio_extended.py
-revisoes_de_ancora:
-  - registro: registro-2026-09-25-soberania-commit-push-e-staging-perpetuo
-    caminhos:
-      - .claude/DEPLOY/MODUS_OPERANDI.md
-    parecer: "Conversao da copia redundante e defasada em .claude/DEPLOY/MODUS_OPERANDI.md em ponteiro canonico explicito para ~/.gemini/MODUS_OPERANDI.md sob a escada de governanca Fundir/Ponteiro, eliminando risco de divergencia de diretivas."
-  - registro: registro-2026-10-06-strata-moe-125b-e-dashboard-nexus
-    caminhos:
-      - docs/SCRIPTS_E_COMANDOS_DASHBOARD.md
-    parecer: "Regeneracao limpa via invoke_scripts_dashboard.ps1 com literal here-string em UTF-8 sem BOM, sanando mojibake e caracteres de escape (\nexus, \ask, \vitoi_dashboard) e preservando o comando start-strata."
-  - registro: registro-2026-10-08-auditoria-e-remediacao-backend
-    caminhos:
-      - reports/AUDITORIA-2026-10-08-integralidade-backend.md
-      - reports/HANDOFF-2026-10-08-auditoria-e-remediacao-backend.md
-    parecer: "Inclusao de math/rio_extended.py em referencias_nao_resolviveis apos a remocao fisica do modulo orfao sob a escada de governanca Excluir/Saneamento."
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master

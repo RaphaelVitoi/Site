@@ -92,8 +92,7 @@ vercel sandbox write "$name" /tmp/orca-start-serve.sh --mode 755 \
 
 echo "Ensuring checkout at $repo_ref (deps reinstall only on commit change)..." >&2
 ensure_log="$(mktemp)"
-if ! ensure_out="$(vercel sandbox exec "$name" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 20m \
-      --env "GH_TOKEN=$gh_token" \
+if ! ensure_out="$(printf '%s\n' "$gh_token" | vercel sandbox exec "$name" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 20m \
       --env "ORCA_REPO_URL=$repo_url" \
       --env "ORCA_REPO_REF=$repo_ref" \
       --env "ORCA_PROJECT_ROOT=$project_root" \
@@ -110,7 +109,6 @@ esac
 echo "Starting headless Orca runtime..." >&2
 serve_log="$(mktemp)"
 if ! recipe_json="$(vercel sandbox exec "$name" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 90s \
-      --env "GH_TOKEN=$gh_token" \
       --env "ORCA_PORT=$port" \
       --env "ORCA_PROJECT_ROOT=$project_root" \
       --env "ORCA_PAIRING_ADDRESS=$pairing_ws" \

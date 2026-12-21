@@ -37,12 +37,6 @@ verificado:
   - Teste unitario dedicado em tests/test_worker_startup_shutdown.py aprovado com 100% de sucesso
 nao_verificado:
   - Comportamento sob sistemas operacionais Linux/macOS onde o seletor epoll/kqueue nao emite WinError
-revisoes_de_ancora:
-- registro: registro-2026-10-04-http-metrics-correlation-e-worker-shutdown
-  caminhos:
-  - tests/test_worker_startup_shutdown.py
-  - worker/startup.py
-  parecer: Revisado em 2026-11-01. Tratador de excecao adicionado ao ciclo de vida do worker para silenciar WinError 10054 inofensivo em conexoes fechadas no Windows sem alterar o mecanismo de shutdown.
 ---
 
 # Registro: Resiliencia do ProactorEventLoop a WinError 10054 no Windows

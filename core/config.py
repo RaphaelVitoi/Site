@@ -128,45 +128,17 @@ _CONFIG_MTIME: dict[str, float] = {}
 
 
 def _resolver_modelos(manifesto: dict) -> dict:
-    """Resolve @agente -> modelo concreto pela politica de roteamento.
-
-    Import tardio de proposito: `core.config` e carregado muito cedo e por quase
-    todo modulo do projeto; um import de topo para `llm.*` acoplaria a
-    configuracao a camada de LLM e criaria risco de ciclo (llm/providers.py e
-    llm/orchestrator.py ja importam `core.*`).
-
-    Se a politica estiver indisponivel, cai para o `primary_model` declarado no
-    manifesto  o comportamento anterior  em vez de derrubar a configuracao.
-    """
-    try:
-        from llm.routing_policy import rotear  # noqa: PLC0415  # type: ignore[reportMissingImports]  # pyrefly: ignore[missing-import]
-    except Exception:  # noqa: BLE001 - configuracao nao pode falhar por isto
-        logger.warning(
-            "[ROTEAMENTO] llm.routing_policy indisponivel (arquivado na 3B-2); usando primary_model do manifesto. Stub 3B-2: destino do roteamento por agente fica para a tabela B (prazo: proximo hop que tocar core.config)."
-        )
-        return {f"@{n}": d.get("primary_model") for n, d in manifesto.items()}
-
-    resolvido, sem_rota, sem_modelo = {}, [], []
+    """Resolve @agente -> modelo concreto a partir de `primary_model` no manifesto."""
+    resolvido: dict[str, str | None] = {}
+    sem_modelo: list[str] = []
     for nome, dados in manifesto.items():
-        try:
-            resolvido[f"@{nome}"] = rotear(nome)
-        except KeyError:
-            sem_rota.append(nome)
-            # `primary_model` pode NAO existir no manifesto. Ate 2026-08-27 o
-            # None entrava no mapa em silencio e so falhava la na frente, no
-            # ponto de uso, longe da causa. Medido hoje: nenhum agente cai
-            # aqui  mas isso e propriedade do dado de hoje, nao do codigo.
-            modelo = dados.get("primary_model")
-            if not modelo:
-                sem_modelo.append(nome)
-            resolvido[f"@{nome}"] = modelo
-
-    if sem_rota:
-        # Nao e fatal, mas e sinal de manifesto e politica fora de sincronia.
-        logger.warning("[ROTEAMENTO] sem rota declarada, usando primary_model: %s", sorted(sem_rota))
+        modelo = dados.get("primary_model")
+        if not modelo:
+            sem_modelo.append(nome)
+        resolvido[f"@{nome}"] = modelo
     if sem_modelo:
         logger.error(
-            "[ROTEAMENTO] sem rota E sem primary_model no manifesto; o mapa recebeu None para: %s. "
+            "[ROTEAMENTO] sem primary_model no manifesto; o mapa recebeu None para: %s. "
             "A falha vai aparecer no ponto de uso, nao aqui.",
             sorted(sem_modelo),
         )

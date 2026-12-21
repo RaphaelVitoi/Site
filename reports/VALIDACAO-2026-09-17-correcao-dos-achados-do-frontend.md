@@ -32,16 +32,6 @@ nao_verificado:
   - microfone real no cleanup do reconhecimento de fala (FE-08 coberto por teste com SpeechRecognition simulado)
   - erro Router action dispatched before initialization -- nao reproduziu em navegacao limpa de 6 rotas; a causa atribuida (hot reload em cascata durante stash e pop com dev server ativo) e inferencia
   - portao cwv_gate roda no commit; seu veredito e declarado na mensagem de commit, nao aqui
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-01-retrospectiva-prioridade-sessao
-    caminhos:
-      - frontend/src/app/(user)/dashboard/page.tsx
-    parecer: >-
-      Aquele registro ancora o dashboard pela decisao de falhar alto sem relay autenticado em vez de
-      produzir 401 ou telemetria ficticia. A alteracao deste commit troca apenas o mapeamento de campos
-      exibidos -- budget_limit e agents_registered lidos do backend no lugar de 15 agentes e evLoss 12
-      fixos -- e nenhuma linha do diff toca token, relay ou dashboard-orchestrator. A decisao ancorada
-      segue valida, e a mudanca vai no mesmo sentido dela: menos numero sem fonte na tela.
 pendencias_resolvidas:
   - pend-2026-09-17-login-inexistente
   - pend-2026-09-17-operador-sem-allowlist

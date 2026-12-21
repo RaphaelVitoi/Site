@@ -38,27 +38,6 @@ verificado:
   - "pytest tests/test_llm_ollama_integracao_real.py: 5 testes aprovados contra daemon local 11434 com timeout resiliente"
 nao_verificado:
   - "Auditoria formal de CWV em producao remota (dispensada: validado localmente em dev server ativo com zero erros de console)"
-revisoes_de_ancora:
-  - registro: auditoria-2026-10-02-frontend-sota-subagents
-    caminhos:
-      - frontend/src/components/ui/layout/Header.tsx
-    parecer: >-
-      Revisado e mantido valido. Refinamento de responsividade em 1024px (breakpoint lg), desacoplamento da barra de leitura em ReadingProgressBar e integracao com frontend/src/lib/surface.ts, preservando contratos e acessibilidade WCAG.
-  - registro: handoff-2026-10-02-frontend-sota-harmonizacao
-    caminhos:
-      - frontend/src/components/ui/layout/Header.tsx
-    parecer: >-
-      Revisado e mantido valido. Evolucao ergonomica e de performance no Header sem quebras de layout, eliminando re-renders de scroll spring fora de artigos.
-  - registro: handoff-2026-10-05-fechamento-do-ciclo-medicoes-cwv-e-cacheabilidade
-    caminhos:
-      - tests/test_llm_ollama_integracao_real.py
-    parecer: >-
-      Revisado e mantido valido. Ajuste defensivo no timeout de tags HTTP de 10s para 30s em _tags_async(), garantindo resiliencia termodinamica contra timeout durante execucao paralela da suite com alta saturacao de CPU.
-  - registro: registro-2026-10-05-resolucao-de-modelo-ollama-e-schema-json
-    caminhos:
-      - tests/test_llm_ollama_integracao_real.py
-    parecer: >-
-      Revisado e mantido valido. Ampliacao defensiva de timeout de consulta ao daemon Ollama sob carga, preservando integralmente contratos de resolucao de tags e esquemas.
 referencias_nao_resolviveis:
   - tests/test_llm_ollama_integracao_real.py
 ---

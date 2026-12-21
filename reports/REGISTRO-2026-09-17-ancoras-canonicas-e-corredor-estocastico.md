@@ -30,28 +30,6 @@ nao_verificado:
   - OAuth real com Google e Discord -- pendente de credenciais reais no ambiente de deploy
 pendencias_resolvidas:
   - pend-2026-09-17-prospect-risk-engine-sem-consumidor
-revisoes_de_ancora:
-  - registro: registro-2026-09-12-saneamento-linter-e-reconciliacao-de-ancoras
-    caminhos:
-      - engine/vitoi_perspective_engine.py
-      - frontend/src/components/simulator/panels/CfrRegretPanel.tsx
-    parecer: ProspectRiskEngine evoluido para evaluate_stochastic_corridor e CfrRegretPanel recebeu auto-pause por convergencia de 0.3% CI sem quebra de contrato.
-  - registro: registro-2026-09-12-ativacao-solvers-teoria-dos-jogos-e-multiway-pmev
-    caminhos:
-      - engine/vitoi_perspective_engine.py
-    parecer: Evolucao do motor de risco estocastico mantendo integra a integracao com PluribusMultiwayState.
-  - registro: registro-2026-09-08-massa-de-fichas-e-as-duas-grandezas-de-rp
-    caminhos:
-      - engine/vitoi_perspective_engine.py
-    parecer: Massa de fichas preservada na evolucao do corredor estocastico.
-  - registro: registro-2026-09-12-teoria-canonica-chen-janda-e-convergencia-cfr
-    caminhos:
-      - frontend/src/components/simulator/panels/CfrRegretPanel.tsx
-    parecer: Auto-pausa por 0.3% CI adicionada preservando dimensionamento geometrico de Janda e convergencia.
-  - registro: registro-2026-09-13-contrato-de-capacidades-e-paridade-de-engines
-    caminhos:
-      - frontend/src/components/simulator/panels/CfrRegretPanel.tsx
-    parecer: Contrato de paridade e telemetria preservado com auto-pause.
 ---
 
 # Registro: Ancoras Canonicas Ativaveis, Corredor Estocastico e Auto-Pausa do CFR

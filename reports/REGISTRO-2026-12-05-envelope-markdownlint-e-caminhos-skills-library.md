@@ -39,30 +39,6 @@ nao_verificado:
 - consumo dos caminhos por resolvedor automatico externo ao repositorio; a verificacao
   foi por resolucao direta contra o sistema de arquivos, nao por execucao de um loader
 - comportamento dos cookbooks em execucao, fora do escopo deste envelope
-revisoes_de_ancora:
-- registro: registro-2026-11-22-icm-rules-ssot-e-roi-s1
-  caminhos:
-  - skills_library/domains/01-pmev-and-quant/CONTEXT.md
-  - skills_library/domains/02-engineering-and-quality/CONTEXT.md
-  - skills_library/domains/03-runtime-and-credentials/CONTEXT.md
-  - skills_library/domains/04-browser-and-ui-design/CONTEXT.md
-  - skills_library/domains/05-data-and-knowledge/CONTEXT.md
-  - skills_library/domains/07-governance-and-handoff/CONTEXT.md
-  parecer: 'Revisado em 2026-12-05. As seis ancoras sofreram duas mudancas mecanicas:
-    quatro linhas em branco por arquivo, exigidas por MD022/MD032, e o prefixo dos
-    caminhos relativos (um nivel acima para skills, dois para cookbooks). O conjunto
-    de skills e cookbooks roteado por cada dominio e byte a byte o mesmo, e a contagem
-    declarada em cada titulo continua igual a contagem real. O achado do registro
-    segue valido: os mesmos seis dominios, as mesmas 17 skills, os mesmos 6 cookbooks.'
-- registro: handoff-2026-12-01-cosmovisao-modus-operandi-skills-hygiene
-  caminhos:
-  - skills_library/domains/02-engineering-and-quality/CONTEXT.md
-  - skills_library/domains/05-data-and-knowledge/CONTEXT.md
-  - skills_library/domains/07-governance-and-handoff/CONTEXT.md
-  parecer: 'Revisado em 2026-12-05. A poda de 25 para 17 skills e de 7 para 6 dominios
-    descrita no handoff permanece exata: a medicao de hoje conta 17 SKILL.md e 6 dominios.
-    As tres ancoras tocadas receberam apenas linhas em branco e correcao de prefixo
-    relativo, sem alteracao de qual skill cada dominio declara.'
 ---
 
 # Envelope de lint e integridade referencial da skills_library

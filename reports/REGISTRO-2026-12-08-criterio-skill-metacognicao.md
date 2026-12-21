@@ -28,36 +28,6 @@ verificado:
 nao_verificado:
   - efeito do criterio em ciclos futuros de delegacao (medicao longitudinal, sem
     apressar metrica)
-revisoes_de_ancora:
-  - registro: handoff-2026-12-07-tinsel-nascimento-soul-blindagens
-    caminhos:
-    - .claude/agent-memory/tinsel-alpha/MEMORY.md
-    parecer: "Memoria episodica acrescida do criterio metacognitivo do Tier 0 para criacao de skills (2026-12-08); acrescimo datado, nenhuma declaracao anterior removida ou alterada em sentido."
-  - registro: registro-2026-12-07-auditoria-quinzenal-integral
-    caminhos:
-    - .claude/agent-memory/tinsel-alpha/MEMORY.md
-    parecer: "Memoria episodica acrescida do criterio metacognitivo do Tier 0 para criacao de skills (2026-12-08); acrescimo datado, nenhuma declaracao anterior removida ou alterada em sentido."
-  - registro: registro-2026-12-07-claude-otimizacao-classes-relogio-substrato
-    caminhos:
-    - .claude/agent-memory/tinsel-alpha/MEMORY.md
-    parecer: "Memoria episodica acrescida do criterio metacognitivo do Tier 0 para criacao de skills (2026-12-08); acrescimo datado, nenhuma declaracao anterior removida ou alterada em sentido."
-  - registro: registro-2026-12-07-cosmovisao-agregacao-tinsel
-    caminhos:
-    - .claude/agent-memory/tinsel-alpha/MEMORY.md
-    parecer: "Memoria episodica acrescida do criterio metacognitivo do Tier 0 para criacao de skills (2026-12-08); acrescimo datado, nenhuma declaracao anterior removida ou alterada em sentido."
-  - registro: registro-2026-12-07-identidade-tinsel-alpha-free
-    caminhos:
-    - .claude/agent-memory/tinsel-alpha/MEMORY.md
-    parecer: "Memoria episodica acrescida do criterio metacognitivo do Tier 0 para criacao de skills (2026-12-08); acrescimo datado, nenhuma declaracao anterior removida ou alterada em sentido."
-  - registro: registro-2026-12-08-equipe-virtus-operacao-espelho
-    caminhos:
-    - .claude/agent-memory/tinsel-alpha/MEMORY.md
-    parecer: "Memoria episodica acrescida do criterio metacognitivo do Tier 0 para criacao de skills (2026-12-08); acrescimo datado, nenhuma declaracao anterior removida ou alterada em sentido."
-  - registro: registro-2026-12-08-skill-fractal-delegation
-    caminhos:
-    - .agents/skills/fractal-delegation/SKILL.md
-    - .claude/agent-memory/tinsel-alpha/MEMORY.md
-    parecer: "Memoria episodica acrescida do criterio metacognitivo do Tier 0 para criacao de skills (2026-12-08); acrescimo datado, nenhuma declaracao anterior removida ou alterada em sentido."
 ---
 
 # REGISTRO 2026-12-08 — Critério metacognitivo para criar skills

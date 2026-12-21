@@ -55,12 +55,6 @@ verificado:
   - "typecheck rigoroso com 0 erros"
 nao_verificado:
   - "auditoria dinamica de runtime via CDP 9222/9223 com dev server ativo"
-revisoes_de_ancora:
-  - registro: handoff-2026-09-29-contraste-acessibilidade-e-identidade-de-condutor
-    caminhos:
-      - frontend/src/app/globals.css
-    parecer: >-
-      Revisado em 2026-10-02 e mantido valido. Adicionados aliases :root no globals.css para restaurar retrocompatibilidade de 40+ variaveis de cor no Tailwind v4 e ajustadas classes de superficie para contraste WCAG AA.
 ---
 
 # HANDOFF: AUDITORIA, HARMONIZACAO & EVOLUCAO SOTA DE FRONTEND

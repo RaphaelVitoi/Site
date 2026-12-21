@@ -35,29 +35,6 @@ verificado:
   - "Substituicao de mutacao manual de estado global por monkeypatch fixture em test_cli_nexus.py"
 nao_verificado:
   - "Ambientes sem suporte a Python 3.12+ ou Node 22+"
-revisoes_de_ancora:
-  - registro: handoff-2026-10-18-harmonizacao-malha-agentica-e-painel-nexus
-    caminhos:
-      - frontend/src/app/api/sota/nexus-mesh/route.ts
-      - frontend/src/components/analytics/NexusWarmupMeshPanel.tsx
-    parecer: >-
-      Revisado em 2026-10-19 e mantido valido. Refatoracao para reducao de complexidade cognitiva e eliminacao de avisos de espacamento JSX preservando integralmente o funcionamento da telemetria da malha e controle de warmup.
-  - registro: registro-2026-10-06-strata-moe-125b-e-dashboard-nexus
-    caminhos:
-      - tests/test_cli_nexus.py
-    parecer: >-
-      Revisado em 2026-10-19 e mantido valido. Adocao da fixture nativa monkeypatch do pytest para restauracao atomica do estado de teclado, mantendo todas as assercoes e integridade da CLI do Nexus.
-  - registro: registro-2026-10-18-painel-nexus-warmup-e-mesh-orchestrator
-    caminhos:
-      - frontend/src/app/api/sota/nexus-mesh/route.ts
-      - frontend/src/components/analytics/NexusWarmupMeshPanel.tsx
-    parecer: >-
-      Revisado em 2026-10-19 e mantido valido. Decomposicao modular de endpoints de ping no backend Next.js e encapsulamento de rotulos de texto em spans no painel visual sem alteracao de layout ou funcionalidade.
-  - registro: registro-2026-10-18-resolucao-sonarqube-e-saneamento-global
-    caminhos:
-      - frontend/src/lib/logger.ts
-    parecer: >-
-      Revisado em 2026-10-19 e mantido valido. Eliminacao de especificador redundante undefined em LogEvent e utilizacao de espalhamento condicional sob exactOptionalPropertyTypes.
 ---
 
 # Registro: Resolucao de Alertas SonarQube no Nexus-Mesh, Painel Visual, Logger e Testes

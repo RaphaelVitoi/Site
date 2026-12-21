@@ -27,22 +27,6 @@ verificado:
   - "wrappers-cli: nexus.cmd e dashboard.cmd harmonizados com pushd %~dp0 e testados com sucesso a partir da raiz de usuario"
 nao_verificado:
   - "inferencia em GPU fisica NVIDIA (ambiente local opera em modo CPU override)"
-revisoes_de_ancora:
-  - registro: registro-2026-09-19-refatoracao-sonar-python-e-icm
-    caminhos:
-      - scripts/cli/nexus.py
-    parecer: >-
-      Revisado. Corrigida renderizacao do console Rich em _read_stream_and_log para desabilitar
-      interpretacao de tags de markup (markup=False, style="dim") na saida crua de subprocessos,
-      e adicionado escape seguro de strings em _execute_step, _executar_categoria_scripts e
-      _executar_bloco_operacoes, eliminando o MarkupError ao processar tags de testes como [/api/...].
-  - registro: registro-2026-09-19-warning-sem-backtracking
-    caminhos:
-      - scripts/cli/nexus.py
-    parecer: >-
-      Revisado. Mantido o parsing estrito de contagem de warnings sem backtracking.
-      A adicao de escape e markup=False na saida do stream preserva intacta a extracao
-      de warnings_declarados a partir da saida pura do subprocesso.
 ---
 
 # REGISTRO DE CORRECAO DE MARKUP NO RICH CONSOLE E HARMONIZACAO DO QUALITY GATE

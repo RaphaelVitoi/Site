@@ -11,13 +11,6 @@ caminhos:
   - frontend/src/tests/simulator/bayesianPokerTable.test.tsx
   - reports/agent-calibration/daily/2026-09-18.json
   - reports/REGISTRO-2026-09-19-sincronizacao-mcp-e-saneamento-lastro.md
-revisoes_de_ancora:
-  - registro: registro-2026-09-17-spot-aula12-filtragem-e-indiferenca-nash
-    caminhos:
-      - frontend/src/tests/simulator/bayesianPokerTable.test.tsx
-    parecer: >
-      Remocao de propriedade JSX duplicada onSelectBoardTexture no teste
-      de assentos de BayesianPokerTable, mantendo cobertura integral e 12/12 verdes.
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master

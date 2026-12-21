@@ -29,17 +29,6 @@ config_medida:
   head_na_abertura: 5fbf50c7
   sessao: claude-opus5-site-2026-09-12-preludio
   inicio_da_sessao: '2026-09-12T05:56:54-03:00'
-revisoes_de_ancora:
-  - registro: registro-2026-09-12-preludio-o-instrumento-que-sabia-abrir-e-nao-fechar
-    caminhos:
-      - reports/agent-calibration/feedback-ledger.jsonl
-      - patches/skills/README.md
-    parecer: >-
-      REVISADO E MANTIDO VALIDO, e esta auditoria o COMPLETA em vez de o
-      substituir. O preludio e o corte intermediario da mesma sessao e declara o
-      mesmo session_id; a nota que faltava nele chega aqui, porque a nota mora no
-      handoff. Nada do preludio e reescrito: a sequencia 55 do ledger e append, e
-      a reclassificacao do patch do supermemory ja constava dele.
 supersede: null
 ---
 

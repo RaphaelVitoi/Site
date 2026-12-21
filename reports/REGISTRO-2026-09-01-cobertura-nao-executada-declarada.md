@@ -57,12 +57,6 @@ nao_verificado:
     O comportamento do guard de skips quando um teste e pulado em
     `pytest_collectreport` (modulo inteiro pulado na coleta). A coleta e tratada
     noutro hook e nao foi exercitada.
-revisoes_de_ancora:
-  - registro: handoff-2026-08-30-auditoria-malha-agentica-e-trava-de-lfs
-    caminhos:
-      - tests/conftest.py
-    parecer: >-
-      Este commit e a continuacao direta daquele achado, na mesma direcao e sem desfazer nada dele. La, o guard imprimia VERDE quando a coleta falhava e zero teste rodava; a correcao fez erro de coleta virar erro. Aqui, o guard imprimia veredito sem mencionar os testes que nao rodaram. Nenhuma contagem de erro ou warning muda, e o tri-state continua identico -- o que entra e uma terceira linha, "Nao Executados", que nao tem teto e explicitamente nao conta como aprovacao.
 ---
 
 # Cobertura nao executada passa a ser declarada

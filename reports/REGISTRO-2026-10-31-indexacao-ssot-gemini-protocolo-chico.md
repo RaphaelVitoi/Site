@@ -30,12 +30,6 @@ verificado:
   - "Conformidade integral com M.O. 13.F via record_gate"
 nao_verificado:
   - "Nenhum teste de regressao de codigo executado pois a mudanca e estritamente de governanca documental"
-revisoes_de_ancora:
-  - registro: registro-2026-09-19-refatoracao-sonar-python-e-icm
-    caminhos:
-      - GEMINI.md
-    parecer: >-
-      Revisado em 2026-10-31. Formalizacao de GEMINI.md como adaptador canonico apontando para ~/.gemini/GEMINI.md (SSOT Protocolo Chico SOTA v8.0 Gold).
 ---
 
 # REGISTRO: Indexacao Canonica da SSOT do Gemini sob o Protocolo Chico SOTA v8.0 Gold

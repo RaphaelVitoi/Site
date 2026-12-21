@@ -20,23 +20,6 @@ caminhos:
 - skills/gemini-cli-jules
 - tools/hybrid_router/requirements.txt
 - reports/REGISTRO-2026-11-11-hybrid-router-genai-jules-zod4.md
-revisoes_de_ancora:
-- registro: handoff-2026-11-08-otimizacao-backend-e-integridade-sota
-  caminhos:
-  - tools/hybrid_router/requirements.txt
-  parecer: 'Reconciliacao SOTA 2026-11-11: piso google-genai>=3.0.0->>=3.2.0 em tools/hybrid_router/requirements.txt (harmonizacao com pyproject canonico; demais pins ja estavam no latest PyPI) e gitlink skills/gemini-cli-jules para 9f4bfa3 (zod 4.6.7 + pin SDK 1.32.2 no mcp-server, build+testes verdes no fork). Pisos de seguranca e contratos inalterados.'
-- registro: registro-2026-11-06-reparo-manifestos-e-declaracao-chrysalis
-  caminhos:
-  - tools/hybrid_router/requirements.txt
-  parecer: 'Reconciliacao SOTA 2026-11-11: piso google-genai>=3.0.0->>=3.2.0 em tools/hybrid_router/requirements.txt (harmonizacao com pyproject canonico; demais pins ja estavam no latest PyPI) e gitlink skills/gemini-cli-jules para 9f4bfa3 (zod 4.6.7 + pin SDK 1.32.2 no mcp-server, build+testes verdes no fork). Pisos de seguranca e contratos inalterados.'
-- registro: registro-2026-11-08-elevacao-polars-2-1-e-consumo-integral-engines-sota
-  caminhos:
-  - tools/hybrid_router/requirements.txt
-  parecer: 'Reconciliacao SOTA 2026-11-11: piso google-genai>=3.0.0->>=3.2.0 em tools/hybrid_router/requirements.txt (harmonizacao com pyproject canonico; demais pins ja estavam no latest PyPI) e gitlink skills/gemini-cli-jules para 9f4bfa3 (zod 4.6.7 + pin SDK 1.32.2 no mcp-server, build+testes verdes no fork). Pisos de seguranca e contratos inalterados.'
-- registro: registro-2026-11-08-otimizacao-backend-sonarlint-pyright-e-headings
-  caminhos:
-  - tools/hybrid_router/requirements.txt
-  parecer: 'Reconciliacao SOTA 2026-11-11: piso google-genai>=3.0.0->>=3.2.0 em tools/hybrid_router/requirements.txt (harmonizacao com pyproject canonico; demais pins ja estavam no latest PyPI) e gitlink skills/gemini-cli-jules para 9f4bfa3 (zod 4.6.7 + pin SDK 1.32.2 no mcp-server, build+testes verdes no fork). Pisos de seguranca e contratos inalterados.'
 pendencias_resolvidas: []
 verificado:
   - 'PyPI JSON API: fastapi 0.162.4, uvicorn 0.54.0, httpx 0.28.1, pydantic 2.14.3, google-genai 3.2.0, numpy 2.5.4, pandas 3.1.1, matplotlib 3.11.2, seaborn 0.13.2 -- todos os pins do hybrid_router ja no latest exceto google-genai'

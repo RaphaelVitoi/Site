@@ -32,10 +32,6 @@ nao_verificado:
   - a suite integral nesta arvore -- roda no pre-push por suite_verde.py
 pendencias_resolvidas:
   - pend-2026-09-13-custo-da-revisao-de-ancora
-revisoes_de_ancora:
-  - registro: taxonomia-canonica-de-documentacao-e-relatorios
-    caminhos: [scripts/ops/record_gate.py, scripts/ops/record_index.py]
-    parecer: A taxonomia descreve onde cada artefato mora. O G2 muda quem bloqueia, nao move artefato de pasta nem altera o formato do registro.
 ---
 
 # G2 so bloqueia registro VIGENTE

@@ -25,16 +25,6 @@ config_medida:
   limite_mesa: PokerStars 9p, GGPoker 8p
   monte_carlo_default: 2000 amostras por estado, seed 1
   orcamento_operacional: 100000000 operacoes estimadas por pedido, sem truncamento de field
-revisoes_de_ancora:
-  - registro: registro-2026-09-09-mtt-contexto-completo-hh-hrc
-    caminhos:
-      - frontend/src/components/simulator/panels/EquityCalculator.tsx
-    parecer: Painel de transicoes recebe population completa e selecao existente. Importadores e motor ICM anterior preservados; regressao frontend completa aprovada.
-  - registro: registro-2026-09-09-adaptador-contrafactual-pmev
-    caminhos:
-      - frontend/src/lib/counterfactualExperiment.ts
-      - frontend/src/components/simulator/panels/EquityCalculator.tsx
-    parecer: Extraidos schema de contexto, validacao comum e comparacao terminal sem alterar o contrato das utilidades assumidas. Testes anteriores continuam aprovados; nova valoração recebe unidade monetaria propria.
 verificado:
   - Fonte original no Google Drive lida; conclusoes comparadas a S07 blocos 105 a 111 e pagina local.
   - Conservacao de fichas e premios, pagamentos individuais e valoração de todo o field em cada resultado.

@@ -38,37 +38,6 @@ verificado:
   - "blindagem-ascii: conformidade estrita Pure ASCII em todos os artefatos novos"
 nao_verificado:
   - "inferencia em GPU fisica dedicada (host AMD RX 570 sem suporte oficial ROCm no Windows; operando em CPU override com pesos reais)"
-revisoes_de_ancora:
-  - registro: registro-2026-09-24-laya-visual-workbench-e-rotas-admin
-    caminhos:
-      - frontend/src/app/(lab)/templo/laya/page.tsx
-    parecer: >-
-      Revisado. Atualizado painel visual do Templo Laya com status probe dinamico da porta 8192,
-      indicadores de estado (Online/Offline) e callout de mitigacao e operacao com script PowerShell.
-  - registro: registro-2026-09-24-laya-gpu-homologacao-e-solver-bridge
-    caminhos:
-      - frontend/src/app/api/sota/laya/solve/route.test.ts
-      - frontend/src/app/api/sota/laya/solve/route.ts
-      - frontend/src/lib/laya.test.ts
-      - frontend/src/lib/laya.ts
-      - scripts/ops/homologar_laya_gpu.py
-    parecer: >-
-      Revisado. Rota /api/sota/laya/solve conectada ao microservico FastAPI na porta 8192,
-      preservando proveniencia real com weights_loaded: true e fallback transparente em caso de timeout.
-  - registro: registro-2026-09-24-laya-multilingual-s1-integracao
-    caminhos:
-      - frontend/src/app/api/sota/laya/predict/route.ts
-      - frontend/src/lib/laya.test.ts
-      - frontend/src/lib/laya.ts
-    parecer: >-
-      Revisado. Rota /api/sota/laya/predict e biblioteca cliente adaptadas para refletir
-      fielmente os metadados de proveniencia do microservico upstream.
-  - registro: registro-2026-09-24-laya-ts-strict-conformance
-    caminhos:
-      - frontend/src/lib/laya.ts
-    parecer: >-
-      Revisado. Funcao adaptForSolverClient ajustada para propagar dinamicamente weights_loaded
-      e proveniencia do modelo upstream sem tipagem solta ou regressao nos tipos estritos.
 ---
 
 # REGISTRO DE CORRECAO, MITIGACAO, OTIMIZACAO E MELHORIA: PESOS CARREGADOS LAYA S1

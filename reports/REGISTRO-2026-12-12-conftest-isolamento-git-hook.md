@@ -16,23 +16,6 @@ nao_verificado:
   - "hooks externos fora de .husky que injetem variaveis de ambiente fora da familia GIT_*"
 caminhos:
   - tests/conftest.py
-revisoes_de_ancora:
-  - registro: registro-2026-09-01-cobertura-nao-executada-declarada
-    caminhos:
-      - tests/conftest.py
-    parecer: "Mantido vigente: adicao da fixture autouse _isola_env_git_hook em tests/conftest.py nao altera cobertura declarada nem fixtures existentes; apenas limpa variaveis GIT_* herdadas de hooks."
-  - registro: registro-2026-09-18-dream-rsi-ligado-aula12-localizada-e-bounty-a-iniciar
-    caminhos:
-      - tests/conftest.py
-    parecer: "Mantido vigente: isolamento de ambiente GIT_* em tests/conftest.py preserva integralmente fixtures e comportamento de dream/RSI."
-  - registro: registro-2026-11-01-saneamento-ascii-e-higiene-testes-timesfm
-    caminhos:
-      - tests/conftest.py
-    parecer: "Mantido vigente: fixture _isola_env_git_hook em tests/conftest.py nao altera regras ASCII, limites de threads nem fixtures TimesFM."
-  - registro: registro-2026-12-02-otimizacao-suite-batch-cache-pread-prepush
-    caminhos:
-      - tests/conftest.py
-    parecer: "Mantido vigente: guarda safetensors pread no Windows xdist e estrategia de execucao da suite em tests/conftest.py permanecem intactos; _isola_env_git_hook blinda a execucao dentro de .husky/pre-commit."
 ---
 
 # Registro — Isolamento de variáveis `GIT_*` de hooks em `tests/conftest.py`

@@ -40,32 +40,6 @@ verificado:
   - "Todas as suites afetadas aprovadas no pytest com Homeostase Total SOTA (Zero Erros e Zero Warnings)"
 nao_verificado:
   - "Execucao de navegadores legados sem suporte a WebAssembly SIMD ou CSS container queries"
-revisoes_de_ancora:
-  - registro: handoff-2026-09-29-contraste-acessibilidade-e-identidade-de-condutor
-    caminhos:
-      - tests/test_ordem_headings.py
-    parecer: >-
-      Revisado em 2026-10-26. Anotacao nosec noqa S404 adicionada no import de subprocess interno mantendo teste de ordem de headings intacto.
-  - registro: handoff-2026-10-18-expansao-fractal-sota-voice-nexus-e-impacto
-    caminhos:
-      - engine/sota_voice_client.py
-    parecer: >-
-      Revisado em 2026-10-26. Removido import urllib.error nao utilizado mantendo 100% da integridade da API de voz.
-  - registro: registro-2026-10-18-saneamento-linters-sonar-e-markdownlint
-    caminhos:
-      - engine/sota_voice_client.py
-    parecer: >-
-      Revisado em 2026-10-26. Removido import urllib.error nao utilizado mantendo 100% da integridade da API de voz.
-  - registro: registro-2026-10-19-verificacao-neural-timesfm-e-evolucao-ecossistema
-    caminhos:
-      - tests/test_timesfm_engine.py
-    parecer: >-
-      Revisado em 2026-10-26. Adicionado type narrowing de response.text is not None antes de json.loads, mantendo suite 100% verde.
-  - registro: registro-2026-10-20-saneamento-quality-gate-ascii-e-reconciliacao-de-ancoras
-    caminhos:
-      - engine/sota_voice_client.py
-    parecer: >-
-      Revisado em 2026-10-26. Removido import urllib.error nao utilizado em conformidade com as regras de tipagem estrita e linters.
 ---
 
 # REGISTRO: Saneamento de Tipagem Estrita, Linters e Reconciliacao de Ancoras

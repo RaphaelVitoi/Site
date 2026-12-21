@@ -20,17 +20,6 @@ caminhos:
   - frontend/src/tests/simulator/equityCalculatorLedger.test.tsx
   - frontend/package.json
   - package-lock.json
-revisoes_de_ancora:
-  - registro: registro-2026-09-09-mtt-contexto-completo-hh-hrc
-    caminhos:
-      - frontend/src/components/simulator/panels/EquityCalculator.tsx
-      - frontend/src/components/simulator/panels/TournamentTableImport.tsx
-    parecer: Importacao HH e HRC ganha entradas separadas e painel no topo. Arquivos hr cz e hr cv agora fornecem settings.json diretamente; normalizacao e validacao existentes continuam ativas, sem importar estrategias como resultados.
-  - registro: registro-2026-09-10-fichas-posicoes-premiacao
-    caminhos:
-      - frontend/src/components/simulator/panels/EquityCalculator.tsx
-      - frontend/src/tests/simulator/equityCalculatorLedger.test.tsx
-    parecer: Controles de importacao expostos sem alterar as regras de conservacao; arquivo real possui sete stacks externos fracionarios e nao recebe arredondamento silencioso.
 verificado:
   - 15 testes focais em tres suites aprovados; TypeScript e ESLint aprovados.
   - Arquivo real de 93236877 bytes lido pelo novo extrator, com seis stacks de mesa e sete externos, treeconfig e engine presentes.

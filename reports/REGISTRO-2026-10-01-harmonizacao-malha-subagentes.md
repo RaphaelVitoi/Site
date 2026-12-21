@@ -31,16 +31,6 @@ verificado:
 nao_verificado:
   - "despacho de missoes reais de subagentes contra instanciador Ollama local em
     tempo de execucao (ambiente mockado nos testes)"
-revisoes_de_ancora:
-  - registro: registro-2026-09-19-refatoracao-sonar-python-e-icm
-    caminhos:
-      - llm/routing_policy.py
-    parecer: >-
-      Revisado. Atualizacao estritamente documental no cabecalho de SUBAGENTES
-      em llm/routing_policy.py, removendo a mencao legada a 6 niveis em
-      conformidade com o principio SS3 (fonte unica e imutabilidade de contagens
-      versionadas no codigo). A logica de execucao, a tabela de 15 tiers e todas
-      as assinaturas permanecem inalteradas e 100% compativeis.
 # Declarado em 2026-12-09: caminho arquivado pela auditoria de routing (archive/auditoria-routing-2026-12-09/); a citação histórica permanece como registro.
 referencias_nao_resolviveis:
   - core/agent_clustering.py

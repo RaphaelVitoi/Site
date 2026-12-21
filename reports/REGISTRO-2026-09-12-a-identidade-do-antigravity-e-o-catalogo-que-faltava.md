@@ -26,13 +26,6 @@ verificado:
 nao_verificado:
   - o comportamento sob o Antigravity CLI de verdade; o hook so foi exercido por sh com ambiente controlado
   - se o CLI passa a identidade sozinho ou se precisa de instrucao no veiculo
-revisoes_de_ancora:
-  - registro: handoff-2026-08-30-auditoria-malha-agentica-e-trava-de-lfs
-    caminhos: ['.husky/commit-msg']
-    parecer: Aquele handoff ancora o commit-msg por causa da identidade de autoria, e este commit acrescenta o aviso de catalogo depois das regras que ele descreve. Nenhuma delas mudou.
-  - registro: validacao-2026-09-12-a-identidade-de-autoria-deixa-de-ser-prosa
-    caminhos: ['.husky/commit-msg', 'tests/test_hook_commit_msg.py']
-    parecer: E o registro do portao de coerencia, e o que ele afirma segue exato -- bloqueia divergencia, avisa ausencia. O catalogo e uma terceira checagem, tambem em aviso, e os 29 guards dele continuam passando entre os 41.
 config_medida:
   fonte_unica: data/agent_identities.json
   identidades_canonicas: 7

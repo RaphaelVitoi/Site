@@ -23,23 +23,6 @@ config_medida:
 caminhos:
   - .gitignore
 pendencias_resolvidas: []
-revisoes_de_ancora:
-  - registro: 2026-09-22-auditoria-frontend-4-itens
-    caminhos:
-      - .gitignore
-    parecer: >-
-      "Adicao de uma linha de ignore (frontend/.claude/) ao final do .gitignore.
-      Nenhuma regra existente alterada ou removida; somente exclusao de
-      diretorio de symlinks locais gerado por ferramenta. Auditoria frontend
-      inalterada em substancia."
-  - registro: registro-2026-10-19-evolucao-telemetria-mcp-s1-e-benchmark-regime
-    caminhos:
-      - .gitignore
-    parecer: >-
-      "Adicao de uma linha de ignore (frontend/.claude/) ao final do .gitignore.
-      Nenhuma regra existente alterada ou removida; somente exclusao de
-      diretorio de symlinks locais gerado por ferramenta. Telemetria/MCP e
-      regime de benchmark inalterados."
 verificado:
   - "git check-ignore confirma frontend/.claude/skills/supabase SKILL.md
     ignorado; git status nao lista mais os 40 symlinks"

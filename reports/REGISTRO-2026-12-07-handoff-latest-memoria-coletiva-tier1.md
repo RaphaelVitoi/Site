@@ -24,47 +24,6 @@ verificado:
 nao_verificado:
   - suite completa e portoes reais de pre-commit (executam no commit desta
     operacao)
-revisoes_de_ancora:
-  - registro: handoff-2026-09-02-integridade-portao-no-teto-e-fila-para-o-sucessor
-    caminhos:
-    - .claude/agent-memory/chico/HANDOFF_LATEST.md
-    parecer: "Evolucao do HANDOFF_LATEST para memoria coletiva enxuta do Tier 1 (ordem do Tier 0, 2026-12-07); copia congelada do M.O. substituida por ponteiros ao vivo; envelopes oficiais intocados em reports/."
-  - registro: handoff-2026-09-03-guarda-de-governanca-camada-anthropic-e-cobertura-cve
-    caminhos:
-    - .claude/agent-memory/chico/HANDOFF_LATEST.md
-    parecer: "Evolucao do HANDOFF_LATEST para memoria coletiva enxuta do Tier 1 (ordem do Tier 0, 2026-12-07); copia congelada do M.O. substituida por ponteiros ao vivo; envelopes oficiais intocados em reports/."
-  - registro: handoff-2026-09-03-procedencia-de-solve-e-portao-de-reprodutibilidade
-    caminhos:
-    - .claude/agent-memory/chico/HANDOFF_LATEST.md
-    parecer: "Evolucao do HANDOFF_LATEST para memoria coletiva enxuta do Tier 1 (ordem do Tier 0, 2026-12-07); copia congelada do M.O. substituida por ponteiros ao vivo; envelopes oficiais intocados em reports/."
-  - registro: handoff-2026-09-03-sessao-outlier-infraestrutura
-    caminhos:
-    - .claude/agent-memory/chico/HANDOFF_LATEST.md
-    parecer: "Evolucao do HANDOFF_LATEST para memoria coletiva enxuta do Tier 1 (ordem do Tier 0, 2026-12-07); copia congelada do M.O. substituida por ponteiros ao vivo; envelopes oficiais intocados em reports/."
-  - registro: handoff-2026-09-04-google-workspace-skill-e-curadoria-de-midia
-    caminhos:
-    - .claude/agent-memory/chico/HANDOFF_LATEST.md
-    parecer: "Evolucao do HANDOFF_LATEST para memoria coletiva enxuta do Tier 1 (ordem do Tier 0, 2026-12-07); copia congelada do M.O. substituida por ponteiros ao vivo; envelopes oficiais intocados em reports/."
-  - registro: handoff-2026-09-04-pmev-credenciais-e-submodulos
-    caminhos:
-    - .claude/agent-memory/chico/HANDOFF_LATEST.md
-    parecer: "Evolucao do HANDOFF_LATEST para memoria coletiva enxuta do Tier 1 (ordem do Tier 0, 2026-12-07); copia congelada do M.O. substituida por ponteiros ao vivo; envelopes oficiais intocados em reports/."
-  - registro: handoff-2026-09-04-refinamento-sota-radar-telemetria-e-mcps-google
-    caminhos:
-    - .claude/agent-memory/chico/HANDOFF_LATEST.md
-    parecer: "Evolucao do HANDOFF_LATEST para memoria coletiva enxuta do Tier 1 (ordem do Tier 0, 2026-12-07); copia congelada do M.O. substituida por ponteiros ao vivo; envelopes oficiais intocados em reports/."
-  - registro: registro-2026-09-02-portao-de-calibracao-por-sessao
-    caminhos:
-    - .claude/agent-memory/chico/HANDOFF_LATEST.md
-    parecer: "Evolucao do HANDOFF_LATEST para memoria coletiva enxuta do Tier 1 (ordem do Tier 0, 2026-12-07); copia congelada do M.O. substituida por ponteiros ao vivo; envelopes oficiais intocados em reports/."
-  - registro: registro-2026-09-14-harmonizacao-canonicos-astra-luna-gemini-anthropic
-    caminhos:
-    - .claude/agent-memory/chico/HANDOFF_LATEST.md
-    parecer: "Evolucao do HANDOFF_LATEST para memoria coletiva enxuta do Tier 1 (ordem do Tier 0, 2026-12-07); copia congelada do M.O. substituida por ponteiros ao vivo; envelopes oficiais intocados em reports/."
-  - registro: registro-2026-10-09-auditoria-governanca-e-remediacao-sota-v8-gold
-    caminhos:
-    - .claude/agent-memory/chico/HANDOFF_LATEST.md
-    parecer: "Evolucao do HANDOFF_LATEST para memoria coletiva enxuta do Tier 1 (ordem do Tier 0, 2026-12-07); copia congelada do M.O. substituida por ponteiros ao vivo; envelopes oficiais intocados em reports/."
 ---
 
 # REGISTRO 2026-12-07 — HANDOFF_LATEST vira memória coletiva enxuta do Tier 1

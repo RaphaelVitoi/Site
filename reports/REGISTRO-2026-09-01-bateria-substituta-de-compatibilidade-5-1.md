@@ -45,32 +45,6 @@ nao_verificado:
     e recurso de classe do 7 so aparecem em tempo de execucao, nao no parse.
     Continua exigindo revalidacao em host Windows antes de release, e para
     qualquer .ps1 que seja hook ou tarefa agendada.
-revisoes_de_ancora:
-  - registro: plan-dependency-boundary-reconciliation-2026-09-01
-    caminhos:
-      - scripts/ops/cwv_gate.ps1
-    parecer: >-
-      A mudanca atua na fase 5 e nao toca fronteira de dependencia: nenhum caminho de perfil de usuario e reintroduzido, e a resolucao de interpretador continua ancorada na raiz do repositorio. O achado ancorado segue valido no mesmo arquivo.
-  - registro: auditoria-2026-08-31-integridade-e-integracao-antigravity
-    caminhos:
-      - scripts/ops/cwv_gate.ps1
-    parecer: >-
-      Nenhuma fase, limite ou criterio de aprovacao do portao foi removido. A fase 5 passou a verificar por substituto onde antes nao verificava nada, e todo achado da bateria e bloqueio. O achado ancorado segue valido.
-  - registro: auditoria-cwv-lighthouse-2026-09-01
-    caminhos:
-      - scripts/ops/cwv_gate.ps1
-    parecer: >-
-      As fases 1 e 2 (CWV e a11y) nao foram tocadas por esta mudanca: seus limites, sua leitura de CDP e sua contabilidade de cobertura permanecem identicos. O achado ancorado segue valido.
-  - registro: handoff-2026-08-29-auditoria-integridade-repositorio
-    caminhos:
-      - scripts/ops/cwv_gate.ps1
-    parecer: >-
-      A integridade de repositorio da fase 5 fica mais estrita, nao menos: alem do parse, passou a barrar BOM UTF-8 duplicado por bytes, defeito que quebra as duas versoes do PowerShell e que nenhuma checagem anterior cobria. O achado ancorado segue valido.
-  - registro: registro-2026-09-01-fronteira-http-e-portao-independente-de-perfil
-    caminhos:
-      - scripts/ops/cwv_gate.ps1
-    parecer: >-
-      A independencia de perfil de usuario e preservada: a bateria usa o AST do pwsh em execucao e leitura de bytes do arquivo em stage, sem consultar caminho de perfil, variavel de ambiente de usuario ou instalacao externa. O achado ancorado segue valido.
 ---
 
 # Bateria substituta de compatibilidade com o PowerShell 5.1

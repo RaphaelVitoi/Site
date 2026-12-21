@@ -36,24 +36,6 @@ verificado:
   - "PROVA CONTRA O DAEMON REAL em 2026-10-05: tests/test_llm_ollama_integracao_real.py, 5 testes, 0 erros e 0 warnings, contra 127.0.0.1:11434 com 25 modelos instalados -- o schema JSON chegou ao daemon e a resposta o obedeceu, o caminho sem schema nao injetou format, o erro do daemon virou RuntimeError com HTTP 404, e todo alias de OLLAMA_MODEL_MAP resolve para tag instalada"
 nao_verificado:
   - "execucao contra provedores externos (Nous Research e cloud) e execucao em producao distribuida multi-host"
-revisoes_de_ancora:
-  - registro: handoff-2026-09-30-expurgo-de-modelos-obsoletos-harmonizacao-qwen-e-calibracao
-    caminhos:
-      - engine/llm_api.py
-    parecer: >-
-      Revisado em 2026-10-05. A substituicao do mapeamento de cloud por OLLAMA_MODEL_MAP
-      mantem o espirito do expurgo: uma fonte unica de verdade para alias, hoje em
-      data/ollama_models.json, carregada por engine/gemma_server.py. A precedencia
-      de alias exato antes de heuristica de substring preserva a correcao medida em
-      2026-09-03, em que os seis modelos qwen instalados resolviam errado.
-  - registro: registro-2026-09-08-adaptacao-gemini-flash-e-saneamento-amostragem
-    caminhos:
-      - engine/llm_api.py
-    parecer: >-
-      Revisado em 2026-10-05. O saneamento de amostragem e a rotacao de chaves seguem
-      intactos; o fallback de contingencia Gemini e acionado somente quando o caminho
-      Ollama devolveu vazio e existe credencial Gemini disponivel, sem contornar
-      circuit breaker nem _block_key.
 ---
 
 # Registro: Resolucao de Modelo Ollama e JSON Schema em `call_ollama`

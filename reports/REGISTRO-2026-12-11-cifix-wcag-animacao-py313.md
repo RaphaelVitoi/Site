@@ -18,31 +18,6 @@ verificado:
   - "teste do homologar registra sys.modules antes do exec_module (correcao do AttributeError __dict__ no 3.13); suite laya local verde (6 passed no arquivo novo)"
 nao_verificado:
   - "veredito final nas matrizes 3.12/3.13 e no WCAG: run de CI pos-push deste commit"
-revisoes_de_ancora:
-  - registro: "auditoria-2026-10-08-integralidade-frontend"
-    caminhos:
-      - "frontend/tests/accessibility/qualitySmoke.spec.ts"
-    parecer: "Helper encerrarAnimacoes antes do axe no loop auditado e no runAxe: animações de entrada finalizadas para a auditoria medir a UI assentada (o CI capturou um elemento a ~35% de opacidade com contraste falso de 3.85:1; assentado ~9:1). Nenhuma asserção ou rota alterada."
-  - registro: "handoff-2026-10-08-remediacao-e-evolucao-frontend"
-    caminhos:
-      - "frontend/tests/accessibility/qualitySmoke.spec.ts"
-    parecer: "Helper encerrarAnimacoes antes do axe no loop auditado e no runAxe: animações de entrada finalizadas para a auditoria medir a UI assentada (o CI capturou um elemento a ~35% de opacidade com contraste falso de 3.85:1; assentado ~9:1). Nenhuma asserção ou rota alterada."
-  - registro: "registro-2026-10-05-atlas-cenarios-acessibilidade-e-design-system"
-    caminhos:
-      - "frontend/tests/accessibility/qualitySmoke.spec.ts"
-    parecer: "Helper encerrarAnimacoes antes do axe no loop auditado e no runAxe: animações de entrada finalizadas para a auditoria medir a UI assentada (o CI capturou um elemento a ~35% de opacidade com contraste falso de 3.85:1; assentado ~9:1). Nenhuma asserção ou rota alterada."
-  - registro: "registro-2026-10-08-auditoria-e-evolucao-frontend"
-    caminhos:
-      - "frontend/tests/accessibility/qualitySmoke.spec.ts"
-    parecer: "Helper encerrarAnimacoes antes do axe no loop auditado e no runAxe: animações de entrada finalizadas para a auditoria medir a UI assentada (o CI capturou um elemento a ~35% de opacidade com contraste falso de 3.85:1; assentado ~9:1). Nenhuma asserção ou rota alterada."
-  - registro: "registro-2026-10-27-estabilizacao-completa-esteira-ci-github-actions"
-    caminhos:
-      - "frontend/tests/accessibility/qualitySmoke.spec.ts"
-    parecer: "Helper encerrarAnimacoes antes do axe no loop auditado e no runAxe: animações de entrada finalizadas para a auditoria medir a UI assentada (o CI capturou um elemento a ~35% de opacidade com contraste falso de 3.85:1; assentado ~9:1). Nenhuma asserção ou rota alterada."
-  - registro: "registro-2026-10-28-atualizacao-laya-e-estabilizacao-playwright-smoke"
-    caminhos:
-      - "frontend/tests/accessibility/qualitySmoke.spec.ts"
-    parecer: "Helper encerrarAnimacoes antes do axe no loop auditado e no runAxe: animações de entrada finalizadas para a auditoria medir a UI assentada (o CI capturou um elemento a ~35% de opacidade com contraste falso de 3.85:1; assentado ~9:1). Nenhuma asserção ou rota alterada."
 ---
 
 # REGISTRO — CI: animação assentada antes do axe + exec_module no Py3.13

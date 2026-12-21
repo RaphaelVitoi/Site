@@ -33,32 +33,6 @@ nao_verificado:
   - >-
     Execucao de suite ponta a ponta Playwright/CDP nesta etapa por se tratar
     apenas de teste unitario Jest do simulador.
-revisoes_de_ancora:
-  - registro: registro-2026-09-02-etapa-b-river-e-classe-de-acao-no-cenario
-    caminhos:
-      - frontend/src/components/simulator/solver/__tests__/aula12Evidence.test.ts
-    parecer: >-
-      Ajuste cosmetico de linter Jest com substituicao de assercao generica
-      por toHaveLength e refinamento de type guard TypeScript sem alteracao
-      de semantica, preservando integralmente os 50 testes da etapa B.
-  - registro: registro-2026-09-02-etapa-c-linha-completa-e-atribuicao-ambigua
-    caminhos:
-      - frontend/src/components/simulator/solver/__tests__/aula12Evidence.test.ts
-    parecer: >-
-      Ajuste de assercao Jest toHaveLength e tipagem estrita no teste de
-      evidencia, mantendo integra toda a cadeia de validacao e analises da etapa C.
-  - registro: registro-2026-09-02-etapa-c2-par-7-e-a-trilha-do-solver
-    caminhos:
-      - frontend/src/components/simulator/solver/__tests__/aula12Evidence.test.ts
-    parecer: >-
-      Refinamento de assercao Jest na verificacao da trilha do solver para atender
-      ao linter sem qualquer modificacao nos dados, regras ou assercoes matematicas.
-  - registro: registro-2026-09-03-procedencia-de-solve-e-o-portao-de-reprodutibilidade
-    caminhos:
-      - frontend/src/components/simulator/solver/__tests__/aula12Evidence.test.ts
-    parecer: >-
-      Ajuste de linter Jest na suite de evidencia de reprodutibilidade, preservando
-      integralmente as condicoes de procedencia e verificabilidade testadas.
 ---
 
 # Registro de Saneamento Jest e Auditoria de Review

@@ -21,17 +21,6 @@ caminhos:
 - reports/REGISTRO-2026-11-15-calibracao-presencial-gemini4-c1-c8.md
 - reports/agent-calibration/daily/2026-11-15.json
 - reports/agent-calibration/feedback-ledger.jsonl
-revisoes_de_ancora:
-- registro: handoff-2026-11-15-translategemma-timesfm-laya-roi
-  caminhos:
-  - memory/feedback/feedback_20261115_memoria_contexto_fim_janela.md
-  - reports/agent-calibration/feedback-ledger.jsonl
-  parecer: 'Revisado contra o diff -- corrige apenas event_id divergente no frontmatter da nota de memoria para b1b57d40-dc84-415a-8e3c-3a16d9518346 (seq 94) e anexa calibracao presencial seq 96 ao ledger.'
-- registro: registro-2026-11-15-blindagem-calibracao-presencial-tier0
-  caminhos:
-  - reports/agent-calibration/daily/2026-11-15.json
-  - reports/agent-calibration/feedback-ledger.jsonl
-  parecer: 'Revisado contra o diff -- registra fechamento presencial Tier 0 seq 96 (bac23620-668d-40ec-b1bc-b3439a72a456) e atualiza o snapshot diario 2026-11-15.json para novo ciclo 0/3 com preservacao integral da retratacao seq 95.'
 verificado:
   - 'Record-AgentCalibration.ps1 -Tier0Present gravou seq 96 (bac23620-668d-40ec-b1bc-b3439a72a456, sessions_reset 4)'
   - 'Test-AgentCalibrationLedger.ps1 validou 97 registros em feedback-ledger.jsonl (tail c279eeada2d791bf82ee9c3d2013022ee5c80322bf77352911b5fe9fe55901e9)'

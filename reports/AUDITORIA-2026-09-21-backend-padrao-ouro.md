@@ -30,15 +30,6 @@ nao_verificado:
   - engine/ math/ auditado apenas nos caminhos chamados pelos handlers
   - caminho Rust do core/nexus-core-rust (ausente neste host)
   - npm run test (frontend Jest) -- fora do escopo desta auditoria de backend
-revisoes_de_ancora:
-  - registro: registro-2026-09-19-refatoracao-sonar-python-e-icm
-    caminhos:
-      - llm/routing_policy.py
-    parecer: >-
-      Revisado. A alteracao em llm/routing_policy.py adiciona modulacao Laya S1
-      (ruin_priority_from_intencao) ao threshold de ganho em
-      avaliacao_uso_condicional_pro, e o lazy import recebeu pylint: disable.
-      Nenhuma regra anterior publicada por este registro foi revertida.
 pendencias_resolvidas:
   - s1-routing-policy-wiring
 ---

@@ -33,12 +33,6 @@ verificado:
   - "Execucao de 110 suites de teste Jest do frontend com 733 testes aprovados (100% verde)"
 nao_verificado:
   - "Execucao sob ambiente sem suporte a loopback TCP local"
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-01-retrospectiva-prioridade-sessao
-    caminhos:
-      - frontend/src/app/(user)/dashboard/page.tsx
-    parecer: >-
-      Revisado em 2026-10-18 e mantido valido. Integracao visual do NexusWarmupMeshPanel na pagina de dashboard sem alterar a logica de orquestracao preexistente ou fallbacks resilientes.
 ---
 
 # Registro: Painel Nexus de Ativação, Warmup e Orquestração da Malha

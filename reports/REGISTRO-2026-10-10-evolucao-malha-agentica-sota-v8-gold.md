@@ -48,24 +48,6 @@ verificado:
   - "100% de testes verdes em Site (115+ testes) e na raiz (48 testes) com zero erros e zero warnings"
 nao_verificado:
   - "execucao fisica do daemon Strata MoE na porta 8080 durante a sessao (daemon fechado)"
-revisoes_de_ancora:
-  - registro: handoff-2026-09-30-expurgo-de-modelos-obsoletos-harmonizacao-qwen-e-calibracao
-    caminhos:
-      - llm/orchestrator.py
-      - llm/routing.py
-    parecer: >-
-      Revisado em 2026-10-10 e mantido valido. Adicao do provider strata (porta 8080) e integracao da malha de subagentes sem alterar os invariantes de saneamento de modelos.
-  - registro: registro-2026-09-30-expurgo-de-modelos-obsoletos-e-reconciliacao-de-ancoras
-    caminhos:
-      - llm/orchestrator.py
-      - llm/routing.py
-    parecer: >-
-      Revisado em 2026-10-10 e mantido valido. Adicao do provider strata integrado com LocalStrataClient e suporte a inferencia especializada preservando a politica economica de roteamento SOTA v8.0 GOLD.
-  - registro: registro-2026-10-01-harmonizacao-malha-subagentes
-    caminhos:
-      - tests/test_subagents_mesh.py
-    parecer: >-
-      Revisado em 2026-10-10 e mantido valido. Expansao de testes unitarios de subagentes com verificacao da resolucao robusta de tiers (resolve_subagent_tier) e cobertura da inferencia real assincrona.
 referencias_nao_resolviveis:
   - tests/test_agents_sota.py
   - tests/test_subagents_mesh.py

@@ -35,12 +35,6 @@ verificado:
   - "testes-e-gates: suite de testes 29/29 aprovada, CWV Gate verde (LCP 343ms, TTFB 81ms, 0 CVEs), pre-commit aprovado"
 nao_verificado:
   - "esgotamento simultaneo sob carga sintetica de estresse em producao real por 24 horas continuas"
-revisoes_de_ancora:
-  - registro: handoff-2026-09-25-governanca-pools-openrouter-e-impacto
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado e mantido valido. Registro historico mantido integro; a clarificacao operacional reforca a governanca e o rigor de medicao do ecossistema SOTA v8.0 Gold. Revisado em 2026-09-29; diff desta revisada: +290/-259.
 referencias_nao_resolviveis:
   - llm/openrouter_pool.py
   - nucleo/nucleo_compartilhado.json

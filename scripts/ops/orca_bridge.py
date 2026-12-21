@@ -715,9 +715,17 @@ def _prepare_dispatch_envelope(
         ),
     )
     if not envelope["read_only"]:
-        lock = check_worktree_write_lock(wt_resolved, resolved_owner, read_only=False, leases_path=req.leases_path)
-        if not lock["allowed"]:
-            raise RuntimeError(lock["reason"])
+        if req.dry_run:
+            lock = check_worktree_write_lock(wt_resolved, resolved_owner, read_only=False, leases_path=req.leases_path)
+            if not lock["allowed"]:
+                raise RuntimeError(lock["reason"])
+        else:
+            acquire_worktree_lease(
+                wt_resolved,
+                resolved_owner,
+                request_id=envelope["request_id"],
+                leases_path=req.leases_path,
+            )
     return envelope
 
 
@@ -1243,6 +1251,13 @@ def dispatch_via_fio_mailbox(
             "lease_check": lock,
             "body": render_dispatch_body(envelope),
         }
+    if not envelope["read_only"]:
+        acquire_worktree_lease(
+            wt_resolved,
+            resolved_owner,
+            request_id=envelope["request_id"],
+            leases_path=req.leases_path,
+        )
     forward: DispatchRequest = DispatchRequest(
         tier0_window=req.tier0_window,
         constraints=req.constraints,
@@ -1457,6 +1472,13 @@ def chat_send_to_bot(
             "lease_check": lock,
             "body": body,
         }
+    if not envelope["read_only"]:
+        acquire_worktree_lease(
+            wt_resolved,
+            resolved_owner,
+            request_id=envelope["request_id"],
+            leases_path=req.leases_path,
+        )
 
     send_args = ["agent", "send", resolved_sid, body]
     if req.steer_now:
@@ -1662,6 +1684,13 @@ def _build_parser() -> argparse.ArgumentParser:
     p_lc.add_argument("--owner", required=True)
     p_lc.add_argument("--read-only", action="store_true")
     p_lc.add_argument("--json", action="store_true")
+
+    p_la = sub.add_parser("lease-acquire", help="Adquire lease exclusivo de escrita de um worktree")
+    p_la.add_argument("--worktree", type=Path, default=REPO_ROOT)
+    p_la.add_argument("--owner", required=True)
+    p_la.add_argument("--ttl", type=int, default=DEFAULT_LEASE_TTL_SECONDS)
+    p_la.add_argument("--request-id")
+    p_la.add_argument("--json", action="store_true")
 
     p_lr = sub.add_parser("lease-release", help="Libera lease de escrita de um worktree")
     p_lr.add_argument("--worktree", type=Path, default=REPO_ROOT)
@@ -1882,6 +1911,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "lease-check":
         result = check_worktree_write_lock(args.worktree, args.owner, read_only=args.read_only)
         return _emit(result, bool(result["allowed"]))
+    if args.command == "lease-acquire":
+        result = acquire_worktree_lease(
+            args.worktree,
+            args.owner,
+            ttl_seconds=args.ttl,
+            request_id=args.request_id,
+        )
+        return _emit(result, bool(result["ok"]))
     if args.command == "lease-release":
         result = release_worktree_lease(args.worktree, owner=args.owner, force=args.force)
         return _emit(result, bool(result["ok"]))

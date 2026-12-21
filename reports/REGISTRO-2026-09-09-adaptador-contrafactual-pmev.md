@@ -22,11 +22,6 @@ config_medida:
   versao: 1.0.0
   backend: Next.js Route Handler
   assinatura: Chat GPT-6 Astra, Tier 1
-revisoes_de_ancora:
-  - registro: registro-2026-09-09-mtt-contexto-completo-hh-hrc
-    caminhos:
-      - frontend/src/components/simulator/panels/EquityCalculator.tsx
-    parecer: Adicionado painel com population, selection, conditions, prizes e heroId existentes. Importacao, selecao e motor ICM preservados. Testes de importacao e contexto passaram na suite completa frontend.
 verificado:
   - 42 suites frontend e 353 testes aprovados, incluindo 14 novos testes de contrato e interface.
   - Endpoint HTTP local retornou 200 com deltas -1, 2 e 5 e limiar 0.56; probabilidade 1.5 retornou 422.

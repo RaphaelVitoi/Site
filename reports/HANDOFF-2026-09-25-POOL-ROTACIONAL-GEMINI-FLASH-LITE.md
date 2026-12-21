@@ -36,12 +36,7 @@ verificado:
   - "git push: commits 1e863617 (Site) e e3060b1 (.gemini) sincronizados com os remotos"
 nao_verificado:
   - "esgotamento simultaneo das 5 cotas de RPM em concorrencia distribuida extrema"
-revisoes_de_ancora:
-  - registro: handoff-2026-09-25-pool-rotacional-gemini-flash-lite
-    caminhos:
-      - tests/test_gemini_pool.py
-    parecer: >-
-      Handoff consolidado do pool rotacional Gemini Flash-Lite. Codigo, testes e registros estao 100% sincronizados. Revisado em 2026-09-29; diff desta revisada: +3/-7.
+
 
 ---
 

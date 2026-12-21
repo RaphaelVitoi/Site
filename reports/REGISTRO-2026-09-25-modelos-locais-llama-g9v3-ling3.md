@@ -33,17 +33,6 @@ verificado:
   - "saneamento-skills: Reducao de 89 para 37 skills ativas com recuperacao de 40% de folga de tokens de cabecalho"
 nao_verificado:
   - "nenhuma verificacao omitida"
-revisoes_de_ancora:
-  - registro: handoff-2026-09-25-pool-rotacional-gemini-flash-lite
-    caminhos:
-      - .claude/agent-memory/chico/MEMORY.md
-    parecer: >-
-      Revisado e mantido valido. A inclusao da Secao 11 na memoria do agente @chico expande o historico operacional com a integracao dos modelos locais sem alterar os parametros do pool Gemini Flash-Lite.
-  - registro: registro-2026-09-25-soberania-commit-push-e-staging-perpetuo
-    caminhos:
-      - .claude/agent-memory/chico/MEMORY.md
-    parecer: >-
-      Revisado e mantido valido. A operacao respeita integralmente a soberania de commit e push, mantendo tudo staged e disparando commit apenas sob ordem direta de Raphael Vitoi.
 referencias_nao_resolviveis:
   - llm/local_llama_client.py
 ---

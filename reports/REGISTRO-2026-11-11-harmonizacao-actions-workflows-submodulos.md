@@ -24,30 +24,6 @@ nao_verificado:
     — fora do escopo desta harmonizacao."
   - "Portoes SOTA do repo pai (CWV/suite/audit) nao reexecutados nesta sessao —
     mudanca limitada a gitlinks de workflows."
-revisoes_de_ancora:
-  - registro: registro-2026-10-19-saneamento-warnings-skills-e-memoria-agentica
-    caminhos:
-      - skills/exa-mcp-server
-    parecer:
-      "Reconciliacao 2026-11-11: gitlink de skills/exa-mcp-server avancado para
-      5be950c (harmonizacao de GitHub Actions: checkout/setup-node v4->v7,
-      aws-credentials v4->v6, buildx v3->v4). O saneamento de warnings permanece
-      intacto; a mudanca toca apenas .github/workflows."
-  - registro: registro-2026-10-27-remediacao-dependabot-submodulo-e-integracao-sota
-    caminhos:
-      - skills/gemini-cli-security
-    parecer:
-      "Reconciliacao 2026-11-11: gitlink de skills/gemini-cli-security avancado
-      para fe75cc7 (actions v7/v8 e SHA pin checkout->v7.0.1). A remediacao
-      Dependabot permanece valida; mcp-server e codigo de extensao inalterados."
-  - registro: registro-2026-10-28-homologacao-pr103-jules-e-selagem-montecarlo
-    caminhos:
-      - skills/gemini-cli-security
-    parecer:
-      "Reconciliacao 2026-11-11: gitlink de skills/gemini-cli-security avancado
-      para fe75cc7 (somente .github/workflows). Homologacao PR103 e selagem
-      Monte Carlo nao afetadas — nenhum arquivo de codigo ou teste do submodulo
-      mudou."
 ---
 
 # Harmonização de GitHub Actions nos submódulos

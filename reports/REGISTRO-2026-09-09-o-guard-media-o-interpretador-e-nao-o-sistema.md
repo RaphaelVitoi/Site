@@ -68,26 +68,6 @@ nao_verificado:
     test_agent_calibration_feedback.py com a mesma forma, e ele nao apareceu
     entre as falhas do CI -- o que sugere que ali o script FUNCIONA em Linux,
     mas isso nao foi medido.
-revisoes_de_ancora:
-  - registro: registro-2026-09-08-forense-das-delecoes-e-o-sentinela
-    caminhos:
-      - tests/test_sentinela_delecoes.py
-    parecer: >-
-      Aquele registro criou o sentinela e este teste, e o argumento central dele
-      e que o instrumento tem de FALHAR RUIDOSAMENTE em vez de em silencio -- foi
-      por isso que a versao com FileSystemWatcher foi descartada. A mudanca aqui
-      e da mesma familia: o teste passa a declarar que nao cobre nada fora do
-      Windows, em vez de falhar por um motivo que nao e defeito do sentinela. A
-      asercao e o corpo do teste nao mudam; muda a condicao de execucao, e a
-      cobertura perdida fica dita na mensagem do skip.
-  - registro: handoff-2026-09-08-forense-fechada-e-o-sentinela-em-vigilia
-    caminhos:
-      - tests/test_sentinela_delecoes.py
-    parecer: >-
-      Aquele handoff entrega o sentinela em vigilia e adverte que instrumento so
-      se declara funcionando depois de provado por isca. A mudanca nao afeta o
-      sentinela nem a prova por isca no Windows, que segue rodando; ela apenas
-      impede que o teste rode onde o mecanismo medido nao existe.
 referencias_nao_resolviveis: []
 ---
 

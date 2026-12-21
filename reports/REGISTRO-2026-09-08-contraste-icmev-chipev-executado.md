@@ -10,23 +10,6 @@ classes: [interno, medido, pmev, icm, contraste]
 caminhos:
   - frontend/src/tests/simulator/contrasteIcmevChipev.test.ts
   - reports/cwv/latest_lighthouse_production.json
-revisoes_de_ancora:
-- registro: registro-2026-09-04-lighthouse-certificado-e-o-certificado-que-nao-viajava
-  caminhos: [reports/cwv/latest_lighthouse_production.json]
-  parecer: >-
-    Aquele registro ancora o certificado justamente para que ele VIAJE -- deixe
-    de ser artefato local e passe a ser versionado. Esta atualizacao e o
-    comportamento que ele prescreve, nao uma excecao a ele: toquei frontend/, o
-    fingerprint invalidou, recertifiquei. Os limiares seguem os mesmos e o
-    veredito e o mesmo: TBT 0 ms, LCP 377.72 ms, CLS 0, score 1.0, exit 0.
-- registro: registro-2026-09-07-certificacao-tbt-e-zero-warnings-cwv
-  caminhos: [reports/cwv/latest_lighthouse_production.json]
-  parecer: >-
-    Aquele registro ancora o certificado pelo TBT zerado e pela ausencia de
-    warnings. As duas propriedades seguem verdadeiras nesta recertificacao --
-    TBT 0 ms e o gate fechando com zero erros e zero warnings nas cinco fases.
-    Renovar o fingerprint apos tocar frontend/ preserva a certificacao; nao a
-    contradiz.
 config_medida:
   congelada_em: '2026-11-13'
   raiz: C:/Users/rapha/.gemini/Site

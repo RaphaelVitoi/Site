@@ -22,11 +22,6 @@ caminhos:
 - httpmesh/clients.py
 - tests/test_httpmesh_failover_seguro.py
 - data/governance_operators.json
-revisoes_de_ancora:
-- registro: registro-2026-12-16-backend-honesto-e-assinatura-do-manifesto
-  caminhos:
-  - data/governance_operators.json
-  parecer: 'Atualizacao aditiva do manifesto de componentes: versao 2.2.0, gatilho de concorrencia com default 40 arbitrado em carga e novo bloco de medicao. A correcao anterior de assinatura e de backend honesto permanece intacta; nenhum papel de operador, contrato publico ou relacao com o indice canonico foi alterado.'
 ---
 
 # 2026-12-16 — Arbitragem do limiar de transbordo

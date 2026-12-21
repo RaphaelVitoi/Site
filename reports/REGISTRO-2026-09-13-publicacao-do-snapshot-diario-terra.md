@@ -37,14 +37,6 @@ nao_verificado:
   - >-
     Nenhuma eficacia comportamental, causalidade de intervencao ou peso TimesFM
     carregado foi inferido a partir do relatorio diario.
-revisoes_de_ancora:
-  - registro: registro-2026-09-12-preludio-o-instrumento-que-sabia-abrir-e-nao-fechar
-    caminhos: [reports/agent-calibration/daily/2026-09-12.json]
-    parecer: >-
-      A regeneracao preserva o contrato acumulativo corrigido: corte por sequence,
-      sessoes distintas como gate estrutural, densidade intrassessao apenas como
-      dado e insuficiencia literal sem calibracao planejada. O snapshot agora inclui
-      os feedbacks e correcoes posteriores do mesmo dia sem reescrever os ledgers.
 ---
 
 # Publicação do snapshot diário produzido por Terra

@@ -19,35 +19,6 @@ caminhos:
   - frontend/src/tests/simulator/scenarioQuickSelector.test.tsx
   - frontend/tests/accessibility/qualitySmoke.spec.ts
   - reports/REGISTRO-2026-10-05-atlas-cenarios-acessibilidade-e-design-system.md
-revisoes_de_ancora:
-  - registro: auditoria-2026-10-02-frontend-sota-subagents
-    caminhos:
-      - frontend/src/components/simulator/MasterSimulator.tsx
-    parecer: >-
-      Revisado em 2026-10-05. A alteracao no MasterSimulator atualiza o rotulo
-      estrutural da secao de cenarios para o novo atlas agrupado por familia
-      estrategica. Os hooks e a sincronizacao de fisica permanecem intactos.
-  - registro: handoff-2026-10-02-frontend-sota-harmonizacao
-    caminhos:
-      - frontend/src/components/simulator/MasterSimulator.tsx
-    parecer: >-
-      Revisado em 2026-10-05. A modificacao no MasterSimulator integra o
-      ScenarioQuickSelector agrupado por familias mantendo o contraste e o
-      comportamento auditados anteriormente.
-  - registro: 2026-09-22-auditoria-frontend-4-itens
-    caminhos:
-      - frontend/package.json
-    parecer: >-
-      Revisado em 2026-10-05. O package.json recebeu o script test:quality para
-      execucao de smoke tests de acessibilidade Playwright sem alterar as
-      versoes de dependencias de producao.
-  - registro: registro-2026-10-04-remediacao-dependabot-sentence-transformers-e-urllib3
-    caminhos:
-      - .github/workflows/sota-ci.yml
-    parecer: >-
-      Revisado em 2026-10-05. Adicionada etapa no CI para execucao do script de
-      qualidade Playwright no frontend, preservando os pins e dependencias
-      remediados anteriormente.
 config_medida:
   congelada_em: '2026-10-05'
   raiz: C:/Users/rapha/.gemini/Site

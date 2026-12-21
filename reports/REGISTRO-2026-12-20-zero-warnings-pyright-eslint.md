@@ -33,24 +33,6 @@ nao_verificado:
 - 'CI remoto pos-push em RaphaelVitoi/Site'
 pendencias: []
 pendencias_resolvidas: []
-revisoes_de_ancora:
-- registros:
-  - auditoria-2026-12-13-equipe-orca-e-evolucao-pmev
-  - registro-2026-12-13-ondas-0-3-pmev-tier15-orca
-  - registro-2026-12-15-remediacao-s2-reconciliacao
-  - registro-2026-12-15-s01-reconciliacao
-  - registro-2026-12-15-sintese-reconciliacao
-  - research-pmev-sintese-convergente-revisao-2026-12-15
-  caminhos:
-  - engine/pmev_hypothesis_solver_bridge.py
-  parecer: 'Remocao do import z3 ocioso dentro de _arith_ref() e cast("z3.ArithRef", expr) eliminam o ultimo warning do pyright sem alterar comportamento numerico ou contrato (test_pmev_hypothesis_solver_bridge.py 1/1 passed).'
-- registros:
-  - auditoria-2026-10-02-frontend-sota-subagents
-  - handoff-2026-10-02-frontend-sota-harmonizacao
-  - registro-2026-09-09-mtt-contexto-completo-hh-hrc
-  caminhos:
-  - frontend/eslint.config.mjs
-  parecer: 'Adicao de .test-types/** em ignores alinha o eslint ao frontend/.gitignore e tsconfig.test.json (diretorio de artefatos de build de tipos), zerando o unico erro de npm run lint sem relaxar regras de src/.'
 ---
 
 # Registro — Zero Warnings Pyright e ESLint (`Site`)

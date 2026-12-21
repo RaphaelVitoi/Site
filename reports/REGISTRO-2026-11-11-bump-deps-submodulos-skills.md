@@ -16,27 +16,6 @@ caminhos:
   - skills/gemini-cli-security
   - skills/gemini-deep-research
   - reports/REGISTRO-2026-11-11-bump-deps-submodulos-skills.md
-revisoes_de_ancora:
-- registro: handoff-2026-11-08-otimizacao-backend-e-integridade-sota
-  caminhos:
-  - skills/gemini-deep-research
-  parecer: "Reconciliacao SOTA 2026-11-11: gitlink de skills/gemini-deep-research avancado de 3f59a0c para 8a81c88 (commit chore(deps) no fork RaphaelVitoi/gemini-cli-deep-research, branch fix/workflow-inline-release). Escopo do submodulo: bumps de toolchain e runtime com TypeScript mantido em ^6.0.3 por incompatibilidade de typescript-eslint/ts-jest com TS 7. Nenhuma ancora de workflow ou contrato alterada."
-- registro: registro-2026-10-19-saneamento-warnings-skills-e-memoria-agentica
-  caminhos:
-  - skills/gemini-deep-research
-  parecer: "Reconciliacao SOTA 2026-11-11: gitlink de skills/gemini-deep-research avancado de 3f59a0c para 8a81c88. O saneamento de warnings e o inlining do release.yml registrados neste documento permanecem intactos; o bump nao toca workflows, scripts de build ou configuracao de lint."
-- registro: registro-2026-10-27-remediacao-dependabot-submodulo-e-integracao-sota
-  caminhos:
-  - skills/gemini-cli-security
-  parecer: "Reconciliacao SOTA 2026-11-11: gitlink de skills/gemini-cli-security avancado de fe4a943 para 79be7b6 (commit chore(deps) em mcp-server no fork RaphaelVitoi/security, main). O ponteiro canonico corrigido neste registro segue valido; o bump atualiza manifestos, lockfile e tsconfig do pacote mcp-server sem tocar workflows ou a integracao Dependabot."
-- registro: registro-2026-10-28-homologacao-pr103-jules-e-selagem-montecarlo
-  caminhos:
-  - skills/gemini-cli-security
-  parecer: "Reconciliacao SOTA 2026-11-11: gitlink de skills/gemini-cli-security avancado de fe4a943 para 79be7b6. O suporte a workflow_dispatch no gemini-review.yml homologado neste registro nao foi alterado; a mudanca fica confinada a mcp-server/{package.json,package-lock.json,tsconfig.json,src/*.test.ts}."
-- registro: registro-2026-11-08-otimizacao-backend-sonarlint-pyright-e-headings
-  caminhos:
-  - skills/gemini-deep-research
-  parecer: "Reconciliacao SOTA 2026-11-11: gitlink de skills/gemini-deep-research avancado de 3f59a0c para 8a81c88. Otimizacoes de backend, SonarLint, pyright e headings registradas neste documento sao ortogonais ao bump de dependencias do submodulo."
 pendencias_resolvidas: []
 verificado:
   - "npm install + npm audit fix nos dois submodulos; package-lock regenerados"

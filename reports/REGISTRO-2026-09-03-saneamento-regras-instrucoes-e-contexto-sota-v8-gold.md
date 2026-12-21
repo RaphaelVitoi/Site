@@ -34,17 +34,6 @@ nao_verificado:
   - >-
     Execucao em ambiente Linux de producao neste ciclo, visto que a suite e o
     quality gate foram validados localmente no ambiente Windows do operador.
-revisoes_de_ancora:
-  - registro: registro-2026-09-01-ancora-de-merge-e-instrucao-indexada
-    caminhos:
-      - .claude/GOVERNANCA/GLOBAL_INSTRUCTIONS.md
-    parecer: >-
-      Revisado e mantido valido. A ancora em .claude/GOVERNANCA/GLOBAL_INSTRUCTIONS.md
-      foi atualizada nesta sessao para consolidar a governanca sob o Protocolo
-      Master SOTA v8.0 GOLD: substituicao formal da Boy Scout Rule por Target
-      Lock e Limited Scope estritos, atualizacao da Triade LLM de modelos para
-      Gemini 3.8 Flash, Claude 5 Sonnet/Opus e ChatGPT 5.6, com preservacao
-      integral da blindagem Pure ASCII e dos contratos de governanca.
 ---
 
 # Registro: Saneamento de Regras, Instrucoes e Contexto sob SOTA v8.0 GOLD

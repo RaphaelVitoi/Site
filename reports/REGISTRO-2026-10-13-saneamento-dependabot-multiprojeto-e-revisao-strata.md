@@ -31,17 +31,6 @@ verificado:
   - "10/10 testes em tests/test_strata_client.py executados com sucesso absoluto (0 erros, 0 warnings)"
 nao_verificado:
   - "Nenhum item pendente no escopo delimitado"
-revisoes_de_ancora:
-  - registro: registro-2026-10-13-conclusao-4-trilhas-calibracao-rust-warmup-strata
-    caminhos:
-      - scripts/ops/strata_local_node.py
-    parecer: >-
-      Revisado em 2026-10-13 e mantido valido. Refinamento de strata_local_node.py com deteccao dinamica de RAM e normalizacao de mensagens com blocos.
-  - registro: registro-2026-10-13-remediacao-dependabot-e-offload-strata
-    caminhos:
-      - scripts/ops/strata_local_node.py
-    parecer: >-
-      Revisado em 2026-10-13 e mantido valido. Adicao de fallback dinamico de hardware e suporte resiliente a payloads estruturados sem afetar telemetria ou contratos HTTP.
 ---
 
 # REGISTRO: Saneamento Dependabot Multiprojeto & Revisao de Offload Strata

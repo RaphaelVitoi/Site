@@ -28,11 +28,6 @@ caminhos:
   - tests/test_saude_da_malha.py
   - tests/test_threat_model_sincronia.py
   - docs/architecture/REPOSITORY_TAXONOMY.md
-revisoes_de_ancora:
-  - registro: taxonomia-canonica-de-documentacao-e-relatorios
-    caminhos:
-      - scripts/ops/record_gate.py
-    parecer: "Adicao da verificacao G6b de caminhos apagados ou movidos em stage e saneamento de linters. A taxonomia canonica de documentacao e relatorios permanece inalterada."
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master

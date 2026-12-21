@@ -94,20 +94,6 @@ nao_verificado:
   - >-
     Nao alterei o perfil do Chrome nem desativei extensao alguma. O navegador e
     do Tier 0.
-revisoes_de_ancora:
-  - registro: auditoria-2026-08-31-integridade-e-integracao-antigravity
-    caminhos:
-      - scripts/ops/runtime_quality_probe.mjs
-    parecer: >-
-      Aquela auditoria ancora o probe pela integridade da instrumentacao. A
-      mudanca ocorre em UM ponto: o contexto passado a axe.run, que deixa de ser
-      o document inteiro quando ha raiz de extensao presente na pagina. A
-      coleta de performance -- LCP, CLS, TTFB, long task e heap -- nao foi
-      tocada, o protocolo CDP e a aba temporaria seguem identicos, e a restricao
-      a alvo loopback permanece. A mudanca AUMENTA a integridade da medicao em
-      vez de reduzi-la: o axe deixa de reportar achados de DOM que este
-      repositorio nao governa, e o que ficou fora e declarado em excludedRoots,
-      nunca silenciado.
 referencias_nao_resolviveis: []
 ---
 

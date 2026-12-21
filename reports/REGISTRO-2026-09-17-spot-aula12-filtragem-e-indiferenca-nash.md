@@ -38,27 +38,6 @@ verificado:
 nao_verificado:
   - re-solve PioSolver completo de 60 GB para a arvore inteira do river (utilizadas tabelas e dados transcritos da Aula 1.2)
   - execucao do pipeline completo de e2e com Playwright headless em ambiente CI (apenas inspecao ao vivo via browser)
-revisoes_de_ancora:
-  - registro: registro-2026-09-12-ativacao-solvers-teoria-dos-jogos-e-multiway-pmev
-    caminhos:
-      - frontend/src/lib/bayesianRangeEngine.ts
-      - frontend/src/tests/simulator/bayesianRangeEngine.test.ts
-      - frontend/src/components/simulator/panels/BayesianBeliefPanel.tsx
-      - frontend/src/components/simulator/hooks/useBayesianRange.ts
-      - frontend/src/components/simulator/GtoCfrContent.tsx
-    parecer: Extensao do motor bayesiano com dados exatos de HRC/GTO Wizard da Aula 1.2, filtragem cumulativa e suporte a indiferenca de Nash sem quebra de contratos preexistentes.
-  - registro: registro-2026-09-14-saneamento-linters-pmev-e-engines
-    caminhos:
-      - frontend/src/lib/bayesianRangeEngine.ts
-    parecer: Tipagem estrita preservada com novos tipos SolverNodeData, ComboNodeState e NodeAction.
-  - registro: validacao-2026-09-12-a-grade-que-nao-cabia-e-o-aviso-que-virou-bloqueio
-    caminhos:
-      - frontend/src/components/simulator/panels/BayesianBeliefPanel.tsx
-    parecer: Layout responsivo do grid mantido com adicao de barra continua e gradientes split.
-  - registro: registro-2026-09-13-otimizacoes-helpers-antientropia-e-feedback
-    caminhos:
-      - frontend/src/components/simulator/GtoCfrContent.tsx
-    parecer: Preservada a estrutura JSX limpa com integracao de BayesianPokerTable.
 ---
 
 # Registro: Coerencia Canonica Aula 1.2, Filtragem Cumulativa e Indiferenca de Nash

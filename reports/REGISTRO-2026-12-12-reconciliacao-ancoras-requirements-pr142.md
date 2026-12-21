@@ -17,23 +17,6 @@ nao_verificado:
 - "run de CI pos-push do PR 142: em acompanhamento pelo watch-pr"
 caminhos:
 - tools/hybrid_router/requirements.txt
-revisoes_de_ancora:
-- registro: handoff-2026-11-08-otimizacao-backend-e-integridade-sota
-  caminhos:
-  - tools/hybrid_router/requirements.txt
-  parecer: "Merge da master no PR 142 mantendo todos os bumps em tools/hybrid_router/requirements.txt (httpx>=0.29.0 da branch, uvicorn>=0.55.0 e pandas>=3.1.2 da master); nenhuma outra declaracao do registro alterada e o achado segue ancorado no mesmo caminho."
-- registro: registro-2026-11-08-elevacao-polars-2-1-e-consumo-integral-engines-sota
-  caminhos:
-  - tools/hybrid_router/requirements.txt
-  parecer: "Merge da master no PR 142 mantendo todos os bumps em tools/hybrid_router/requirements.txt (httpx>=0.29.0 da branch, uvicorn>=0.55.0 e pandas>=3.1.2 da master); nenhuma outra declaracao do registro alterada e o achado segue ancorado no mesmo caminho."
-- registro: registro-2026-11-08-otimizacao-backend-sonarlint-pyright-e-headings
-  caminhos:
-  - tools/hybrid_router/requirements.txt
-  parecer: "Merge da master no PR 142 mantendo todos os bumps em tools/hybrid_router/requirements.txt (httpx>=0.29.0 da branch, uvicorn>=0.55.0 e pandas>=3.1.2 da master); nenhuma outra declaracao do registro alterada e o achado segue ancorado no mesmo caminho."
-- registro: registro-2026-11-11-hybrid-router-genai-jules-zod4
-  caminhos:
-  - tools/hybrid_router/requirements.txt
-  parecer: "Merge da master no PR 142 mantendo todos os bumps em tools/hybrid_router/requirements.txt (httpx>=0.29.0 da branch, uvicorn>=0.55.0 e pandas>=3.1.2 da master); nenhuma outra declaracao do registro alterada e o achado segue ancorado no mesmo caminho."
 ---
 
 # REGISTRO — Reconciliação de âncoras do merge no PR 142

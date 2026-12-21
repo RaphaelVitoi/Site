@@ -28,32 +28,6 @@ verificado:
 nao_verificado:
   - comportamento do canal sob travamento real da lider (o desenho cobre; o
     evento nao ocorreu)
-revisoes_de_ancora:
-  - registro: registro-2026-12-08-criterio-skill-metacognicao
-    caminhos:
-    - .agents/skills/fractal-delegation/SKILL.md
-    parecer: "Canal direto Aeris-Tier 1 codificado na secao 12 da skill (coleta/digest/alertas sem transitar pela Virtus) e consolidacao Farol anexada (2026-12-08); acrescimos, nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-12-08-emenda-e-tier1-orca
-    caminhos:
-    - .agents/skills/fractal-delegation/SKILL.md
-    parecer: "Canal direto Aeris-Tier 1 codificado na secao 12 da skill (coleta/digest/alertas sem transitar pela Virtus) e consolidacao Farol anexada (2026-12-08); acrescimos, nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-12-08-farol-guarda-aeris
-    caminhos:
-    - .agents/skills/fractal-delegation/SKILL.md
-    - reports/orca-team-test-2026-12-08/farol-run.md
-    parecer: "Canal direto Aeris-Tier 1 codificado na secao 12 da skill (coleta/digest/alertas sem transitar pela Virtus) e consolidacao Farol anexada (2026-12-08); acrescimos, nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-12-08-ritual-2330-aeris
-    caminhos:
-    - .agents/skills/fractal-delegation/SKILL.md
-    parecer: "Canal direto Aeris-Tier 1 codificado na secao 12 da skill (coleta/digest/alertas sem transitar pela Virtus) e consolidacao Farol anexada (2026-12-08); acrescimos, nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-12-08-skill-fractal-delegation
-    caminhos:
-    - .agents/skills/fractal-delegation/SKILL.md
-    parecer: "Canal direto Aeris-Tier 1 codificado na secao 12 da skill (coleta/digest/alertas sem transitar pela Virtus) e consolidacao Farol anexada (2026-12-08); acrescimos, nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-12-08-snapshot-saude-e-paralelismo
-    caminhos:
-    - .agents/skills/fractal-delegation/SKILL.md
-    parecer: "Canal direto Aeris-Tier 1 codificado na secao 12 da skill (coleta/digest/alertas sem transitar pela Virtus) e consolidacao Farol anexada (2026-12-08); acrescimos, nenhuma declaracao anterior invalidada."
 ---
 
 # REGISTRO 2026-12-08 — Canal direto Aeris↔Tier 1

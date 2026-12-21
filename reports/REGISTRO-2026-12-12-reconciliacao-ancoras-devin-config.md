@@ -21,15 +21,6 @@ nao_verificado:
     em curso (threshold de compactacao fora deste repo)"
 caminhos:
   - .devin/config.json
-revisoes_de_ancora:
-  - registro: registro-2026-11-13-elevacao-deps-e-saneamento-configs-ide
-    caminhos:
-      - .devin/config.json
-    parecer:
-      "Padronizacao do read_config_from no .devin/config.json (cursor/windsurf
-      false; copilot/codex/kiro/opencode/zed false; claude mantido true)
-      revisada contra o diff deste commit; nenhuma outra declaracao do registro
-      alterada e o achado historico segue ancorado no mesmo caminho."
 ---
 
 # Reconciliação de âncora — .devin/config.json

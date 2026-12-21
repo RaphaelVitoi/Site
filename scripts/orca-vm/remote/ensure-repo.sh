@@ -4,6 +4,12 @@
 # for that commit (marker .orca-env-built; reinstall only on change).
 # Stdout stays clean except the ORCA_ENSURE_OK sentinel; progress -> stderr.
 set -euo pipefail
+umask 077
+trap 'rm -f /tmp/askpass.sh' EXIT
+if [ -z "${GH_TOKEN:-}" ] && [ ! -t 0 ]; then
+  IFS= read -r GH_TOKEN || true
+  export GH_TOKEN
+fi
 
 case "${ORCA_PROJECT_ROOT:-}" in
   /*) ;;

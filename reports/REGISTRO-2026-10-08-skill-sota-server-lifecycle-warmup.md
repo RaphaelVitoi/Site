@@ -33,19 +33,6 @@ verificado:
   - "reconciliacao formal de ancoras para registro-2026-09-25-teto-de-commits-e-push-obrigatorio e registro-2026-10-06-strata-moe-125b-e-dashboard-nexus"
 nao_verificado:
   - "inicializacao em sistemas com portas restritas por politicas empresariais de firewall"
-revisoes_de_ancora:
-  - registro: registro-2026-09-25-teto-de-commits-e-push-obrigatorio
-    caminhos:
-      - .claude/agents/chico.md
-      - data/agents_manifest.json
-    parecer: >-
-      Revisado em 2026-10-08. Manifesto e documentacao sincronizados para inclusao da skill sota-server-lifecycle-warmup preservando a governanca de tetos de commits.
-  - registro: registro-2026-10-06-strata-moe-125b-e-dashboard-nexus
-    caminhos:
-      - .claude/agents/chico.md
-      - data/agents_manifest.json
-    parecer: >-
-      Revisado em 2026-10-08. Identidade e capacidades do agente chico atualizadas com a nova skill de ciclo de vida de servidores preservando os contratos do Strata MoE.
 ---
 
 # Registro Oficial — Skill SOTA Server Lifecycle & Warmup Orchestrator

@@ -107,28 +107,6 @@ nao_verificado:
     O .venv do projeto esta em Python 3.14.0rc2, onde o pydantic quebra na
     coleta. A suite nao roda nesse venv; toda medicao usou um venv 3.12
     separado. Achado independente, nao investigado.
-revisoes_de_ancora:
-  - registro: handoff-2026-08-30-auditoria-malha-agentica-e-trava-de-lfs
-    caminhos:
-      - pyproject.toml
-    parecer: >-
-      Aquele handoff ancora o pyproject pelo aceite de risco do chromadb, medido com pip-audit em quatro advisories e condicionado a so usar PersistentClient. O aceite nao e desfeito: e reconferido no codigo e mantido, e a mudanca aqui apenas ACRESCENTA um piso para transformers, pacote que aquela medicao nao alcancou. O bloco de comentario que sustenta o aceite fica intacto.
-  - registro: handoff-2026-08-30-sanitizacao-linter-e-homeostase-total
-    caminhos:
-      - pyproject.toml
-    parecer: >-
-      Aquele handoff ancora o pyproject pelas exclusoes de ruff e pelas supressoes pontuais de S105 e N818, configuradas para evitar edicao inline na arvore. Nada disso e tocado: a alteracao vive em [tool.uv] constraint-dependencies, secao que nao interage com configuracao de linter. `ruff check` devolve o mesmo resultado antes e depois.
-  - registro: plan-dependency-boundary-reconciliation-2026-09-01
-    caminhos:
-      - pyproject.toml
-      - uv.lock
-    parecer: >-
-      Aquele plano nao e desfeito nem executado aqui: as quatro tarefas seguem abertas, e nenhuma delas -- allowlist com validade, portao que falha fechado em expansao de escopo, cobertura de Actions, integracao no cwv_gate -- foi tocada. O aceite do chromadb sobre o qual ele e construido permanece exatamente como estava, e foi reconferido no codigo. O que esta mudanca faz e ENTREGAR uma evidencia que o proprio plano declara faltar: ele registra que "pyproject.toml plus uv.lock are the canonical dependency contract and have not yet been audited through a locked export", e a auditoria de hoje varreu os 210 pacotes do lock contra a OSV. O resultado confirma a tese do plano em vez de contraria-la -- apareceu uma advisory que a evidencia por requirements.txt nunca viu, em transformers, transitiva com correcao publicada. Fica registrada tambem uma divergencia que o plano vai precisar reconciliar na sua Tarefa 1: ele anotou SETE alertas Dependabot em 2026-09-01, o push de hoje reporta OITO, e a minha varredura da OSV mede SEIS. Tres numeros, nenhum conciliado.
-  - registro: handoff-2026-08-31-saneamento-linters-e-estabilizacao-core-e-api
-    caminhos:
-      - pyproject.toml
-    parecer: >-
-      Aquele handoff ancora o pyproject pelo saneamento de lints de ruff e Pyright em core/, api/, agents/ e tools/. A mudanca aqui nao encosta em configuracao de lint nem em codigo dessas pastas; e um piso de seguranca para dependencia transitiva. O saneamento ancorado segue valido e verificavel pelo mesmo comando.
 ---
 
 # Integridade do projeto, e a unica advisory que tinha conserto

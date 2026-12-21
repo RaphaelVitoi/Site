@@ -33,33 +33,6 @@ verificado:
   - "execucao completa da suite de testes de roteamento e integracao (89 passed com zero erros e zero warnings)"
 nao_verificado:
   - "execucao de modelos de mais de 30B parametros em hardware local com VRAM limitada a 8GB"
-revisoes_de_ancora:
-  - registro: handoff-2026-09-30-expurgo-de-modelos-obsoletos-harmonizacao-qwen-e-calibracao
-    caminhos:
-      - engine/gemma_server.py
-      - engine/llm_api.py
-    parecer: >-
-      Revisado em 2026-10-01 e mantido valido. Implementada resiliencia dual entre proxy 17043 e Ollama 11434, alem de fallback gracioso para triagem externa em gemini-3.5-flash-lite e suporte nativo ao LocalLlamaClient, preservando os invariantes de saneamento de modelos.
-  - registro: registro-2026-08-29-tres-orfaos
-    caminhos:
-      - engine/gemma_server.py
-    parecer: >-
-      Revisado em 2026-10-01 e mantido valido. Adicionado endpoint de health e normalizacao de triagem para e2b e 31b_cloud, mantendo estrita a resolucao heuristica e eliminando chamadas desnecessarias a modelos pesados em operacoes ageis.
-  - registro: registro-2026-09-30-expurgo-de-modelos-obsoletos-e-reconciliacao-de-ancoras
-    caminhos:
-      - engine/gemma_server.py
-      - engine/llm_api.py
-    parecer: >-
-      Revisado em 2026-10-01 e mantido valido. Reconciliacao formal das rotas de execucao locais e cloud para assegurar alta disponibilidade sem violar a matriz holografica de roteamento.
-  - registro: registro-2026-10-05-resolucao-de-modelo-ollama-e-schema-json
-    caminhos:
-      - engine/llm_api.py
-    parecer: >-
-      Revisado em 2026-10-05. A resiliencia dual entre proxy 17043 e Ollama 11434 e o
-      fallback de triagem externa em gemini-3.5-flash-lite, definidos aqui, seguem
-      vigentes: o fallback de contingencia desta revisao OCORRE no mesmo ramo e com o
-      mesmo provedor, apenas depois de o ramo OpenRouter devolver vazio em vez de
-      encerrar a sessao. Nenhuma credencial de servico passou a ser usada como chave.
 ---
 
 # Registro: Resiliencia dos Servidores Locais e Otimizacao de Triagem

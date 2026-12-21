@@ -34,17 +34,6 @@ verificado:
   - "quality-gate-verde: 5 fases do cwv_gate.ps1 e suite pytest distribuidos 100% aprovados"
 nao_verificado:
   - "nenhuma verificacao omitida"
-revisoes_de_ancora:
-  - registro: registro-2026-09-25-modelos-locais-llama-g9v3-ling3
-    caminhos:
-      - llm/local_llama_client.py
-      - scripts/ops/Start-LocalLlama.ps1
-    parecer: "Revisado e mantido valido. Sanitizacao de think tags e modo Duo integrados com sucesso."
-  - registro: registro-2026-09-25-integracao-qwen-coder-e-blindagem-testes
-    caminhos:
-      - llm/local_llama_client.py
-      - scripts/ops/Start-LocalLlama.ps1
-    parecer: "Revisado e mantido valido. Calibracao de VRAM e sanitizacao concluidas com 100% de paridade."
 referencias_nao_resolviveis:
   - llm/local_llama_client.py
 ---

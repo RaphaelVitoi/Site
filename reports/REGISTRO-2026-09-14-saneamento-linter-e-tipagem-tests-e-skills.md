@@ -30,15 +30,6 @@ caminhos:
   - tests/test_record_index.py
   - tests/test_skill_pmev_knowledge.py
   - tests/test_suite_verde.py
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-12-proveniencia-executavel-do-feedback
-    caminhos:
-      - tests/test_agent_calibration_provenance.py
-    parecer: Saneamento estrito de linter promovendo importacoes para o topo do modulo e removendo fixture tmp_path nao utilizada no teste de campo ausente.
-  - registro: handoff-2026-09-12-reconciliacao-calibracao-e-proveniencia
-    caminhos:
-      - tests/test_agent_calibration_provenance.py
-    parecer: Saneamento estrito de linter promovendo importacoes para o topo do modulo e removendo fixture tmp_path nao utilizada no teste de campo ausente.
 verificado:
   - pyright em todos os arquivos alterados com zero erros e zero warnings
   - ruff check em todos os testes e scripts alterados com all checks passed

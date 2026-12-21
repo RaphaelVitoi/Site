@@ -32,14 +32,6 @@ verificado:
   - "Aprovacao do passo Initialize and Validate Pinned Submodules no runner de CI do GitHub Actions"
 nao_verificado:
   - "Execucao de actionlint em ambiente Docker isolado local"
-revisoes_de_ancora:
-  - registro: registro-2026-10-19-saneamento-warnings-skills-e-memoria-agentica
-    caminhos:
-      - .github/actionlint.yaml
-    parecer: >-
-      Revisado em 2026-10-27. Correcao de sintaxe de paths do actionlint de lista
-      invalida para mapeamento estruturado com expressao regular, eliminando
-      o erro de unmarshal yaml no job Security Headers and Architecture Quality Gate.
 ---
 
 # Registro de Correcao de Sintaxe em actionlint.yaml e Sincronizacao de Submodulos

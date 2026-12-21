@@ -38,27 +38,6 @@ nao_verificado:
   - fluxo autenticado com conta real, enforcement efetivo e teste de carga
     formal nao executados (fora do escopo da equipe; backlog de QA do produto)
   - suite completa roda no pre-commit deste commit
-revisoes_de_ancora:
-  - registro: handoff-2026-12-07-tinsel-nascimento-soul-blindagens
-    caminhos:
-    - .claude/agent-memory/tinsel-alpha/MEMORY.md
-    parecer: "Memoria episodica do Tinsel atualizada com Orca/Virtus/MCPs e doutrina fractal do Tier 0 (2026-12-08); acrescimos datados, nenhuma declaracao anterior removida ou alterada em sentido."
-  - registro: registro-2026-12-07-auditoria-quinzenal-integral
-    caminhos:
-    - .claude/agent-memory/tinsel-alpha/MEMORY.md
-    parecer: "Memoria episodica do Tinsel atualizada com Orca/Virtus/MCPs e doutrina fractal do Tier 0 (2026-12-08); acrescimos datados, nenhuma declaracao anterior removida ou alterada em sentido."
-  - registro: registro-2026-12-07-claude-otimizacao-classes-relogio-substrato
-    caminhos:
-    - .claude/agent-memory/tinsel-alpha/MEMORY.md
-    parecer: "Memoria episodica do Tinsel atualizada com Orca/Virtus/MCPs e doutrina fractal do Tier 0 (2026-12-08); acrescimos datados, nenhuma declaracao anterior removida ou alterada em sentido."
-  - registro: registro-2026-12-07-cosmovisao-agregacao-tinsel
-    caminhos:
-    - .claude/agent-memory/tinsel-alpha/MEMORY.md
-    parecer: "Memoria episodica do Tinsel atualizada com Orca/Virtus/MCPs e doutrina fractal do Tier 0 (2026-12-08); acrescimos datados, nenhuma declaracao anterior removida ou alterada em sentido."
-  - registro: registro-2026-12-07-identidade-tinsel-alpha-free
-    caminhos:
-    - .claude/agent-memory/tinsel-alpha/MEMORY.md
-    parecer: "Memoria episodica do Tinsel atualizada com Orca/Virtus/MCPs e doutrina fractal do Tier 0 (2026-12-08); acrescimos datados, nenhuma declaracao anterior removida ou alterada em sentido."
 ---
 
 # REGISTRO 2026-12-08 — Equipe Virtus: Operação Espelho e fechamento da correção 4

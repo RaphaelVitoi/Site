@@ -72,29 +72,6 @@ verificado:
   - "dashboard-executivo: testado com sucesso via dashboard.ps1 e dashboard.cmd (--once)"
 nao_verificado:
   - "inferencia em GPU fisica NVIDIA (ambiente local opera em modo CPU override)"
-revisoes_de_ancora:
-  - registro: registro-2026-08-29-tres-orfaos
-    caminhos:
-      - engine/gemma_server.py
-    parecer: >-
-      Revisado. Purificacao de comentarios e strings para Pure ASCII e remocao
-      de caracteres acentuados. A semantica, comportamento e AST foram preservados.
-  - registro: registro-2026-09-19-refatoracao-sonar-python-e-icm
-    caminhos:
-      - llm/routing_policy.py
-      - scripts/cli/nexus.py
-      - tests/test_cli_nexus_sonar.py
-    parecer: >-
-      Revisado. Blindagem ASCII aplicada com preservacao exata da AST e escape unicode
-      em testes de parsing do Sonar. Adicionado comando purify-python e atualizado
-      filtro de ignorar pastas virtuais no check-ascii.
-  - registro: registro-2026-09-19-warning-sem-backtracking
-    caminhos:
-      - scripts/cli/nexus.py
-      - tests/test_cli_nexus_sonar.py
-    parecer: >-
-      Revisado. Blindagem ASCII aplicada aos modulos com regexes e testes preservados
-      integralmente via unicode escapes para evitar falsos positivos no Sonar.
 referencias_nao_resolviveis:
   - scripts/cli/nexus.py
 ---

@@ -32,19 +32,6 @@ verificado:
   - "telemetria-homologacao: atualizada com medicao batch-9 e latencia media 232.06 ms"
 nao_verificado:
   - "nenhum"
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-01-retrospectiva-prioridade-sessao
-    caminhos:
-      - frontend/src/app/(user)/dashboard/page.tsx
-    parecer: >-
-      Revisado. Inclusao do card de acesso rapido ao Laya S1 Solver Bridge no grid
-      operacional de atalhos do dashboard sem quebrar o layout, telemetria ou regras de seguranca.
-  - registro: registro-2026-09-24-laya-gpu-homologacao-e-solver-bridge
-    caminhos:
-      - reports/HOMOLOGACAO-2026-09-24-laya-gpu.md
-    parecer: >-
-      Revisado. Atualizacao dos resultados medidos de homologacao no relatorio com
-      execucao estendida de 5 iteracoes e lote de tamanho 9.
 ---
 
 # REGISTRO: PAINEL VISUAL SOTA LAYA S1 SOLVER BRIDGE NA AREA RESTRITA ADMIN/DEV

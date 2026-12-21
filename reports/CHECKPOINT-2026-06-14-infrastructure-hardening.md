@@ -20,12 +20,7 @@ nao_verificado:
   - benchmark em hardware legado
 
 supersede: null
-revisoes_de_ancora:
-  - registro: checkpoint-2026-06-14-infrastructure-hardening
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado em 2026-09-29 e mantido valido. Alteracoes aditivas e pontuais: registro do condutor Space-Bunny-Alpha em 4 pontos (SS7 piramide, SS3 pools, Hermes/Orquestracao) e remocao de contagem de MCP na SS8.0. Nenhuma regra, tier ou threshold alterado. As conclusoes deste registro sobre a piramide e sobre proveniencia seguem valendo. Diff desta revisada: +290/-259 linhas. Revisado em 2026-09-29; diff desta revisada: +290/-259.
+
 
 ---
 

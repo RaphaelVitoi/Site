@@ -37,16 +37,6 @@ nao_verificado:
   - piso numerico de RP -100 por cento e de BF 0,5 -- limite de engenharia, nao consta dos autos
   - Lighthouse e CWV do build de producao
   - suite Python integral -- veredito declarado na mensagem de commit
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-01-retrospectiva-prioridade-sessao
-    caminhos:
-      - frontend/src/components/simulator/solver/nashSolver.ts
-    parecer: >-
-      Aquele registro ancora o solver na trilha PMev e manda nao recalibrar coeficiente global por observacao isolada.
-      Nenhum coeficiente mudou. A unica alteracao em solveIcmDistortion e o limite inferior da entrada de RP, de 0 para
-      -100, para que o RP negativo do Teorema 2 do tratado canonico chegue ao solver. Para RP >= 0 a saida e identica,
-      coberta por teste, e com RP negativo a direcao medida e a do bluffcatcher obrigatorio (menos fold, mais call). A
-      diretriz daquele registro segue valida e cumprida.
 pendencias:
   - id: pend-2026-09-17-grandeza-rp-exibida
     o_que: Decidir se o RP exibido segue (BF-1)/BF ou passa a (BF-1)/(BF+1), a forma exata no all-in even money; a equidade requerida ja e exata nos dois motores

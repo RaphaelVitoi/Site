@@ -25,26 +25,6 @@ verificado:
   - 7 testes de credencial aprovados, ruff check e format limpos
 nao_verificado:
   - varredura retroativa do historico do git em busca do formato AQ
-revisoes_de_ancora:
-  - registro: handoff-2026-08-29-auditoria-integridade-repositorio
-    caminhos:
-      - data/PADROES_DE_CREDENCIAL.json
-    parecer: >
-      A alteracao e ADITIVA: acrescenta um decimo padrao e um placeholder
-      conhecido. Nenhum padrao existente muda de forma ou de semantica, e a
-      fonte continua unica e compartilhada com o portao PowerShell. O que
-      aquele handoff afirma sobre integridade do repositorio permanece
-      verdadeiro, e fica mais forte: a varredura passou a cobrir um formato que
-      antes atravessava. Revisado: permanece valido sem alteracao.
-  - registro: handoff-2026-09-10-lint-lighthouse-e-aceite-cve
-    caminhos:
-      - tests/test_credenciais.py
-    parecer: >
-      Aquele handoff registrou os dois testes que travaram a comparacao
-      sensivel a caixa no portao. Este commit acrescenta um terceiro teste e
-      troca a fixture do primeiro por uma chave sintetica; nenhuma das duas
-      asercoes daquele handoff e removida ou enfraquecida. Revisado: permanece
-      valido sem alteracao.
 ---
 
 # O formato de chave que o portao nao via

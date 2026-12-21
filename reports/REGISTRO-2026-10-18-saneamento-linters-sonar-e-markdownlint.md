@@ -38,33 +38,6 @@ verificado:
   - "npx eslint src/components/simulator/hooks/useSotaSpeech.ts src/components/ui/layout/ArticleVoiceNarration.tsx: 0 problemas (exit code 0)"
 nao_verificado:
   - "Auditoria de CWV via CDP 9222 (dispensada: escopo estrito de saneamento de linters sem alteracao de layout/render)"
-revisoes_de_ancora:
-  - registro: auditoria-2026-10-02-frontend-sota-subagents
-    caminhos:
-      - frontend/src/components/simulator/hooks/useSotaSpeech.ts
-    parecer: >-
-      Revisado e mantido valido. Saneamento de regexes superlineares, adocao de replaceAll,
-      desacoplamento de dependencias circulares e reducao de complexidade cognitiva mantendo
-      a integridade funcional do hook.
-  - registro: handoff-2026-10-02-frontend-sota-harmonizacao
-    caminhos:
-      - frontend/src/components/simulator/hooks/useSotaSpeech.ts
-    parecer: >-
-      Revisado e mantido valido. Saneamento estrito de linter SonarQube e ESLint sem qualquer
-      alteracao contratual de interface ou regressao.
-  - registro: handoff-2026-10-18-expansao-fractal-sota-voice-nexus-e-impacto
-    caminhos:
-      - engine/sota_voice_client.py
-      - frontend/src/components/ui/layout/ArticleVoiceNarration.tsx
-    parecer: >-
-      Revisado e mantido valido. Extracao de constantes canonicas de User-Agent e MIME type,
-      combinacao de contextos async with e simplificacao de ternario aninhado em statusLabel.
-  - registro: registro-2026-09-25-modelos-locais-llama-g9v3-ling3
-    caminhos:
-      - .claude/agent-memory/skillmaster/MEMORY.md
-    parecer: >-
-      Revisado e mantido valido. Correcao de espacos em branco MD012 e formatacao de lista de
-      diretivas com marcadores validos MD018.
 ---
 
 # Registro: Saneamento Integral de Linters (Markdownlint, SonarQube, ESLint e Ruff)

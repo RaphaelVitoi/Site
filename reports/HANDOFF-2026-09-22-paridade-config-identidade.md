@@ -30,14 +30,6 @@ caminhos:
   - reports/integrations/JULES_REPORT.md
   - reports/AUDITORIA-2026-09-22-paridade-config-identidade.md
   - reports/HANDOFF-2026-09-22-paridade-config-identidade.md
-revisoes_de_ancora:
-  - registro: handoff-2026-09-22-paridade-config-identidade
-    caminhos: [.vscode/extensions.json]
-    parecer:
-      "Em 2026-11-12 o ecossistema desabilitou SonarLint globalmente (quarentena
-      no Devin); a remocao de SonarSource.sonarlint-vscode dos recomendados e
-      consequencia direta e nao altera o handoff historico de paridade de
-      2026-09-22."
 verificado:
   - Alteracoes e testes registrados na auditoria relacionada.
   - Suite global e pre-push aprovaram com zero erros/warnings e dois skips

@@ -73,17 +73,6 @@ nao_verificado:
     Nao foi medido se a delegacao a malha agentica teria produzido resultado
     melhor nesta sessao especifica. A ausencia de delegacao esta constatada; o
     contrafactual nao esta.
-revisoes_de_ancora:
-  - registro: handoff-2026-09-01-prioridade-pmev-continuacao
-    caminhos:
-      - reports/agent-calibration/feedback-ledger.jsonl
-    parecer: >-
-      Aquele handoff ancora o ledger pelo registro decimal de feedback testado e gravado sem arredondamento, e pelo feedback 7.5 da sua sessao. Nenhum dos dois e alterado: o ledger e append-only, o registro de sequencia 1 permanece byte a byte como estava, e o append de hoje CONFIRMA a propriedade que ele ancorou -- 0.8 tambem entrou sem arredondamento, no mesmo campo decimal. A cadeia foi verificada antes e depois.
-  - registro: auditoria-2026-09-01-retrospectiva-prioridade-sessao
-    caminhos:
-      - reports/agent-calibration/feedback-ledger.jsonl
-    parecer: >-
-      Aquela retrospectiva ancora o ledger como a fonte do feedback da sessao dela. A entrada que ela registra e imutavel por construcao append-only e continua na sequencia 1, intacta. Este documento acrescenta a sequencia 2 e nao reinterpreta, reagrupa nem promove a padrao o que ela observou -- ao contrario, declara explicitamente que duas amostras nao autorizam a fusao dos dois relatos num mesmo padrao operacional.
 ---
 
 # Retrospectiva de calibracao — 2026-09-02

@@ -32,11 +32,6 @@ config_medida:
 caminhos:
   - reports/REGISTRO-2026-11-09-saneamento-pyright-e-mcp-skills-dependencies.md
   - tests/test_pmev_engines_consumption.py
-revisoes_de_ancora:
-  - registro: registro-2026-11-08-elevacao-polars-2-1-e-consumo-integral-engines-sota
-    caminhos:
-      - tests/test_pmev_engines_consumption.py
-    parecer: 'Reconciliacao em 2026-11-09: tipagem estrita com Iterable para estreitar tipo de retorno no teste de calculo vetorizado de perspectiva, eliminando falso positivo de reportGeneralTypeIssues do Pyright.'
 ---
 
 # Registro: Saneamento Pyright em Teste PMev e Dependencias de Skills MCP

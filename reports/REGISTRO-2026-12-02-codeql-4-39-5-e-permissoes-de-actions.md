@@ -19,11 +19,6 @@ verificado:
 nao_verificado:
   - "Corrida do CodeQL e do SOTA CI com a versao nova: disparam depois do push; o resultado remoto nao existe no momento em que este texto e escrito."
   - "Branch protection do Site: continua desabilitada. Exige decisao de Tier 0 sobre checks obrigatorios e revisao, porque o fluxo atual publica direto no master."
-revisoes_de_ancora:
-  - registro: registro-2026-11-24-seguranca-github-codeql-dependabot-knip
-    caminhos:
-      - .github/workflows/codeql.yml
-    parecer: "Ancora reconferida em 2026-12-02. O registro de 2026-11-24 declarava .github/workflows/codeql.yml; este commit muda apenas os dois SHAs das actions, de v4.39.4 para v4.39.5, preservando linguagens, build-mode, config-file e a matriz. Revisao de ancora, nao de merito; o registro historico nao foi reescrito."
 ---
 
 ## O que mudou

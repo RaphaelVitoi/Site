@@ -87,46 +87,6 @@ nao_verificado:
     silenciada.
   - >-
     Nao rodei o typecheck nem o build do frontend neste commit.
-revisoes_de_ancora:
-  - registro: plano-frentes-abertas-2026-09-08
-    caminhos:
-      - frontend/src/lib/engine/generated/vitoi_equity_engine.js
-    parecer: >-
-      O plano ancora este arquivo exatamente para descrever a Tarefa 2, cujos
-      passos 1 e 2 mandam regenerar o binding e conferir contra as duas marcas
-      extraidas do log do CI -- expectedResponseType presente e o export default
-      reescrito. Este commit executa esses passos e as duas marcas conferem, com
-      a suite de frontend verde. O plano nao perde validade: ele previa esta
-      mudanca, e o unico ponto que segue em aberto e o declarado no proprio
-      plano, a igualdade byte a byte do .wasm entre plataformas, que so o push
-      resolve.
-  - registro: auditoria-2026-09-01-formatacao-ruff-e-ancoras
-    caminhos:
-      - .github/workflows/sota-ci.yml
-    parecer: >-
-      Aquela auditoria ancora o workflow porque tratou do MESMO job Python: ela
-      aplicou ruff format a 50 arquivos justamente para que
-      "toda PR nao nascesse vermelha por divida de formatacao alheia ao proprio
-      diff". Esta emenda opera no mesmo job e nao desfaz nada do que ela fez --
-      os dois comandos de Ruff continuam identicos e na mesma ordem. O que
-      muda e o passo SEGUINTE: o pytest, que naquela epoca nunca chegava a
-      rodar porque o Ruff reprovava antes, passa a ter node instalado e a
-      medir. A auditoria de 01/09 removeu o obstaculo; este commit remove o que
-      estava atras dele.
-  - registro: plano-frentes-abertas-2026-09-08
-    caminhos:
-      - .github/workflows/sota-ci.yml
-    parecer: >-
-      O plano ancora o workflow em duas frentes, e esta emenda toca as duas. Na
-      Tarefa 2 ele previa que, se o CI reprovasse de novo no passo do WASM, a
-      natureza do problema mudaria para reprodutibilidade binaria e a escolha
-      seria do Tier 0 entre restringir o verify aos textuais ou gerar em
-      container; foi o que aconteceu, e a primeira opcao foi a escolhida. Na
-      Tarefa 5 ele previa alterar a ordem de typecheck e build -- isso NAO foi
-      feito aqui de proposito, para que o efeito desta mudanca fique
-      atribuivel; a Tarefa 5 segue aberta e a sua previsao ainda nao pode ser
-      testada, porque o typecheck continua atras de outro passo. O plano nao
-      perde validade em nenhuma das duas.
 referencias_nao_resolviveis: []
 ---
 

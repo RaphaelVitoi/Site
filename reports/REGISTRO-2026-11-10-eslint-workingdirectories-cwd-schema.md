@@ -27,27 +27,6 @@ config_medida:
 caminhos:
   - Site.code-workspace
 referencias_nao_resolviveis: []
-revisoes_de_ancora:
-  - registro: registro-2026-09-12-saneamento-linter-e-reconciliacao-de-ancoras
-    caminhos:
-      - Site.code-workspace
-    parecer: 'Reconciliacao em 2026-11-10: eslint.workingDirectories migrado para o schema "!cwd" da extensao ESLint; changeProcessCWD:true equivale a "!cwd":false — comportamento do linter inalterado.'
-  - registro: registro-2026-09-14-auditoria-e-refinamento-settings-e-configuracoes
-    caminhos:
-      - Site.code-workspace
-    parecer: 'Reconciliacao em 2026-11-10: eslint.workingDirectories migrado para o schema "!cwd" da extensao ESLint; changeProcessCWD:true equivale a "!cwd":false — comportamento do linter inalterado.'
-  - registro: registro-2026-10-14-saneamento-tipagem-config-ide-e-dependencias
-    caminhos:
-      - Site.code-workspace
-    parecer: 'Reconciliacao em 2026-11-10: eslint.workingDirectories migrado para o schema "!cwd" da extensao ESLint; changeProcessCWD:true equivale a "!cwd":false — comportamento do linter inalterado.'
-  - registro: handoff-2026-09-23-nucleo-mcp-curadoria-codex
-    caminhos:
-      - Site.code-workspace
-    parecer: 'Reconciliacao em 2026-11-10: eslint.workingDirectories migrado para o schema "!cwd" da extensao ESLint; changeProcessCWD:true equivale a "!cwd":false — comportamento do linter inalterado.'
-  - registro: registro-2026-09-04-otimizacao-settings-seguranca-e-io
-    caminhos:
-      - Site.code-workspace
-    parecer: 'Reconciliacao em 2026-11-10: eslint.workingDirectories migrado para o schema "!cwd" da extensao ESLint; changeProcessCWD:true equivale a "!cwd":false — comportamento do linter inalterado.'
 ---
 
 # Registro — eslint.workingDirectories no schema `!cwd`

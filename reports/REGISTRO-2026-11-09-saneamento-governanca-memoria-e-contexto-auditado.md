@@ -43,19 +43,6 @@ caminhos:
   - reports/AUDITORIA-2026-11-09-governanca-contexto-memoria-routing-cosmovisao.md
   - reports/REGISTRO-2026-11-09-saneamento-governanca-memoria-e-contexto-auditado.md
   - task_log.md
-revisoes_de_ancora:
-  - registro: registro-2026-10-18-resolucao-sonarqube-e-saneamento-global
-    caminhos:
-      - .claude/project-context.md
-    parecer: 'Reconciliacao em 2026-11-09: atualizacao cirurgica da versao do interpretador Python para 3.14.9 na secao de runtime do uv.'
-  - registro: registro-2026-10-19-saneamento-linters-markdown-e-conformidade-tipagem
-    caminhos:
-      - memory/notepad_active.md
-    parecer: 'Reconciliacao em 2026-11-09: ajuste da memoria de hardware para ~34GB RAM conforme medicao factual do SO.'
-  - registro: registro-2026-10-27-evolucao-project-context-e-reconciliacao-sota
-    caminhos:
-      - .claude/project-context.md
-    parecer: 'Reconciliacao em 2026-11-09: alinhamento da versao do Python em uv preservando integralmente o historico e matriz de contexto.'
 ---
 
 # REGISTRO: Saneamento de Governanca, Memoria e Contexto Auditado

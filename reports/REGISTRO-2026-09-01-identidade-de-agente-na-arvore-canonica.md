@@ -30,19 +30,6 @@ verificado:
 - gravacao_memoria_claude
 - test_agents_sota
 nao_verificado: nenhuma -- suite de testes de memoria e agentes executada
-revisoes_de_ancora:
-- registro: validacao-2026-08-28-arquitetura-de-memoria
-  caminhos:
-  - agents/context_builder.py
-  - engine/cognitive.py
-  parecer: 'Aquela validacao mediu tres arvores de memoria agentica coexistindo e
-    19 de 19 MEMORY.md divergentes, ancorando-se nestes dois consumidores. A mudanca
-    deste commit nao contraria o que ela mediu: confirma o mesmo diagnostico um nivel
-    acima, na identidade do agente, e fecha o lado que faltava. A leitura de memoria
-    que ela documentou ja priorizava a arvore canonica e permanece intacta; o que
-    muda e a leitura de identidade, que nunca tinha sido repontada, e a diretriz de
-    escrita, que mandava o agente gravar na arvore despriorizada. O registro de 2026-08-28
-    segue valido como medicao daquela data.'
 referencias_nao_resolviveis:
   - agents/context_builder.py
   - agents/prompts.py

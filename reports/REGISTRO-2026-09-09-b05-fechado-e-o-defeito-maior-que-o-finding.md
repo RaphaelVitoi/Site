@@ -57,42 +57,6 @@ nao_verificado:
   - >-
     Nao fechei os demais achados do Astra: B06, B07, B08, B09 e F06 seguem
     abertos, e F03 e F05 seguem nao conclusivos.
-revisoes_de_ancora:
-  - registro: validacao-2026-09-07-findings-do-astra-contra-o-codigo
-    caminhos:
-      - core/perspective_schemas.py
-    parecer: >-
-      Aquela validacao e a spec desta correcao: ela classificou o B05 como
-      PARCIAL e registrou, com precisao, que valuation_stack=-1 continuava
-      aceito em PerspectiveTreeRequest enquanto era rejeitado em
-      PerspectiveCalculationRequest. Este commit fecha o achado e vai alem do
-      que ele descrevia -- a nao propagacao alcancava SEIS campos, nao um. O
-      registro nao perde validade: ele estava certo e era conservador. A linha
-      da tabela que marca B05 como PARCIAL passa a ter desfecho.
-  - registro: registro-2026-09-03-procedencia-de-solve-e-o-portao-de-reprodutibilidade
-    caminhos:
-      - core/perspective_schemas.py
-    parecer: >-
-      Aquele registro ancora este arquivo pela classe SolverProvenance e pelo
-      portao de reprodutibilidade -- build, e_nash, e_nash_unit, e o metodo
-      esta_completa. NADA disso foi tocado: a mudanca ocorre inteiramente em
-      PerspectiveTreeRequest, dezenas de linhas acima, e nao altera nenhum campo,
-      docstring ou regra de procedencia. O achado segue valido.
-  - registro: auditoria-2026-08-31-saneamento-linters-e-estabilizacao-core-e-api
-    caminhos:
-      - core/perspective_schemas.py
-    parecer: >-
-      Aquela auditoria ancora o arquivo pelo saneamento de linters. ruff check e
-      ruff format seguem limpos neste arquivo apos a mudanca, conferido antes do
-      commit. Nenhum import, tipo ou construto foi alterado -- apenas parametros
-      de Field em um dos modelos.
-  - registro: handoff-2026-08-31-saneamento-linters-e-estabilizacao-core-e-api
-    caminhos:
-      - core/perspective_schemas.py
-    parecer: >-
-      Mesmo objeto da auditoria correspondente: estabilizacao de core e api sob
-      linters. A mudanca e de validacao de dominio em PerspectiveTreeRequest,
-      nao de estrutura, e a suite completa passa em 1056 testes.
 referencias_nao_resolviveis: []
 ---
 

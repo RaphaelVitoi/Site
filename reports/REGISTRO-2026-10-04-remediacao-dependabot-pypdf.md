@@ -30,11 +30,6 @@ verificado:
   - "bateria de testes de integridade de ingestao de documentos (test_skill_pmev_knowledge e test_backend_hardening) aprovada com 56 passed, 0 erros e 0 warnings"
 nao_verificado:
   - "PRs major de dependencias frontend (Zod 4, Mermaid 12, Recharts 3, Vitest 5) rejeitados por quebrarem contratos e design system"
-revisoes_de_ancora:
-  - registro: registro-2026-10-04-remediacao-dependabot-sentence-transformers-e-urllib3
-    caminhos:
-      - uv.lock
-    parecer: "Revisao de ancora de uv.lock decorrente da atualizacao subsequente de pypdf v6.16.1 para v6.19.0 sanando alertas Dependabot 211-218"
 ---
 
 # Registro: Remediacao de Vulnerabilidades Dependabot em pypdf e Pisos Seguros

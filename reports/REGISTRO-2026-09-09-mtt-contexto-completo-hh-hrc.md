@@ -97,14 +97,6 @@ nao_verificado:
   - Build Next de producao e CI remoto nao executados. Pre-publicacao medida em verificado; commit/push
     dependem dos hooks finais. Nao ampliei os outros motores PMev/Atlas para consumir estes inputs e nao
     medi desempenho para milhares de jogadores restantes.
-revisoes_de_ancora:
-  - registro: validacao-2026-09-07-findings-do-astra-contra-o-codigo
-    caminhos:
-      - frontend/src/lib/icmEngine.ts
-    parecer: 'F07: o wrapper da calculadora deixou de substituir ICM por proporcao de fichas acima de
-      dez jogadores. Usa Malmuth-Harville exato ate dez stacks positivos e Monte Carlo reprodutivel acima
-      disso, com metadados propagados ao consumidor. A medicao historica de Claude permanece preservada;
-      os demais caminhos e findings nao sao reclassificados por esta alteracao.'
 referencias_nao_resolviveis: []
 ---
 

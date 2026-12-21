@@ -85,17 +85,6 @@ nao_verificado:
     tests/test_cwv_gate_truthfulness.py:149. Preexistente ao meu trabalho --
     confirmado com stash, o erro esta no HEAD -- e deixado intacto por ser
     escopo alheio.
-revisoes_de_ancora:
-  - registro: auditoria-2026-08-30-coderabbit-resolucao-e-integridade
-    caminhos:
-      - .claude/agent-memory/organizador/MEMORY.md
-    parecer: >-
-      A memoria do @organizador muda em UMA linha, e apenas o caminho dentro de uma proposta: `.cerebro/.archive/` passa a `.claude/.archive/`, porque a arvore citada foi extinta pela fusao. Nenhum aprendizado, padrao ou decisao registrada e alterado, e o saneamento de linters e mojibake que este registro ancora permanece exatamente como estava.
-  - registro: handoff-2026-08-30-resolucao-coderabbit-linters-e-malha-sota
-    caminhos:
-      - .claude/agent-memory/organizador/MEMORY.md
-    parecer: >-
-      A memoria do @organizador muda em UMA linha, e apenas o caminho dentro de uma proposta: `.cerebro/.archive/` passa a `.claude/.archive/`, porque a arvore citada foi extinta pela fusao. Nenhum aprendizado, padrao ou decisao registrada e alterado, e o saneamento de linters e mojibake que este registro ancora permanece exatamente como estava.
 ---
 
 # Motor tensorial portavel, e a varredura fora de Python

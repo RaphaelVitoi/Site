@@ -45,29 +45,6 @@ verificado:
   - "calibracao-ledger: feedback 9.7 registrado na sequencia 84 com hash verificado"
 nao_verificado:
   - "execucao com GPU CUDA ativa durante o teste automatizado (gated por fallback heuristico seguro)"
-revisoes_de_ancora:
-  - registro: registro-2026-09-23-evolucao-pendencias-laya-e-tarefas
-    caminhos:
-      - llm/laya_bridge.py
-      - llm/laya_solver_adapter.py
-    parecer: >-
-      Revisado. As modificacoes em laya_bridge.py e laya_solver_adapter.py elevam a versao embrionaria
-      para o modelo canonico laya-multilingual (322M), adicionando suporte a 4 pilares analiticos (CFR+,
-      Monte Carlo, TimesFM, Dream-RSI) sem quebrar o lazy loading nem o fallback heuristico.
-  - registro: registro-2026-09-17-integracao-dream-rsi-e-timesfm-autopoiese
-    caminhos:
-      - engine/dream_timesfm_forecaster.py
-      - tests/test_dream_rsi_integration.py
-    parecer: >-
-      Revisado. DreamTimesFMForecaster recebeu should_prune_with_laya_s1() para poda preditiva antecipada
-      com intuicao S1, mantendo a conformidade de licencas (TimesFM 2.5 comercial vs 3.0 pesquisa)
-      e o Teorema da Nao-Regressao Monotonica.
-  - registro: registro-2026-09-13-contrato-de-capacidades-e-paridade-de-engines
-    caminhos:
-      - data/engine_capabilities.json
-    parecer: >-
-      Revisado. O manifesto de capacidades data/engine_capabilities.json foi harmonizado com a proveniencia
-      SS4 formal para laya-s1-trained e laya-solver-adapter com as novas conexoes analiticas.
 ---
 
 # Registro M.O. 13.F: Integracao Final da Laya Multilingual S1

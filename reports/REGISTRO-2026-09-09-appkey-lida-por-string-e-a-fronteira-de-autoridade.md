@@ -99,48 +99,6 @@ nao_verificado:
   - >-
     NAO verifiquei se algum consumidor externo ao repositorio depende da resposta
     vazia da rota de torneios.
-revisoes_de_ancora:
-  - registro: registro-2026-09-01-fronteira-http-e-portao-independente-de-perfil
-    caminhos:
-      - api/v1/handlers.py
-      - api/v1/middleware.py
-    parecer: >-
-      Aquele registro endureceu a fronteira HTTP contra rotas orfas, falha de
-      bind engolida, vazamento em 500 e JWT permissivo. A presente alteracao
-      reforca essa mesma fronteira em dois pontos: em handlers.py, corrige a
-      leitura de contexto da aplicacao (AppKey tipada em vez de string literal)
-      e faz a rota de torneios falhar alto com 503 quando a persistencia nao
-      estiver disponivel; em middleware.py, implementa a autorizacao fail-closed
-      por faixa de produto (ROTAS_DE_PRODUTO), inspecionando user_role e user_id
-      do JWT para fechar o achado B07. Nenhuma protecao anterior foi relaxada.
-  - registro: registro-2026-09-07-procedencia-do-timesfm-e-json-do-cli
-    caminhos:
-      - api/v1/handlers.py
-    parecer: >-
-      Aquele registro fixou a procedencia e os metadados do TimesFM emitidos
-      pelo handler de forecast de calibracao. As correcoes atuais em handlers.py
-      sao estritamente focadas na resolucao de AppKey tipada e na persistencia
-      de torneios (B08), nao tocando na logica, contratos de saida ou procedencia
-      do TimesFM, que seguem identicos ao que aquele registro estabeleceu.
-  - registro: registro-2026-09-08-auditoria-de-tipagem-e-recorte-do-fingerprint
-    caminhos:
-      - api/v1/handlers.py
-    parecer: >-
-      Aquele registro ancorou handlers.py no contexto de auditoria de tipagem e
-      supressoes de linter. As modificacoes atuais mantem conformidade estrita de
-      tipagem ao substituir chaves string por AppKeys tipadas do aiohttp, sem
-      introduzir warnings ou supressoes adicionais.
-  - registro: validacao-2026-09-07-findings-do-astra-contra-o-codigo
-    caminhos:
-      - database/lab_manager.py
-    parecer: >-
-      Aquela validacao classificou o achado B08 como ABERTO ao constatar que
-      Tournament nao constava no schema.prisma enquanto o DAO consultava a tabela.
-      Este commit implementa o tratamento correto na camada de persistencia: o
-      LabManager passa a levantar LabPersistenceUnavailableError em vez de engolir
-      a falha e devolver lista vazia, e rejeita estudos sem os doze campos de
-      procedencia mandatorios. O finding B08 e assim enderecado na causa, mantendo
-      a validacao anterior integra como especificacao do problema.
 referencias_nao_resolviveis: []
 ---
 

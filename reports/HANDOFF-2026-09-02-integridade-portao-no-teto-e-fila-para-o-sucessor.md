@@ -120,22 +120,6 @@ nao_verificado:
     registro. Nota e texto so entram no ledger pelo
     Register-AgentCalibrationFeedback.ps1 com a resposta literal do
     administrador; nenhum valor foi inventado nem estimado.
-revisoes_de_ancora:
-  - registro: handoff-2026-08-30-resolucao-coderabbit-linters-e-malha-sota
-    caminhos:
-      - .claude/agent-memory/chico/HANDOFF_LATEST.md
-    parecer: >-
-      Aquele handoff ancora o HANDOFF_LATEST por dois fatos: a identificacao formal de que reports/ e a pasta canonica de handoff e este arquivo a memoria central do agente, e a eliminacao dos avisos de markdownlint nele. Os dois seguem valendos. O arquivo e um PONTEIRO rotativo por construcao -- apontar para o handoff corrente e a funcao dele, nao alteracao do que aquele registro estabeleceu. A nova versao mantem a estrutura de titulos que o saneamento de markdownlint deixou e continua apontando para reports/ como canonica.
-  - registro: auditoria-2026-08-30-coderabbit-resolucao-e-integridade
-    caminhos:
-      - .claude/agent-memory/chico/HANDOFF_LATEST.md
-    parecer: >-
-      Aquela auditoria ancora este arquivo pela purificacao de mojibake e UTF-8 nas memorias e pela conformidade de AST dos cabecalhos. Nenhuma das duas e desfeita: o conteudo novo e escrito em UTF-8 limpo, sem residuo de codificacao, com um unico H1 e hierarquia de titulos sequencial. O que muda e o texto do ponteiro, nao a integridade que ela mediu.
-  - registro: relatorio-handoff-20260830-teoria-dos-jogos-pmev-sota-v8-gold
-    caminhos:
-      - .claude/agent-memory/chico/HANDOFF_LATEST.md
-    parecer: >-
-      Aquele relatorio ancora este arquivo no contexto da integracao dos motores de teoria dos jogos e da trilha PMev. Nada disso e tocado, e a direcao que ele estabeleceu e REAFIRMADA: a fila deste handoff coloca a extracao dos pares verificaveis da Aula 1.2 como item 1, declarando explicitamente que segue intocada. O ponteiro muda de destino; a prioridade que ele fixou permanece no topo.
 supersede: null
 ---
 

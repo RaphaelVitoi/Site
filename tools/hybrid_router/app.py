@@ -501,10 +501,18 @@ def _hybrid_trusted_origins() -> list[str]:
 
 
 def _verify_hybrid_router_auth(authorization: str | None = Header(default=None)) -> None:
+    require_auth = os.getenv("HYBRID_ROUTER_REQUIRE_AUTH", "").strip() == "1" or bool(
+        os.getenv("K_SERVICE") or os.getenv("CLOUD_RUN_JOB")
+    )
     configured_token = os.getenv("HYBRID_ROUTER_API_KEY", "").strip()
-    if not configured_token and os.getenv("HYBRID_ROUTER_REQUIRE_AUTH") == "1":
+    if not configured_token and require_auth:
         configured_token = os.getenv("API_SECRET_TOKEN", "").strip()
     if not configured_token:
+        if require_auth:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="hybrid_router sem token de autenticacao configurado (fail-closed).",
+            )
         return
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Autorizacao ausente ou mal formatada.")

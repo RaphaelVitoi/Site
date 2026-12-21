@@ -58,22 +58,6 @@ verificado:
   - "suite_verde.py verde e registrada para a arvore de conteudo em 2026-10-05 apos rastrear os relatorios diarios de calibracao, com 0 erros, 0 warnings e 1 skip justificado"
 nao_verificado:
   - "execucao em producao distribuida multi-host"
-revisoes_de_ancora:
-  - registro: registro-2026-09-19-refatoracao-sonar-python-e-icm
-    caminhos:
-      - api/v1/middleware.py
-    parecer: >-
-      Revisado em 2026-10-04. A integracao da correlacao X-Request-Id via correlation_id_for
-      mantem a decomposicao das funcoes e o teto de complexidade ciclica estabelecido
-      na refatoracao Sonar original. Todos os testes de middleware e seguranca continuam validos.
-  - registro: 2026-09-22-auditoria-frontend-4-itens
-    caminhos:
-      - scripts/ops/cwv_gate.ps1
-    parecer: >-
-      Revisado em 2026-10-04. A evolucao do cwv_gate.ps1 adiciona suporte a aceites de CVEs do npm
-      (via data/npm_cve_acceptances.json) espelhando o mecanismo formal ja existente para Python,
-      resolvendo o advisory nao-corrigivel de desenvolvimento GHSA-vfj7-8cjw-p6xm (braces).
-      As verificacoes de A11y, Core Web Vitals, SRI e higiene de repositorio permanecem 100% integras.
 referencias_nao_resolviveis:
   - worker/startup.py
 ---

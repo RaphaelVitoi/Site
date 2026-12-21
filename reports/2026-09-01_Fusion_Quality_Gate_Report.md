@@ -27,13 +27,6 @@ caminhos:
 - data/INDICE_CANONICO_GOVERNANCA.json
 - data/agents_manifest.json
 - data/system_config.json
-revisoes_de_ancora:
-- registro: registro-2026-09-01-fronteira-http-e-portao-independente-de-perfil
-  caminhos:
-  - api/v1/handlers.py
-  - api/v1/server.py
-  parecer: Saneamento de AppKeys no aiohttp para eliminacao de NotAppKeyWarning em
-    2026-09-01.
 ---
 
 # ✅ RELATÓRIO FINAL: FUSÃO COMPLETA E SOTA QUALITY GATE

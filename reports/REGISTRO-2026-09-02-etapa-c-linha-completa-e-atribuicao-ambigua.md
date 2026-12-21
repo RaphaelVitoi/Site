@@ -15,37 +15,6 @@ config_medida:
   branch: master
   so: Windows
   pwsh: 7.6.5
-revisoes_de_ancora:
-  - registro: registro-2026-09-02-etapa-b-river-e-classe-de-acao-no-cenario
-    caminhos:
-      - frontend/src/components/simulator/solver/__fixtures__/aula12Pairs.ts
-      - frontend/src/components/simulator/solver/__tests__/aula12Evidence.test.ts
-    parecer: >-
-      Revisado e mantido valido, e CONFIRMADO por evidencia que ele nao tinha.
-      Aquele registro publicou o par 4 (river) e afirmou que ele auditava a
-      Etapa A por quatro identidades aritmeticas independentes. Este commit
-      acrescenta os pares 5 e 6, que estendem a mesma cadeia para tras ate o
-      flop e fecham DUAS identidades adicionais: o pote 11.73 mais o call 3.90
-      resulta nos 15.63 do turn, e a stack 38.90 menos 3.90 resulta nos 35.00 do
-      no seguinte. Nada do par 4 mudou; nenhum numero dele foi reescrito.
-      A correcao classifyActionNoCenario que aquele registro justificou tambem
-      foi exercitada por caso novo e se comportou como ele previu: no par 5, que
-      e um no diante de aposta pendente, o all-in do ChipEV permanece raise, o
-      que confirma que a normalizacao nao e global. Todas as afirmacoes daquele
-      registro seguem de pe.
-  - registro: registro-2026-09-02-fast-uri-alto-e-contrato-de-evidencia-pmev
-    caminhos:
-      - frontend/src/components/simulator/solver/__fixtures__/aula12Pairs.ts
-    parecer: >-
-      Revisado, e uma de suas notas de metodo precisa ser AMPLIADA, nao
-      corrigida. Aquele registro fixou que o total de combos do BB diverge entre
-      duas capturas do mesmo spot, 752.8 e 752.6, e que a divergencia e da fonte
-      e nao se resolve por media. A Etapa C encontrou um TERCEIRO valor para a
-      mesma grandeza, 752.7, na captura do nodelock. A conclusao dele fica mais
-      forte, nao mais fraca: tres valores confirmam padrao de exibicao do
-      solver. O texto da fixture foi atualizado de "duas capturas" para "tres",
-      e a regra de nao escolher nem promediar permanece intacta. Os tres pares
-      que aquele registro publicou saem daqui sem alteracao de valor.
 verificado:
   - suite frontend completa em 179 testes e 26 suites, com 0 erro e 0 warning
   - suite do solver isolada em 85 testes, dez deles novos nesta etapa

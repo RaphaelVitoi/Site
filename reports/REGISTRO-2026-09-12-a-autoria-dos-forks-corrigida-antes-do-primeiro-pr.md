@@ -27,18 +27,6 @@ verificado:
 nao_verificado:
   - nenhum dos tres PRs foi aberto; segue dependendo do Tier 0 pelo formulario de comparacao
   - o conteudo das correcoes nao foi reexecutado -- a prova aqui e de arvore identica, nao de comportamento
-revisoes_de_ancora:
-  # A unica mudanca no README e a coluna de SHA da tabela de forks, e ela mudou
-  # porque a reescrita de autoria trocou os hashes -- conteudo identico.
-  - registro: auditoria-2026-09-12-a-tarefa-que-ficou-em-aberto-e-a-memoria-de-curto-prazo
-    caminhos: [patches/skills/README.md]
-    parecer: Aquela auditoria trata dos catorze dias em que a recomendacao ficou invisivel, e da retirada dos .patch. A tabela mudou de SHA, nao de destino, e nenhum .patch voltou.
-  - registro: auditoria-2026-09-12-o-ci-vermelho-que-nenhum-portao-local-media
-    caminhos: [patches/skills/README.md]
-    parecer: O que ela afirma sobre o README e que ele registra fork e SHA de cada skill; continua registrando, com os SHA atualizados pela reescrita de autoria. O guard que ela ancorou passa.
-  - registro: registro-2026-09-12-preludio-o-instrumento-que-sabia-abrir-e-nao-fechar
-    caminhos: [patches/skills/README.md]
-    parecer: O preludio cita o README como destino do trabalho commitado em fork, e isso nao mudou -- so os tres hashes, por troca de autoria com arvore identica.
 config_medida:
   reescrita: git rebase --exec 'git commit --amend --author=...'
   publicacao: git push --force-with-lease

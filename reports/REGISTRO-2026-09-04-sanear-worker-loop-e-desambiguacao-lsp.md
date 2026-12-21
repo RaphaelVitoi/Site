@@ -46,32 +46,6 @@ nao_verificado:
   - >-
     Execucao sob interpretadores legados anteriores ao Python 3.12,
     visto que o projeto opera exclusivamente sob >= 3.12 com alvo em 3.14.
-revisoes_de_ancora:
-  - registro: auditoria-2026-08-30-coderabbit-resolucao-e-integridade
-    caminhos: [.claude/agent-memory/chico/MEMORY.md]
-    parecer: >-
-      Revisado e mantido valido. O registro historico de integridade e auditoria
-      Coderabbit permanece integro. A atualizacao em .claude/agent-memory/chico/MEMORY.md
-      apenas hierarquiza os titulos da memoria episodica consolidada (MD024/MD025)
-      e adiciona o aprendizado de AST binding sem tocar no conteudo anterior.
-  - registro: handoff-2026-08-30-auditoria-malha-agentica-e-trava-de-lfs
-    caminhos: [.claude/agent-memory/chico/MEMORY.md]
-    parecer: >-
-      Revisado e mantido valido. A arquitetura de trava de LFS e auditoria da
-      malha agentica permanece intacta. O arquivo .claude/agent-memory/chico/MEMORY.md
-      teve apenas seus subtitulos normalizados e recebeu adendo operacional.
-  - registro: handoff-2026-08-30-resolucao-coderabbit-linters-e-malha-sota
-    caminhos: [.claude/agent-memory/chico/MEMORY.md]
-    parecer: >-
-      Revisado e mantido valido. O alinhamento de linters e malha SOTA continua
-      valido e e reforcado por este aprendizado, que formaliza a verificacao via
-      CLI (ruff check, pyright -p .) antes de aceitar alertas in-memory do editor.
-  - registro: relatorio-handoff-20260830-teoria-dos-jogos-pmev-sota-v8-gold
-    caminhos: [.claude/agent-memory/chico/MEMORY.md]
-    parecer: >-
-      Revisado e mantido valido. O handoff da modelagem PMev SOTA v8 GOLD segue
-      preservado sem qualquer interferencia; a memoria de Chico ganha sintese de
-      resiliencia de AST binding do LSP.
 referencias_nao_resolviveis:
   - worker/loop.py
 ---

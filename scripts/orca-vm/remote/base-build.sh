@@ -5,6 +5,12 @@
 # scripts.setup runs, dev.db seeded. Local wrapper captures stdout; the
 # last stdout line must be the ORCA_BASE_BUILD_OK sentinel. Progress -> stderr.
 set -euo pipefail
+umask 077
+trap 'rm -f /tmp/askpass.sh' EXIT
+if [ -z "${GH_TOKEN:-}" ] && [ ! -t 0 ]; then
+  IFS= read -r GH_TOKEN || true
+  export GH_TOKEN
+fi
 
 # Fail fast with a readable message if the local Windows shell mangled the
 # sandbox path (MSYS2 conversion turns /vercel/site into C:/.../vercel/site,

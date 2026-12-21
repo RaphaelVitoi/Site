@@ -11,22 +11,6 @@ caminhos:
   - frontend/src/components/simulator/workers/rangeParser.ts
   - reports/integrations/JULES_REPORT.md
   - reports/REGISTRO-2026-11-01-homologacao-jules-speedup-chunking-bitmask.md
-revisoes_de_ancora:
-  - registro: registro-2026-10-28-homologacao-pr103-jules-e-selagem-montecarlo
-    caminhos:
-      - reports/integrations/JULES_REPORT.md
-    parecer: >-
-      Revisado em 2026-11-01. Atualizada a telemetria do Google Jules em
-      JULES_REPORT.md com a finalizacao das sessoes 2833370182001799117,
-      3531640491171142459 e 10089130805017503110 e fechamento das PRs 105 a 108.
-  - registro: registro-2026-10-31-desbloqueio-e-homologacao-jules-speedup-range-parser
-    caminhos:
-      - frontend/src/components/simulator/workers/rangeParser.ts
-      - reports/integrations/JULES_REPORT.md
-    parecer: >-
-      Revisado em 2026-11-01. O modulo rangeParser.ts recebeu a otimizacao de
-      chunking de 32 bits em maskToBytes, reduzindo latencia em 3.5x sem alterar
-      contratos de exportacao, e JULES_REPORT.md foi sincronizado com as sessoes ativas.
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master

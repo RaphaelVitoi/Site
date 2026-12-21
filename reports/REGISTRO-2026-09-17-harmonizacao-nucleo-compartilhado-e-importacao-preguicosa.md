@@ -22,27 +22,6 @@ verificado:
   - suite verde passando com 20/20 testes aprovados
 nao_verificado:
   - testes E2E do simulador com dev server Next em execucao continua
-revisoes_de_ancora:
-  - registro: taxonomia-canonica-de-documentacao-e-relatorios
-    caminhos:
-      - CLAUDE.md
-    parecer: Atualizacao da secao 8 sobre aposentadoria de perfis de plugins e adocao do nucleo compartilhado.
-  - registro: auditoria-2026-09-12-proveniencia-executavel-do-feedback
-    caminhos:
-      - CLAUDE.md
-    parecer: Aposentadoria formal dos perfis de plugins e harmonizacao com o nucleo multiprojeto.
-  - registro: checkpoint-2026-06-14-infrastructure-hardening
-    caminhos:
-      - CLAUDE.md
-    parecer: Transicao da infraestrutura de plugins e MCPs para o nucleo compartilhado canonico.
-  - registro: handoff-2026-09-12-reconciliacao-calibracao-e-proveniencia
-    caminhos:
-      - CLAUDE.md
-    parecer: Atualizacao da governanca de plugins e MCP sem alteracao nos modelos de calibracao PMev.
-  - registro: relatorio-2026-06-16-auditoria-e-harmonizacao-v8-gold
-    caminhos:
-      - CLAUDE.md
-    parecer: Harmonizacao das politicas de MCP e plugins em conformidade com a raiz multiprojeto.
 ---
 
 # Harmonizacao — nucleo compartilhado e importacao preguicosa do motor

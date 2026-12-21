@@ -43,22 +43,6 @@ verificado:
   - feedback de handoff 9.8/10 registrado no feedback-ledger.jsonl (sequencia 69) com proveniencia valida
 nao_verificado:
   - impacto de remocao de dependencias orfas apontadas pelo knip (@auth/prisma-adapter, @libsql/client) mantidas no momento para evitar efeitos colaterais
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-01-retrospectiva-prioridade-sessao
-    caminhos: [reports/agent-calibration/feedback-ledger.jsonl]
-    parecer: Registro de feedback legitimo por append na sequencia 69. A integridade historica da cadeia SHA-256 permanece preservada.
-  - registro: auditoria-2026-09-12-proveniencia-executavel-do-feedback
-    caminhos: [reports/agent-calibration/feedback-ledger.jsonl]
-    parecer: Evento de feedback registrado estritamente sob as regras executaveis de proveniencia com condutor gemini-3.8-flash e veiculo antigravity.
-  - registro: handoff-2026-09-01-prioridade-pmev-continuacao
-    caminhos: [reports/agent-calibration/feedback-ledger.jsonl]
-    parecer: Novo evento de feedback de sessao anexado sem tocar em registros anteriores.
-  - registro: handoff-2026-09-12-reconciliacao-calibracao-e-proveniencia
-    caminhos: [reports/agent-calibration/feedback-ledger.jsonl]
-    parecer: A cadeia de hash foi estendida linearmente respeitando a reconciliacao e campos obrigatorios.
-  - registro: agent-calibration-daily-2026-09-02
-    caminhos: [reports/agent-calibration/feedback-ledger.jsonl]
-    parecer: Novo evento adicionado ao final do ledger diario sem afetar a evidencia historica de 2026-09-02.
 ---
 
 # Auditoria e Registro de Refinamentos, Otimizacoes, Helpers e Antientropia

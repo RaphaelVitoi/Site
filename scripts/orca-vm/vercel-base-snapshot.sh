@@ -73,9 +73,8 @@ vercel sandbox write "$base" /tmp/orca-base-build.sh --mode 755 \
 
 echo "Running base build (apt, Orca server, clone, npm ci, uv sync, seed)..." >&2
 build_log="$(mktemp)"
-if ! build_out="$(vercel sandbox exec "$base" ${vercel_args[@]+"${vercel_args[@]}"} \
+if ! build_out="$(printf '%s\n' "$gh_token" | vercel sandbox exec "$base" ${vercel_args[@]+"${vercel_args[@]}"} \
       --timeout 40m \
-      --env "GH_TOKEN=$gh_token" \
       --env "ORCA_REPO_URL=$repo_url" \
       --env "ORCA_REPO_REF=$repo_ref" \
       --env "ORCA_PROJECT_ROOT=$project_root" \

@@ -32,22 +32,6 @@ verificado:
   - "Pre-flight do record_gate.py aprovado com zero erros e integridade plena"
 nao_verificado:
   - "atualizacao de tarefas do Task Scheduler que exigem elevacao administrativa UAC"
-revisoes_de_ancora:
-  - registro: registro-2026-09-02-portao-de-calibracao-por-sessao
-    caminhos:
-      - scripts/ops/Register-AgentCalibrationDailyTask.ps1
-    parecer: >-
-      Revisado em 2026-10-13 e mantido valido. O script mantem intacta toda a logica de contagem por sessao e definicao de tarefas, apenas priorizando o runtime local do PowerShell 7.6.7.
-  - registro: registro-2026-09-05-fechamento-do-ciclo-de-calibracao
-    caminhos:
-      - scripts/ops/Register-AgentCalibrationDailyTask.ps1
-    parecer: >-
-      Revisado em 2026-10-13 e mantido valido. Preservado o parametro -File e o formato determinista de argumentos.
-  - registro: registro-2026-09-12-preludio-o-instrumento-que-sabia-abrir-e-nao-fechar
-    caminhos:
-      - scripts/ops/Register-AgentCalibrationDailyTask.ps1
-    parecer: >-
-      Revisado em 2026-10-13 e mantido valido. Preservadas as diretivas de bateria e resiliencia de agendamento.
 ---
 
 # Registro: Atualizacao e Harmonizacao do PowerShell 7.6.7 no Ecossistema

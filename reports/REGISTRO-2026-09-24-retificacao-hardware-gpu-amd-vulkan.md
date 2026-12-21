@@ -29,23 +29,6 @@ verificado:
   - "blindagem-ascii: modulos e relatorios 100% compativeis com Pure ASCII"
 nao_verificado:
   - "execucao de PyTorch nativo em GPU no host local (PyTorch oficial no Windows opera em modo CPU override por ausencia de ROCm Polaris)"
-revisoes_de_ancora:
-  - registro: registro-2026-09-19-refatoracao-sonar-python-e-icm
-    caminhos:
-      - scripts/cli/nexus.py
-    parecer: >-
-      Revisado. Calibrado o rotulo textual de fallback de VRAM para N/A (Vulkan/AMD Off), mantendo intacta toda a logica de filas, subcomandos e telemetria.
-  - registro: registro-2026-09-19-warning-sem-backtracking
-    caminhos:
-      - scripts/cli/nexus.py
-    parecer: >-
-      Revisado. Nenhuma rotina de parsing de warnings ou regex de subprocessos foi afetada.
-  - registro: registro-2026-09-24-laya-gpu-homologacao-e-solver-bridge
-    caminhos:
-      - scripts/ops/homologar_laya_gpu.py
-      - reports/HOMOLOGACAO-2026-09-24-laya-gpu.md
-    parecer: >-
-      Revisado. Retificada a declaracao de hardware para eliminar mencao impropria a GPU NVIDIA. O host local opera factualmente GPU AMD Radeon RX 570 Series sob Vulkan/llama.cpp, enquanto o PyTorch no Windows roda em CPU override.
 referencias_nao_resolviveis:
   - scripts/cli/nexus.py
   - tests/test_vram_vulkan.py

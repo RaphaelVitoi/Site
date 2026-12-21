@@ -19,38 +19,6 @@ config_medida:
   congelada_em: '2026-09-10'
   baseline_head: 4715d51067a7239e746d4c3c842f1759e49dfeca
   branch: master
-revisoes_de_ancora:
-  - registro: registro-2026-09-09-mtt-contexto-completo-hh-hrc
-    caminhos: [frontend/tsconfig.worker.json]
-    parecer: Acrescentados chipLedger e fieldModel ao include pois sao dependencias transitivas de hrcFormat e tournamentContext. O projeto composto passa a conferir os contratos novos sem incluir fontes React no worker.
-  - registro: relatorio-fusao-cerebro-claude-quality-gate-2026-09-01
-    caminhos: [package-lock.json]
-    parecer: Lock acrescenta somente fflate 0.8.3 e metadado hasInstallScript correspondente ao postinstall existente; nenhuma versao anterior ou fusao estrutural foi revertida.
-  - registro: auditoria-cwv-lighthouse-2026-09-01
-    caminhos: [package-lock.json]
-    parecer: Nova dependencia altera fingerprint do frontend. Certificado CWV historico nao e reutilizado como medicao desta publicacao; integridade fflate consta do lock.
-  - registro: handoff-2026-08-29-governanca-8tiers-vulnerabilidades-subagents
-    caminhos: [frontend/package.json]
-    parecer: Acrescentado fflate para leitura local de saves HRC; hierarquia de agentes e configuracoes de modelos preservadas. Audit npm atual acompanha os gates.
-  - registro: registro-2026-09-02-fast-uri-alto-e-contrato-de-evidencia-pmev
-    caminhos: [package-lock.json]
-    parecer: Versao corrigida de fast-uri preservada. fflate e dependencia adicional para descompactar settings HRC, sem transformar estrategia importada em evidencia empirica.
-  - registro: registro-2026-09-08-adaptacao-gemini-flash-e-saneamento-amostragem
-    caminhos: [frontend/package.json, package-lock.json]
-    parecer: Acrescentado fflate 0.8.3 sem modificar roteamento, amostragem ou integracoes Gemini; metadado de script apenas reflete postinstall ja existente.
-  - registro: relatorio-2026-08-29-analise-integral-ecossistema-sota-v8-gold
-    caminhos: [frontend/package.json]
-    parecer: Mudanca limitada a dependencia fflate; governanca e topologia descritas no registro permanecem intactas. Estado de vulnerabilidades e verificado novamente.
-  - registro: relatorio-2026-08-29-impacto-quantitativo-qualitativo-sota-v8-gold
-    caminhos: [frontend/package.json]
-    parecer: Dependencia fflate adicionada para importacao HRC. Metricas quantitativas historicas nao sao promovidas a resultados atuais; controles desta publicacao sao separados.
-  - registro: registro-2026-09-09-publicacao-bancadas-pmev
-    caminhos:
-      - frontend/src/components/simulator/panels/EquityCalculator.tsx
-      - frontend/src/components/simulator/panels/IcmTransitionPanel.tsx
-      - frontend/src/lib/counterfactualExperiment.ts
-      - frontend/src/lib/icmTransitionExperiment.ts
-    parecer: Bancadas passam a receber ledger opcional de fichas e proveniencia de field; conservacao exata e pagamentos unicos verificados. Contratos legados BB preservados; nao ha nova validacao empirica PMev.
 verificado:
   - Baseline local e origin/master iguais apos fetch.
   - 381 testes frontend aprovados na fase funcional, com TypeScript audit e ESLint.

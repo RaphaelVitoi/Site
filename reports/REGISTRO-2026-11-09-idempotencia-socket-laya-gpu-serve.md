@@ -30,15 +30,6 @@ caminhos:
   - reports/REGISTRO-2026-11-09-idempotencia-socket-laya-gpu-serve.md
   - scripts/ops/homologar_laya_gpu.py
   - task_log.md
-revisoes_de_ancora:
-  - registro: registro-2026-09-24-blindagem-ascii-e-harmonizacao-scripts
-    caminhos:
-      - scripts/ops/homologar_laya_gpu.py
-    parecer: 'Reconciliacao em 2026-11-09: inclusao de verificacao de idempotencia de socket (host, port) prevenindo WinError 10048.'
-  - registro: registro-2026-09-29-saneamento-lint-e-calibracao
-    caminhos:
-      - scripts/ops/homologar_laya_gpu.py
-    parecer: 'Reconciliacao em 2026-11-09: manutencao de estrita conformidade Ruff com http.client nativo, Pyright zero-errors e tipagem pura.'
 ---
 
 # REGISTRO: Idempotência de Socket e Proteção de Startup no Servidor Laya GPU

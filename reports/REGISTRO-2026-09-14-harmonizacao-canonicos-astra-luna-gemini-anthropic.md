@@ -27,38 +27,6 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-revisoes_de_ancora:
-  - registro: taxonomia-canonica-de-documentacao-e-relatorios
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado e mantido valido. A alteracao no CLAUDE.md e aditiva no Tier 1 e Tier 2,
-      especificando a insercao do ChatGPT 6 Astra (pontual low/medium), ChatGPT 5.6 Luna (fast operations),
-      opcionais/fallovers Anthropic e as atribuicoes de Design/Brainstorm/Planejamento/Curadoria/Docs para
-      Gemini 3.8 Flash, Stitch e trio Exa-Stitch-Jules, sem quebra de taxonomia.
-  - registro: auditoria-2026-09-12-proveniencia-executavel-do-feedback
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado e mantido valido. A alteracao em CLAUDE.md nao interfere com o subsistema de
-      proveniencia e calibracao de feedback da SS8.3, mantendo intactos os contratos e o ledger.
-  - registro: checkpoint-2026-06-14-infrastructure-hardening
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado e mantido valido. Registro historico preservado; a atualizacao em CLAUDE.md e
-      aditiva nas declaracoes do Tier 1 e Tier 2 de modelos de fronteira.
-  - registro: handoff-2026-09-12-reconciliacao-calibracao-e-proveniencia
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado e mantido valido. As diretrizes e pendencias da sessao anterior permanecem
-      inalteradas e compativeis com o novo mapeamento de modelos.
-  - registro: relatorio-2026-06-16-auditoria-e-harmonizacao-v8-gold
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado e mantido valido. Relatorio historico de harmonizacao v8-gold preservado sem conflito.
 ---
 
 # REGISTRO: Harmonizacao dos Documentos Canonicos (Astra, Luna, Gemini e Anthropic)

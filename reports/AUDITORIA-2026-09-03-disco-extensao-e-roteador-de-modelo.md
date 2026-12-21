@@ -15,22 +15,6 @@ config_medida:
   branch: master
   so: Windows
   pwsh: 7.6.5
-revisoes_de_ancora:
-  - registro: registro-2026-08-29-tres-orfaos
-    caminhos:
-      - engine/gemma_server.py
-    parecer: >-
-      Revisado, mantido valido, e esta sessao FECHOU uma lacuna que ele proprio
-      declarou. Aquele registro anotou em nao_verificado: "nao subi o
-      gemma_server para exercitar MODEL_ID em execucao; a substituicao e do
-      mesmo literal pela constante de mesmo valor". Hoje o servidor foi subido na
-      porta 17043, autenticado e exercitado contra o endpoint OpenAI-compativel
-      -- e foi so em execucao que o defeito de normalize_model apareceu. Analise
-      estatica nao o pegaria: a funcao esta sintaticamente correta e passava nos
-      testes, porque o teste guardava o comportamento errado. As remocoes de
-      LOCAL_MODEL_MAP e GEMINI_ALL_KEYS_WITH_POOLS que aquele registro publicou
-      seguem de pe e nao foram tocadas; _MODEL_31B continua ligado. O que mudou
-      foi normalize_model, funcao que aquele registro nao alterou.
 verificado:
   - suite Python completa em 851 aprovados, 1 pulado e 0 reprovados, sob PowerShell
   - ruff format e ruff check limpos nos dois arquivos alterados

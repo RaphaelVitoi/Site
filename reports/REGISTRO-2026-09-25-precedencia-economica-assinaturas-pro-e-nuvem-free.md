@@ -34,12 +34,7 @@ verificado:
   - "skill-handoff: site-session-handoff/SKILL.md atualizado com a validacao de governanca economica e cotas pro"
 nao_verificado:
   - "estresse de carga simultanea em mais de 100 sessoes concorrentes consumindo a mesma franquia Pro"
-revisoes_de_ancora:
-  - registro: registro-2026-09-25-precedencia-economica-assinaturas-pro-e-nuvem-free
-    caminhos:
-      - CLAUDE.md
-    parecer: >-
-      Revisado e mantido valido. A governanca de pools OpenRouter multi-tier e os instrumentos de avaliacao de impacto sao expandidos com a 7a dimensao economica (prioridade de cotas Pro no Tier 1 e runtimes free em nuvem Ollama, llama.cpp e Hermes Agent), preservando integralmente todas as determinacoes do handoff precedente. Revisado em 2026-09-29; diff desta revisada: +290/-259.
+
 
 ---
 

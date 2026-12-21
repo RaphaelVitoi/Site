@@ -32,23 +32,6 @@ verificado:
   - "Aprovacao da suite pytest tests/test_governanca_skills.py e tests/test_model_registry.py com 100% de sucesso"
 nao_verificado:
   - "Execucao em live streaming com pesos locais Gemma carregados na porta 17043 (servidor offline nesta sessao)"
-revisoes_de_ancora:
-  - registro: auditoria-2026-10-02-frontend-sota-subagents
-    caminhos:
-      - frontend/src/components/ui/layout/Header.tsx
-    parecer: O registro permanece evidencia datada de saneamento de frontend e acessibilidade; o Header.tsx foi atualizado pontualmente para consumo seguro do payload online false sem quebra de layout ou degradacao de acessibilidade.
-  - registro: handoff-2026-10-02-frontend-sota-harmonizacao
-    caminhos:
-      - frontend/src/components/ui/layout/Header.tsx
-    parecer: O registro permanece evidencia datada da sessao de harmonizacao; a sonda periodica do Header.tsx foi sincronizada com a API sem alteracoes estruturais em RSC ou acessibilidade.
-  - registro: registro-2026-10-18-resolucao-sonarqube-e-saneamento-global
-    caminhos:
-      - frontend/src/app/(lab)/templo/gemma/page.tsx
-    parecer: O registro permanece evidencia datada da resolucao SonarQube; a pagina do templo gemma teve apenas a checagem booleana de online atualizada de forma segura.
-  - registro: registro-2026-10-19-refinamento-sota-frontend-header-layout-e-surface
-    caminhos:
-      - frontend/src/components/ui/layout/Header.tsx
-    parecer: O registro permanece evidencia datada do refinamento de superficie e header; a estilizacao e contratos visuais do Header.tsx permanecem intactos, recebendo apenas ajuste no tratamento de resposta da API do Gemma.
 referencias_nao_resolviveis:
   - tests/test_model_registry.py
 ---

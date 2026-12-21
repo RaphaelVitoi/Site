@@ -31,39 +31,6 @@ verificado:
   - "blindagem-ascii: conformidade estrita Pure ASCII preservada em todo o registro de governanca"
 nao_verificado:
   - "inferencia acelerada por CUDA no host (microservico operando em modo CPU override por hardware local sem GPU NVIDIA dedicada ativa)"
-revisoes_de_ancora:
-  - registro: registro-2026-09-24-laya-gpu-homologacao-e-solver-bridge
-    caminhos:
-      - frontend/src/app/api/sota/laya/solve/route.ts
-    parecer: >-
-      Revisado. Calibrado o timeout de comunicacao HTTP upstream para absorver a latencia
-      de inferencia de tensores neurais mmBERT 322M em CPU sem degradar para simulacao heuristica.
-  - registro: registro-2026-09-24-laya-pesos-carregados-e-microservico
-    caminhos:
-      - frontend/src/app/(lab)/templo/laya/page.tsx
-      - frontend/src/app/api/sota/laya/predict/route.ts
-      - frontend/src/app/api/sota/laya/solve/route.ts
-    parecer: >-
-      Revisado. Aprimorada a telemetria e o card de proveniencia da interface para harmonizar
-      com o estado real do microservico FastAPI na porta 8192.
-  - registro: registro-2026-09-24-laya-visual-workbench-e-rotas-admin
-    caminhos:
-      - frontend/src/app/(lab)/templo/laya/page.tsx
-    parecer: >-
-      Revisado. Refinada a experiencia do usuario no callout do contrato de proveniencia
-      com acoes contextuais inteligentes para re-execucao com pesos reais.
-  - registro: registro-2026-09-24-laya-multilingual-s1-integracao
-    caminhos:
-      - frontend/src/app/api/sota/laya/predict/route.ts
-    parecer: >-
-      Revisado. Otimizada a rota predict com timeout resiliente de 4500ms para inferencia S1.
-  - registro: registro-2026-09-25-laya-warmup-persistencia-e-timeout-s1
-    caminhos:
-      - frontend/src/app/api/sota/laya/predict/route.ts
-      - frontend/src/app/api/sota/laya/solve/route.ts
-    parecer: >-
-      Revisado. Restaurada a margem segura de timeout contra cortes prematuros de forward pass
-      em CPU, preservando a integridade dos testes unitarios via mock defensivo de rede.
 ---
 
 # REGISTRO DE CALIBRACAO: TIMEOUT RESILIENTE LAYA S1 E UI CONTEXTUAL DE PROVENIENCIA

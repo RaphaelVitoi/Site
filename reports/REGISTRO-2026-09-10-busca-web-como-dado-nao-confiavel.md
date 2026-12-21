@@ -20,16 +20,6 @@ caminhos:
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master
-revisoes_de_ancora:
-  - registro: registro-2026-09-10-feedback-9-5-multimodal-sota
-    caminhos:
-      - frontend/src/app/api/v1/search/route.ts
-    parecer: >-
-      Revisado e corrigido em parte. O registro anterior descreve a rota de busca
-      como entrega, sem tratar as duas fronteiras de confianca que ela abre.
-      Permanece valido quanto ao escopo entregue; este registro acrescenta o que
-      faltava e corrige uma atribuicao de causa errada feita por mim no commit
-      21ef0373.
 ---
 
 # Registro — a busca web entra no prompt como dado, nao como instrucao

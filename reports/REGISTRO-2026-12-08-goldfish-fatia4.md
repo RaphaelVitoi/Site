@@ -40,39 +40,6 @@ nao_verificado:
     nomeada para conferencia com acesso)
   - OG/canonical individuais das 28 paginas estaticas (dentro da migracao de
     casca da Fatia 3, o helper unico de metadado fica como evolucao nomeada)
-revisoes_de_ancora:
-  - registro: handoff-2026-09-14-pagina-icm-contra-a-mesa-real
-    caminhos:
-    - frontend/src/app/(public)/biblioteca/page.tsx
-    parecer: "Fatia 4 do Goldfish Biblioteca (2026-12-08, aprovacao do Tier 0): card-ponte da Enciclopedia no indice geral e contagens separadas; nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-09-12-publicacao-artigo-genealogia-solvers-biblioteca
-    caminhos:
-    - frontend/src/app/(public)/biblioteca/page.tsx
-    parecer: "Fatia 4 do Goldfish Biblioteca (2026-12-08, aprovacao do Tier 0): card-ponte da Enciclopedia no indice geral e contagens separadas; nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-09-18-integracao-arcabouco-pmev-e-harmonizacao-global
-    caminhos:
-    - frontend/src/app/(public)/biblioteca/page.tsx
-    parecer: "Fatia 4 do Goldfish Biblioteca (2026-12-08, aprovacao do Tier 0): card-ponte da Enciclopedia no indice geral e contagens separadas; nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-09-18-integracao-referencial-aula12-e-downward-drift
-    caminhos:
-    - frontend/src/app/(public)/biblioteca/page.tsx
-    parecer: "Fatia 4 do Goldfish Biblioteca (2026-12-08, aprovacao do Tier 0): card-ponte da Enciclopedia no indice geral e contagens separadas; nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-12-06-ondas-1-4-navegacao-canonico-enciclopedia-ssot
-    caminhos:
-    - frontend/src/app/(public)/biblioteca/page.tsx
-    parecer: "Fatia 4 do Goldfish Biblioteca (2026-12-08, aprovacao do Tier 0): card-ponte da Enciclopedia no indice geral e contagens separadas; nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-12-07-m13b-m17-m21-m22
-    caminhos:
-    - frontend/src/app/(public)/biblioteca/page.tsx
-    parecer: "Fatia 4 do Goldfish Biblioteca (2026-12-08, aprovacao do Tier 0): card-ponte da Enciclopedia no indice geral e contagens separadas; nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-12-08-goldfish-fatia1
-    caminhos:
-    - frontend/src/app/(public)/biblioteca/page.tsx
-    parecer: "Fatia 4 do Goldfish Biblioteca (2026-12-08, aprovacao do Tier 0): card-ponte da Enciclopedia no indice geral e contagens separadas; nenhuma declaracao anterior invalidada."
-  - registro: registro-2026-12-08-goldfish-fatia2
-    caminhos:
-    - frontend/src/app/(public)/biblioteca/page.tsx
-    parecer: "Fatia 4 do Goldfish Biblioteca (2026-12-08, aprovacao do Tier 0): card-ponte da Enciclopedia no indice geral e contagens separadas; nenhuma declaracao anterior invalidada."
 ---
 
 # REGISTRO 2026-12-08 — Goldfish Biblioteca, Fatia 4

@@ -82,17 +82,6 @@ nao_verificado:
     de RELATORIOS e AUDITORIA) nao foram auditadas quanto a consumidores
     apontando para elas. A varredura cobriu codigo Python; nao cobriu .mjs,
     .ps1, .json de configuracao nem markdown.
-revisoes_de_ancora:
-  - registro: validacao-2026-08-28-arquitetura-de-memoria
-    caminhos:
-      - engine/cognitive.py
-    parecer: >-
-      Aquele registro fixou a arquitetura de memoria agentica -- qual arvore e canonica e como a leitura chega ao agente. A leitura de memoria em `_read_memory_and_context` nao e tocada aqui: as quatro linhas alteradas estao na lista `docs_to_read` de contexto infra (COSMOVISAO, CEREBRO, ESTADO_ARTE, GLOBAL_INSTRUCTIONS), que apontavam para subpastas intermediarias que a fusao consolidou em GOVERNANCA/. A canonica `.claude/agent-memory` continua sendo a fonte, e a mudanca so faz documentos que ja deviam chegar voltarem a chegar.
-  - registro: registro-2026-09-01-identidade-de-agente-na-arvore-canonica
-    caminhos:
-      - engine/cognitive.py
-    parecer: >-
-      Aquele registro fixou que a identidade do agente passa a ser lida de .claude/agents/, e essa linha nao e tocada aqui. As quatro linhas alteradas neste commit sao da lista `docs_to_read` de contexto infra -- COSMOVISAO, CEREBRO, ESTADO_ARTE e GLOBAL_INSTRUCTIONS -- que apontavam para subpastas intermediarias que a fusao consolidou. O achado ancorado segue valido e no mesmo arquivo.
 referencias_nao_resolviveis:
   - agents/prompts.py
   - engine/cognitive.py

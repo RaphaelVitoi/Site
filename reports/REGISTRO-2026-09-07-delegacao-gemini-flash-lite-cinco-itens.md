@@ -36,25 +36,6 @@ verificado:
 nao_verificado:
   - >-
     Variacoes locais de precificacao corporativa sob contrato customizado Enterprise.
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-03-trabalho-do-gemini-3-8-flash
-    caminhos:
-      - llm/model_registry.py
-    parecer: >-
-      A auditoria fixou a autoridade do registro unificado. Esta alteracao
-      refina o campo cota_por_assinatura para True nos modelos ativos conforme
-      delegado na sessao anterior, preservando integralmente as definicoes de
-      capacidade e precos por token estabelecidas.
-  - registro: registro-2026-09-07-integracao-gpt6-astra-e-retirada-do-fable
-    caminhos:
-      - llm/model_registry.py
-      - tests/test_model_registry.py
-      - tests/test_gpt6_astra.py
-    parecer: >-
-      O registro anterior delegava a definicao dos 5 itens secundarios de
-      precificacao e faixas de acesso. Este registro cumpre integralmente essa
-      delegacao, atualiza o teste de cota por assinatura e ajusta o teste do Astra
-      em tests/test_gpt6_astra.py para refletir que a delegacao foi concluida.
 referencias_nao_resolviveis:
   - tests/test_model_registry.py
 ---

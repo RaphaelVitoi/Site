@@ -17,27 +17,6 @@ config_medida:
   branch: master
   so: Windows
   pwsh: 7.6.5
-revisoes_de_ancora:
-  - registro: registro-2026-09-02-fast-uri-alto-e-contrato-de-evidencia-pmev
-    caminhos:
-      - frontend/src/components/simulator/solver/evidenceContract.ts
-      - frontend/src/components/simulator/solver/__fixtures__/aula12Pairs.ts
-    parecer: >-
-      Revisado, e uma de suas afirmacoes precisa ser LIDA COM RESSALVA a partir
-      daqui; as demais seguem validas. Aquele registro publicou a Etapa A:
-      contrato de evidencia e tres pares ChipEV x ICMev do flop e do turn. Este
-      commit acrescenta o par 4 (river) e NAO altera nenhum numero dos tres
-      primeiros, que saem daqui identicos ao que aquele registro descreveu. As
-      quatro afirmacoes de metodo que ele fixou continuam de pe, e uma delas foi
-      REFORCADA por evidencia nova: a marca antes do campo EV e indicador de
-      direcao, agora provada por mecanismo independente, porque as equidades
-      complementares da captura do river somam 100.00. A RESSALVA e sobre o
-      texto que descreve ACTION_SET_INCOMPARABLE. A regra continua em vigor e
-      nenhum par virou bloqueante. O que mudou e que aquele texto descrevia um
-      classificador que, no par 4, teria reportado divergencia de classe raise
-      onde nao havia nenhuma: artefato de grafia, nao restricao de solver. A
-      correcao esta na secao 2 deste registro. Quem ler aquele registro isolado
-      deve saber que o motivo reportado pelo codigo mudou; o veredito, nao.
 verificado:
   - suite frontend completa em 168 testes e 26 suites, com 0 erro e 0 warning
   - suite do solver isolada em 74 testes, incluindo os 6 casos novos da Etapa B

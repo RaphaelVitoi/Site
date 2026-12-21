@@ -43,20 +43,6 @@ nao_verificado:
   - >-
     Execucao sob estresse extremo com milhares de usuarios concorrentes simultaneos
     no servidor de producao local.
-revisoes_de_ancora:
-  - registro: registro-2026-09-04-lighthouse-certificado-e-o-certificado-que-nao-viajava
-    caminhos:
-      - reports/cwv/latest_lighthouse_production.json
-    parecer: >-
-      Atualizacao do artefato de producao com fingerprint recalculado para o estado
-      atual do frontend (sha256 42b84cd6...), certificando TBT 0 ms e Score 1.0.
-  - registro: auditoria-cwv-lighthouse-2026-09-01
-    caminhos:
-      - scripts/ops/invoke_lighthouse_production_audit.ps1
-    parecer: >-
-      Adicao de fallback para Google Chrome padrao quando a execucao do Chrome Dev
-      requerer elevacao de privilegios UAC, garantindo execucao confiavel em
-      ambientes nao elevados.
 ---
 
 # Registro de Certificacao de TBT e Homeostase Verde do Quality Gate

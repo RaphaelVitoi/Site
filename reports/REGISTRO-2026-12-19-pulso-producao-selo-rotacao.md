@@ -17,29 +17,7 @@ nao_verificado:
 caminhos:
   - scripts/ops/orca_rl.py
   - tests/test_orca_rl.py
-revisoes_de_ancora:
-  - registro: doc-2026-12-13-orca-arcabouco-registros
-    caminhos:
-      - scripts/ops/orca_rl.py
-    parecer:
-      "Acabamento do selo de despacho (clamp max(0.0) e rotacao atomica do arquivo de telemetria): comportamento aditivo, sem mudar contrato, campo ou assinatura. Nenhuma afirmacao deste registro perde validade."
-  - registro: auditoria-2026-12-15-fecho-sessao-duplo-repo
-    caminhos:
-      - scripts/ops/orca_rl.py
-    parecer:
-      "Acabamento do selo de despacho (clamp max(0.0) e rotacao atomica do arquivo de telemetria): comportamento aditivo, sem mudar contrato, campo ou assinatura. Nenhuma afirmacao deste registro perde validade."
-  - registro: registro-2026-12-13-suite-amarela-e-rl-arcabouco-orca
-    caminhos:
-      - scripts/ops/orca_rl.py
-      - tests/test_orca_rl.py
-    parecer:
-      "Acabamento do selo de despacho (clamp max(0.0) e rotacao atomica do arquivo de telemetria): comportamento aditivo, sem mudar contrato, campo ou assinatura. Nenhuma afirmacao deste registro perde validade."
-  - registro: registro-2026-12-19-selo-de-despacho-actual-s
-    caminhos:
-      - scripts/ops/orca_rl.py
-      - tests/test_orca_rl.py
-    parecer:
-      "Acabamento do selo de despacho (clamp max(0.0) e rotacao atomica do arquivo de telemetria): comportamento aditivo, sem mudar contrato, campo ou assinatura. Nenhuma afirmacao deste registro perde validade."
+
 
 ---
 

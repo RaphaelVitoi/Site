@@ -69,24 +69,6 @@ nao_verificado:
     segundo inteiro sob edicoes muito proximas. O teste forca o avanco com
     os.utime; edicoes reais dentro do mesmo segundo poderiam nao mudar a chave.
     Nao medido em NTFS nem em sistemas de arquivos de rede.
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-01-integridade-pos-fusao
-    caminhos:
-      - engine/cognitive.py
-    parecer: >-
-      Aquela auditoria reapontou quatro caminhos da lista `docs_to_read` que estavam em subpastas intermediarias. Este commit continua o mesmo trabalho no mesmo arquivo e fecha o item que ela deixou declarado em aberto: o project-context, unico caminho que continuava sem resolver. Nenhum dos quatro reapontes anteriores e desfeito.
-  - registro: registro-2026-09-01-identidade-de-agente-na-arvore-canonica
-    caminhos:
-      - engine/cognitive.py
-      - agents/context_builder.py
-    parecer: >-
-      A leitura de identidade em `.claude/agents/` e a diretriz de escrita em `.claude/agent-memory/`, que aquele registro fixou nos dois arquivos, nao sao tocadas. As linhas alteradas aqui sao as de project-context, que apontavam para `.claude/MODUSOPERANDI/`, subpasta consolidada pela fusao, mais a remocao do fallback que apos o reaponte comparava um caminho consigo mesmo. O achado ancorado segue valido nos dois arquivos.
-  - registro: validacao-2026-08-28-arquitetura-de-memoria
-    caminhos:
-      - engine/cognitive.py
-      - agents/context_builder.py
-    parecer: >-
-      A arquitetura de memoria agentica -- qual arvore e canonica e como a memoria chega ao agente -- nao muda. O que muda e o caminho do project-context, documento de CONTEXTO e nao de memoria, e a remocao de um fallback que apos o reaponte comparava um caminho consigo mesmo. A canonica `.claude/agent-memory` continua sendo a fonte.
 ---
 
 # Cache por mtime, e a fusao das quatro versoes do contexto

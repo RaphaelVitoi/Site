@@ -34,38 +34,6 @@ nao_verificado:
 - CI remoto pos-push em RaphaelVitoi/Site
 pendencias: []
 pendencias_resolvidas: []
-revisoes_de_ancora:
-- registros:
-  - auditoria-2026-09-12-o-ci-vermelho-que-nenhum-portao-local-media
-  - auditoria-2026-09-29-elo-de-autonomia-entre-politica-e-runtime
-  - handoff-2026-09-17-interceptacao-da-reincidencia-e-uniao-da-evidencia
-  - registro-2026-09-01-ancora-de-merge-e-instrucao-indexada
-  - registro-2026-09-01-resolucao-de-skill-e-referencia-por-ponto-de-partida
-  - registro-2026-09-08-alternancia-de-extensoes-no-portao-de-registro
-  - registro-2026-09-13-append-em-jsonl-e-suite-em-todos-os-nucleos
-  - registro-2026-09-13-g2-so-bloqueia-registro-vigente
-  - registro-2026-09-13-portoes-enxutos-e-horizontais
-  - registro-2026-09-17-uniao-da-evidencia-aula12-com-o-motor-bayesiano
-  - registro-2026-09-19-refatoracao-sonar-python-e-icm
-  - registro-2026-11-07-otimizacao-ux-portao-registro-e-congelamento-medicoes
-  - registro-2026-11-13-avisos-do-portao-e-saude-da-malha
-  - registro-2026-11-14-deps-refatoracoes-sonar-e-submodulos
-  - registro-2026-12-02-otimizacao-suite-batch-cache-pread-prepush
-  - registro-2026-12-02-refatoracao-watchdog-suite-verde-e-higiene-de-lint
-  - registro-2026-12-20-ciclo-obsolescencia-lapide-e-reclassificacao
-  - registro-2026-12-20-helium-record-gate-deps-cwv-verde
-  - taxonomia-canonica-de-documentacao-e-relatorios
-  - validacao-2026-09-12-a-identidade-de-autoria-deixa-de-ser-prosa
-  caminhos:
-  - scripts/ops/record_gate.py
-  parecer: Vetorizacao de citacoes_ao_que_o_commit_remove() em lote (-e, chunks de 100) + fast-path para itens ja registrados
-    na lapide canonica (73.2s -> 0.50s em 101 remocoes, 147x). Contrato e mensagens de erro preservados integralmente.
-- registro: registro-2026-09-18-saneamento-geral-de-linters-e-gate-remocao-citada
-  caminhos:
-  - scripts/ops/record_gate.py
-  - tests/test_record_gate_remocao_citada.py
-  parecer: Vetorizacao de citacoes_ao_que_o_commit_remove() em lote (-e, chunks de 100) + fast-path para itens ja registrados
-    na lapide canonica (73.2s -> 0.50s em 101 remocoes, 147x). Contrato e mensagens de erro preservados integralmente.
 ---
 
 # Registro — Vetorização de `citacoes_ao_que_o_commit_remove()` (2026-12-20)

@@ -26,31 +26,6 @@ config_medida:
 caminhos:
   - data/agent_identities.json
 referencias_nao_resolviveis: []
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-22-paridade-config-identidade
-    caminhos:
-      - data/agent_identities.json
-    parecer: 'Reconciliacao em 2026-11-10: inclusao aditiva de identidade canonica Devin (SWE-2 Flash) Tier 2; nenhuma entrada existente alterada.'
-  - registro: handoff-2026-09-22-paridade-config-identidade
-    caminhos:
-      - data/agent_identities.json
-    parecer: 'Reconciliacao em 2026-11-10: inclusao aditiva de identidade canonica Devin (SWE-2 Flash) Tier 2; nenhuma entrada existente alterada.'
-  - registro: handoff-2026-09-29-contraste-acessibilidade-e-identidade-de-condutor
-    caminhos:
-      - data/agent_identities.json
-    parecer: 'Reconciliacao em 2026-11-10: inclusao aditiva de identidade canonica Devin (SWE-2 Flash) Tier 2; nenhuma entrada existente alterada.'
-  - registro: registro-2026-09-14-correcoes-pos-auditoria-handoff-tier-e-dependencias
-    caminhos:
-      - data/agent_identities.json
-    parecer: 'Reconciliacao em 2026-11-10: inclusao aditiva de identidade canonica Devin (SWE-2 Flash) Tier 2; nenhuma entrada existente alterada.'
-  - registro: registro-2026-10-05-regua-de-tier-efetivo-no-catalogo-de-identidade
-    caminhos:
-      - data/agent_identities.json
-    parecer: 'Reconciliacao em 2026-11-10: inclusao aditiva de identidade canonica Devin (SWE-2 Flash) Tier 2; nenhuma entrada existente alterada.'
-  - registro: registro-2026-10-20-harmonizacao-tier1-e-gemini-38
-    caminhos:
-      - data/agent_identities.json
-    parecer: 'Reconciliacao em 2026-11-10: inclusao aditiva de identidade canonica Devin (SWE-2 Flash) Tier 2; nenhuma entrada existente alterada.'
 ---
 
 # REGISTRO — Identidade canônica Devin (SWE-2 Flash) no catálogo de autoria

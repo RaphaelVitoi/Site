@@ -15,29 +15,6 @@ caminhos:
   - frontend/src/components/files/UniversalDocumentViewer.test.tsx
   - frontend/src/lib/server/operator-gateway.ts
   - reports/REGISTRO-2026-09-19-universal-document-viewer-e-seguranca-csp-pdf.md
-revisoes_de_ancora:
-  - registro: registro-2026-09-19-operador-local-dev-autenticacao
-    caminhos:
-      - frontend/src/app/(user)/dashboard/files/page.tsx
-    parecer: >
-      Integracao do componente universal de documentos UniversalDocumentViewer
-      em substituicao ao visualizador basico, habilitando renderizacao SOTA
-      de PDF, Markdown com KaTeX e Mermaid, Word/Office editorial, Codigo com
-      regua de linhas e Planilhas interativas.
-  - registro: registro-2026-09-18-saneamento-geral-de-linters-e-gate-remocao-citada
-    caminhos:
-      - api/v1/handlers.py
-    parecer: >
-      Calibracao de politica CSP no backend para servir arquivos PDF com
-      object-src e default-src seguros sem sandbox bloqueante para plugins nativos,
-      preservando sandbox estrito para arquivos SVG (BK-19).
-  - registro: registro-2026-09-14-saneamento-linters-pmev-e-engines
-    caminhos:
-      - frontend/next.config.js
-    parecer: >
-      Ajuste dos cabecalhos globais para permitir incorporacao de objetos e frames
-      da mesma origem (frame-ancestors 'self', X-Frame-Options SAMEORIGIN e object-src
-      'self' data: blob:) para viabilizar visualizadores de documentos nativos em todo o website.
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master

@@ -47,13 +47,6 @@ verificado:
 nao_verificado:
   - "sintese de audio com hardware de decodificacao Opus em browsers legado
     Safari iOS <16"
-revisoes_de_ancora:
-  - registro: handoff-2026-10-18-expansao-fractal-sota-voice-nexus-e-impacto
-    caminhos: [.vscode/extensions.json]
-    parecer:
-      "Em 2026-11-12 o ecossistema desabilitou SonarLint globalmente (quarentena
-      no Devin); a remocao de SonarSource.sonarlint-vscode dos recomendados e
-      consequencia direta e nao altera o handoff historico de 2026-10-18."
 ---
 
 # Relatorio Oficial de Handoff — Expansao Fractal SOTA Voice Nexus & Impacto

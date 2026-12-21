@@ -64,8 +64,7 @@ vercel sandbox write "$resource_id" /tmp/orca-start-serve.sh --mode 755 \
   ${vercel_args[@]+"${vercel_args[@]}"} < "${SCRIPT_DIR}/remote/start-serve.sh" >&2
 
 ensure_log="$(mktemp)"
-if ! ensure_out="$(vercel sandbox exec "$resource_id" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 20m \
-      --env "GH_TOKEN=$gh_token" \
+if ! ensure_out="$(printf '%s\n' "$gh_token" | vercel sandbox exec "$resource_id" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 20m \
       --env "ORCA_REPO_URL=$repo_url" \
       --env "ORCA_REPO_REF=$repo_ref" \
       --env "ORCA_PROJECT_ROOT=$project_root" \
@@ -81,7 +80,6 @@ esac
 
 serve_log="$(mktemp)"
 if ! recipe_json="$(vercel sandbox exec "$resource_id" ${vercel_args[@]+"${vercel_args[@]}"} --timeout 90s \
-      --env "GH_TOKEN=$gh_token" \
       --env "ORCA_PORT=$port" \
       --env "ORCA_PROJECT_ROOT=$project_root" \
       --env "ORCA_PAIRING_ADDRESS=$pairing_ws" \

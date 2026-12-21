@@ -18,19 +18,6 @@ config_medida:
   cultura_do_processo: pt-BR
   pwsh: 7.6.5
   python_da_suite: '3.14.6'
-revisoes_de_ancora:
-  - registro: registro-2026-09-02-portao-de-calibracao-por-sessao
-    caminhos:
-      - scripts/ops/New-AgentCalibrationDailyEvidence.ps1
-    parecer: >-
-      Revisado e mantido valido. Aquele registro descreve a REGRA do portao --
-      metrica por sessoes distintas, densidade como dado retido, acumulacao sem
-      expiracao. Esta correcao nao toca regra alguma: troca apenas a cultura de
-      leitura de `recorded_at`, de CurrentCulture para InvariantCulture, dentro
-      do mesmo script. Os sete guards que aquele registro declara como garantia
-      continuam sendo a garantia, e passaram de 3/7 para 7/7 nesta maquina. A
-      ancora segue apontando para codigo vivo e correto; nao ha o que superseder
-      nem numero daquele registro a reescrever.
 verificado:
   - defeito reproduzido isoladamente sob pt-BR, com as duas manifestacoes distintas por faixa de dia
   - 4 dos 7 guards de tests/test_calibracao_portao_por_sessao.py reprovavam antes da correcao

@@ -40,11 +40,6 @@ nao_verificado:
   - "Causa-raiz do timeout real de chrome-devtools list_pages (30084 ms) no gateway :8933"
   - "CI remoto pos-push em RaphaelVitoi/Site e RaphaelVitoi/raiz-multiprojeto para os commits desta rodada"
   - "Acumulo organico de despachos em data/orca_rl_ledger.jsonl (5/20) e sessoes em feedback-ledger.jsonl (1/3)"
-revisoes_de_ancora:
-  - registro: registro-2026-12-20-ciclo-obsolescencia-lapide-e-reclassificacao
-    caminhos:
-      - archive/obsoletos/README.md
-    parecer: "Adicionada secao de politica de retencao/compactacao de reports/ (OBSOLETO 7d, trimestral >90d via --triar-s1 e monitoramento organico de auto-rotacao HAC em tinsel-alpha/architect), preservando todas as regras de blindagem."
 ---
 
 # Registro — Onda A (I4), Onda B (Higiene) e politica de retencao de `reports/`

@@ -48,36 +48,6 @@ nao_verificado:
     pip-audit continua apontando quatro advisories de chromadb 1.5.9 sem versao
     de correcao publicada. Elas nao sao alertas Dependabot desta remediacao e
     permanecem visiveis sob o aceite de risco do modo PersistentClient embutido.
-revisoes_de_ancora:
-  - registro: plan-dependency-boundary-reconciliation-2026-09-01
-    caminhos: [pyproject.toml, uv.lock]
-    parecer: >-
-      O plano de reconciliacao dos pisos transitivos permanece valido. Esta
-      alteracao estende a mesma estrategia de constraint-dependencies a httpx2,
-      respeitando o resolvedor e sem usar override-dependencies.
-  - registro: auditoria-2026-09-02-integridade-do-projeto-e-piso-de-transformers
-    caminhos: [pyproject.toml, uv.lock]
-    parecer: >-
-      A auditoria de integridade e do piso de transformers permanece valida.
-      O novo piso e restrito a httpx2, consumidor transitivo de mcp, e o lock
-      foi atualizado somente nos pacotes de transporte necessarios.
-  - registro: handoff-2026-08-30-auditoria-malha-agentica-e-trava-de-lfs
-    caminhos: [pyproject.toml]
-    parecer: >-
-      O handoff continua valido: a alteracao adiciona uma constraint de
-      seguranca transitiva e nao muda roteamento de agentes, LFS ou a malha.
-  - registro: auditoria-2026-09-08-sessao-do-contraste-e-da-forense
-    caminhos: [docs/architecture/NODELOCKING_B20_ARCHITECTURE.md]
-    parecer: >-
-      A auditoria do contraste permanece valida. O documento B20 recebeu apenas
-      a remocao de uma linha em branco terminal para satisfazer MD012; nenhuma
-      afirmacao, formula, evidencia ou resultado do contraste foi alterado.
-  - registro: handoff-2026-09-08-forense-fechada-e-o-sentinela-em-vigilia
-    caminhos: [docs/architecture/NODELOCKING_B20_ARCHITECTURE.md]
-    parecer: >-
-      O handoff permanece valido pelo mesmo motivo: a normalizacao MD012 nao
-      altera o conteudo do documento B20 nem o estado do sentinela, da forense
-      ou da proxima frente PMev.
 ---
 
 # Registro: remediação Dependabot de `httpx2`

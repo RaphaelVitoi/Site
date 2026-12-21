@@ -34,10 +34,6 @@ nao_verificado:
   - doctests do crate -- toolchain 1.97.1 em perfil minimal, sem rustdoc
   - cargo clippy -- componente ausente no toolchain; o allow(clippy::too_many_arguments) nao foi exercido
   - depuracao LLDB-DAP pelo launch.json aberta no editor
-revisoes_de_ancora:
-  - registro: registro-2026-08-29-o-fallback-que-nao-carrega
-    caminhos: [tests/test_routing_policy.py]
-    parecer: A unica mudanca e a transliteracao do simbolo de secao na docstring do modulo para SS; nenhuma linha foi inserida ou removida, entao as linhas 442, 451 e 463 citadas pelo registro seguem corretas.
 referencias_nao_resolviveis:
   - tests/test_routing_policy.py
 ---

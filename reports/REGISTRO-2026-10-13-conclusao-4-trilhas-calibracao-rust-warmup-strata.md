@@ -38,18 +38,6 @@ verificado:
   - "Pre-flight do record_gate.py e integridade de ancoras plenamente satisfeita"
 nao_verificado:
   - "inferencia em GPU fisica NVIDIA dedicada para pesos quantizados completos de 125B (ambiente sem GPU dedicada ativa)"
-revisoes_de_ancora:
-  - registro: registro-2026-09-19-refatoracao-sonar-python-e-icm
-    caminhos:
-      - api/v1/middleware.py
-    parecer: >-
-      Revisado em 2026-10-13 e mantido valido. Adicao do endpoint publico /api/v1/health em PUBLIC_PROBE_ROUTES sem violacao das politicas de seguranca ou refatoracao do Sonar.
-  - registro: registro-2026-10-04-http-metrics-correlation-e-worker-shutdown
-    caminhos:
-      - api/v1/middleware.py
-      - api/v1/server.py
-    parecer: >-
-      Revisado em 2026-10-13 e mantido valido. Inclusao da rota alias /api/v1/health apontando para handle_health em server.py e liberada no middleware preservando a correlacao de request_id e metricas HTTP.
 referencias_nao_resolviveis:
   - scripts/ops/strata_local_node.py
 ---

@@ -19,13 +19,6 @@ caminhos:
   - frontend/src/components/ui/layout/Header.tsx
   - frontend/src/constants/routes.ts
   - reports/REGISTRO-2026-09-19-harmonizacao-roteamento-e-atualizacao-componentes.md
-revisoes_de_ancora:
-  - registro: auditoria-2026-09-01-retrospectiva-prioridade-sessao
-    caminhos:
-      - frontend/src/app/(user)/dashboard/page.tsx
-    parecer: >
-      Adicao de atalhos de navegacao operacionais para o Explorador de Arquivos
-      (/dashboard/files) e Laboratorio Quantico no painel de telemetria do operador.
 config_medida:
   raiz: C:/Users/rapha/.gemini/Site
   branch: master

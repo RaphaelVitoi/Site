@@ -11,11 +11,6 @@ verificado:
 nao_verificado:
   - "Novo run de CI ainda nao executado com o workflow corrigido — dispatch sera feito apos commit."
   - "actionlint-py flutua via 'uv run --with' (latest); se o shellcheck apertar regras novas, o gate volta a falhar — candidato a pin de versao no workflow."
-revisoes_de_ancora:
-  - registro: registro-2026-11-07-auditoria-integral-dependabot-github-e-code-scanning
-    caminhos:
-      - .github/workflows/chrome-extensions-ci.yml
-    parecer: "Correcao 2026-11-11: quoting de variaveis no step 'Package extensions' (SC2086). Nenhuma mudanca de comportamento — basename, mkdir, cp, zip recebem os mesmos argumentos, apenas citados. Auditoria dependabot/code-scanning inalterada."
 referencias_nao_resolviveis:
   - llm/routing_policy.py
 ---

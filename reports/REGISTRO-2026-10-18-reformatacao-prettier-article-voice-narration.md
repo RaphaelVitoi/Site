@@ -27,17 +27,6 @@ verificado:
   - "npm run lint (eslint .): 0 erros em todo o frontend (exit code 0)"
 nao_verificado:
   - "Auditoria de CWV via CDP 9222 (dispensada: estritamente reformatacao estilistica de espacos e quebras sem alteracao de DOM ou render)"
-revisoes_de_ancora:
-  - registro: handoff-2026-10-18-expansao-fractal-sota-voice-nexus-e-impacto
-    caminhos:
-      - frontend/src/components/ui/layout/ArticleVoiceNarration.tsx
-    parecer: >-
-      Revisado e mantido valido. Reformatacao estilistica com Prettier para padronizacao de 2 espacos e eliminacao de descompasso do analisador de CSS no IDE, preservando integralmente contratos, classes Tailwind e comportamento do componente.
-  - registro: registro-2026-10-18-saneamento-linters-sonar-e-markdownlint
-    caminhos:
-      - frontend/src/components/ui/layout/ArticleVoiceNarration.tsx
-    parecer: >-
-      Revisado e mantido valido. Padronizacao Prettier sobre a extracao declarativa de statusLabel realizada no saneamento anterior, assegurando homeostase estatica e zero erros de lint.
 ---
 
 # Registro: Reformatacao com Prettier de ArticleVoiceNarration.tsx

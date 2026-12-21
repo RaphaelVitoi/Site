@@ -34,23 +34,6 @@ verificado:
   - "testes-isolados: tests/test_laya_fase4_predict.py e fase5 ajustados com isolamento de fixture para fallback CPU"
 nao_verificado:
   - "nenhuma verificacao omitida"
-revisoes_de_ancora:
-  - registro: registro-2026-08-29-tres-orfaos
-    caminhos:
-      - llm/budget.py
-    parecer: >-
-      Revisado e mantido valido. O ajuste pontual no filtro de chaves de budget.py preserva os contratos de orfaos e compatibilidade de chaves.
-  - registro: registro-2026-09-25-pools-de-chaves-openrouter-multi-tier
-    caminhos:
-      - llm/budget.py
-    parecer: >-
-      Revisado e mantido valido. A deteccao de chaves reais segue estritamente compativel com os pools multi-tier OpenRouter e Gemini.
-  - registro: registro-2026-09-25-modelos-locais-llama-g9v3-ling3
-    caminhos:
-      - llm/local_llama_client.py
-      - scripts/ops/Start-LocalLlama.ps1
-    parecer: >-
-      Revisado e mantido valido. A adicao do modelo Qwen2.5-Coder na porta 8083 expande o runner e cliente sem quebrar os servicos G9v3 e Ling3 existentes.
 ---
 
 # REGISTRO: INTEGRACAO QWEN2.5-CODER-1.5B E BLINDAGEM DE TESTES
