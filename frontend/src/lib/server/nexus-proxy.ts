@@ -12,6 +12,7 @@
  * backend inalcançável, 503. O cliente já cai no fallback analítico nesses três casos.
  */
 
+import { createHmac } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import type { NextRequest } from 'next/server';
@@ -52,22 +53,55 @@ function comporSinalTimeout(requestSignal: AbortSignal | undefined, timeoutMs: n
  */
 export type ObterToken = (req: Request) => Promise<string | null>;
 
+const JWT_REFRESH_MARGIN_SECONDS = 60;
+const ON_DEMAND_JWT_TTL_SECONDS = 300;
+
+function jwtAindaVigente(jwt: string, nowSeconds: number): boolean {
+  const parts = jwt.split('.');
+  if (parts.length !== 3 || !parts[1]) return false;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf-8')) as { exp?: unknown };
+    return typeof payload.exp === 'number' && Number.isFinite(payload.exp) && payload.exp > nowSeconds + JWT_REFRESH_MARGIN_SECONDS;
+  } catch {
+    return false;
+  }
+}
+
+function assinarJwtUsuarioSobDemanda(sub: string, email: string | null, secret: string, nowSeconds: number): string {
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub,
+      ...(email ? { email } : {}),
+      iat: nowSeconds,
+      exp: nowSeconds + ON_DEMAND_JWT_TTL_SECONDS,
+    }),
+  ).toString('base64url');
+  const signingInput = `${header}.${payload}`;
+  const signature = createHmac('sha256', secret).update(signingInput).digest('base64url');
+  return `${signingInput}.${signature}`;
+}
+
 export const tokenDaSessao: ObterToken = async (req: Request) => {
   try {
-    const token = await getToken({ req: req as unknown as NextRequest, secret: resolveAuthSecret() });
+    const secret = resolveAuthSecret();
+    const token = await getToken({ req: req as unknown as NextRequest, secret });
     if (!token) return null;
     // O token precisa de `sub`: sem ele o backend não consegue ligar a
     // requisição a uma pessoa, e aceitá-lo seria aceitar uma afirmação sem
     // sujeito. `proxy.ts` já exige token; este é o segundo filtro, e é o
     // que impede que um token sem identidade vire "usuário" no backend.
     if (typeof token.sub !== 'string' || token.sub.trim() === '') return null;
+    const nowSeconds = Math.floor(Date.now() / 1000);
     // `['jwt']` e não `.jwt`: o tipo do NextAuth é um index signature, e
     // `noPropertyAccessFromIndexSignature` (herdado do `tsconfig.base.json`)
-    // proíbe o acesso por ponto. O valor também é `unknown` — daí o
-    // `typeof`, que é o que fecha o `Promise<{} | null>` que o tsc
-    // reclamou. Verificado por `npm run typecheck`, que pegou os dois.
+    // proíbe o acesso por ponto.
     const bruto = token['jwt'];
-    return typeof bruto === 'string' && bruto.length > 0 ? bruto : null;
+    if (typeof bruto === 'string' && bruto.length > 0 && jwtAindaVigente(bruto, nowSeconds)) {
+      return bruto;
+    }
+    const email = typeof token.email === 'string' && token.email.trim() !== '' ? token.email : null;
+    return assinarJwtUsuarioSobDemanda(token.sub, email, secret, nowSeconds);
   } catch {
     return null;
   }

@@ -27,6 +27,7 @@ import hashlib
 import ipaddress
 import json
 import os
+import socket
 import time
 from typing import Any
 from urllib.parse import urlparse
@@ -41,8 +42,46 @@ _METADATA_HOSTS = frozenset({"metadata.google.internal", "metadata.goog", "169.2
 _LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
+def _loopback_permitted() -> bool:
+    """Permite loopback em estacao local; bloqueia por padrao no Cloud Run."""
+    override = os.getenv("HTTPMESH_ALLOW_LOOPBACK", "").strip().lower()
+    if override in {"1", "true", "yes"}:
+        return True
+    if override in {"0", "false", "no"}:
+        return False
+    return not bool(os.getenv("K_SERVICE") or os.getenv("CLOUD_RUN_JOB"))
+
+
+def _resolve_host_ips(host: str) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    """Resolve todos os enderecos IP do hostname (fail-closed em erro de DNS)."""
+    try:
+        infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise ValueError(f"falha ao resolver DNS do host bloqueado: {host}") from exc
+    resolved: list[ipaddress.IPv4Address | ipaddress.IPv6Address] = []
+    for _family, _socktype, _proto, _canonname, sockaddr in infos:
+        addr_str = str(sockaddr[0]).split("%", 1)[0]
+        resolved.append(ipaddress.ip_address(addr_str))
+    if not resolved:
+        raise ValueError(f"host sem registros DNS bloqueado: {host}")
+    return resolved
+
+
+def _assert_safe_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address, host: str, *, allow_loopback: bool) -> None:
+    """Rejeita IPs link-local, privados, reservados, loopback restrito e IPv4-mapped equivalentes."""
+    effective = ip.ipv4_mapped if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None else ip
+    if effective.is_link_local:
+        raise ValueError(f"IP link-local bloqueado: {host} ({effective})")
+    if effective.is_loopback:
+        if not allow_loopback:
+            raise ValueError(f"IP loopback bloqueado em ambiente gerenciado: {host} ({effective})")
+        return
+    if effective.is_private or effective.is_reserved or effective.is_multicast or effective.is_unspecified:
+        raise ValueError(f"IP privado/reservado bloqueado fora da allowlist: {host} ({effective})")
+
+
 def _validate_outbound_url(raw_url: str) -> str:
-    """Valida URL de saida contra SSRF/metadata GCP antes de qualquer requisicao."""
+    """Valida URL de saida contra SSRF/metadata GCP/DNS rebinding antes de qualquer requisicao."""
     url = str(raw_url).strip()
     parsed = urlparse(url)
     if parsed.scheme not in {"http", "https"}:
@@ -56,18 +95,23 @@ def _validate_outbound_url(raw_url: str) -> str:
     allowed_env = {
         h.strip().lower().rstrip(".") for h in os.getenv("HTTPMESH_ALLOWED_HOSTS", "").split(",") if h.strip()
     }
-    if host in _LOOPBACK_HOSTS or host in allowed_env:
+    if host in allowed_env:
+        return url
+
+    allow_loopback = _loopback_permitted()
+    if host in _LOOPBACK_HOSTS:
+        if not allow_loopback:
+            raise ValueError(f"host loopback bloqueado fora da allowlist em Cloud Run: {host}")
         return url
 
     try:
-        ip = ipaddress.ip_address(host)
+        literal_ip = ipaddress.ip_address(host)
     except ValueError:
+        for resolved_ip in _resolve_host_ips(host):
+            _assert_safe_ip(resolved_ip, host, allow_loopback=allow_loopback)
         return url
 
-    if ip.is_link_local:
-        raise ValueError(f"IP link-local bloqueado: {host}")
-    if ip.is_private or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
-        raise ValueError(f"IP privado/reservado bloqueado fora da allowlist: {host}")
+    _assert_safe_ip(literal_ip, host, allow_loopback=allow_loopback)
     return url
 
 

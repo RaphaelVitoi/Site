@@ -32,10 +32,33 @@ class TestHttpMeshSSRFGuard:
         with pytest.raises(ValueError, match=r"bloqueado|nao permitido"):
             _validate_outbound_url(url)
 
-    def test_allows_loopback_and_public_https(self) -> None:
+    def test_allows_loopback_and_public_https(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        import ipaddress
+
+        from httpmesh import bridge as httpmesh_bridge
+
+        monkeypatch.delenv("K_SERVICE", raising=False)
+        monkeypatch.delenv("CLOUD_RUN_JOB", raising=False)
+        monkeypatch.setattr(httpmesh_bridge, "_resolve_host_ips", lambda _h: [ipaddress.ip_address("93.184.216.34")])
         assert _validate_outbound_url("http://127.0.0.1:17042/health") == "http://127.0.0.1:17042/health"
         assert _validate_outbound_url("http://localhost:8731/ping") == "http://localhost:8731/ping"
         assert _validate_outbound_url("https://api.example.com/hook") == "https://api.example.com/hook"
+
+    def test_rejects_dns_rebinding_ipv4_mapped_and_cloud_run_loopback(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        import ipaddress
+
+        from httpmesh import bridge as httpmesh_bridge
+
+        monkeypatch.setattr(httpmesh_bridge, "_resolve_host_ips", lambda _h: [ipaddress.ip_address("169.254.169.254")])
+        with pytest.raises(ValueError, match="bloqueado"):
+            _validate_outbound_url("http://169.254.169.254.nip.io/computeMetadata/v1/")
+
+        with pytest.raises(ValueError, match="bloqueado"):
+            _validate_outbound_url("http://[::ffff:169.254.169.254]/computeMetadata/v1/")
+
+        monkeypatch.setenv("K_SERVICE", "vitoi-nexus-api")
+        with pytest.raises(ValueError, match="loopback bloqueado"):
+            _validate_outbound_url("http://127.0.0.1:17042/health")
 
     def test_allows_explicit_env_allowlist(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("HTTPMESH_ALLOWED_HOSTS", "10.20.30.40")

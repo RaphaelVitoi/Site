@@ -270,4 +270,4 @@ jobs:
         run: |
           # --no-project --python 3.12: mesmo motivo do passo do actionlint
           # (o pin 3.15.3 do projeto nao existe no uv do runner).
-          uv run --no-project --python 3.12 python scripts/ops/check_latex_integridade.py docs/audits/2026-06-11_SOTA_MTT_Vanilla_Purification_Audit.md docs/research/pmev/ARQUITETURA_ESTRATEGICA_ARCABOUCO_PMEV.md
+          uv run --no-project --python 3.12 python scripts/ops/check_latex_integridade.py docs .claude/GOVERNANCA

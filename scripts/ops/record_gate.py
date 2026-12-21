@@ -1581,18 +1581,20 @@ def registrar_revisoes_no_ledger(parecer: str, hoje: date | None = None) -> int:
     )
     if not grupos_vigentes:
         return 0
+    from scripts.ops.orca_rl import _locked_append
+
     ledger_path = RAIZ / REVISOES_LEDGER_REL
-    ledger_path.parent.mkdir(parents=True, exist_ok=True)
     ts = date.isoformat(hoje)
-    with ledger_path.open("a", encoding="utf-8", newline="\n") as handle:
-        for caminhos_chave, ids in sorted(grupos_vigentes.items()):
-            row = {
-                "ts": ts,
-                "registros": sorted(ids),
-                "caminhos": list(caminhos_chave),
-                "parecer": parecer_limpo,
-            }
-            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    payload_lines: list[str] = []
+    for caminhos_chave, ids in sorted(grupos_vigentes.items()):
+        row = {
+            "ts": ts,
+            "registros": sorted(ids),
+            "caminhos": list(caminhos_chave),
+            "parecer": parecer_limpo,
+        }
+        payload_lines.append(json.dumps(row, ensure_ascii=False) + "\n")
+    _locked_append(ledger_path, "".join(payload_lines))
     return len(grupos_vigentes)
 
 

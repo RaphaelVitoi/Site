@@ -10,6 +10,7 @@ import argparse
 from datetime import UTC, datetime
 import json
 import logging
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -244,18 +245,25 @@ def execute_autopoietic_cycle(promote: bool = False) -> dict[str, Any]:
         jules_status = "skipped_dry_run"
         stitch_status = "skipped_dry_run"
     else:
-        jules_ok = _run_logged_sync(
-            1,
-            "Sincronizando Google Jules Cloud (Gemini 3.8 Flash & Gemini 4 Neon)...",
-            "scripts/ops/sync_jules_report.py",
-        )
+        if os.environ.get("ENABLE_LEGACY_JULES_SYNC", "").strip() == "1":
+            jules_ok = _run_logged_sync(
+                1,
+                "Sincronizando Google Jules Cloud (Gemini 3.8 Flash & Gemini 4 Neon)...",
+                "scripts/ops/sync_jules_report.py",
+            )
+            jules_status = "OK" if jules_ok else "ERROR"
+            external_writes = ["jules_report(--write)"]
+        else:
+            logger.info("  -> Google Jules aposentado (c63d0c11): pulando sync_jules_report.py.")
+            jules_ok = True
+            jules_status = "retired"
+            external_writes = []
         stitch_ok = _run_logged_sync(
             2,
             "Sincronizando Google Stitch MCP (Gemini 3.8 Flash & 3.5 Flash-Lite)...",
             "scripts/ops/sync_stitch_report.py",
         )
-        external_writes = ["jules_report(--write)", "stitch_report(--write)"]
-        jules_status = "OK" if jules_ok else "ERROR"
+        external_writes.append("stitch_report(--write)")
         stitch_status = "OK" if stitch_ok else "ERROR"
 
     cp_summary = _run_control_plane_dry_run(dry_run=effective_dry_run)
