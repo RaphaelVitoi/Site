@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T09:44:00-03:00"
+atualizado_em: "2026-12-21T09:52:00-03:00"
 classes:
   - interno
 verificado:
@@ -186,6 +186,12 @@ revisoes_de_ancora:
   caminhos:
   - docs/GOVERNANCA_PIRAMIDAL_SOTA.md
   parecer: 'Revisao editorial 2026-12-21: a matriz PIRAMIDAL trocou rosters e contagens versionadas por ponteiros aos catalogos e alinhou a assinatura de 6 campos; a doutrina de 8 Tiers e as mitigacoes por camada foram preservadas. As ancoras dos registros continuam resolvendo para o mesmo documento.'
+- registros:
+  - registro-2026-10-09-auditoria-governanca-e-remediacao-sota-v8-gold
+  - registro-2026-12-15-s01-reconciliacao
+  caminhos:
+  - docs/PERSPECTIVA_MATEMATICA_PMEV_MASTER.md
+  parecer: 'Resgate de 2026-12-21: a formula de amortizacao de edge foi acrescentada como nota nao-normativa (fonte datada de 2026-06-11), sem alterar os teoremas existentes; as ancoras dos registros continuam resolvendo para o mesmo documento.'
 referencias_nao_resolviveis:
   - "nucleo/rules_ssot/souls/phlegma_soul.md"
   - "memoria/diario/HERMES-2026-12-B.md"
@@ -362,6 +368,8 @@ fora da correção pontual do MKA (2C).
 **Atualizacao dos 6 ATUALIZAR (2026-12-21)**: PROTOCOL_LATENCY, SPEC_ARTICLE_PAGE, SPEC_BLOG_HOME, SPEC_CODE_BLOCK, SPEC_CONTENT_MACHINE e SPEC_SIMULADOR_ICM ganharam frontmatter canonico e nota de estado datada apontando as rotas/componentes vivos; os corpos foram preservados como registro. Caminhos mortos citados (app/blog, ArticleCard, CodeBlock, MarkdownRenderer, SimuladorICM/RiskVisualizer/ArchetypeSelector) foram declarados inexistentes, nao apagados.
 
 **5 HISTORICO arquivados (2026-12-21)**: SPEC_FRONTPAGE_SOTA, cv_carta_vendas, rascunho_carta_vendas_icm, HISTORY_REWRITE_RUNBOOK e SPEC_cortex_chaos foram movidos para docs/archive/2026-12-21/ preservando o caminho relativo, com lapide no caminho original e copia do original ja canonicalizado. O .gitignore ignora archive/, entao as copias exigem git add -f -- armadilha registrada para os proximos lotes.
+
+**Resgates promovidos (2026-12-21)**: a formula de amortizacao de edge por stack foi preservada em PERSPECTIVA_MATEMATICA_PMEV_MASTER (nota de resgate, fonte datada); os 5 contratos O2-O6 foram consolidados em docs/architecture/frontend.md secao 5; o requisito de sensibilidade do harness ICM ja estava coberto em TestSensibilidade. Ficam na fila: quarentena do .cerebro, regra dos submodulos, checklist de auditoria, decisao Ling, procedencia do HandRanks e a topologia HOLOGRAPHIC; a pendencia de task_executor perdeu o destino (arquivo nao existe).
 
 ## Validação (F3)
 
