@@ -1,6 +1,6 @@
 ---
 name: google-stitch-design
-description: "Runbook e governanca para o Google Cloud Stitch MCP (stitch.withgoogle.com): UI generativa, prototipagem, Design System Obsidian Analytics e upload local de assets via upload_to_stitch.py."
+description: "Runbook e governanca para o Stitch Design (stitch_StitchMCP, plugin oficial com canvas 2D ao vivo, project_preview/open, canvas_*, file_*, comment_*, conversation_*); UI generativa, prototipagem e Design System Obsidian Analytics. Antigo MCP stitch.googleapis.com obsoleto em 2026-12-21."
 metadata:
   hermes:
     tags: ['google', 'stitch', 'design', 'ui']
@@ -8,10 +8,11 @@ metadata:
     related_skills: ['chrome-devtools-agent-sota', 'frontend-design']
 ---
 
-# SKILL: Google Cloud Stitch — UI Generativa & Design Systems SOTA
+# SKILL: Stitch Design — UI Generativa, Canvas 2D & Design Systems SOTA
 
+> **Superfície Canônica:** **Stitch Design** (`stitch_StitchMCP`, plugin oficial v1.2.4 — canvas 2D ao vivo, `project_preview`/`project_open`, `canvas_*`, `file_*`, `comment_*`, `conversation_*`).  
 > **Plataforma Web Oficial:** [stitch.withgoogle.com](https://stitch.withgoogle.com/)  
-> **Servidor MCP Remoto:** `https://stitch.googleapis.com/mcp` (JSON-RPC 2.0)  
+> **Legado Obsoleto (2026-12-21):** antigo MCP remoto `https://stitch.googleapis.com/mcp` (desabilitado) e `google-jules`.  
 > **Módulo Canônico:** [`engine/stitch_bridge.py`](../../../engine/stitch_bridge.py)  
 > **Relatório Dinâmico:** [`STITCH_REPORT.md`](../../../reports/integrations/STITCH_REPORT.md)  
 > **Sincronizador Oficial:** [`scripts/ops/sync_stitch_report.py`](../../../scripts/ops/sync_stitch_report.py)  
