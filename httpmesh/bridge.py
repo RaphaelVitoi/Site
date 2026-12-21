@@ -24,15 +24,52 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import ipaddress
 import json
+import os
 import time
 from typing import Any
+from urllib.parse import urlparse
 
 from aiohttp import web
 
 from .clients import ResilientGateway
 from .config import Config
 from .lancedb_store import GovernanceStore
+
+_METADATA_HOSTS = frozenset({"metadata.google.internal", "metadata.goog", "169.254.169.254"})
+_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def _validate_outbound_url(raw_url: str) -> str:
+    """Valida URL de saida contra SSRF/metadata GCP antes de qualquer requisicao."""
+    url = str(raw_url).strip()
+    parsed = urlparse(url)
+    if parsed.scheme not in {"http", "https"}:
+        raise ValueError(f"esquema nao permitido: {parsed.scheme!r}")
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not host:
+        raise ValueError("host ausente na URL de destino")
+    if host in _METADATA_HOSTS:
+        raise ValueError(f"host de metadata bloqueado: {host}")
+
+    allowed_env = {
+        h.strip().lower().rstrip(".") for h in os.getenv("HTTPMESH_ALLOWED_HOSTS", "").split(",") if h.strip()
+    }
+    if host in _LOOPBACK_HOSTS or host in allowed_env:
+        return url
+
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return url
+
+    if ip.is_link_local:
+        raise ValueError(f"IP link-local bloqueado: {host}")
+    if ip.is_private or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+        raise ValueError(f"IP privado/reservado bloqueado fora da allowlist: {host}")
+    return url
+
 
 GOVERNANCE_STORE_KEY = web.AppKey("governance_store", GovernanceStore)
 GOVERNANCE_GATEWAY_KEY = web.AppKey("governance_gateway", ResilientGateway)
@@ -92,6 +129,10 @@ async def handle_ascend(request: web.Request) -> web.Response:
     # repetição no failover segura, inclusive para POST.
     destino = str(corpo.get("destino", "")).strip()
     if destino:
+        try:
+            destino = _validate_outbound_url(destino)
+        except ValueError as exc:
+            return web.json_response({"detail": f"destino recusado: {exc}"}, status=400)
         chave = hashlib.sha256(
             json.dumps({"pergunta": pergunta, "sinal": sinal}, sort_keys=True).encode("utf-8")
         ).hexdigest()[:24]
@@ -137,18 +178,25 @@ async def handle_descend(request: web.Request) -> web.Response:
     if conc < 1:
         return web.json_response({"detail": "concorrencia >= 1"}, status=422)
 
+    alvos_validados: list[str] = []
+    for alvo in alvos[:200]:
+        try:
+            alvos_validados.append(_validate_outbound_url(str(alvo)))
+        except ValueError as exc:
+            return web.json_response({"detail": f"alvo recusado: {exc}"}, status=400)
+
     # Uma ordem validada -> varias acoes no mesmo event loop. O semaphore é
     # aplicado DE VERDADE: `concorrencia` limita as chamadas simultâneas, e o
     # limiar de in-flight do gateway continua como válvula de pressão abaixo
     # desse teto (padrão 50 no barramento, 40 no gateway).
     sem = asyncio.Semaphore(conc)
 
-    async def uma(alvo: Any) -> Any:
+    async def uma(alvo: str) -> Any:
         async with sem:
-            return await gw.request("GET", url=str(alvo))
+            return await gw.request("GET", url=alvo)
 
     resultados = await asyncio.gather(
-        *(uma(alvo) for alvo in alvos[:200]),
+        *(uma(alvo) for alvo in alvos_validados),
         return_exceptions=True,
     )
 

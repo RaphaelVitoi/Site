@@ -106,7 +106,7 @@ class ResilientGateway:
             timeout=timeout,
             limits=limits,
             http2=self.config.httpx_http2,
-            follow_redirects=True,
+            follow_redirects=False,
         )
         # enable_cleanup_closed removido: ignorado em Python >= 3.13
         # (bpo/gh-118960 corrigido). Mantê-lo gera DeprecationWarning no venv

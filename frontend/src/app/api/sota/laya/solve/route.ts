@@ -18,6 +18,10 @@ import {
   type LayaPredictionPayload,
   type LayaSolverBridgePayload,
 } from '@/lib/laya';
+import { CorpoExcedeLimiteError, lerCorpoComLimite } from '@/lib/server/limited-body';
+import { requireOperatorSession } from '@/lib/server/operator-gateway';
+
+const MAX_LAYA_BODY_BYTES = 65_536;
 
 export interface LayaSolveRequest {
   solver_name?: string;
@@ -75,8 +79,36 @@ async function tryFetchUpstreamSolve(
 }
 
 export async function POST(request: Request): Promise<NextResponse<LayaSolveResponse>> {
+  const guard = await requireOperatorSession(undefined, request);
+  if (!guard.ok) return guard.response as NextResponse<LayaSolveResponse>;
+
+  let rawBody: string;
   try {
-    const body: LayaSolveRequest = await request.json().catch(() => ({}));
+    rawBody = await lerCorpoComLimite(request, MAX_LAYA_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof CorpoExcedeLimiteError) {
+      return NextResponse.json(
+        { status: 'ERROR', error: 'Payload excede o limite permitido.' },
+        { status: 413 },
+      );
+    }
+    return NextResponse.json(
+      { status: 'ERROR', error: 'Corpo da requisição inválido.' },
+      { status: 400 },
+    );
+  }
+
+  let body: LayaSolveRequest;
+  try {
+    body = JSON.parse(rawBody) as LayaSolveRequest;
+  } catch {
+    return NextResponse.json(
+      { status: 'ERROR', error: 'JSON inválido na requisição.' },
+      { status: 400 },
+    );
+  }
+
+  try {
     const solverName = body.solver_name || 'cfr-plus';
     const state = body.state || '';
 
@@ -119,11 +151,11 @@ export async function POST(request: Request): Promise<NextResponse<LayaSolveResp
       simulation: true,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Erro interno na rota /api/sota/laya/solve';
+    console.error('[API /api/sota/laya/solve] erro interno:', error);
     return NextResponse.json(
       {
         status: 'ERROR',
-        error: message,
+        error: 'Erro interno na rota Laya Solve.',
       },
       { status: 500 },
     );

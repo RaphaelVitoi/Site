@@ -20,7 +20,7 @@ updated_at: 2026-12-07
 
 ## Stack
 
-- Next.js `^16.5.0` (campo `next` em `frontend/package.json`; versão é lida do
+- Next.js `^16.5.3` (campo `next` em `frontend/package.json`; versão é lida do
   manifesto pelo script de paridade)
 - Cada rota = pasta com `page.tsx` dentro de `frontend/src/app/`; grupos
   `(public)`, `(lab)`, `(user)`, `(auth)` não aparecem na URL

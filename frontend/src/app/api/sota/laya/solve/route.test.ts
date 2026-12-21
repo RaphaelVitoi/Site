@@ -1,4 +1,12 @@
 /** @jest-environment node */
+jest.mock('server-only', () => ({}));
+jest.mock('@/lib/server/operator-gateway', () => ({
+	requireOperatorSession: jest.fn().mockResolvedValue({
+		ok: true,
+		requestId: 'test-req',
+		session: { user: { id: 'op-1', email: 'operator@example.com' } },
+	}),
+}));
 import { POST } from './route';
 
 describe('API SOTA Laya Solve: modulação de solvers via System-1', () => {

@@ -211,6 +211,21 @@ def test_healthcheck_do_dockerfile_ponta_para_rota_registrada() -> None:
     )
 
 
+def test_todo_copy_do_dockerfile_existe_no_disco() -> None:
+    """Nenhuma linha COPY do Dockerfile pode apontar para arquivo/diretorio ausente."""
+    faltantes: list[str] = []
+    for linha in DOCKERFILE.read_text(encoding="utf-8").splitlines():
+        partes = linha.split()
+        if not partes or partes[0].upper() != "COPY":
+            continue
+        if any(p.startswith("--from=") for p in partes):
+            continue
+        for origem in partes[1:-1]:
+            if not (RAIZ / origem).exists():
+                faltantes.append(origem)
+    assert not faltantes, f"COPY no Dockerfile aponta para caminho inexistente: {sorted(faltantes)}"
+
+
 def _manager_falso():
     """QueueManager minimo: `create_app` so o guarda no dicionario de estado."""
     from unittest.mock import MagicMock

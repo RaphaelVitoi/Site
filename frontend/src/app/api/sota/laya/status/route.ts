@@ -12,6 +12,7 @@
 
 import { NextResponse } from 'next/server';
 import { CANONICAL_LAYA_MODEL, CANONICAL_LAYA_REPO } from '@/lib/laya';
+import { requireOperatorSession } from '@/lib/server/operator-gateway';
 
 export const runtime = 'nodejs';
 
@@ -28,7 +29,10 @@ export interface LayaStatusResponse {
 
 const LAYA_SERVICE_BASE = process.env['LAYA_SERVICE_URL'] || 'http://127.0.0.1:8192';
 
-export async function GET(): Promise<NextResponse<LayaStatusResponse>> {
+export async function GET(request?: Request): Promise<NextResponse<LayaStatusResponse>> {
+	const guard = await requireOperatorSession(undefined, request);
+	if (!guard.ok) return guard.response as NextResponse<LayaStatusResponse>;
+
 	const t0 = performance.now();
 	try {
 		const res = await fetch(`${LAYA_SERVICE_BASE}/health`, {
@@ -62,13 +66,13 @@ export async function GET(): Promise<NextResponse<LayaStatusResponse>> {
 		});
 	} catch (error) {
 		const latency = Number((performance.now() - t0).toFixed(2));
-		const msg = error instanceof Error ? error.message : 'Conexão recusada';
+		console.error('[API /api/sota/laya/status] upstream indisponivel:', error);
 		return NextResponse.json({
 			status: 'OFFLINE',
 			weights_loaded: false,
 			model: CANONICAL_LAYA_MODEL,
 			canonical_repo: CANONICAL_LAYA_REPO,
-			reason: `Microserviço indisponível na porta 8192 (${msg})`,
+			reason: 'Microserviço local indisponível.',
 			latency_ms: latency,
 		});
 	}

@@ -195,11 +195,9 @@ def evaluate_late_registration_utility(
 
     sum_delta_incumbents = sum(after - before for after, before in zip(incumbents_after, icm_before, strict=True))
 
-    # Erro de conservacao no espaco de utilidade contra o valor nominal do buy-in
-    utility_total_change = sum_delta_incumbents + entrant_equity
-    error_against_buyin = abs(utility_total_change - buy_in)
-
-    is_non_conserved = error_against_buyin > 1e-4
+    # Redistribuicao/overlay ICM real (separa rake deterministico da nao-conservacao em utilidade)
+    icm_redistribution_error = abs(entrant_equity - net_entry)
+    is_non_conserved = icm_redistribution_error > 1e-4
 
     return LateRegistrationUtilityResult(
         incumbent_icm_before=tuple(icm_before),
@@ -207,7 +205,7 @@ def evaluate_late_registration_utility(
         entrant_icm=entrant_equity,
         buy_in=buy_in,
         sum_delta_incumbents=sum_delta_incumbents,
-        conservation_error_t_dollars=error_against_buyin,
+        conservation_error_t_dollars=icm_redistribution_error,
         is_non_conserved_in_utility=is_non_conserved,
     )
 

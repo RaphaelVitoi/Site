@@ -143,7 +143,14 @@ class TestVitoiPerspectiveEngine:
         assert res["mdf_chipev"] == 0.5000
         assert res["equity_required_pmev"] == 0.4097
         assert res["risk_premium_pp"] == 0.0763
-        assert res["mdf_pmev"] == 0.5903
+        assert res["mdf_pmev"] == 0.4587
+
+        chipev = VitoiPerspectiveEngine.calculate_janda_vitoi_defense(
+            pot_size=100.0,
+            bet_size=100.0,
+            bubble_factor=1.0,
+        )
+        assert chipev["mdf_pmev"] == chipev["mdf_chipev"] == 0.5000
 
     def test_combinatorial_multiway_liability(self):
         """Valida calculo de passivo combinatorio K = n*(n-1)/2."""

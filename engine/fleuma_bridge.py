@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
+import sys
 from typing import Any
 
 from engine.fleuma_pulse import (
@@ -55,7 +56,7 @@ _PYTEST_FLAGS = frozenset(
         "--tb=no",
     }
 )
-_PYTEST_VALUE_FLAGS = frozenset({"-k", "-m", "-o", "--maxfail", "-r", "-W", "--durations"})
+_PYTEST_VALUE_FLAGS = frozenset({"-k", "-m", "--maxfail", "-r", "-W", "--durations"})
 _RUFF_FLAGS = frozenset({"--no-cache", "--respect-gitignore"})
 _RUFF_VALUE_FLAGS = frozenset({"--select", "--ignore", "--extend-select", "--output-format"})
 
@@ -157,7 +158,20 @@ def validate_proof_argv(proof_argv: list[str] | tuple[str, ...], repo_root: Path
     """Valida a prova contra a allowlist da ponte (sem shell, sem plugin arbitrario)."""
     tokens = _tokens_da_prova(proof_argv)
     root = Path(repo_root).resolve()
-    exe = _basename(tokens[0])
+    exe_token = tokens[0]
+    if "/" in exe_token or "\\" in exe_token:
+        venv_root = (root / ".venv").resolve()
+        exe_resolved = Path(exe_token).resolve()
+        in_repo_venv = False
+        try:
+            exe_resolved.relative_to(venv_root)
+            in_repo_venv = True
+        except ValueError:
+            in_repo_venv = False
+        is_current_python = exe_resolved == Path(sys.executable).resolve()
+        if not in_repo_venv and not is_current_python:
+            raise BridgePolicyError(f"executavel com caminho fora de .venv recusado na ponte: {exe_token!r}")
+    exe = _basename(exe_token)
     rest = list(tokens[1:])
     if exe in _PYTHON_BASENAMES:
         _valida_invocacao_python(rest, root)

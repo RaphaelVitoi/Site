@@ -8,7 +8,11 @@ import { ZodError } from 'zod';
 import { enforcePureAscii } from '@/lib/text-utils';
 import { auth } from '@/auth';
 import { TelemetryPayloadSchema, PerspectiveMetricSchema } from '@/lib/schemas';
+import { CorpoExcedeLimiteError, lerCorpoComLimite } from '@/lib/server/limited-body';
 import { resolveTelemetryIdentity } from '@/lib/server/telemetry-identity';
+
+const MAX_TELEMETRY_BODY_BYTES = 131_072;
+const MAX_TELEMETRY_BATCH_SIZE = 100;
 
 // SOTA v8.0: Caminho absoluto resiliente para o buffer de telemetria compartilhado com o motor Python
 function resolveSharedTelemetryPath(): string {
@@ -29,18 +33,16 @@ function logToOrchestrator(payload: Record<string, unknown>) {
 
 		// SOTA: Purificação ASCII obrigatória antes de gravar no log compartilhado
 		const logEntry = enforcePureAscii(rawLog);
-
-		// SOTA FIX: Garantia de diretório pai antes de appendAtômico
 		const parentDir = path.dirname(SHARED_TELEMETRY_PATH);
-		if (!fs.existsSync(parentDir)) {
-			fs.mkdirSync(parentDir, { recursive: true });
-		}
 
-		// SOTA FIX: Append atômico via fs.appendFileSync para garantir integridade no log rotativo do Python
-		fs.appendFileSync(SHARED_TELEMETRY_PATH, logEntry, { encoding: 'ascii' });
+		void fs.promises
+			.mkdir(parentDir, { recursive: true })
+			.then(() => fs.promises.appendFile(SHARED_TELEMETRY_PATH, logEntry, { encoding: 'ascii' }))
+			.catch((err) => {
+				console.warn('[TELEMETRY-BRIDGE] Falha ao encaminhar log para Orquestrador:', err);
+			});
 	} catch (err) {
-		// Falha silenciosa para não quebrar a request do usuário se o disco estiver cheio/travado
-		console.warn('[TELEMETRY-BRIDGE] Falha ao encaminhar log para Orquestrador:', err);
+		console.warn('[TELEMETRY-BRIDGE] Falha ao serializar log para Orquestrador:', err);
 	}
 }
 
@@ -150,13 +152,34 @@ export async function POST(req: Request) {
 			);
 		}
 
-		const rawPayload: unknown = await req.json();
+		let rawBody: string;
+		try {
+			rawBody = await lerCorpoComLimite(req, MAX_TELEMETRY_BODY_BYTES);
+		} catch (err) {
+			if (err instanceof CorpoExcedeLimiteError) {
+				return NextResponse.json({ error: 'Payload de telemetria excede 128 KB.' }, { status: 413 });
+			}
+			return NextResponse.json({ error: 'Falha ao ler payload de telemetria.' }, { status: 400 });
+		}
+
+		let rawPayload: unknown;
+		try {
+			rawPayload = JSON.parse(rawBody);
+		} catch {
+			return NextResponse.json({ error: 'JSON inválido no payload de telemetria.' }, { status: 400 });
+		}
 		if (typeof rawPayload !== 'object' || rawPayload === null || Array.isArray(rawPayload)) {
 			return NextResponse.json({ error: 'Payload de telemetria deve ser um objeto JSON.' }, { status: 400 });
 		}
 
 		// Roteamento Híbrido Fricção Zero: Distingue TelemetryBatch, TelemetryEvent de PerspectiveMetric
 		if ('batch' in rawPayload && Array.isArray(rawPayload.batch)) {
+			if (rawPayload.batch.length > MAX_TELEMETRY_BATCH_SIZE) {
+				return NextResponse.json(
+					{ error: `Batch de telemetria excede o limite de ${MAX_TELEMETRY_BATCH_SIZE} itens.` },
+					{ status: 400 },
+				);
+			}
 			return await handleTelemetryBatch(session.user?.id, rawPayload.batch);
 		}
 		if ('category' in rawPayload) {

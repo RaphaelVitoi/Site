@@ -586,8 +586,11 @@ class VitoiPerspectiveEngine:
 
         denom = pot_size + bet_size + (bet_size * bf)
         e_pmev = (bet_size * bf) / denom if denom > 0 else 0.0
-        mdf_pmev = (pot_size + bet_size) / denom if denom > 0 else 0.0
         delta_eq_pp = max(0.0, e_pmev - e_chipev)
+        delta_rp = min(0.9999, delta_eq_pp)
+        mdf_num = pot_size - (delta_rp * (pot_size + bet_size))
+        mdf_den = (pot_size + bet_size) * (1.0 - delta_rp)
+        mdf_pmev = 0.0 if mdf_den <= 0 else max(0.0, min(1.0, mdf_num / mdf_den))
 
         return {
             "equity_required_pmev": round(e_pmev, 4),

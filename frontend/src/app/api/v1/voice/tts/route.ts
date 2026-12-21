@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { auth } from '@/auth';
 import { CorpoExcedeLimiteError, lerCorpoComLimite } from '@/lib/server/limited-body';
 import { resolverCorrelationId } from '@/lib/server/visitor-id';
 import {
@@ -162,7 +163,16 @@ export async function POST(request: Request) {
   const requestId = resolverCorrelationId(request);
   const headers = { 'Cache-Control': 'no-store', 'X-Request-Id': requestId };
 
-  if (!checkVoiceTtsRateLimit(resolveClientIpKey(request))) {
+  const session = await auth();
+  if (!session) {
+    return NextResponse.json(
+      { ok: false, error: 'Sessão exigida.' },
+      { status: 401, headers },
+    );
+  }
+
+  const rateLimitKey = session.user?.id || session.user?.email || resolveClientIpKey(request);
+  if (!checkVoiceTtsRateLimit(rateLimitKey)) {
     return NextResponse.json(
       { ok: false, error: 'Limite de requisições de síntese atingido.' },
       { status: 429, headers: { ...headers, 'Retry-After': '60' } },

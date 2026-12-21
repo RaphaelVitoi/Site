@@ -11,6 +11,10 @@
 
 import { NextResponse } from 'next/server';
 import { CANONICAL_LAYA_MODEL, simularPredicaoHeuristica, type LayaPredictionPayload } from '@/lib/laya';
+import { CorpoExcedeLimiteError, lerCorpoComLimite } from '@/lib/server/limited-body';
+import { requireOperatorSession } from '@/lib/server/operator-gateway';
+
+const MAX_LAYA_BODY_BYTES = 65_536;
 
 export interface LayaPredictRequest {
   state?: string | Record<string, unknown>;
@@ -61,8 +65,36 @@ async function tryFetchUpstreamPredict(
 }
 
 export async function POST(request: Request): Promise<NextResponse<LayaPredictResponse>> {
+  const guard = await requireOperatorSession(undefined, request);
+  if (!guard.ok) return guard.response as NextResponse<LayaPredictResponse>;
+
+  let rawBody: string;
   try {
-    const body: LayaPredictRequest = await request.json().catch(() => ({}));
+    rawBody = await lerCorpoComLimite(request, MAX_LAYA_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof CorpoExcedeLimiteError) {
+      return NextResponse.json(
+        { status: 'ERROR', error: 'Payload excede o limite permitido.' },
+        { status: 413 },
+      );
+    }
+    return NextResponse.json(
+      { status: 'ERROR', error: 'Corpo da requisição inválido.' },
+      { status: 400 },
+    );
+  }
+
+  let body: LayaPredictRequest;
+  try {
+    body = JSON.parse(rawBody) as LayaPredictRequest;
+  } catch {
+    return NextResponse.json(
+      { status: 'ERROR', error: 'JSON inválido na requisição.' },
+      { status: 400 },
+    );
+  }
+
+  try {
     const state = body.state || '';
 
     if (!state && (!body.questions || Object.keys(body.questions).length === 0)) {
@@ -94,10 +126,11 @@ export async function POST(request: Request): Promise<NextResponse<LayaPredictRe
       simulation: true,
     });
   } catch (error) {
+    console.error('[API /api/sota/laya/predict] erro interno:', error);
     return NextResponse.json(
       {
         status: 'ERROR',
-        error: error instanceof Error ? error.message : 'Erro interno na rota Laya Predict',
+        error: 'Erro interno na rota Laya Predict.',
       },
       { status: 500 },
     );

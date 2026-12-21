@@ -366,7 +366,8 @@ class PluribusDepthLimitedSolver:
 
         # Simulacao de iteracoes de self-play
         for _ in range(iterations):
-            node_ev = (fold_ev + call_ev + raise_ev) / 3.0
+            strat = cfr_engine.get_current_strategy()
+            node_ev = strat["FOLD"] * fold_ev + strat["CALL"] * call_ev + strat["RAISE_POT"] * raise_ev
             cfr_engine.update_regrets({"FOLD": fold_ev, "CALL": call_ev, "RAISE_POT": raise_ev}, node_ev)
 
         avg_strategy = cfr_engine.get_average_strategy()

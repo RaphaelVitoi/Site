@@ -995,14 +995,14 @@ def custo_estimado(
 ) -> float:
     """Custo em USD, ciente de price cliffs, Flex/Batch (50% off) e Implicit Cache (95% off)."""
     c = get(alias)
+    effective_date = as_of if as_of is not None else date.today()
     p_in = c.price_per_1m_in
     p_out = c.price_per_1m_out
     if (
-        as_of is not None
-        and c.scheduled_price_cliff_date
+        c.scheduled_price_cliff_date
         and c.scheduled_price_per_1m_in is not None
         and c.scheduled_price_per_1m_out is not None
-        and as_of >= date.fromisoformat(c.scheduled_price_cliff_date)
+        and effective_date >= date.fromisoformat(c.scheduled_price_cliff_date)
     ):
         p_in = c.scheduled_price_per_1m_in
         p_out = c.scheduled_price_per_1m_out

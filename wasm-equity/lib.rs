@@ -121,7 +121,9 @@ fn solve_pluribus_multiway_core(
         } else {
             [1.0 / 3.0; 3]
         };
-        let node_ev = (utilities[0] + utilities[1] + utilities[2]) / 3.0;
+        let node_ev = strategy[0] * utilities[0]
+            + strategy[1] * utilities[1]
+            + strategy[2] * utilities[2];
         for action in 0..3 {
             cumulative_regrets[action] =
                 (cumulative_regrets[action] + utilities[action] - node_ev).max(0.0);
@@ -339,16 +341,17 @@ fn is_combo_valid(mask: &[u8], c1: u8, c2: u8) -> bool {
     if mask.is_empty() {
         return true;
     }
-    if mask.len() >= 166 {
-        let (h, l) = if c1 > c2 { (c1, c2) } else { (c2, c1) };
-        let idx = (h as usize) * 52 + (l as usize);
-        let byte_idx = idx / 8;
-        let bit_idx = idx % 8;
-        if byte_idx < mask.len() {
-            return (mask[byte_idx] & (1 << bit_idx)) != 0;
-        }
+    if mask.len() < 338 {
+        return false; // Fail-closed: ABI exige 338 bytes (idx max = 51*52+50 = 2702)
     }
-    true // Fallback de resiliência caso o formato divirja
+    let (h, l) = if c1 > c2 { (c1, c2) } else { (c2, c1) };
+    let idx = (h as usize) * 52 + (l as usize);
+    let byte_idx = idx / 8;
+    let bit_idx = idx % 8;
+    if byte_idx < mask.len() {
+        return (mask[byte_idx] & (1 << bit_idx)) != 0;
+    }
+    false
 }
 
 /// SOTA: Precomputação O(1) de Combos Válidos (Erradicação do Rejection Sampling)
@@ -565,6 +568,7 @@ pub fn calculate_equity_monte_carlo_binary(
 
     let mut hero_wins = 0;
     let mut ties = 0;
+    let mut valid_iterations: u32 = 0;
     let mut rng_state = (seed as u64) | ((seed as u64) << 32);
 
     for _ in 0..iterations {
@@ -581,23 +585,26 @@ pub fn calculate_equity_monte_carlo_binary(
 
         // SOTA: Hybrid Collision Resolution (HCR)
         let mut collision_attempts = 0;
-        let (v1, v2) = loop {
+        let maybe_villain = loop {
             let v = villain_combos[(next_u32(&mut rng_state) as usize) % villain_combos.len()];
             if (dead & (1u64 << v.0)) == 0 && (dead & (1u64 << v.1)) == 0 {
-                break v;
+                break Some(v);
             }
             collision_attempts += 1;
             if collision_attempts > 16 {
                 // FALLBACK O(N) DETERMINÍSTICO: O Rejection Sampling colapsou devido à densidade extrema.
-                let mut fallback_v = (1, 0);
+                let mut fallback_v: Option<(u8, u8)> = None;
                 for &fv in villain_combos.iter() {
                     if (dead & (1u64 << fv.0)) == 0 && (dead & (1u64 << fv.1)) == 0 {
-                        fallback_v = fv;
+                        fallback_v = Some(fv);
                         break;
                     }
                 }
                 break fallback_v;
             }
+        };
+        let Some((v1, v2)) = maybe_villain else {
+            continue;
         };
         dead |= 1u64 << v1;
         dead |= 1u64 << v2;
@@ -612,14 +619,9 @@ pub fn calculate_equity_monte_carlo_binary(
         }
 
         let hero_power = evaluate_7cards(&[h1, h2, b[0], b[1], b[2], b[3], b[4]]);
-        let mut villain_power = evaluate_7cards(&[v1, v2, b[0], b[1], b[2], b[3], b[4]]);
+        let villain_power = evaluate_7cards(&[v1, v2, b[0], b[1], b[2], b[3], b[4]]);
 
-        if kappa < 1.0 {
-            // Axioma Lipe Piv: Kappa derruba artificialmente ranks marginais
-            let penalty = ((1.0 - kappa) * 1000000.0) as u32;
-            villain_power = villain_power.saturating_sub(penalty);
-        }
-
+        valid_iterations += 1;
         if hero_power > villain_power {
             hero_wins += 1;
         } else if hero_power == villain_power {
@@ -627,7 +629,10 @@ pub fn calculate_equity_monte_carlo_binary(
         }
     }
 
-    (hero_wins as f64 + (ties as f64 * 0.5)) / (iterations as f64)
+    if valid_iterations == 0 {
+        return 0.5;
+    }
+    (hero_wins as f64 + (ties as f64 * 0.5)) / (valid_iterations as f64)
 }
 
 /// SOTA v7.0 GOLD: Calculo de Probabilidade Bayesiana

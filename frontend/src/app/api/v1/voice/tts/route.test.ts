@@ -2,15 +2,37 @@
  * @jest-environment node
  */
 jest.mock('server-only', () => ({}));
+jest.mock('@/auth', () => ({ auth: jest.fn() }));
 
+import { auth } from '@/auth';
 import { POST } from './route';
 
 describe('POST /api/v1/voice/tts', () => {
 	const originalFetch = globalThis.fetch;
 
+	beforeEach(() => {
+		(auth as jest.Mock).mockResolvedValue({ user: { id: 'tts-test-user', email: 'user@example.com' } });
+	});
+
 	afterEach(() => {
 		globalThis.fetch = originalFetch;
 		jest.restoreAllMocks();
+	});
+
+	it('rejeita requisicao sem sessao com 401 sem tocar upstream', async () => {
+		(auth as jest.Mock).mockResolvedValueOnce(null);
+		globalThis.fetch = jest.fn();
+
+		const res = await POST(
+			new Request('http://localhost:3000/api/v1/voice/tts', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ text: 'Teste sem sessao' }),
+			}),
+		);
+
+		expect(res.status).toBe(401);
+		expect(globalThis.fetch).not.toHaveBeenCalled();
 	});
 
 	it('rejeita texto vazio ou voz invalida com 400 sem tocar upstream', async () => {

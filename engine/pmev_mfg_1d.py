@@ -311,9 +311,11 @@ def _solve_fpk_forward(
 
     ab = np.zeros((3, k_len), dtype=np.float64)
 
+    drift_eff = cfg.edge_drift if cfg.prior_kappa is None else cfg.edge_drift * cfg.prior_kappa
+
     for n in range(n_t):
         alpha = alpha_surface[n]
-        v = cfg.edge_drift * alpha - cfg.blind_drift
+        v = drift_eff * alpha - cfg.blind_drift
         v_pos = np.maximum(v[1:m], 0.0)
         v_neg = np.minimum(v[1:m], 0.0)
 

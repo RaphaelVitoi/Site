@@ -54,7 +54,6 @@ ENV PATH="/app/.venv/bin:$PATH"
 # `tests/test_dockerfile_closure_runtime.py` deriva este mesmo fecho por AST e
 # reprova se um import novo entrar aqui sem COPY correspondente. A lista e o
 # guard são o mesmo fato, medido dos dois lados.
-COPY agents ./agents
 COPY api ./api
 COPY code_mode ./code_mode
 COPY conductor ./conductor
@@ -68,8 +67,11 @@ COPY memory ./memory
 COPY monitoring ./monitoring
 COPY utils ./utils
 COPY worker ./worker
-COPY memory_rag.py predictive_forest.py task_executor.py ./
+COPY memory_rag.py predictive_forest.py ./
 COPY pyproject.toml ./
+
+ARG PORT=8080
+ENV PORT=${PORT}
 
 USER appuser
 

@@ -2,7 +2,32 @@ import { NextResponse } from 'next/server';
 import { buildNexusServerUrl } from '@/lib/api-contract';
 import { auth } from '@/auth';
 import { logger } from '@/lib/logger';
+import { CorpoExcedeLimiteError, lerCorpoComLimite } from '@/lib/server/limited-body';
 import { identificadorDoVisitante, resolverCorrelationId } from '@/lib/server/visitor-id';
+
+const MAX_RAG_BODY_BYTES = 32_768;
+const MAX_RAG_SCENARIO_CHARS = 8_000;
+const RAG_RATE_LIMIT_MAX = 20;
+const RAG_RATE_LIMIT_WINDOW_MS = 60_000;
+const RAG_RATE_LIMIT_BUCKETS = new Map<string, number[]>();
+
+function checkRagRateLimit(userKey: string): boolean {
+  const now = Date.now();
+  const windowStart = now - RAG_RATE_LIMIT_WINDOW_MS;
+  const prev = RAG_RATE_LIMIT_BUCKETS.get(userKey) ?? [];
+  const active = prev.filter((ts) => ts > windowStart);
+  if (active.length >= RAG_RATE_LIMIT_MAX) {
+    RAG_RATE_LIMIT_BUCKETS.set(userKey, active);
+    return false;
+  }
+  active.push(now);
+  if (RAG_RATE_LIMIT_BUCKETS.size > 1_000) {
+    const oldestKey = RAG_RATE_LIMIT_BUCKETS.keys().next().value;
+    if (oldestKey) RAG_RATE_LIMIT_BUCKETS.delete(oldestKey);
+  }
+  RAG_RATE_LIMIT_BUCKETS.set(userKey, active);
+  return true;
+}
 
 // SOTA: Dependência de pool multi-chaves para alta disponibilidade
 function getGeminiKeys(): string[] {
@@ -253,7 +278,54 @@ export async function POST(request: Request) {
       );
     }
 
-    const { prompt, scenarioContext, mode } = await request.json();
+    const ragRateKey = session.user?.id || session.user?.email || 'anon';
+    if (!checkRagRateLimit(ragRateKey)) {
+      return NextResponse.json(
+        { error: 'Limite de consultas RAG atingido.' },
+        { status: 429, headers: { ...baseHeaders, 'Retry-After': '60' } },
+      );
+    }
+
+    let rawBody: string;
+    try {
+      rawBody = await lerCorpoComLimite(request, MAX_RAG_BODY_BYTES);
+    } catch (err) {
+      if (err instanceof CorpoExcedeLimiteError) {
+        return NextResponse.json(
+          { error: 'Payload RAG excede o limite de 32 KB.' },
+          { status: 413, headers: baseHeaders },
+        );
+      }
+      return NextResponse.json(
+        { error: 'Falha ao ler payload RAG.' },
+        { status: 400, headers: baseHeaders },
+      );
+    }
+
+    let parsedBody: { prompt?: unknown; scenarioContext?: unknown; mode?: unknown };
+    try {
+      parsedBody = JSON.parse(rawBody) as { prompt?: unknown; scenarioContext?: unknown; mode?: unknown };
+    } catch {
+      return NextResponse.json(
+        { error: 'JSON inválido na requisição RAG.' },
+        { status: 400, headers: baseHeaders },
+      );
+    }
+
+    const { prompt, scenarioContext, mode } = parsedBody;
+    const scenarioText =
+      scenarioContext === undefined || scenarioContext === null
+        ? ''
+        : typeof scenarioContext === 'string'
+          ? scenarioContext
+          : JSON.stringify(scenarioContext);
+
+    if (scenarioText.length > MAX_RAG_SCENARIO_CHARS) {
+      return NextResponse.json(
+        { error: `scenarioContext excede o limite de ${MAX_RAG_SCENARIO_CHARS} caracteres.` },
+        { status: 400, headers: baseHeaders },
+      );
+    }
 
     if (!prompt || typeof prompt !== 'string' || prompt.length > 3000) {
       return NextResponse.json(
@@ -282,8 +354,8 @@ export async function POST(request: Request) {
     }
 
     logger.info('RAG', 'Sintetizando resposta com RAG e Contexto...');
-    const systemPrompt = `${getSystemPrompt(mode)}${buildSystem1Advisory(system1)}`;
-    const userContent = `== CENÁRIO ATIVO NA TELA DO USUÁRIO ==\n${scenarioContext || 'Nenhum'}\n\n== MENTE COLETIVA (RAG) ==\n${ragContext}\n\n== PERGUNTA DO USUÁRIO ==\n${prompt}`;
+    const systemPrompt = `${getSystemPrompt(typeof mode === 'string' ? mode : undefined)}${buildSystem1Advisory(system1)}`;
+    const userContent = `== CENÁRIO ATIVO NA TELA DO USUÁRIO ==\n${scenarioText || 'Nenhum'}\n\n== MENTE COLETIVA (RAG) ==\n${ragContext}\n\n== PERGUNTA DO USUÁRIO ==\n${prompt}`;
 
     const finalAnswer = await executeNeuralSynthesis(geminiKeys, openRouterKey, systemPrompt, userContent);
 
