@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T11:22:00-03:00"
+atualizado_em: "2026-12-21T11:38:00-03:00"
 classes:
   - interno
 verificado:
@@ -49,7 +49,7 @@ residuos:
     anexo, GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE,
     docs/GOVERNANCA_PIRAMIDAL_SOTA): missão separada da cadeia Virtus/Ars, fora
     do batch de 74 docs operacionais"
-  - "53 docs do bucket ARQUIVAR mantidos: todos declaram status active;
+  - "54 docs (53 entradas) do bucket ARQUIVAR mantidos: todos declaram status active;
     arquivamento exigiria reclassificação por doc do campo status"
   - "Divida LaTeX 2026-12-21: 16 invalidos (enciclopedia PMev) + 6 underscores escapados; guard no Site bloqueia so linhas novas"
 revisoes_de_ancora:
@@ -299,7 +299,7 @@ Lista restante (não resolvida por esta arbitragem):
 - Revitalização editorial dos 4+ docs constitucionais (MODUS_OPERANDI + anexo,
   GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE, docs/GOVERNANCA_PIRAMIDAL_SOTA):
   missão separada da cadeia Virtus/Ars, fora do batch de 74 docs operacionais.
-- 2D: 53 docs do bucket ARQUIVAR mantidos (todos status active); eventual
+- 2D: 54 docs (53 entradas) do bucket ARQUIVAR mantidos (todos status active); eventual
   arquivamento exige reclassificação por doc. Plano reconciliado abaixo.
 - Pendências de outro condutor (`vscode debugmcp.type`,
   `antigravity-2.0 mcp_config datacloud_*`) permanecem no feudo alheio (§8.7).
@@ -367,7 +367,7 @@ Nenhum conteúdo alterado sem achado concreto. Os 9 foram revisados em
 2026-12-21: 8 MANTER (0 link morto) e 1 correção pontual em MKA_CASEIRO (runner
 inexistente anotado como histórico). 2C residual = 0.
 
-**2D triada (2026-12-21)**: dos 53 do bucket ARQUIVAR, 0 elegíveis: todos
+**2D triada (2026-12-21)**: dos 54 docs (53 entradas) do bucket ARQUIVAR, 0 elegíveis: todos
 declaram status active (e 3 são ativos/recentes). Pelo critério aceito na F1
 (ARQUIVAR exige status não-ativo e last_commit não-recente, não só ausência de
 grep), os 53 ficam MANTER. Nenhum arquivamento executado; reclassificar exigiria
@@ -394,9 +394,11 @@ fora da correção pontual do MKA (2C).
 
 **Divida LaTeX descoberta (2026-12-21)**: varredura integral do guard em docs + .claude/GOVERNANCA: 22 achados em 13 arquivos. Invalidos (16): 13 circunflexo-underscore e 3 circunflexo-parentese, todos nos 11 arquivos da enciclopedia PMev (Arco_01..10_12 e Enciclopedia_Teorica_PMev_Vitoi). Estilo (6): underscore escapado antes de chave, em MTT (5) e ARQUITETURA_ESTRATEGICA (1). Nenhum foi corrigido nesta missao: a divida fica registrada e o guard so bloqueia linhas novas.
 
-**Censo calibrado e 53 mapeados (2026-12-21)**: a calibracao contra o F0 fresco provou os invariantes: 181 docs estaveis byte-a-byte; 28 auto-referencias removidas do inbound; 1 falso positivo de link removido (placeholder intencional do M.O. anexo); 34 divergencias (26 de bytes, 8 de inbound) explicadas por edicoes posteriores ao censo. Mapeamento dos 53 do bucket ARQUIVAR: 30 snapshots, 18 revisar (os mesmos 18 ja arbitrados), 5 vigentes e 1 ja arquivado. Nenhum novo arquivamento: o bucket nao sobrevive ao criterio de status.
+**Resgates restantes (2026-12-21)**: dos 4 da fila, 1 promovido e 3 sem destino vivo. Promovido: a regra de submodulos entrou no invariante 3 de `governance/REPOSITORY_RULES.md` (submodulo existente nao e resetado nem habilitado sem revisao do diff, teste e decisao registrada). Nao promovidos: quarentena do .cerebro (diretorio ausente da arvore atual; decisao sem objeto), checklist de auditoria (sem consumidor vivo; script sem gate violaria a antientropia) e topologia HOLOGRAPHIC (ideia nao validada; a matriz de roteamento e normativa). Os snapshots permanecem no lugar.
 
-**Arqueologia LaTeX (2026-12-21)**: o historico resolveu 3 das 16 ocorrencias por prova direta: o pai de 2e062193 tem E, MDF e Def% corretos, e a Enciclopedia foi corrigida nesses trechos. As demais 13 (padrao V em 10 lugares, E-circunflexo-parentese e as ocorrencias restantes) vieram na criacao dos arquivos em 2929aa96 e nunca existiram limpas no historico: ficam em aberto para arbitragem do autor da matematica, sem chute.
+**Censo calibrado e 53 mapeados (2026-12-21)**: a calibracao contra o F0 fresco provou os invariantes: 181 docs estaveis byte-a-byte; 28 auto-referencias removidas do inbound; 1 falso positivo de link removido (placeholder intencional do M.O. anexo); 34 divergencias (26 de bytes, 8 de inbound) explicadas por edicoes posteriores ao censo. Mapeamento dos 54 docs (53 entradas) do bucket ARQUIVAR: 30 snapshots, 18 revisar (os mesmos 18 ja arbitrados), 5 vigentes e 1 ja arquivado. Nenhum novo arquivamento: o bucket nao sobrevive ao criterio de status.
+
+**Arqueologia LaTeX (2026-12-21)**: o historico resolveu 3 das 16 ocorrencias por prova direta: o pai de 2e062193 tem E, MDF e Def% corretos, e a Enciclopedia foi corrigida nesses trechos. As demais 14 (padrao V em 12 lugares, E-circunflexo-parentese e as 2 restantes da Enciclopedia) vieram na criacao dos arquivos em 2929aa96 e nunca existiram limpas no historico: ficam em aberto para arbitragem do autor da matematica, sem chute.
 
 ## Validação (F3)
 
@@ -418,5 +420,5 @@ deletadas. Push de raiz e Site ordenado pelo Tier 0 em 2026-12-21.
 - Revitalização editorial dos 4+ docs constitucionais (MODUS_OPERANDI + anexo,
   GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE, docs/GOVERNANCA_PIRAMIDAL_SOTA):
   missão separada da cadeia Virtus/Ars.
-- Reclassificação por doc dos 53 do bucket ARQUIVAR (status active declarado),
+- Reclassificação por doc dos 54 docs (53 entradas) do bucket ARQUIVAR (status active declarado),
   se o Tier 0 quiser arquivamento mais agressivo.
