@@ -251,7 +251,7 @@ multiagente no simplex $\Delta^3$:
 
 1. Juho Kim (2025 - IEEE CoG): Em análise de 9.958 torneios e 33.478 jogadores,
    o ICM reduziu substancialmente o erro frente a baselines ingênuos ($MSE =
-   4,!30 \times 10^{-3}$ vs. $6,!77 \times 10^{-3}$), mas gerou resíduos
+   4{,}30 \times 10^{-3}$ vs. $6{,}77 \times 10^{-3}$), mas gerou resíduos
    sistemáticos estruturados: subestimação consistente de stacks grandes e
    superestimação de stacks curtas:
    $$\mathbb{E}[\varepsilon_{\text{ICM}} \mid \text{Stack Quantile}] \neq 0$$
@@ -354,7 +354,7 @@ $$\text{Edge}(S_{\text{eff}}) = f(\Delta \text{Skill}) \cdot \log(S_{\text{eff}}
 
 VOLUME VIII: PROTOCOLO EXPERIMENTAL DE SOLVERS E ANÁLISE METODOLÓGICA 8.1
 Evidências Empíricas da Aula 1.2 (HRC Pós-Flop vs. GTO Wizard) No estudo de caso
-com árvore completa de Mesa Final 9-max ($11 Vanilla, BTN 38bb vs. BB 53bb,
+com árvore completa de Mesa Final 9-max (\$11 Vanilla, BTN 38bb vs. BB 53bb,
 board $K\diamondsuit J\clubsuit T\spadesuit 2\diamondsuit 3\heartsuit$):
 
 1. Supressão de Sizings Grandes: O solver em ICMev elimina quase 100% das
@@ -364,7 +364,7 @@ board $K\diamondsuit J\clubsuit T\spadesuit 2\diamondsuit 3\heartsuit$):
    BB reduz check-raises e aumenta folds em mais de 35% comparado ao ChipEV.
 3. Pós-Flop Barrel e River Collusion: O BTN em posição exerce pressão contínua
    com small bets no flop e turn, forçando o BB a atingir o Teto do RP no river
-   com $54,2%$ de fold perante shove. 8.2 A Falácia da Stack Efetiva Isolada e o
+   com $54{,}2\%$ de fold perante shove. 8.2 A Falácia da Stack Efetiva Isolada e o
    Bunching Effect Global
 4. Contexto Global: O HRC Pós-Flop incorpora as stacks dos jogadores que deram
    fold pré-flop, demonstrando que a proximidade de eliminações alheias altera
@@ -385,11 +385,11 @@ $$\sum_{i \in \text{Incumbentes}} \Delta V_i = -B_{\text{entry}} = -(V_e(S^+) - 
 9.3 O Bônus de Equity do Entrante (Benchmark Hallaert) Nas simulações Monte
 Carlo em R de Kenny Hallaert (2019):
 
-- Online ($500 buy-in): 52/165 ativos; stack inicial adquire valor ICM imediato
-  de ~$581 (+16% de bônus).
-- Live ($4.650 buy-in): 189/518 ativos; stack inicial adquire valor ICM imediato
-  de ~$5.117 (+10% de bônus).
-- Live ($9.400 buy-in): 90/173 ativos; stack inicial adquire valor de ~$9.844
+- Online (\$500 buy-in): 52/165 ativos; stack inicial adquire valor ICM imediato
+  de ~\$581 (+16% de bônus).
+- Live (\$4.650 buy-in): 189/518 ativos; stack inicial adquire valor ICM imediato
+  de ~\$5.117 (+10% de bônus).
+- Live (\$9.400 buy-in): 90/173 ativos; stack inicial adquire valor de ~\$9.844
   (+4,7% de bônus), diluindo a equity dos incumbentes em 0,28% em média.
 
 ---

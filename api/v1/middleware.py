@@ -253,10 +253,19 @@ def verify_hs256_jwt(token: str, secret: str) -> dict | None:
         return None
 
 
+def _localhost_cors_permitted() -> bool:
+    override = os.environ.get("NEXUS_ALLOW_LOCALHOST_CORS", "").strip().lower()
+    if override in {"1", "true", "yes"}:
+        return True
+    if override in {"0", "false", "no"}:
+        return False
+    return not bool(os.environ.get("K_SERVICE") or os.environ.get("CLOUD_RUN_JOB"))
+
+
 def _trusted_origins() -> set[str]:
     raw = os.environ.get("NEXUS_TRUSTED_ORIGINS", "")
     if not raw.strip():
-        return set(DEFAULT_TRUSTED_ORIGINS)
+        return set(DEFAULT_TRUSTED_ORIGINS) if _localhost_cors_permitted() else set()
     return {origin.strip() for origin in raw.split(",") if origin.strip()}
 
 
@@ -265,6 +274,8 @@ def _origin_is_trusted(origin: str | None) -> bool:
         return False
     if origin in _trusted_origins():
         return True
+    if not _localhost_cors_permitted():
+        return False
     try:
         parsed = urlsplit(origin)
         _ = parsed.port

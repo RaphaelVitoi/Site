@@ -1376,6 +1376,8 @@ async def handle_files_create(request: web.Request) -> web.Response:
     target = _resolve_write_target(str(payload.get("path", "")))
     if target is None:
         return _write_denied()
+    if target.suffix.lower() in _WRITE_BLOCKED_EXTS:
+        return web.json_response({"error": "Tipo binario/corporativo nao editavel como texto."}, status=415)
     if target.exists():
         return web.json_response({"error": "Ja existe um arquivo neste caminho."}, status=409)
 
