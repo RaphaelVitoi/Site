@@ -3,7 +3,7 @@ title: "Instrucoes operacionais do runtime"
 type: governance
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+updated_at: 2026-12-21
 ---
 
 # Instrucoes operacionais do runtime
@@ -16,8 +16,13 @@ operacionais para o runtime; nao e fonte paralela de governanca.
 - Autoridade de produto e teoria: Raphael Vitoi.
 - Governanca do projeto Site: `CLAUDE.md` na raiz do repositorio.
 - Governanca multiprojeto: `../CLAUDE.md`.
+- Paginas constitucionais por escopo: `CLAUDE.md` (Site) e `../CLAUDE.md`
+  (raiz), indexadas na secao 9 da raiz; `../COSMOVISAO_MALHA_SOTA_v8_GOLD.md` e
+  continuacao da `COSMOVISAO` (fonte em `.claude/GOVERNANCA/COSMOVISAO.md`).
 - Preferencia/modelo por agente: `data/agents_manifest.json`.
-- Fallback e roteamento: `data/system_config.json` e `llm/routing_policy.py`.
+- Fallback e roteamento: `data/system_config.json` e `llm/model_registry.py` (o
+  antigo `llm/routing_policy.py` foi arquivado na 3B-2; `core/config.py` faz
+  fallback ao modelo primario do manifesto).
 - Capacidade e autorizacao de modelos: `llm/model_registry.py`.
 - Contexto de produto e runtime: `CLAUDE.md` na raiz do repositorio; o antigo
   `.claude/project-context.md` foi arquivado e blindado em 2026-12-07.

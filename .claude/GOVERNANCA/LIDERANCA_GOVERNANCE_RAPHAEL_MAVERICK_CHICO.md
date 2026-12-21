@@ -3,7 +3,7 @@ title: "ESTRUTURA DE LIDERANCA & GOVERNANCA"
 type: governance
 status: active
 owner: site-governance
-updated_at: 2026-11-17
+updated_at: 2026-12-21
 ---
 
 # ESTRUTURA DE LIDERANCA & GOVERNANCA
@@ -11,15 +11,18 @@ updated_at: 2026-11-17
 **Data original:** 2026-05-25 · **Reescrito em 2026-11-17** para a pirâmide
 vigente de 8 Tiers (o texto anterior descrevia o modelo de 3 camadas
 pré-pirâmide — CHICO como "super-agente administrativo" e pipeline de fases —
-hoje superado). **Escopo:** Relacao Raphael | CHICO (coletivo Tier 1) | frota de
+hoje superado). **Revisto em 2026-12-21** (ponteiros vivos e constitucionalidade
+por escopo). **Escopo:** Relacao Raphael | CHICO (coletivo Tier 1) | frota de
 agentes.
 
-> **Fonte canônica da hierarquia:** `CLAUDE.md` seção 0. Este documento descreve
-> a estrutura de liderança em prosa operacional — injetado no contexto dos
-> agentes pelo `engine/cognitive.py` — e **não redefine** a pirâmide. O roster
-> de modelos por tier vive em `data/model_catalog.json`; as identidades que
-> assinam commits vivem em `data/agent_identities.json`; os 19 agentes
-> especialistas vivem em `data/agents_manifest.json`.
+> **Fonte canônica da hierarquia:** `CLAUDE.md` do Site, seção 0. Este documento
+> descreve a estrutura de liderança em prosa operacional — carregado no contexto
+> dos agentes pelo launcher `do.ps1` (e lido por `memory_rag.py`) — e **não
+> redefine** a pirâmide. O roster de modelos por tier vive em
+> `data/model_catalog.json`; as identidades que assinam commits vivem em
+> `data/agent_identities.json`; os 19 agentes especialistas vivem em
+> `data/agents_manifest.json`. A constituição por escopo está declarada nos dois
+> `CLAUDE.md` e indexada na seção 9 da raiz.
 
 ## A Pirâmide em um Olhar
 
