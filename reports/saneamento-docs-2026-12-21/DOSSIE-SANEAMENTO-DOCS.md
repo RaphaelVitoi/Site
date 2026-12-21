@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T11:12:00-03:00"
+atualizado_em: "2026-12-21T11:22:00-03:00"
 classes:
   - interno
 verificado:
@@ -205,6 +205,10 @@ revisoes_de_ancora:
   caminhos:
   - docs/governanca/LAPIDE_OBSOLESCENCIA.md
   parecer: 'Resgate de 2026-12-21: a LAPIDE ganhou uma nota de proveniencia do HandRanks.dat (sha256, URL e commit de recuperacao), sem alterar nenhuma linha do livro-razao existente. As ancoras do registro continuam resolvendo para o mesmo documento.'
+- registro: registro-2026-12-15-s01-reconciliacao
+  caminhos:
+  - docs/research/pmev/enciclopedia/Enciclopedia_Teorica_PMev_Vitoi.md
+  parecer: 'Correcao de 2026-12-21: tres trechos LaTeX corrompidos (E, MDF e Def%) foram restaurados a partir do pai do commit que os corrompeu (2e062193^); nenhum teorema foi alterado e a linha de V permanece em aberto.'
 referencias_nao_resolviveis:
   - "nucleo/rules_ssot/souls/phlegma_soul.md"
   - "memoria/diario/HERMES-2026-12-B.md"
@@ -391,6 +395,8 @@ fora da correção pontual do MKA (2C).
 **Divida LaTeX descoberta (2026-12-21)**: varredura integral do guard em docs + .claude/GOVERNANCA: 22 achados em 13 arquivos. Invalidos (16): 13 circunflexo-underscore e 3 circunflexo-parentese, todos nos 11 arquivos da enciclopedia PMev (Arco_01..10_12 e Enciclopedia_Teorica_PMev_Vitoi). Estilo (6): underscore escapado antes de chave, em MTT (5) e ARQUITETURA_ESTRATEGICA (1). Nenhum foi corrigido nesta missao: a divida fica registrada e o guard so bloqueia linhas novas.
 
 **Censo calibrado e 53 mapeados (2026-12-21)**: a calibracao contra o F0 fresco provou os invariantes: 181 docs estaveis byte-a-byte; 28 auto-referencias removidas do inbound; 1 falso positivo de link removido (placeholder intencional do M.O. anexo); 34 divergencias (26 de bytes, 8 de inbound) explicadas por edicoes posteriores ao censo. Mapeamento dos 53 do bucket ARQUIVAR: 30 snapshots, 18 revisar (os mesmos 18 ja arbitrados), 5 vigentes e 1 ja arquivado. Nenhum novo arquivamento: o bucket nao sobrevive ao criterio de status.
+
+**Arqueologia LaTeX (2026-12-21)**: o historico resolveu 3 das 16 ocorrencias por prova direta: o pai de 2e062193 tem E, MDF e Def% corretos, e a Enciclopedia foi corrigida nesses trechos. As demais 13 (padrao V em 10 lugares, E-circunflexo-parentese e as ocorrencias restantes) vieram na criacao dos arquivos em 2929aa96 e nunca existiram limpas no historico: ficam em aberto para arbitragem do autor da matematica, sem chute.
 
 ## Validação (F3)
 

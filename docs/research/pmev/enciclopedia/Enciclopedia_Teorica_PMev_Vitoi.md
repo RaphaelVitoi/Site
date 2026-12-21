@@ -8,12 +8,13 @@ status: active
 owner: site-governance
 autor: "Devin (SWE-2 Flash) [Tier 1]"
 criado_em: "2026-10-30"
-atualizado_em: "2026-11-11"
-updated_at: 2026-10-30
+atualizado_em: "2026-12-21T11:20:00-03:00"
+updated_at: 2026-12-21
 verificado:
   - "Correcao de escape LaTeX '{%}'->'\\%' nas linhas 267-268 que quebrava o
     parser Liquid do Jekyll (GitHub Pages build failure medido no run
     43086111836)."
+  - "Correcao 2026-12-21 por prova de historico (2e062193^): os trechos de E, MDF e Def% recuperados do pai do commit que os corrompeu; a linha de V permanece em aberto."
 nao_verificado:
   - "Build Jekyll completo nao executado localmente — so a causa do erro foi
     corrigida; outros documentos podem ter tags Liquid nao escapadas."
@@ -415,9 +416,9 @@ $S^{(0)} (\Delta t = 15\text{m})$ vs. $S^{(1)} (\Delta t = 2\text{m})$. Variaç�
 de Range $\Delta \text{RFI}$ e $\Delta Q(\text{open})$ $\Delta Q(\text{open})
 \le 0$ ou expansão de range não-detectável estatisticamente. $H_4$ Subversão da
 MDF no River: Em alto Bubble Factor ($BF > 1,!5$), a defesa de bluffcatchers é
-limitada por $E^_(BF)$ e não pela MDF linear. $\text{MDF}*{\text{GTO}} =
+limitada por $E^*(BF)$ e não pela MDF linear. $\text{MDF}_{\text{GTO}} =
 \frac{P}{P+B}$ (Janda) Solves pareados de river variando a matriz de payouts com
-árvore idêntica. Frequência de Defesa $\text{Def}*{\%}$ vs. $1 - E^_(BF)$
+árvore idêntica. Frequência de Defesa $\text{Def}_{\%}$ vs. $1 - E^*(BF)$
 $\text{Def}\%$ converge para $\text{MDF}{\text{GTO}}$ ignorando a penalidade do
 Bubble Factor. $H_5$ Amortização da Edge por Stack: A diferença de winrate
 ($\text{bb}/100$) entre jogadores de skills distintas decresce com a redução de
