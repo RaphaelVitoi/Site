@@ -125,7 +125,7 @@ integram-se quatro teoremas estruturais ao arcabouço:
    - No pós-flop, o investimento prévio impõe $EV_{\text{fold}} < 0$, elevando o
      custo de abandonar a equidade já comprometida.
    - **A Inversão em ICM:** Em torneios e mesas finais com múltiplos short
-     stacks, **$EV\_{\text{fold}}$ pode ser estritamente POSITIVO**
+     stacks, **$EV_{\text{fold}}$ pode ser estritamente POSITIVO**
      ($\mathbb{E}[\text{fold}] > 0$). Foldar do MP com 12 BB quando há shorts de
      5 BB à frente significa "passar a vez", preservando capital e
      potencializando que os adversários colidam e sejam eliminados, capturando

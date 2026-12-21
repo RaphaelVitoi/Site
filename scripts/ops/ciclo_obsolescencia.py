@@ -37,7 +37,7 @@ from scripts.ops import record_index  # noqa: E402
 RETENCAO_OBSOLETO_DIAS = 7
 TETO_MEMORIA_HAC = 20000
 LIMIAR_ROTACAO_MEMORIA_PCT = 0.75
-RETENCAO_MEMORIA_DIAS = 7
+RETENCAO_MEMORIA_DIAS = 30
 AGENT_MEMORY_REL = ".claude/agent-memory"
 LAPIDE_REL = "docs/governanca/LAPIDE_OBSOLESCENCIA.md"
 COFRE_REL = "archive/obsoletos"

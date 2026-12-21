@@ -92,10 +92,10 @@ ineficiência e obsolescência da visão linear clássica do ICMev estático.
    Of Position) têm $R < 1.0$.
 2. **Valuation do Stack ($V$):** Mede o peso utilitário do stack no modelo ICM
    dinâmico (não-linear).
-3. **Frequência de FGS ($\text{FGS}\_{\text{health}}$):** Ponderação de Future
+3. **Frequência de FGS ($\text{FGS}_{\text{health}}$):** Ponderação de Future
    Game Simulation que amplifica o risco de ruína caso a saúde do stack nos
    blinds futuros ($t-3$) esteja deteriorada.
-4. **Amortização de Edge ($\text{Edge}\_{\text{amortized}}$):** Calculada por:
+4. **Amortização de Edge ($\text{Edge}_{\text{amortized}}$):** Calculada por:
    $$\text{Edge}_{\text{amortized}} = \text{Edge}_{\text{base}} \times \frac{\ln(S_{\text{eff}})}{\ln(60)}$$
    Esta formulação logarítmica modela a perda de vantagem do profissional à
    medida que o stack encolhe. A árvore de decisões colapsa para a Invariância
@@ -123,11 +123,11 @@ stack e à iminência de blinds futuros:
 
 $$\lambda = \lambda_{\text{base}} \times \left( \frac{\ln(100)}{\ln(\max(2.718, S_{\text{eff}}))} \right) \times \left( \frac{1}{\max(0.1, \text{FGS}_{\text{health}}^2)} \right)$$
 
-- **Micro-Stacks ($S\_{\text{eff}} \to 0$):** O termo
+- **Micro-Stacks ($S_{\text{eff}} \to 0$):** O termo
   $\frac{\ln(100)}{\ln(S_{\text{eff}})}$ tende ao infinito, elevando $\lambda$ a
   valores críticos. A aversão ao risco explode, forçando a preservação estrita
   do capital restante.
-- **Saúde Crítica do FGS ($\text{FGS}\_{\text{health}} \to 0$):** O termo
+- **Saúde Crítica do FGS ($\text{FGS}_{\text{health}} \to 0$):** O termo
   quadrático inverso da saúde do FGS atua como multiplicador punitivo,
   aumentando drasticamente $\lambda$ se o stack estiver prestes a ser engolido
   pelos blinds nas próximas mãos.
@@ -157,7 +157,7 @@ Onde:
 1. **Entrapment do Pote:** Mede a razão de compromisso financeiro sobre o stack
    do Hero:
    $$\text{Entrapment}_{\text{pot}} = \frac{\text{Invested} + \text{BetToCall}}{S_{\text{eff}}} \times (1.0 + \text{Gravity} \times 0.1)$$
-2. **Downward Drift ($D\_{\text{rift}}$):** OOP penaliza a ação com $1.25$ vs.
+2. **Downward Drift ($D_{\text{rift}}$):** OOP penaliza a ação com $1.25$ vs.
    IP com $0.85$.
 3. **Gravidade do Pote ($\text{Gravity}$):** Medida na escala logarítmica
    baseada no pote padrão (SRP de $7.5\text{bb}$):
