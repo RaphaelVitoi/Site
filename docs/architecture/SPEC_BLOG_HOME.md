@@ -3,10 +3,21 @@ title: "SPEC: Pagina Inicial do Blog (Hub do Ecossistema)"
 type: technical
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+id: spec-blog-home
+tipo: technical
+escopo: site
+autor: site-governance
+criado_em: 2026-05-01
+verificado:
+  - "Home viva `frontend/src/app/(public)/page.tsx` e componentes `frontend/src/components/home/` conferidos em 2026-12-21."
+nao_verificado:
+  - "Conteúdo integral do corpo não reexecutado nesta revisão; o estado vivo foi conferido por existência de caminho, não por paridade linha a linha."
+updated_at: 2026-12-21
 ---
 
 # SPEC: Pagina Inicial do Blog (Hub do Ecossistema)
+
+**Estado em 2026-12-21.** A home viva é `frontend/src/app/(public)/page.tsx`, editorial light, com os componentes de `frontend/src/components/home/` (ModuleExplorer, DownwardDriftWidget, HomeVideo, QuemSouVideo). ArticleCard e app/page.tsx não existem. A IA de 4 blocos vale como checklist de paridade; o corpo abaixo é registro histórico.
 >
 > **Autor:** CHICO (atuando como @planner)
 > **Status:** Pronto para Execucao

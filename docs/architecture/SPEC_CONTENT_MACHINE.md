@@ -3,10 +3,21 @@ title: "SPEC: Maquina de Conteudo (Aulas e Roteamento Curativo)"
 type: technical
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+id: spec-content-machine
+tipo: technical
+escopo: site
+autor: site-governance
+criado_em: 2026-05-01
+verificado:
+  - "Rota `frontend/src/app/(public)/aulas/[slug]/page.tsx` e modelo Lesson em `frontend/prisma/schema.prisma` conferidos em 2026-12-21."
+nao_verificado:
+  - "Conteúdo integral do corpo não reexecutado nesta revisão; o estado vivo foi conferido por existência de caminho, não por paridade linha a linha."
+updated_at: 2026-12-21
 ---
 
 # SPEC: Maquina de Conteudo (Aulas e Roteamento Curativo)
+
+**Estado em 2026-12-21.** A rota viva é `frontend/src/app/(public)/aulas/[slug]/page.tsx`; o modelo Lesson está em `frontend/prisma/schema.prisma`; o renderer é o SotaMarkdown (MarkdownRenderer não existe). O mapeamento de /aulas/{tag} da §3 só se aplica se o roteamento curativo continuar objetivo; o corpo abaixo é registro histórico.
 
 > **Autor:** @architect
 > **Status:** Pronto para Execucao (@implementor e @curator)

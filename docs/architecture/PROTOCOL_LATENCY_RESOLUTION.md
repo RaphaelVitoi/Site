@@ -3,10 +3,21 @@ title: "PROTOCOLO SOTA: RESOLUCAO DE LATENCIA PROGRESSIVA"
 type: technical
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+id: protocol-latency-resolution
+tipo: technical
+escopo: site
+autor: site-governance
+criado_em: 2026-05-01
+verificado:
+  - "Caminhos conferidos em 2026-12-21: `scripts/routines/vitoi_watcher.py` existe; os scripts de purga da extensão e de otimização do VS Code não existem."
+nao_verificado:
+  - "Conteúdo integral do corpo não reexecutado nesta revisão; o estado vivo foi conferido por existência de caminho, não por paridade linha a linha."
+updated_at: 2026-12-21
 ---
 
 # PROTOCOLO SOTA: RESOLUCAO DE LATENCIA PROGRESSIVA
+
+**Estado em 2026-12-21.** Dos scripts citados, só `scripts/routines/vitoi_watcher.py` existe; os scripts de purga da extensão e de otimização do VS Code não existem. O grafo de decisão da §1 permanece válido como protocolo manual; o corpo abaixo é registro histórico.
 
 > **Status:** Ativo | **Implementacao:** Raphael Vitoi & CHICO System
 > **Objetivo:** Obliterar gargalos de I/O, CPU e Rede na IDE e no Ecossistema Hibrido.

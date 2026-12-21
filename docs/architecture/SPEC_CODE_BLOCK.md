@@ -3,10 +3,21 @@ title: "SPEC: Componente CodeBlock"
 type: technical
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+id: spec-code-block
+tipo: technical
+escopo: site
+autor: site-governance
+criado_em: 2026-05-01
+verificado:
+  - "Renderer `frontend/src/components/ui/layout/SotaMarkdown.tsx` conferido em 2026-12-21."
+nao_verificado:
+  - "Conteúdo integral do corpo não reexecutado nesta revisão; o estado vivo foi conferido por existência de caminho, não por paridade linha a linha."
+updated_at: 2026-12-21
 ---
 
 # SPEC: Componente CodeBlock
+
+**Estado em 2026-12-21.** O componente CodeBlock não existe: markdown e código são renderizados por `frontend/src/components/ui/layout/SotaMarkdown.tsx`. O resgate proposto é a micro-interação de cópia + label de linguagem no renderer `code` do SotaMarkdown; o corpo abaixo é registro histórico.
 
 > **Autor:** CHICO (atuando como @planner)
 > **Status:** Pronto para Execucao

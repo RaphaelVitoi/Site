@@ -3,10 +3,21 @@ title: "SPEC: Pagina de Artigo Individual"
 type: technical
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+id: spec-article-page
+tipo: technical
+escopo: site
+autor: site-governance
+criado_em: 2026-05-01
+verificado:
+  - "Rota viva `frontend/src/app/(public)/biblioteca/[slug]/page.tsx` e renderer `frontend/src/components/ui/layout/SotaMarkdown.tsx` conferidos em 2026-12-21."
+nao_verificado:
+  - "Conteúdo integral do corpo não reexecutado nesta revisão; o estado vivo foi conferido por existência de caminho, não por paridade linha a linha."
+updated_at: 2026-12-21
 ---
 
 # SPEC: Pagina de Artigo Individual
+
+**Estado em 2026-12-21.** A rota viva é `frontend/src/app/(public)/biblioteca/[slug]/page.tsx` (e a enciclopédia); o renderer é `frontend/src/components/ui/layout/SotaMarkdown.tsx`. A rota app/blog/[slug] não existe. O padrão de injeção da §3.1 só deve ser implementado após validação contra os embeds atuais; o corpo abaixo é registro histórico.
 >
 > **Autor:** CHICO (atuando como @planner)
 > **Status:** Pronto para Execucao

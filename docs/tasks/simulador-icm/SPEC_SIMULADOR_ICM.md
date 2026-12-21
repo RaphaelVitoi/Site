@@ -3,10 +3,21 @@ title: "SPEC: MasterSimulator Component (TrueICM Engine)"
 type: technical
 status: active
 owner: site-governance
-updated_at: 2026-10-30
+id: spec-simulador-icm
+tipo: technical
+escopo: site
+autor: site-governance
+criado_em: 2026-05-01
+verificado:
+  - "`frontend/src/components/simulator/MasterSimulator.tsx`, `frontend/src/components/simulator/solver/scenarios.ts` e `frontend/src/lib/holdemEquities.ts` conferidos em 2026-12-21."
+nao_verificado:
+  - "Conteúdo integral do corpo não reexecutado nesta revisão; o estado vivo foi conferido por existência de caminho, não por paridade linha a linha."
+updated_at: 2026-12-21
 ---
 
 # SPEC: MasterSimulator Component (TrueICM Engine)
+
+**Estado em 2026-12-21.** O componente vivo é `frontend/src/components/simulator/MasterSimulator.tsx`; arquétipos em `frontend/src/components/simulator/solver/scenarios.ts`; fórmulas em `frontend/src/lib/holdemEquities.ts` e no toy game. SimuladorICM, RiskVisualizer e ArchetypeSelector não existem mais. A fórmula de MDF com RP da §2 deve ser validada contra o código vivo antes de reimplementar; o corpo abaixo é registro histórico.
 
 **ID:** SPEC-20260317-001
 **Relacionado:** [[PRD_SIMULADOR_ICM.md]]
