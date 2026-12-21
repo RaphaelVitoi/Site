@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T07:44:00-03:00"
+atualizado_em: "2026-12-21T07:47:00-03:00"
 classes:
   - interno
 verificado:
@@ -44,7 +44,7 @@ residuos:
     docs/GOVERNANCA_PIRAMIDAL_SOTA): missão separada da cadeia Virtus/Ars, fora
     do batch de 74 docs operacionais"
   - "Fatias 2+ como nova missão sob clearance por fatia (dono Virtus): ATUALIZAR
-    74, ARQUIVAR restantes, índices com entradas mortas"
+    residual 9, ARQUIVAR restantes, índices com entradas mortas"
 revisoes_de_ancora:
   - registros:
       - auditoria-2026-11-09-governanca-contexto-memoria-routing-cosmovisao
@@ -276,8 +276,9 @@ Lista restante (não resolvida por esta arbitragem):
 - Revitalização editorial dos 4+ docs constitucionais (MODUS_OPERANDI + anexo,
   GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE, docs/GOVERNANCA_PIRAMIDAL_SOTA):
   missão separada da cadeia Virtus/Ars, fora do batch de 74 docs operacionais.
-- Fatias 2+ (ATUALIZAR 74, ARQUIVAR restantes, índices com entradas mortas) como
-  nova missão sob clearance por fatia (dono Virtus); plano reconciliado abaixo.
+- Fatias 2+ (ATUALIZAR residual 9, ARQUIVAR restantes, índices com entradas
+  mortas) como nova missão sob clearance por fatia (dono Virtus); plano
+  reconciliado abaixo.
 - Pendências de outro condutor (`vscode debugmcp.type`,
   `antigravity-2.0 mcp_config datacloud_*`) permanecem no feudo alheio (§8.7).
 
@@ -327,7 +328,14 @@ referências mortas ao script de autonomia legado (hoje em
 `archive/nexus_v8/agents/autonomy.py`); o índice de pendências do Site não
 existe.
 
-**2B executada (2026-12-21)**: os 25 docs com frontmatter ativo e último commit a partir de 2026-12-01 foram revisados por metadados do censo (status, links, consumidores, portas) e natureza: 25 MANTER, 0 achado concreto. Inclui os 3 do bucket ARQUIVAR protegidos pelo critério (diário HERMES-2026-12-B, soul da Fleuma, spec Chrysalis) e 22 do ATUALIZAR (diários append-only, fontes de souls compiladas, núcleo do Site).
+**2B executada (2026-12-21)**: os 25 docs com frontmatter ativo e último commit
+a partir de 2026-12-01 foram revisados por metadados do censo (status, links,
+consumidores, portas) e natureza: 25 MANTER, 0 achado concreto. Inclui os 3 do
+bucket ARQUIVAR protegidos pelo critério (diário HERMES-2026-12-B, soul da
+Fleuma, spec Chrysalis) e 22 do ATUALIZAR (diários append-only, fontes de souls
+compiladas, núcleo do Site).
+
+**2C triada (2026-12-21)**: dos 52 candidatos não-ativos ou não-recentes, 43 têm consumo real ou referência de entrada (inbound >= 3, consumidores ou papel de índice) e ficam em MANTER/pontual pelo mesmo critério da 2B (MANTER salvo achado concreto); 9 seguem para revisão individual: DEVIN_AUTO_REVIEWER_SOTA, SPEC_CODE_MODE_GATEWAY, SPEC_OMNIKERNEL_CONTROL_PLANE, 2 planos superpowers, exa_agent, jules_agent, SPEC_FLEUMA_CASA_NOD_PULSO_E_LAPIDE_MCP e MKA_CASEIRO. Nenhum conteúdo alterado sem achado concreto; a 2C residual segue em lotes com clearance.
 
 ## Validação (F3)
 
@@ -349,5 +357,5 @@ deletadas. Push de raiz e Site ordenado pelo Tier 0 em 2026-12-21.
 - Revitalização editorial dos 4+ docs constitucionais (MODUS_OPERANDI + anexo,
   GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE, docs/GOVERNANCA_PIRAMIDAL_SOTA):
   missão separada da cadeia Virtus/Ars.
-- Fatias 2+ (ATUALIZAR 74, ARQUIVAR restantes, índices com entradas mortas) como
-  nova missão sob clearance por fatia (dono Virtus).
+- Fatias 2+ (ATUALIZAR residual 9, ARQUIVAR restantes, índices com entradas
+  mortas) como nova missão sob clearance por fatia (dono Virtus).
