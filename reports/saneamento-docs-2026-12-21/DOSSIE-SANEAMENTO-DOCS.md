@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T10:38:00-03:00"
+atualizado_em: "2026-12-21T10:52:00-03:00"
 classes:
   - interno
 verificado:
@@ -51,7 +51,7 @@ residuos:
     do batch de 74 docs operacionais"
   - "53 docs do bucket ARQUIVAR mantidos: todos declaram status active;
     arquivamento exigiria reclassificação por doc do campo status"
-  - "Divida LaTeX 2026-12-21: 16 invalidos (enciclopedia PMev) + 16 underscores escapados; guard no Site bloqueia so linhas novas"
+  - "Divida LaTeX 2026-12-21: 16 invalidos (enciclopedia PMev) + 6 underscores escapados; guard no Site bloqueia so linhas novas"
 revisoes_de_ancora:
 - registros:
   - auditoria-2026-11-09-governanca-contexto-memoria-routing-cosmovisao
@@ -388,7 +388,7 @@ fora da correção pontual do MKA (2C).
 
 **Resgates Ling/HandRanks e guard LaTeX (2026-12-21)**: a decisao Ling foi para ARQUITETURA_PADRAO_OURO (hardware/frota, nao o doc de chaves): nao instalar via Ollama, 4 GB de VRAM e torch sem ROCm. A proveniencia do HandRanks foi para a LAPIDE (nota com sha256, URL e commit de recuperacao), sem tocar .py e sem invalidar o cache documental. Criado o guard `scripts/ops/check_latex_integridade.py` (reprova `^_` e `^(` em linhas adicionadas) com teste de 4 casos; a fiacao no `.husky/pre-commit` foi negada pelo harness e fica pendente de autorizacao.
 
-**Divida LaTeX descoberta (2026-12-21)**: varredura integral do guard em docs + .claude/GOVERNANCA: 32 achados em 17 arquivos. Invalidos (16): 13 circunflexo-underscore e 3 circunflexo-parentese, todos nos 11 arquivos da enciclopedia PMev (Arco_01..10_12 e Enciclopedia_Teorica_PMev_Vitoi). Estilo (16): underscore escapado em vez de subscrito, em MTT (8), SOTA_v7 (4), PROTOCOL_LATENCY (1), aula-icm-rp (1), ARQUITETURA_ESTRATEGICA (1) e PMEV_SPEC (1). Nenhum foi corrigido nesta missao: a divida fica registrada e o guard so bloqueia linhas novas.
+**Divida LaTeX descoberta (2026-12-21)**: varredura integral do guard em docs + .claude/GOVERNANCA: 22 achados em 13 arquivos. Invalidos (16): 13 circunflexo-underscore e 3 circunflexo-parentese, todos nos 11 arquivos da enciclopedia PMev (Arco_01..10_12 e Enciclopedia_Teorica_PMev_Vitoi). Estilo (6): underscore escapado antes de chave, em MTT (5) e ARQUITETURA_ESTRATEGICA (1). Nenhum foi corrigido nesta missao: a divida fica registrada e o guard so bloqueia linhas novas.
 
 ## Validação (F3)
 
