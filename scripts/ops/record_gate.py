@@ -1179,7 +1179,7 @@ def _revisoes_do_registro(
 
 def _revisoes_no_ledger_em_stage(
     em_stage: list[str],
-    revisoes_candidatas: list[tuple[str, dict]],
+    revisoes_candidatas: list[tuple[str, list[str], set[str], str, bool]],
     erros: list[str],
 ) -> None:
     """Le entradas JSONL recem-adicionadas em `reports/revisoes_ancora_ledger.jsonl`."""

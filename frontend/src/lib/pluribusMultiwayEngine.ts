@@ -218,7 +218,9 @@ export function solvePluribusMultiway(config: PluribusStateConfig): PluribusSolv
 	// Auto-jogo de iterações de CFR+
 	const iters = Math.max(1, iterations);
 	for (let i = 0; i < iters; i++) {
-		const nodeEv = (foldEv + finalCallEv + finalRaiseEv) / 3;
+		const strat = cfrEngine.getCurrentStrategy();
+		const nodeEv =
+			strat.FOLD * foldEv + strat.CALL * finalCallEv + strat.RAISE * finalRaiseEv;
 		cfrEngine.updateRegrets(
 			{ FOLD: foldEv, CALL: finalCallEv, RAISE: finalRaiseEv },
 			nodeEv,
