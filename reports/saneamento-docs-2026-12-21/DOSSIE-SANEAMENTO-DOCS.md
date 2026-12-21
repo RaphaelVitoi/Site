@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T07:50:00-03:00"
+atualizado_em: "2026-12-21T07:54:00-03:00"
 classes:
   - interno
 verificado:
@@ -43,8 +43,8 @@ residuos:
     anexo, GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE,
     docs/GOVERNANCA_PIRAMIDAL_SOTA): missão separada da cadeia Virtus/Ars, fora
     do batch de 74 docs operacionais"
-  - "Fatias 2+ como nova missão sob clearance por fatia (dono Virtus): ATUALIZAR
-    ARQUIVAR restantes, índices com entradas mortas"
+  - "53 docs do bucket ARQUIVAR mantidos: todos declaram status active;
+    arquivamento exigiria reclassificação por doc do campo status"
 revisoes_de_ancora:
   - registros:
       - auditoria-2026-11-09-governanca-contexto-memoria-routing-cosmovisao
@@ -276,8 +276,8 @@ Lista restante (não resolvida por esta arbitragem):
 - Revitalização editorial dos 4+ docs constitucionais (MODUS_OPERANDI + anexo,
   GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE, docs/GOVERNANCA_PIRAMIDAL_SOTA):
   missão separada da cadeia Virtus/Ars, fora do batch de 74 docs operacionais.
-- Fatias 2+ (ARQUIVAR restantes, índices com entradas mortas) como nova missão
-  sob clearance por fatia (dono Virtus); plano reconciliado abaixo.
+- 2D: 53 docs do bucket ARQUIVAR mantidos (todos status active); eventual
+  arquivamento exige reclassificação por doc. Plano reconciliado abaixo.
 - Pendências de outro condutor (`vscode debugmcp.type`,
   `antigravity-2.0 mcp_config datacloud_*`) permanecem no feudo alheio (§8.7).
 
@@ -344,6 +344,8 @@ Nenhum conteúdo alterado sem achado concreto. Os 9 foram revisados em
 2026-12-21: 8 MANTER (0 link morto) e 1 correção pontual em MKA_CASEIRO (runner
 inexistente anotado como histórico). 2C residual = 0.
 
+**2D triada (2026-12-21)**: dos 53 do bucket ARQUIVAR, 0 elegíveis: todos declaram status active (e 3 são ativos/recentes). Pelo critério aceito na F1 (ARQUIVAR exige status não-ativo e last_commit não-recente, não só ausência de grep), os 53 ficam MANTER. Nenhum arquivamento executado; reclassificar exigiria revisar o campo status doc a doc.
+
 ## Validação (F3)
 
 Guards do Site verdes nos worktrees (`record_anchor_gate.ps1` exit0,
@@ -364,5 +366,5 @@ deletadas. Push de raiz e Site ordenado pelo Tier 0 em 2026-12-21.
 - Revitalização editorial dos 4+ docs constitucionais (MODUS_OPERANDI + anexo,
   GLOBAL_INSTRUCTIONS, LIDERANCA_GOVERNANCE, docs/GOVERNANCA_PIRAMIDAL_SOTA):
   missão separada da cadeia Virtus/Ars.
-- Fatias 2+ (ARQUIVAR restantes, índices com entradas mortas) como nova missão
-  sob clearance por fatia (dono Virtus).
+- Reclassificação por doc dos 53 do bucket ARQUIVAR (status active declarado),
+  se o Tier 0 quiser arquivamento mais agressivo.
