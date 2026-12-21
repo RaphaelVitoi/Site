@@ -5,7 +5,7 @@ escopo: Site-e-raiz
 ecossistema: nexus-sota
 autor: virtus
 criado_em: "2026-12-21T04:30:00-03:00"
-atualizado_em: "2026-12-21T09:58:00-03:00"
+atualizado_em: "2026-12-21T10:15:00-03:00"
 classes:
   - interno
 verificado:
@@ -192,6 +192,18 @@ revisoes_de_ancora:
   caminhos:
   - docs/PERSPECTIVA_MATEMATICA_PMEV_MASTER.md
   parecer: 'Resgate de 2026-12-21: a formula de amortizacao de edge foi acrescentada como nota nao-normativa (fonte datada de 2026-06-11), sem alterar os teoremas existentes; as ancoras dos registros continuam resolvendo para o mesmo documento.'
+- registros:
+  - handoff-2026-11-26-arquitetura-gemini4-llamacpp-a2ui-antigravity-2351
+  - registro-2026-10-20-harmonizacao-tier1-e-gemini-38
+  - registro-2026-12-16-migracao-gemini-decision-2
+  - registro-2026-12-17-elevacao-insumo-consumo-e-reconciliacao
+  caminhos:
+  - docs/ARQUITETURA_PADRAO_OURO_SOTA_2026.md
+  parecer: 'Resgate de 2026-12-21: a decisao Ling foi anexada a secao de hardware/frota (o modelo continua no catalogo llama.cpp); nenhum dado de hardware ou roster foi removido. As ancoras dos registros continuam resolvendo para o mesmo documento.'
+- registro: registro-2026-12-20-ciclo-obsolescencia-lapide-e-reclassificacao
+  caminhos:
+  - docs/governanca/LAPIDE_OBSOLESCENCIA.md
+  parecer: 'Resgate de 2026-12-21: a LAPIDE ganhou uma nota de proveniencia do HandRanks.dat (sha256, URL e commit de recuperacao), sem alterar nenhuma linha do livro-razao existente. As ancoras do registro continuam resolvendo para o mesmo documento.'
 referencias_nao_resolviveis:
   - "nucleo/rules_ssot/souls/phlegma_soul.md"
   - "memoria/diario/HERMES-2026-12-B.md"
@@ -372,6 +384,8 @@ fora da correção pontual do MKA (2C).
 **Resgates promovidos (2026-12-21)**: a formula de amortizacao de edge por stack foi preservada em PERSPECTIVA_MATEMATICA_PMEV_MASTER (nota de resgate, fonte datada); os 5 contratos O2-O6 foram consolidados em docs/architecture/frontend.md secao 5; o requisito de sensibilidade do harness ICM ja estava coberto em TestSensibilidade. Ficam na fila: quarentena do .cerebro, regra dos submodulos, checklist de auditoria, decisao Ling, procedencia do HandRanks e a topologia HOLOGRAPHIC; a pendencia de task_executor perdeu o destino (arquivo nao existe).
 
 **Correcao pos-checkpoint (2026-12-21)**: o commit 33cee6a1 teve PERSPECTIVA_MATEMATICA_PMEV_MASTER e frontend.md reescritos pelo auto-formatador da ferramenta de edicao (307+/108- para ~25 linhas reais), corrompendo LaTeX (`*`->`_`, `_`->`\_`, blocos \[ \] colapsados). Os dois arquivos foram restaurados de 61f13774 e a adicao real reaplicada por escrita controlada em Python; o diff final e de 16 e 14 linhas. O parecer de ancora 'sem alterar os teoremas' vale para o estado final, nao para 33cee6a1.
+
+**Resgates Ling/HandRanks e guard LaTeX (2026-12-21)**: a decisao Ling foi para ARQUITETURA_PADRAO_OURO (hardware/frota, nao o doc de chaves): nao instalar via Ollama, 4 GB de VRAM e torch sem ROCm. A proveniencia do HandRanks foi para a LAPIDE (nota com sha256, URL e commit de recuperacao), sem tocar .py e sem invalidar o cache documental. Criado o guard `scripts/ops/check_latex_integridade.py` (reprova `^_` e `^(` em linhas adicionadas) com teste de 4 casos; a fiacao no `.husky/pre-commit` foi negada pelo harness e fica pendente de autorizacao.
 
 ## Validação (F3)
 

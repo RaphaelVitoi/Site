@@ -5,7 +5,7 @@ escopo: "Livro-razao canonico de obsolescencia, arquivamento e expurgo (1 linha 
 ecossistema: site
 autor: Gemini 4 Neon <noreply@google.com>
 criado_em: '2026-12-20T15:00:00-03:00'
-atualizado_em: '2026-12-20T15:00:00-03:00'
+atualizado_em: '2026-12-21T09:45:00-03:00'
 classes:
 - interno
 - medido
@@ -137,3 +137,7 @@ revisoes_de_ancora: []
 | `2026-12-20T17:48:00-03:00` | `skills/exa-mcp-server` | submodulo arquivado no GitHub (sem consumidor runtime em Site; historico preservado no git) | ARQUIVADO_GITHUB | curadoria-i8 |
 | `2026-12-20T17:48:01-03:00` | `skills/gemini-cli-jules` | submodulo arquivado no GitHub (sem consumidor runtime em Site; historico preservado no git) | ARQUIVADO_GITHUB | curadoria-i8 |
 | `2026-12-20T17:48:01-03:00` | `skills/gemini-deep-research` | submodulo arquivado no GitHub (sem consumidor runtime em Site; historico preservado no git) | ARQUIVADO_GITHUB | curadoria-i8 |
+
+## Nota de proveniencia: HandRanks.dat
+
+HandRanks.dat foi removido por decisao em 2026-09-17. sha256 local ad00f3976ad278f2cfd8c47b008cf4dbdefac642d70755a9f20707f8bbeb3c7e; origem canonica http://static.eluctari.com/download/game/poker/HandRanks.dat; recuperacao por git checkout 6a63ec61 -- frontend/public/wasm/HandRanks.dat. Registro completo em `docs/audits/REMOCAO_handranks_dat.md`.
