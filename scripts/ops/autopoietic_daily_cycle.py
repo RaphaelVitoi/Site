@@ -223,6 +223,34 @@ def _run_control_plane_dry_run(*, dry_run: bool = True) -> dict[str, Any]:
         return {"status": "ERROR", "dry_run": dry_run, "error": str(exc)}
 
 
+def _run_external_syncs(effective_dry_run: bool) -> tuple[bool, bool, list[str], str, str]:
+    if effective_dry_run:
+        logger.info("  -> Modo dry-run ativo: pulando syncs externos com --write.")
+        return True, True, [], "skipped_dry_run", "skipped_dry_run"
+
+    if os.environ.get("ENABLE_LEGACY_JULES_SYNC", "").strip() == "1":
+        jules_ok = _run_logged_sync(
+            1,
+            "Sincronizando Google Jules Cloud (Gemini 3.8 Flash & Gemini 4 Neon)...",
+            "scripts/ops/sync_jules_report.py",
+        )
+        jules_status = "OK" if jules_ok else "ERROR"
+        external_writes = ["jules_report(--write)"]
+    else:
+        logger.info("  -> Google Jules aposentado (c63d0c11): pulando sync_jules_report.py.")
+        jules_ok = True
+        jules_status = "retired"
+        external_writes = []
+
+    stitch_ok = _run_logged_sync(
+        2,
+        "Sincronizando Google Stitch MCP (Gemini 3.8 Flash & 3.5 Flash-Lite)...",
+        "scripts/ops/sync_stitch_report.py",
+    )
+    external_writes.append("stitch_report(--write)")
+    return jules_ok, stitch_ok, external_writes, jules_status, "OK" if stitch_ok else "ERROR"
+
+
 def execute_autopoietic_cycle(promote: bool = False) -> dict[str, Any]:
     """Executa em serie estrita o ciclo diario nao-concorrente."""
     start_time = time.monotonic()
@@ -237,34 +265,7 @@ def execute_autopoietic_cycle(promote: bool = False) -> dict[str, Any]:
     if promote and effective_dry_run:
         logger.warning("  -> Promocao bloqueada por HAC: %s", ", ".join(hac_report["reasons"]))
 
-    if effective_dry_run:
-        logger.info("  -> Modo dry-run ativo: pulando syncs externos com --write.")
-        jules_ok = True
-        stitch_ok = True
-        external_writes: list[str] = []
-        jules_status = "skipped_dry_run"
-        stitch_status = "skipped_dry_run"
-    else:
-        if os.environ.get("ENABLE_LEGACY_JULES_SYNC", "").strip() == "1":
-            jules_ok = _run_logged_sync(
-                1,
-                "Sincronizando Google Jules Cloud (Gemini 3.8 Flash & Gemini 4 Neon)...",
-                "scripts/ops/sync_jules_report.py",
-            )
-            jules_status = "OK" if jules_ok else "ERROR"
-            external_writes = ["jules_report(--write)"]
-        else:
-            logger.info("  -> Google Jules aposentado (c63d0c11): pulando sync_jules_report.py.")
-            jules_ok = True
-            jules_status = "retired"
-            external_writes = []
-        stitch_ok = _run_logged_sync(
-            2,
-            "Sincronizando Google Stitch MCP (Gemini 3.8 Flash & 3.5 Flash-Lite)...",
-            "scripts/ops/sync_stitch_report.py",
-        )
-        external_writes.append("stitch_report(--write)")
-        stitch_status = "OK" if stitch_ok else "ERROR"
+    jules_ok, stitch_ok, external_writes, jules_status, stitch_status = _run_external_syncs(effective_dry_run)
 
     cp_summary = _run_control_plane_dry_run(dry_run=effective_dry_run)
 

@@ -1,9 +1,10 @@
 class SotaJestGuardReporter {
+  errors = [];
+  warnings = [];
+
   constructor(globalConfig, options) {
     this._globalConfig = globalConfig;
     this._options = options;
-    this.errors = [];
-    this.warnings = [];
   }
 
   onTestResult(test, testResult, aggregatedResult) {

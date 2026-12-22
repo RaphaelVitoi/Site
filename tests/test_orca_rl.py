@@ -281,6 +281,23 @@ def test_cli_rl_record_subprocess_rejeita_sem_actual_e_aceita_com_eta_source(tmp
     assert eta_sem_fonte.returncode != 0, eta_sem_fonte.stdout
     assert not ledger.exists()
 
+    entradas_invalidas = [
+        ["--actual-s", "-1"],
+        ["--actual-s", "nan"],
+        ["--actual-s", "inf"],
+        ["--eta-s", "-1", "--eta-source", "executor_declared"],
+        ["--eta-s", "nan", "--eta-source", "executor_declared"],
+        ["--eta-s", "inf", "--eta-source", "executor_declared"],
+        ["--actual-s", "1", "--actual-unknown-reason", "stamp_unavailable"],
+        ["--started-at", "2026-12-21T00:00:00Z", "--actual-unknown-reason", "pending_close"],
+        ["--evidence-count", "-1"],
+    ]
+    for entrada in entradas_invalidas:
+        precisa_motivo = "--actual-s" not in entrada and "--actual-unknown-reason" not in entrada
+        rejeitada = _run([*entrada, "--actual-unknown-reason", "pending_close"] if precisa_motivo else entrada)
+        assert rejeitada.returncode != 0, (entrada, rejeitada.stdout)
+        assert not ledger.exists()
+
     aceito = _run(["--eta-s", "120", "--eta-source", "executor_declared", "--actual-s", "100"])
     assert aceito.returncode == 0, aceito.stdout + aceito.stderr
     gravado = json.loads(ledger.read_text(encoding="utf-8").splitlines()[-1])

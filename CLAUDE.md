@@ -210,7 +210,7 @@ Mecanismo de perfis locais foi aposentado em 2026-09-17 pelo Tier 0. Toda capaci
 
 ### 8.1.1 Hooks de integração — default seguro
 
-Hooks só constam como ativos quando houver executável, config e evidência de runtime. A malha `superbased-observer` está **ausente/desativada**. A lista vigente de hooks ativos vive em `..\nucleo\nucleo_compartilhado.json` (`hooks`); o interceptador de reincidência `PreToolUse` sobre `Bash` é exclusivo e obrigatoriamente usa caminhos em barras `/` POSIX (`test_comando_de_hook_nunca_usa_barra_invertida`).
+Hooks só constam como ativos quando houver executável, config e evidência de runtime. A malha `superbased-observer` está **ausente/desativada**. A lista vigente de hooks ativos vive em `..\nucleo\nucleo_compartilhado.json` (`hooks`). O interceptador de reincidência de `Bash` foi purgado em 2026-12-22 por ordem do Tier 0; não deve ser reinstalado.
 
 ### 8.2 Protocolo de coerência causal e não-regressão experimental
 

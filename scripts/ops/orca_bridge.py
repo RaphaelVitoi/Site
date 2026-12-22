@@ -7,6 +7,7 @@ import contextlib
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -1810,30 +1811,9 @@ def _emit(result: dict[str, Any], is_ok: bool) -> int:
 
 def _run_rl_record(args: argparse.Namespace) -> int:
     # B1/B2: validacao ANTES de gravar no ledger.
-    if args.eta_s is not None and args.eta_source is None:
-        return _emit({"ok": False, "error": "--eta-source e obrigatorio quando --eta-s e informado"}, False)
-    if args.actual_s is None and getattr(args, "started_at", None):
-        raw_start = str(args.started_at).strip().replace("Z", "+00:00")
-        try:
-            parsed_start = datetime.fromisoformat(raw_start)
-            if parsed_start.tzinfo is None:
-                parsed_start = parsed_start.replace(tzinfo=UTC)
-            args.actual_s = round(max(0.01, (datetime.now(UTC) - parsed_start).total_seconds()), 2)
-            args.actual_unknown_reason = None
-        except ValueError:
-            return _emit({"ok": False, "error": f"--started-at ISO-8601 invalido: {args.started_at!r}"}, False)
-    if args.actual_s is None and args.actual_unknown_reason in (None, "stamp_unavailable"):
-        medido = orca_rl.elapsed_since_dispatch(args.request_id)
-        if medido is not None:
-            args.actual_s, args.actual_unknown_reason = medido, None
-    if args.actual_s is None and args.actual_unknown_reason is None:
-        return _emit(
-            {
-                "ok": False,
-                "error": "rl-record exige --actual-s ou --actual-unknown-reason {pre_dispatch_estimate, stamp_unavailable, pending_close}",
-            },
-            False,
-        )
+    error = _validate_rl_record_args(args)
+    if error:
+        return _emit({"ok": False, "error": error}, False)
     recorded = orca_rl.record_rl_event(
         orca_rl.RLSignalInput(
             bot=args.bot,
@@ -1859,6 +1839,38 @@ def _run_rl_record(args: argparse.Namespace) -> int:
     sync_res = orca_rl.sync_bot_rl_profiles(ledger_path=args.ledger) if args.sync else None
     out = {"ok": True, "recorded": recorded, **({"sync": sync_res} if sync_res else {})}
     return _emit(out, True)
+
+
+def _validate_rl_record_args(args: argparse.Namespace) -> str | None:
+    if args.evidence_count < 0:
+        return "--evidence-count nao pode ser negativo"
+    if args.eta_s is not None and (not math.isfinite(args.eta_s) or args.eta_s < 0):
+        return "--eta-s deve ser um numero finito nao negativo"
+    if args.eta_s is not None and args.eta_source is None:
+        return "--eta-source e obrigatorio quando --eta-s e informado"
+    if args.actual_s is not None and (not math.isfinite(args.actual_s) or args.actual_s < 0):
+        return "--actual-s deve ser um numero finito nao negativo"
+    if args.actual_s is not None and args.actual_unknown_reason is not None:
+        return "--actual-s e --actual-unknown-reason sao mutuamente exclusivos"
+    if getattr(args, "started_at", None) and args.actual_unknown_reason is not None:
+        return "--started-at e --actual-unknown-reason sao mutuamente exclusivos"
+    if args.actual_s is None and getattr(args, "started_at", None):
+        raw_start = str(args.started_at).strip().replace("Z", "+00:00")
+        try:
+            parsed_start = datetime.fromisoformat(raw_start)
+            if parsed_start.tzinfo is None:
+                parsed_start = parsed_start.replace(tzinfo=UTC)
+            args.actual_s = round(max(0.01, (datetime.now(UTC) - parsed_start).total_seconds()), 2)
+            args.actual_unknown_reason = None
+        except ValueError:
+            return f"--started-at ISO-8601 invalido: {args.started_at!r}"
+    if args.actual_s is None and args.actual_unknown_reason in (None, "stamp_unavailable"):
+        medido = orca_rl.elapsed_since_dispatch(args.request_id)
+        if medido is not None:
+            args.actual_s, args.actual_unknown_reason = medido, None
+    if args.actual_s is None and args.actual_unknown_reason is None:
+        return "rl-record exige --actual-s ou --actual-unknown-reason {pre_dispatch_estimate, stamp_unavailable, pending_close}"
+    return None
 
 
 def _run_rl_family(args: argparse.Namespace) -> int | None:

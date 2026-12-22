@@ -59,18 +59,51 @@ def _strip_revisoes_block(texto: str) -> tuple[str | None, list[dict] | None]:
     return "---" + fm_sem + rest, [i for i in itens if isinstance(i, dict)]
 
 
+def _eligible_revision_data(
+    rel: str,
+    texto: str,
+    hoje: date,
+    ambiente: dict,
+    has_dead_references: bool,
+) -> tuple[str | None, list[dict] | None, dict | None, bool]:
+    errs: list[str] = []
+    rg._verificar_frontmatter(rel, hoje, ambiente, errs)
+    if has_dead_references:
+        errs.append("ref_morta")
+    if errs:
+        return None, None, None, False
+
+    novo_txt, itens = _strip_revisoes_block(texto)
+    if novo_txt is None or not itens:
+        return None, None, None, True
+
+    fm_orig, _ = rg.ler_frontmatter_de_texto(texto)
+    if (
+        not fm_orig
+        or "verificado" not in fm_orig
+        or "nao_verificado" not in fm_orig
+        or (str(fm_orig.get("classe") or "").strip().lower() == "medido" and "config_medida" not in fm_orig)
+    ):
+        return None, None, None, False
+    return novo_txt, itens, fm_orig, False
+
+
+def _load_revision_documents() -> tuple[list[str], dict[str, str]]:
+    files = sorted(p.relative_to(RAIZ).as_posix() for p in (RAIZ / "reports").glob("*.md"))
+    textos: dict[str, str] = {}
+    for rel in files:
+        texto = (RAIZ / rel).read_text(encoding="utf-8", errors="replace")
+        frontmatter = texto.split("\n---", 2)[0] if texto.startswith("---") else ""
+        if "\nrevisoes_de_ancora:" in frontmatter:
+            textos[rel] = texto
+    return list(textos), textos
+
+
 def compactar(*, aplicar: bool = False) -> dict[str, int]:
     """Audita elegibilidade e compacta `revisoes_de_ancora` para o ledger historico."""
     hoje = date.today()
     ambiente = resolvedores_de_ambiente(RAIZ)
-    files = sorted(p.relative_to(RAIZ).as_posix() for p in (RAIZ / "reports").glob("*.md"))
-    with_rev: list[str] = []
-    textos: dict[str, str] = {}
-    for rel in files:
-        txt = (RAIZ / rel).read_text(encoding="utf-8", errors="replace")
-        if txt.startswith("---") and "\nrevisoes_de_ancora:" in txt.split("\n---", 2)[0]:
-            with_rev.append(rel)
-            textos[rel] = txt
+    with_rev, textos = _load_revision_documents()
 
     orig_reader = rg.texto_como_vai_ao_commit
     rg.texto_como_vai_ao_commit = textos.get  # type: ignore[assignment]
@@ -84,27 +117,13 @@ def compactar(*, aplicar: bool = False) -> dict[str, int]:
         pulados_parse = 0
 
         for rel in with_rev:
-            errs: list[str] = []
-            rg._verificar_frontmatter(rel, hoje, ambiente, errs)
-            if mortas.get(rel):
-                errs.append("ref_morta")
-            if errs:
-                pulados_divida += 1
-                continue
-
-            novo_txt, itens = _strip_revisoes_block(textos[rel])
-            if novo_txt is None or not itens:
+            novo_txt, itens, fm_orig, parse_failed = _eligible_revision_data(
+                rel, textos[rel], hoje, ambiente, bool(mortas.get(rel))
+            )
+            if parse_failed:
                 pulados_parse += 1
                 continue
-
-            fm_orig, _ = rg.ler_frontmatter_de_texto(textos[rel])
-            if not fm_orig:
-                pulados_divida += 1
-                continue
-            if "verificado" not in fm_orig or "nao_verificado" not in fm_orig:
-                pulados_divida += 1
-                continue
-            if str(fm_orig.get("classe") or "").strip().lower() == "medido" and "config_medida" not in fm_orig:
+            if novo_txt is None or not itens or fm_orig is None:
                 pulados_divida += 1
                 continue
             ts = str(fm_orig.get("criado_em") or "")

@@ -20,6 +20,12 @@ function escapeHTML(str) {
 }
 
 class GameEngine {
+  currentSolution = null;
+  currentScenarioData = null;
+  agressionFactor = 1;
+  charts = {}; // Armazena instâncias do ApexCharts
+  isMuted = true; // Inicia mutado para contornar bloqueio de Autoplay dos navegadores
+
   constructor() {
     this.ui = {
       list: document.getElementById('main-scenario-list'),
@@ -35,11 +41,6 @@ class GameEngine {
     };
 
     this.solver = new NashSolver();
-    this.currentSolution = null;
-    this.currentScenarioData = null;
-    this.agressionFactor = 1;
-    this.charts = {}; // Armazena instâncias do ApexCharts
-    this.isMuted = true; // Inicia mutado para contornar bloqueio de Autoplay dos navegadores
     this.init();
   }
 
