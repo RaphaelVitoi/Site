@@ -29,6 +29,23 @@
       },
       "expira_se": "Qualquer uso do servidor HTTP do Chroma for introduzido no repositorio, ou uma versao corrigida for publicada no PyPI.",
       "revisar_em": "2026-12-08"
+    },
+    {
+      "id": "pillow-imagemath-nao-alcancavel-20261221",
+      "status": "accepted",
+      "accepted_at": "2026-12-21",
+      "reviewer_authority": "Tier 0 -- Raphael Vitoi",
+      "package": "pillow",
+      "version": "13.0.0",
+      "vulnerability_ids": ["CVE-2026-137940"],
+      "evidence": {
+        "vetor": "CWE-190 em ImageMath: os macros DIV_I e MOD_I (src/_imagingmath.c:86,89,126) guardam divisor zero mas nao INT32_MIN / -1 nem INT32_MIN % -1, que estouram e levantam SIGFPE. Uma imagem mode-I com INT32_MIN e obtenivel de TIFF craftado (SampleFormat=2, BitsPerSample=32). Exige que a aplicacao rode ImageMath.lambda_eval (ou equivalente) com divisao/modulo sobre pixels nao confiaveis.",
+        "alcance_medido": "git grep -n ImageMath -- '*.py' devolveu ZERO ocorrencias em 2026-12-22 (exit 1), no repositorio inteiro; .venv e node_modules ficam fora por construcao do git grep.",
+        "consumo_real": "api/v1/handlers_files.py:605-629 (_parse_image): apenas PIL.Image.open e PIL.ExifTags.TAGS.get sobre img.getexif(); nenhuma operacao ImageMath e nenhuma aritmetica sobre pixels.",
+        "ausencia_de_correcao": "pip-audit -r pillow==13.0.0 em 2026-12-22 devolve fix_versions: [] para o id CVE-2026-137940 (alias unico GHSA-rr9w-vmjp-9cg9, sem alias PYSEC emitido). 13.0.0 e a versao declarada em requirements.txt:52 e pyproject.toml:72 e a instalada no .venv."
+      },
+      "expira_se": "Qualquer uso de PIL.ImageMath for introduzido no repositorio, ou uma versao corrigida do Pillow (>13.0.0) for publicada no PyPI.",
+      "revisar_em": "2027-01-21"
     }
   ]
 }

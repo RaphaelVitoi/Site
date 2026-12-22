@@ -314,7 +314,7 @@ constraint-dependencies = [
     "pyasn1>=0.6.5",
     "setuptools>=84.2.1",
     "torch>=2.15.0",
-    "transformers>=5.24.1",
+    "transformers>=5.25.0",
     "httpx2>=2.16.2",
     # MEDIDO em 2026-09-30 (auditoria de backend, SEC-13). O `pip-audit` deste
     # projeto roda por `python -m pip_audit` e DEVIA estar barrando isso no
@@ -418,6 +418,14 @@ filterwarnings = [
     # garante que nenhum escape invalido existe no codigo proprio.
     "ignore:.*invalid escape sequence.*:SyntaxWarning",
     "ignore:unclosed database.*:ResourceWarning",
+    # kernels 0.19.3 (extensao C) sob Python 3.15: os tipos Backend, BuildLayout
+    # e DigestAlgorithm registram o slot Py_tp_repr duas vezes. A correcao e
+    # upstream -- 0.19.3 e a ultima versao publicada no PyPI (medido 2026-12-22)
+    # -- e desde transformers 5.25.0 o kernels passou a ser dependencia BASE
+    # (antes so de extras), entao o warning acompanha qualquer transformers que
+    # corrija a CVE-2026-145808. Filtro por MENSAGEM porque a atribuicao e do
+    # import do modulo C, nao do nosso codigo.
+    "ignore:type builtins\\..* has multiple Py_tp_repr.*:DeprecationWarning",
     "ignore:Benchmarks are automatically disabled because xdist plugin is active.*:UserWarning",
 ]
 
