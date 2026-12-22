@@ -26,7 +26,7 @@ scikit-learn>=1.10.0
 # ── VISUALIZACAO GRAFICA & TELEMETRIA ────────────────────────────────────────
 
 # ── RAG & MEMORIA VETORIAL ───────────────────────────────────────────────────
-# SEGURANCA: chromadb movido para extra opcional `legacy-chroma` no pyproject.toml (Onda 1C).
+# chromadb removido do projeto em 2026-12-22 (extra `legacy-chroma` eliminado; operacao LanceDB-first).
 lancedb>=0.42.1,<1.0.0
 pyarrow>=27.0.0
 onnxruntime>=1.32.0; python_version < '3.15'
