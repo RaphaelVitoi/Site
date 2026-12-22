@@ -10,7 +10,7 @@
 import { useFrequencyPropagation } from './hooks/useFrequencyPropagation';
 import { useInsolvencyRadar } from './hooks/useInsolvencyRadar';
 import { useQuantumEngine } from './hooks/useQuantumEngine';
-import { useScenario } from './hooks/useScenario';
+import { parseSimulatorQuery, useScenario, type WorkspaceTab } from './hooks/useScenario';
 import { useSimulatorState } from './hooks/useSimulatorState';
 import { useSotaSync } from './hooks/useSotaSync';
 import { SotaEcosystemProvider } from './SotaContext';
@@ -58,11 +58,18 @@ export default function MasterSimulator({
   const isMounted = useMounted();
   const { physics, updatePhysics, isHydrated: isSyncHydrated } = useSotaSync();
   const { scenario, setScenario, scenarios } = useScenario(cenariosIniciais);
+  const scenarioIds = useMemo(() => scenarios.map((s) => s.id), [scenarios]);
   const [isPending, startTransition] = useTransition();
-  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<'laboratorio' | 'dashboard' | 'referencial' | 'lente'>(
-    'laboratorio',
-  );
+  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<WorkspaceTab>('laboratorio');
   const [spotSubView, setSpotSubView] = useState<SpotSubView>('nash');
+
+  // Deep link ?tab= e ?cenario= com fallback seguro (padrao client-side de
+  // biblioteca/page.tsx): valor fora do conjunto conhecido e ignorado.
+  useEffect(() => {
+    const { tab, scenarioId } = parseSimulatorQuery(window.location.search, scenarioIds);
+    if (tab) setActiveWorkspaceTab(tab);
+    if (scenarioId) setScenario(scenarioId);
+  }, [scenarioIds, setScenario]);
 
   const { data: predictiveData } = useSWR('/api/v1/predictive', fetcher, {
     revalidateOnFocus: false,
@@ -234,7 +241,7 @@ export default function MasterSimulator({
 
   const insolvencyRadarData = useInsolvencyRadar(apiQuantumMetrics);
 
-  const getWorkspaceTabMeta = (tab: 'laboratorio' | 'dashboard' | 'referencial' | 'lente') => {
+  const getWorkspaceTabMeta = (tab: WorkspaceTab) => {
     switch (tab) {
       case 'laboratorio':
         return { text: 'Cockpit Estratégico', icon: 'fa-sliders' };

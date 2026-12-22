@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { ROUTES } from '@/constants/routes';
-import { ENCYCLOPEDIA_CATALOG, FORMAT_QUICK_JUMPS, type EncyclopediaEntry } from '@/lib/encyclopedia-catalog';
+import { ENCYCLOPEDIA_CATALOG, FORMAT_QUICK_JUMPS, IMPLEMENTATION_SEALS, type EncyclopediaEntry, type ImplementationStatus } from '@/lib/encyclopedia-catalog';
 import { loadEncyclopediaDocument } from '@/lib/encyclopedia';
 
 export const metadata: Metadata = {
@@ -20,6 +20,11 @@ function EncyclopediaCard({ entry }: Readonly<{ entry: EncyclopediaEntry }>) {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span className="border-accent-indigo/30 bg-accent-indigo/15 text-accent-indigo-light rounded-full border px-3 py-0.5 font-mono text-[10px] font-black tracking-wider uppercase">
             {entry.volumeBadge}
+          </span>
+          <span className="text-text-muted inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+            <i className="fa-solid fa-shield-halved text-[9px]" aria-hidden="true" />
+            <span>{IMPLEMENTATION_SEALS[entry.implementationStatus].label}</span>
+            <span className="sr-only">: {IMPLEMENTATION_SEALS[entry.implementationStatus].hint}</span>
           </span>
           {readingMinutes !== undefined && (
             <span className="text-text-dim flex items-center gap-1.5 font-mono text-[11px]">
@@ -102,6 +107,20 @@ export default function EnciclopediaIndexPage() {
               <span className="mt-1 block text-2xl font-black text-emerald-200">{totalMinutes} min</span>
             </GlassPanel>
           </div>
+        </section>
+
+        {/* Legenda dos selos de implementacao (7C) */}
+        <section aria-label="Legenda dos selos de implementacao">
+          <ul className="text-text-muted m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0 font-mono text-[10px] uppercase">
+            {(Object.keys(IMPLEMENTATION_SEALS) as ImplementationStatus[]).map((status) => (
+              <li key={status} className="flex items-center gap-2">
+                <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 font-bold text-white">
+                  {IMPLEMENTATION_SEALS[status].label}
+                </span>
+                <span className="normal-case">{IMPLEMENTATION_SEALS[status].hint}</span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* Epistemic Boundary Banner */}

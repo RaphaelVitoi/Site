@@ -33,6 +33,30 @@ nao_verificado:
   - answered_at de ask em registro consultavel (limitacao medida do runtime;
     workaround por sessao documentado na skill marionetista)
   - coordinator_handle preenchido no registro do run (vinculo por sessao)
+revisoes_de_ancora:
+  - registros:
+      - handoff-2026-09-14-pagina-icm-contra-a-mesa-real
+      - handoff-2026-12-09-biblioteca-formato
+      - registro-2026-09-04-refinamento-sota-radar-telemetria-scanner-e-mcps
+      - registro-2026-09-12-publicacao-artigo-genealogia-solvers-biblioteca
+      - registro-2026-10-05-atlas-cenarios-acessibilidade-e-design-system
+      - registro-2026-11-14-merge-evolucao-jules-851230-132415
+      - registro-2026-12-07-m13b-m17-m21-m22
+      - registro-2026-12-08-goldfish-editorial
+      - registro-2026-12-08-goldfish-fatia1
+      - registro-2026-12-08-goldfish-fatia2
+      - registro-2026-12-08-goldfish-fatia4
+      - registro-2026-12-08-sonar-a11y-deps
+      - registro-2026-12-09-biblioteca-dimensoes
+      - registro-2026-12-07-frontend-goldfish-o1-o6
+    caminhos:
+      - "frontend/src/app/(public)/biblioteca/enciclopedia/[slug]/page.tsx"
+      - "frontend/src/app/(public)/biblioteca/enciclopedia/page.tsx"
+      - "frontend/src/app/(public)/biblioteca/page.tsx"
+      - "frontend/src/components/simulator/MasterSimulator.tsx"
+      - "frontend/src/lib/editorial-catalog.ts"
+      - "frontend/src/lib/encyclopedia-catalog.ts"
+    parecer: "Lote 7B/7C: os caminhos ancorados ganharam query do simulador, CTA e selos de implementacao; mudancas aditivas, sem reescrita dos registros alvo."
 ---
 
 # REGISTRO 2026-12-09 — Biblioteca: dimensões padrão da identidade visual

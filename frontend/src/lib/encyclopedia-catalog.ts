@@ -1,5 +1,26 @@
 export type EncyclopediaGroup = 'enciclopedia' | 'tratados';
 export type EpistemicScope = 'theoretical-framework' | 'formal-proof' | 'empirical-contract';
+export type ImplementationStatus = 'implemented' | 'empirical-validated' | 'theoretical';
+
+/**
+ * Selos de implementacao (7C): medem se o objeto central da obra existe como
+ * modulo executavel. Sao ortogonais ao `epistemicScope` (que descreve a
+ * natureza da afirmacao, nao a existencia de codigo).
+ */
+export const IMPLEMENTATION_SEALS: Record<ImplementationStatus, { readonly label: string; readonly hint: string }> = {
+  implemented: {
+    label: 'Implementado',
+    hint: 'Módulo executável real do objeto central no repositório.',
+  },
+  'empirical-validated': {
+    label: 'Validado empiricamente',
+    hint: 'Implementado com evidência empírica medida.',
+  },
+  theoretical: {
+    label: 'Teórico',
+    hint: 'Formulação/documento sem módulo executável próprio.',
+  },
+};
 
 export interface EncyclopediaEntry {
   readonly slug: string;
@@ -15,6 +36,10 @@ export interface EncyclopediaEntry {
   readonly relatedLabHref: string;
   readonly relatedLabLabel: string;
   readonly epistemicScope: EpistemicScope;
+  /** Selo de implementacao medido (Argus, req_03d4989ca44d); nao substitui epistemicScope. */
+  readonly implementationStatus: ImplementationStatus;
+  /** Caminho de evidencia do selo (path[:linha]). */
+  readonly implementationEvidence?: string;
 }
 
 export interface FormatQuickJump {
@@ -37,9 +62,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['POSG', 'Nesting Formal', 'Opções Reais', 'Ponte Janda-Vitoi', 'H1–H12'],
     formatTags: ['MTT Padrão'],
     estimatedMinutes: 18,
-    relatedLabHref: '/simulador',
+    relatedLabHref: '/simulador?cenario=icmev-puro',
     relatedLabLabel: 'Abrir Simulador Mestre',
     epistemicScope: 'theoretical-framework',
+    implementationStatus: 'theoretical',
+    implementationEvidence: 'docs/research/pmev/enciclopedia/Enciclopedia_Teorica_PMev_Vitoi.md',
   },
   {
     slug: 'arco-01-nao-ergodicidade-e-mean-field-games',
@@ -53,9 +80,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['Não-Ergodicidade', 'McKean-Vlasov', 'Fisher', 'AQRE', 'CPT'],
     formatTags: ['MTT Padrão'],
     estimatedMinutes: 8,
-    relatedLabHref: '/simulador',
+    relatedLabHref: '/simulador?cenario=paradoxo',
     relatedLabLabel: 'Simular Dinâmica de Stacks',
     epistemicScope: 'theoretical-framework',
+    implementationStatus: 'implemented',
+    implementationEvidence: 'engine/pmev_mfg_1d.py',
   },
   {
     slug: 'arco-02-risco-dinamico-table-draw-e-aula-1-2',
@@ -69,9 +98,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['Dynamic Risk', 'Table Draw', 'MDA/EDM', 'Aula 1.2'],
     formatTags: ['MTT Padrão'],
     estimatedMinutes: 7,
-    relatedLabHref: '/simulador/distorcoes',
+    relatedLabHref: '/simulador/distorcoes?cenario=icmev-puro',
     relatedLabLabel: 'Explorar Distorções ICM',
     epistemicScope: 'theoretical-framework',
+    implementationStatus: 'implemented',
+    implementationEvidence: 'engine/pmev_aula12_evidence.py',
   },
   {
     slug: 'arco-03-pko-pmev-hjb-e-bregman',
@@ -85,9 +116,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['PKO', 'Bounty Factor', 'HJB', 'Bregman'],
     formatTags: ['PKO'],
     estimatedMinutes: 8,
-    relatedLabHref: '/simulador',
+    relatedLabHref: '/simulador?cenario=bully',
     relatedLabLabel: 'Simular Pressão PKO no Motor Mestre',
     epistemicScope: 'theoretical-framework',
+    implementationStatus: 'implemented',
+    implementationEvidence: 'engine/math_sota.py',
   },
   {
     slug: 'arco-04-pacto-silencioso-e-entropia-de-shannon',
@@ -101,9 +134,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['Pacto Silencioso', 'Entropia de Shannon', 'OOS', 'AQRE'],
     formatTags: ['MTT Padrão'],
     estimatedMinutes: 7,
-    relatedLabHref: '/simulador/distorcoes',
+    relatedLabHref: '/simulador/distorcoes?cenario=pacto',
     relatedLabLabel: 'Testar Pacto CL vs Vice-CL',
     epistemicScope: 'theoretical-framework',
+    implementationStatus: 'theoretical',
+    implementationEvidence: 'docs/research/pmev/enciclopedia/Arco_04_12.md',
   },
   {
     slug: 'arco-05-predicao-conformal-mdf-e-tsallis-qre',
@@ -117,9 +152,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['Conformal Risk Control', 'MDF', 'Teto River', 'Tsallis q-QRE'],
     formatTags: ['MTT Padrão'],
     estimatedMinutes: 7,
-    relatedLabHref: '/simulador/canonico',
+    relatedLabHref: '/simulador/canonico?cenario=agonia',
     relatedLabLabel: 'Abrir Lab Canônico & Janda MDF',
     epistemicScope: 'theoretical-framework',
+    implementationStatus: 'theoretical',
+    implementationEvidence: 'docs/research/pmev/enciclopedia/Arco_05_12.md',
   },
   {
     slug: 'arco-06-mystery-bounty-qvi-e-wasserstein',
@@ -133,9 +170,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['Mystery Bounty', 'Wasserstein', 'QVI', 'Saliência BGS'],
     formatTags: ['Mystery Bounty'],
     estimatedMinutes: 7,
-    relatedLabHref: '/simulador/distorcoes',
+    relatedLabHref: '/simulador/distorcoes?cenario=batata',
     relatedLabLabel: 'Inspecionar Assimetrias de Stack',
     epistemicScope: 'theoretical-framework',
+    implementationStatus: 'theoretical',
+    implementationEvidence: 'docs/research/pmev/enciclopedia/Arco_06_12.md',
   },
   {
     slug: 'arco-07-dro-staking-e-arquetipos-clinicos',
@@ -149,9 +188,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['DRO', 'Staking', 'Backing', '5 Arquétipos'],
     formatTags: ['Staking & Carreira'],
     estimatedMinutes: 8,
-    relatedLabHref: '/templo/analytics',
+    relatedLabHref: '/templo/analytics?cenario=especulacao',
     relatedLabLabel: 'Explorar Panóptico EV',
     epistemicScope: 'theoretical-framework',
+    implementationStatus: 'theoretical',
+    implementationEvidence: 'docs/research/pmev/enciclopedia/Arco_07_12.md',
   },
   {
     slug: 'arco-08-mystery-pko-skorokhod-e-antevisao',
@@ -165,9 +206,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['Mystery PKO', 'Skorokhod', 'Replicador', 'Antevisão'],
     formatTags: ['Mystery PKO'],
     estimatedMinutes: 7,
-    relatedLabHref: '/simulador',
+    relatedLabHref: '/simulador?cenario=ameaca',
     relatedLabLabel: 'Calibrar Antevisão no Simulador',
     epistemicScope: 'theoretical-framework',
+    implementationStatus: 'theoretical',
+    implementationEvidence: 'docs/research/pmev/enciclopedia/Arco_08_12.md',
   },
   {
     slug: 'arco-09-satelites-epstein-zin-e-renyi',
@@ -181,9 +224,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['Satélites', 'Payout Flat', 'Epstein-Zin', 'Rényi', 'DAGs'],
     formatTags: ['Satélites'],
     estimatedMinutes: 7,
-    relatedLabHref: '/simulador/distorcoes',
+    relatedLabHref: '/simulador/distorcoes?cenario=lama',
     relatedLabLabel: 'Analisar Pressão Extrema de Bolha',
     epistemicScope: 'theoretical-framework',
+    implementationStatus: 'theoretical',
+    implementationEvidence: 'docs/research/pmev/enciclopedia/Arco_09_12.md',
   },
   {
     slug: 'arco-10-reentradas-cones-de-risco-e-deep-cfr',
@@ -197,9 +242,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['Rebuy & Add-on', 'Cones de Risco', 'Multi-way', 'Deep CFR / ReBeL'],
     formatTags: ['Rebuy & Late-Reg'],
     estimatedMinutes: 7,
-    relatedLabHref: '/simulador/gto-cfr',
+    relatedLabHref: '/simulador/gto-cfr?cenario=sniper',
     relatedLabLabel: 'Abrir Laboratório GTO / CFR',
     epistemicScope: 'theoretical-framework',
+    implementationStatus: 'implemented',
+    implementationEvidence: 'frontend/src/components/simulator/solver/nashSolver.ts',
   },
   {
     slug: 'arquitetura-estrategica-arcabouco-pmev',
@@ -213,9 +260,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['6 Camadas', 'H1–H12', 'Aula 1.2', 'PMev-0..PMev-F'],
     formatTags: ['Provas & H1–H12'],
     estimatedMinutes: 16,
-    relatedLabHref: '/simulador/canonico',
+    relatedLabHref: '/simulador/canonico?cenario=chipev',
     relatedLabLabel: 'Testar Heatmap PMev 13×13',
     epistemicScope: 'theoretical-framework',
+    implementationStatus: 'theoretical',
+    implementationEvidence: 'docs/research/pmev/ARQUITETURA_ESTRATEGICA_ARCABOUCO_PMEV.md',
   },
   {
     slug: 'tratado-10-teoremas-pmev',
@@ -229,9 +278,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['10 Teoremas', '4 Camadas Cognitivas', 'Ruína Assimétrica'],
     formatTags: ['Provas & H1–H12'],
     estimatedMinutes: 8,
-    relatedLabHref: '/simulador',
+    relatedLabHref: '/simulador?cenario=icmev-puro',
     relatedLabLabel: 'Validar no Simulador Mestre',
     epistemicScope: 'theoretical-framework',
+    implementationStatus: 'theoretical',
+    implementationEvidence: 'frontend/src/lib/encyclopedia-catalog.ts',
   },
   {
     slug: 'prova-matematica-teto-river',
@@ -245,9 +296,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['Equação de Indiferença', 'Bubble Factor', 'Teto 45%', 'Overbet'],
     formatTags: ['Provas & H1–H12'],
     estimatedMinutes: 8,
-    relatedLabHref: '/simulador/canonico',
+    relatedLabHref: '/simulador/canonico?cenario=paradoxo',
     relatedLabLabel: 'Calcular MDF & Heatmap PMev',
     epistemicScope: 'formal-proof',
+    implementationStatus: 'theoretical',
+    implementationEvidence: 'docs/research/materials/prova_matematica_icm.md',
   },
   {
     slug: 'ledger-evidencia-aula-1-2',
@@ -264,6 +317,8 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     relatedLabHref: '/biblioteca/nos-de-calibragem',
     relatedLabLabel: 'Abrir Nós de Calibração Interativos',
     epistemicScope: 'empirical-contract',
+    implementationStatus: 'empirical-validated',
+    implementationEvidence: 'docs/research/pmev/AULA_1_2_EVIDENCE_LEDGER.md + engine/pmev_aula12_evidence.py',
   },
   {
     slug: 'especificacao-pmev-v0-1',
@@ -277,9 +332,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['Spec v0.1', 'Late Registration', 'H9', 'Unidades'],
     formatTags: ['Rebuy & Late-Reg', 'Provas & H1–H12'],
     estimatedMinutes: 3,
-    relatedLabHref: '/simulador/canonico',
+    relatedLabHref: '/simulador/canonico?cenario=chipev',
     relatedLabLabel: 'Explorar Lab Canônico',
     epistemicScope: 'empirical-contract',
+    implementationStatus: 'implemented',
+    implementationEvidence: 'engine/pmev_spec.py',
   },
   {
     slug: 'protocolo-experimentos-h3-h4-h8',
@@ -293,9 +350,11 @@ export const ENCYCLOPEDIA_CATALOG: readonly EncyclopediaEntry[] = [
     topics: ['H3', 'H4', 'H8', 'Reprodutibilidade SHA-256'],
     formatTags: ['Provas & H1–H12'],
     estimatedMinutes: 3,
-    relatedLabHref: '/templo/analytics',
+    relatedLabHref: '/templo/analytics?cenario=nodelock-b20',
     relatedLabLabel: 'Abrir Panóptico de Telemetria',
     epistemicScope: 'empirical-contract',
+    implementationStatus: 'implemented',
+    implementationEvidence: 'engine/pmev_controlled_experiments.py',
   },
 ];
 

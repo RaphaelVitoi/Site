@@ -6,7 +6,7 @@ import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { SotaMarkdown } from '@/components/ui/layout/SotaMarkdown';
 import TableOfContents from '@/components/ui/layout/TableOfContents';
 import { ROUTES } from '@/constants/routes';
-import { ENCYCLOPEDIA_CATALOG, getEncyclopediaEntry, type EpistemicScope } from '@/lib/encyclopedia-catalog';
+import { ENCYCLOPEDIA_CATALOG, IMPLEMENTATION_SEALS, getEncyclopediaEntry, type EpistemicScope } from '@/lib/encyclopedia-catalog';
 import { loadEncyclopediaDocument } from '@/lib/encyclopedia';
 
 export const dynamicParams = false;
@@ -104,6 +104,22 @@ export default async function EncyclopediaSlugPage({ params }: EncyclopediaSlugP
                 SSOT: {entry.sourceRelPath}
               </span>
             </div>
+          </div>
+
+          {/* Selo de implementacao (7C) - no topo, antes da fronteira epistemologica */}
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+            <span className="text-text-muted inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1">
+              <i className="fa-solid fa-shield-halved text-[10px]" aria-hidden="true" />
+              <span className="font-bold text-white uppercase">
+                {IMPLEMENTATION_SEALS[entry.implementationStatus].label}
+              </span>
+              <span>: {IMPLEMENTATION_SEALS[entry.implementationStatus].hint}</span>
+            </span>
+            {entry.implementationEvidence && (
+              <span className="text-text-dim rounded-full border border-white/10 bg-white/5 px-3 py-1">
+                Evidência: {entry.implementationEvidence}
+              </span>
+            )}
           </div>
 
           {/* Epistemic Scope Notice */}
