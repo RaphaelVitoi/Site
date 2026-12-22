@@ -81,7 +81,7 @@ causal improvement or whole-ecosystem completion.
   agnóstica e mandatória para todos os condutores Tier 3, Tier 2 e Tier 1.
 - **Auditoria e Estado dos Pools de Chaves Multi-Tier:** Inspecione e registre a
   integridade dos pools de chaves OpenRouter dos Tiers 1 a 4
-  (`openrouter_pool_manager.get_telemetry_summary()`) com paridade HKCU/HKLM e
+  (`llm.key_pool.KeyPool.telemetry_overview()`) com paridade HKCU/HKLM e
   scores de saúde na tabela de impacto do Handoff.
 
 ## 3. Persist memory and identity without fabricating provenance
@@ -208,7 +208,7 @@ unmeasured surfaces.
   `scripts/ops/avaliar_impacto_sessao.py`.
 - Pools e Roteamento de Chaves OpenRouter Multi-Tier & Precedência Econômica:
   [`CLAUDE.md`](../../../CLAUDE.md) §§3, 3.1, 7;
-  [`llm/openrouter_pool.py`](../../../llm/openrouter_pool.py),
+  [`llm/key_pool.py`](../../../llm/key_pool.py),
   `scripts/ops/Set-OpenRouterKeyPools.ps1`, prioridade de cotas Pro
   (`Faixa.FLAT_FEE`) no Tier 1 e mitigação ativa de custos de servidores via
   Ollama local (modelos `:cloud` descontinuados em 2026-11-10), llama.cpp

@@ -112,7 +112,7 @@ updated_at: 2026-11-22
 
 > A lista habilitada tem **fonte** em
 > [`../../../nucleo/nucleo_compartilhado.json`](../../../nucleo/nucleo_compartilhado.json);
-> [`../../../config/config.json`](../../../config/config.json) é o **estado
+> `../../../config/config.json` é o **estado
 > aplicado ao host** — destino cujo `plugins` é lido e reescrito por
 > `sincronizar_nucleo.py`, de modo que edição manual ali é sobrescrita. Nunca
 > repetir contagem ou lista ativa como SSOT em prosa.

@@ -68,7 +68,7 @@ O registro padrão-ouro deve operar via STDIO sem expor portas HTTP abertas desn
 
 ## 4. Estrutura Canônica do `tools.yaml`
 
-O arquivo [`C:\Users\rapha\.gemini\config\tools.yaml`](file:///C:/Users/rapha/.gemini/config/tools.yaml) centraliza as conexões:
+O arquivo `C:\Users\rapha\.gemini\config\tools.yaml` centraliza as conexões:
 
 ```yaml
 # ==============================================================================

@@ -18,7 +18,7 @@ metadata:
 > **Coleção Hugging Face:**
 > [huggingface.co/collections/google/timesfm-release](https://huggingface.co/collections/google/timesfm-release-66e4be5fdb56e960c1e482a6)
 > **Módulo Canônico:**
-> [`engine/timesfm_engine.py`](file:///c:/Users/rapha/.gemini/Site/engine/timesfm_engine.py)
+> [`engine/timesfm_engine.py`](../../../engine/timesfm_engine.py)
 
 ---
 

@@ -82,7 +82,7 @@ HAC de 20.000 chars) preservando os fatos caros; detalhe efemero saiu.
 
 ## Cronologia destilada
 
-> Cronologia rotacionada (destilacao 2026-12-21): `archive/obsoletos/agent-memory/tinsel-alpha/` (`MEMORY-2026-12-14-a-18.md`, `MEMORY-2026-12-20.md`)
+> Cronologia rotacionada (destilacao 2026-12-21): `archive/obsoletos/agent-memory/tinsel-alpha/MEMORY-2026-12.md` (rastreado). Snapshots locais adicionais sao gitignored; conteudo preservado no historico em `f1b65afe`.
 
 ### 2026-12-19 - selo de despacho, janela HAC e reconciliacao
 

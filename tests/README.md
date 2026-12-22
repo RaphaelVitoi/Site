@@ -40,4 +40,4 @@
 
 ## 3. Fonte Única da Verdade
 
-- O manifesto versionado vive em: [`tests/TEST_SUITES_MANIFEST.json`](file:///C:/Users/rapha/.gemini/Site/tests/TEST_SUITES_MANIFEST.json)
+- O manifesto versionado vive em: [`tests/TEST_SUITES_MANIFEST.json`](TEST_SUITES_MANIFEST.json)

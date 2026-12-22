@@ -14,7 +14,7 @@ metadata:
 > **Plataforma Web Oficial:** [stitch.withgoogle.com](https://stitch.withgoogle.com/)  
 > **Legado Obsoleto (2026-12-21):** antigo MCP remoto `https://stitch.googleapis.com/mcp` (desabilitado) e `google-jules`.  
 > **Módulo Canônico:** [`engine/stitch_bridge.py`](../../../engine/stitch_bridge.py)  
-> **Relatório Dinâmico:** [`STITCH_REPORT.md`](../../../reports/integrations/STITCH_REPORT.md)  
+> **Relatório Dinâmico:** `reports/integrations/STITCH_REPORT.md` (gerado sob demanda por `scripts/ops/sync_stitch_report.py`)  
 > **Sincronizador Oficial:** [`scripts/ops/sync_stitch_report.py`](../../../scripts/ops/sync_stitch_report.py)  
 > **CLI Operacional:** [`scripts/ops/run_stitch_agent.py`](../../../scripts/ops/run_stitch_agent.py)  
 > **Projeto Vinculado:** `projects/18242753218562483944` (*Nexus PMev & Poker Racional UI*)  

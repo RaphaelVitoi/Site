@@ -20,5 +20,5 @@ governanca.
 - Implementacao, dados e evidencias devem ser lidos de seus arquivos canonicos;
   afirmacoes antigas neste mapa nao certificam estado atual.
 
-O conteudo anterior foi preservado em
-[`.ARQUIVE/contexto-2026-09-22/.claude__CEREBRO.md`](.ARQUIVE/contexto-2026-09-22/.claude__CEREBRO.md).
+O conteudo anterior foi preservado no historico do git (`.ARQUIVE/` foi removido
+do repositorio).

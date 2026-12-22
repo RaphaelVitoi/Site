@@ -62,7 +62,7 @@ C:\Users\rapha\.gemini\Site\tools\hybrid_router\
 ### Opção A: Execução Nativa no Windows (PowerShell 7+)
 
 Graças ao arquivo de configuração persistente
-[`.env`](file:///C:/Users/rapha/.gemini/Site/tools/hybrid_router/.env), não é
+`.env` (veja `.env.example`), não é
 necessário passar flags manuais:
 
 ```powershell

@@ -16,8 +16,8 @@ apoio. O nome do diretorio e convencional e nao altera autoria ou autoridade.
 - Instrucoes consumidas pelo backend: `GOVERNANCA/GLOBAL_INSTRUCTIONS.md`,
   `../CLAUDE.md`, `DEPLOY/MODUS_OPERANDI.md` e
   `DEPLOY/MANUAL_WORKFLOW_AGENTES.md`.
-- Contexto historico substituido: [`.ARQUIVE/`](.ARQUIVE/SUPERSEDED.md)
-  (snapshots datados em `.ARQUIVE/contexto-2026-09-22/`).
+- Contexto historico substituido: `.ARQUIVE/` (removido do repositorio;
+  snapshots datados preservados no historico do git).
 - Estrutura viva: `GOVERNANCA/` (instrucoes e cosmovisao), `ARQUITETURA/`,
   `MATEMATICA/`, `DEPLOY/`, `agents/`, `agent-memory/<agente>/`.
 
