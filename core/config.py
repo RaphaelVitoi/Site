@@ -249,13 +249,7 @@ def _reload_system_config() -> bool:
                 TECHNICAL_AGENTS = tuple(
                     sys_heuristics.get(
                         "technical_agents",
-                        [
-                            "@implementor",
-                            "@verifier",
-                            "@skillmaster",
-                            "@organizador",
-                            "@sequenciador",
-                        ],
+                        ["@virtus", "@chico", "@gemma4"],
                     )
                 )
                 logger.info(

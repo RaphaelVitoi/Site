@@ -21,7 +21,7 @@ log = logging.getLogger("locustfile")
 
 CONTENT_TYPE_JSON = "application/json"
 DO_PS1_FILE = ".\\do.ps1"
-AGENT_DISPATCHER = "@dispatcher"
+AGENT_DISPATCHER = "@virtus"
 
 
 class ApiUser(HttpUser):

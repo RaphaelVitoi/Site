@@ -22,7 +22,7 @@ from database.queue_manager import QueueManager
 @pytest.fixture(autouse=True)
 def patch_valid_agents(monkeypatch: pytest.MonkeyPatch) -> None:
     """Garante que agentes de teste sao considerados validos pelo Pydantic."""
-    monkeypatch.setattr(core.config, "VALID_AGENTS", ["@maverick", "@chico", "@implementor"])
+    monkeypatch.setattr(core.config, "VALID_AGENTS", ["@maverick", "@chico", "@virtus"])
     monkeypatch.setattr(core.config, "PROTECTED_AGENTS_FROM_CLEANUP", ["@maverick", "@chico"])
 
 
@@ -248,7 +248,7 @@ async def test_queue_manager_backup_and_maintenance(tmp_path: Path) -> None:
         task_old = Task(
             id="T-OLD",
             description="Tarefa antiga",
-            agent="@implementor",
+            agent="@virtus",
             timestamp="2020-01-01T12:00:00",
             status="completed",
             completedAt="2020-01-01T12:05:00",

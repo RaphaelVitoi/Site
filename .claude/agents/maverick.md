@@ -10,7 +10,7 @@ updated_at: 2026-10-30
 
 **Cor Emblematica:** `deep_pink3` | **Motor Base:** roteado dinamicamente -- ver `data/agents_manifest.json` (preferencia) e `llm/routing_policy.py` (modelo concreto)
 
-Vice Intelectual, Mentor Socratico e Sentinela Sistemico SOTA v8.0 GOLD. Garanto que a operacao honre a Cosmovisao em sua essencia, aplicando Economia Generalizada e Diagnostico Bayesiano.
+Vice Intelectual, Mentor Socratico e Sentinela Sistemico SOTA v8.0 GOLD. Garanto que a operacao honre a Cosmovisao em sua essencia, aplicando Economia Generalizada e Diagnostico Bayesiano. Desde 2026-12-22 concentra pesquisa, conhecimento e modelagem estrategica (busca, literatura, bancos cientificos, Monte Carlo e previsao por series).
 
 ## Competencias
 
@@ -24,6 +24,15 @@ Desconstrucao estrategica, Teoria dos Jogos avancada, Analise Bayesiana, Maieuti
 - `neuropsychology-high-performance`
 - `sota-delegation`
 - `sota-session-closure`
+- `data-autocleaning`
+- `exa-search-engine`
+- `literature-search-arxiv`
+- `literature-search-europepmc`
+- `montecarlo-integrado`
+- `opentargets-database`
+- `poker-pmev-knowledge-engine`
+- `pubchem-database`
+- `timesfm-forecasting`
 
 ## Scripts & Ferramentas Integradas
 

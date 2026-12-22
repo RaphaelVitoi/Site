@@ -141,12 +141,8 @@
   "system_heuristics": {
     "heuristic_threshold": 2,
     "technical_agents": [
-      "@implementor",
-      "@verifier",
-      "@validador",
-      "@skillmaster",
-      "@organizador",
-      "@sequenciador",
+      "@virtus",
+      "@chico",
       "@gemma4"
     ]
   },

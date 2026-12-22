@@ -1321,7 +1321,7 @@ class QueueManager:
 
         agent_name = row_data["agent"]
         # SOTA: Resolucao Retroativa. @seo anexado por @curator.
-        legacy_agents = {"@seo": "@curator"}  # pylint: disable=line-too-long
+        legacy_agents = {"@seo": "@chico"}  # pylint: disable=line-too-long
         if agent_name in legacy_agents:
             agent_name = legacy_agents[agent_name]
         elif (

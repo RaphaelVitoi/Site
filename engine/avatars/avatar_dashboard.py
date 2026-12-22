@@ -239,7 +239,7 @@ def get_db_snapshot() -> dict:
             snap["forecast_tasks"].append(
                 {
                     "id": "FORECAST-OPS-MONTHLY-AUDIT",
-                    "agent": "@auditor",
+                    "agent": "@chico",
                     "description": "Auditoria Mensal Periodica de Modus Operandi e Roteamento",
                     "priority": "normal",
                     "estimated_start": "01 do proximo mes (09:00)",

@@ -56,7 +56,7 @@ async def test_queue_acid_concurrent_insertions(temp_queue_manager: QueueManager
             id=task_id,
             description=f"Concurrent stress task payload #{idx}",
             status="pending",
-            agent="@implementor",
+            agent="@virtus",
             timestamp=datetime.now(UTC).isoformat(),
             metadata={"priority": priority, "idx": idx},
         )
@@ -82,7 +82,7 @@ async def test_queue_priority_ordering_under_concurrency(temp_queue_manager: Que
         id=f"T-LOW-{uid}",
         description="Low",
         status="pending",
-        agent="@implementor",
+        agent="@virtus",
         timestamp=now,
         metadata={"priority": "low"},
     )
@@ -90,7 +90,7 @@ async def test_queue_priority_ordering_under_concurrency(temp_queue_manager: Que
         id=f"T-MED-{uid}",
         description="Med",
         status="pending",
-        agent="@implementor",
+        agent="@virtus",
         timestamp=now,
         metadata={"priority": "medium"},
     )
@@ -98,7 +98,7 @@ async def test_queue_priority_ordering_under_concurrency(temp_queue_manager: Que
         id=f"T-HIGH-{uid}",
         description="High",
         status="pending",
-        agent="@implementor",
+        agent="@virtus",
         timestamp=now,
         metadata={"priority": "high"},
     )
@@ -106,7 +106,7 @@ async def test_queue_priority_ordering_under_concurrency(temp_queue_manager: Que
         id=f"T-CRIT-{uid}",
         description="Crit",
         status="pending",
-        agent="@implementor",
+        agent="@virtus",
         timestamp=now,
         metadata={"priority": "critical"},
     )
@@ -131,7 +131,7 @@ async def test_queue_auto_heal_stalled_tasks(temp_queue_manager: QueueManager):
         id=f"T-STALLED-{uid}",
         description="Task travada",
         status="running",
-        agent="@implementor",
+        agent="@virtus",
         timestamp="2026-01-01T00:00:00+00:00",
         metadata={"retry_count": 0},
     )
@@ -156,7 +156,7 @@ async def test_queue_anti_starvation_promotion(temp_queue_manager: QueueManager)
         id=f"T-STARVED-{uid}",
         description="Task antiga",
         status="pending",
-        agent="@implementor",
+        agent="@virtus",
         timestamp="2026-01-01T00:00:00+00:00",
         metadata={"priority": "low"},
     )
@@ -178,7 +178,7 @@ async def test_queue_memory_db_initializa_sem_exigir_wal():
         id=f"T-MEM-{uuid.uuid4().hex[:8]}",
         description="Memory DB task",
         status="pending",
-        agent="@verifier",
+        agent="@chico",
         timestamp=datetime.now(UTC).isoformat(),
     )
     await qm.add_task(task)

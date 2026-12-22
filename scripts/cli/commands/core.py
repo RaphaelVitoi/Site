@@ -34,10 +34,10 @@ import scripts.cli.nexus as _nx
 async def add_task(
     description: list[str] = typer.Argument(..., help="Descricao bruta da tarefa a ser executada pela malha."),
     agent: str = typer.Option(
-        "@dispatcher",
+        "@virtus",
         "--agent",
         "-a",
-        help="Roteamento explicito (ex: @chico, @implementor)",
+        help="Roteamento explicito (ex: @chico, @virtus)",
     ),
     cortex_override: bool = typer.Option(
         False,

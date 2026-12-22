@@ -71,7 +71,7 @@ def rag():
 def corpus() -> list[str]:
     """Documentos reais do repositorio, nao texto sintetico."""
     alvos = sorted((RAIZ / ".claude" / "agent-memory").glob("*/MEMORY.md"))
-    alvos += sorted((RAIZ / "reports").glob("*.md"))[:12]
+    alvos += sorted((RAIZ / "reports").glob("*.md"))[:16]
     textos = [f.read_text(encoding="utf-8", errors="ignore") for f in alvos]
     assert len(textos) >= 20, f"corpus de teste degradou: so {len(textos)} arquivos"
     return textos

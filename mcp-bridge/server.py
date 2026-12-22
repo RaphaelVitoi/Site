@@ -61,7 +61,7 @@ def descricao_vira_parametro(description: str) -> bool:
 
 
 @mcp.tool()
-def execute_sota_task(description: str, agent: str = "@dispatcher") -> str:
+def execute_sota_task(description: str, agent: str = "@virtus") -> str:
     """Executa uma tarefa atraves do engine SOTA Task Executor."""
     # SOTA Guard: Blindagem contra Argument Injection no PowerShell
     if not re.match(r"^@[a-zA-Z0-9_-]+$", agent):

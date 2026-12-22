@@ -225,7 +225,7 @@ def collect_telemetry() -> dict:
                 last_5_tasks.append(
                     {
                         "id": t_dict.get("id"),
-                        "agent": t_dict.get("agent", "@dispatcher"),
+                        "agent": t_dict.get("agent", "@virtus"),
                         "description": (t_dict.get("description") or "")[:55].replace("\n", " "),
                         "raw_status": t_dict["status"],
                         "status_code": status_code,
@@ -250,7 +250,7 @@ def collect_telemetry() -> dict:
                 forecast_tasks.append(
                     {
                         "id": t_dict.get("id"),
-                        "agent": t_dict.get("agent", "@dispatcher"),
+                        "agent": t_dict.get("agent", "@virtus"),
                         "description": (t_dict.get("description") or "")[:50].replace("\n", " "),
                         "priority": t_dict.get("priority", "normal"),
                         "estimated_start": "Proximo no pipeline",
@@ -266,7 +266,7 @@ def collect_telemetry() -> dict:
         forecast_tasks.append(
             {
                 "id": "FORECAST-OPS-MONTHLY-AUDIT",
-                "agent": "@auditor",
+                "agent": "@chico",
                 "description": "Auditoria Mensal Periodica de Modus Operandi e Roteamento",
                 "priority": "normal",
                 "estimated_start": "01 do proximo mes (09:00)",

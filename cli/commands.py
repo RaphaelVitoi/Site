@@ -511,7 +511,7 @@ async def _test_single_gemini_key(
             error_class=err_class,
             error_detail=err_detail,
             model=model,
-            agent="@auditor",
+            agent="@chico",
             task_id="GEMINI-HEALTH",
         )
         recent = await manager.get_key_recent_stats("gemini", key_hash, window_minutes=window_minutes)

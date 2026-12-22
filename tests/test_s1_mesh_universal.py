@@ -27,7 +27,7 @@ def test_ingress_fast_path_s1_pre_filtra_tarefas_triviais() -> None:
     t_sem_dep = Task(
         id="task_trivial_1",
         description="Verificar status basico",
-        agent="@implementor",
+        agent="@virtus",
         status="pending",
         timestamp=now_iso,
         metadata={"priority": "high", "depends_on": []},
@@ -35,7 +35,7 @@ def test_ingress_fast_path_s1_pre_filtra_tarefas_triviais() -> None:
     t_com_dep = Task(
         id="task_bloqueada",
         description="Processar analise complexa",
-        agent="@implementor",
+        agent="@virtus",
         status="pending",
         timestamp=now_iso,
         metadata={"priority": "critical", "depends_on": ["task_externa_pendente"]},
