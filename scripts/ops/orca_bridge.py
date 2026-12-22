@@ -677,6 +677,50 @@ def _release_dispatch_lease(
     return None
 
 
+def _lavrar_rl_do_despacho(
+    *,
+    recipient: str,
+    request_id: str,
+    tier: str,
+    origin_conductor: str,
+    eta_s: float | None,
+    actual_s: float,
+    parsed_response: dict[str, Any] | None,
+    validation_errors: list[str],
+    ledger_path: Path = orca_rl.DEFAULT_RL_LEDGER,
+) -> dict[str, Any] | None:
+    """Lavra o evento RL do hop REAL ao fim do despacho; idempotente por request_id.
+
+    Antes disso o `actual_s` só existia se alguém fechasse o hop a mao com
+    `rl-record`, e o lote recente do ledger ficou inteiro nulo. Aqui a duração e
+    medida no instante do fecho (nunca backfill tardio inflado), o `eta_s` vem
+    do despacho e o request_id impede dupla lavra se o bot também registrar.
+    Falha de telemetria nunca derruba o despacho.
+    """
+    try:
+        if any(evento.get("request_id") == request_id for evento in orca_rl.load_rl_events(ledger_path)):
+            return None
+        contrato = parsed_response or {}
+        verdict = str(contrato.get("verdict") or "") if not validation_errors else ""
+        sinal = orca_rl.RLSignalInput(
+            bot=recipient,
+            request_id=request_id,
+            tier=tier,
+            verdict=verdict if verdict in {"pass", "fail", "blocked", "info"} else "info",
+            origin_conductor=origin_conductor,
+            eta_s=eta_s,
+            eta_source="executor_declared" if eta_s is not None else None,
+            actual_s=actual_s,
+            evidence_count=len(contrato.get("evidence") or []),
+            contract_valid=not validation_errors,
+            devolutorio_present=bool(contrato.get("devolutorio")),
+            task_kind="dispatch",
+        )
+        return orca_rl.record_rl_event(sinal, ledger_path=ledger_path)
+    except (OSError, ValueError):
+        return None
+
+
 def _resolve_msg_type(request: DispatchRequest, tier: str) -> str:
     if request.msg_type:
         return request.msg_type
@@ -828,6 +872,18 @@ def dispatch_to_bot(
             if not envelope["read_only"] and not req.dry_run:
                 # Hop encerrado: o lease nao pode continuar bloqueando a fila.
                 _release_dispatch_lease(wt_resolved, resolved_owner, envelope["request_id"], req.leases_path)
+            if reply_received and not req.dry_run:
+                # Sinal RL do hop medido no fecho, nao em backfill tardio.
+                _lavrar_rl_do_despacho(
+                    recipient=recipient,
+                    request_id=envelope["request_id"],
+                    tier=tier,
+                    origin_conductor=req.origin_conductor,
+                    eta_s=req.eta_s,
+                    actual_s=round(time.monotonic() - t0, 2),
+                    parsed_response=parsed_response,
+                    validation_errors=validation_errors,
+                )
 
     return {
         "ok": bool(message_id)

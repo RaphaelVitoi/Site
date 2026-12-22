@@ -405,6 +405,34 @@ def test_mailbox_recusa_eta_invalido_antes_de_trava_e_lease(monkeypatch: pytest.
         )
 
 
+def test_despacho_lavra_rl_do_hop_com_eta_e_sem_duplicar(tmp_path: Path) -> None:
+    """O hop real vira evento com actual_s medido e eta herdado; request repetido nao duplica."""
+    ledger = tmp_path / "rl.jsonl"
+    resposta = {"verdict": "pass", "evidence": ["a", "b"], "devolutorio": {"aprendizado": "x"}}
+
+    def _lavrar(destino: Path) -> dict[str, object] | None:
+        return orca_bridge._lavrar_rl_do_despacho(
+            recipient="bot:Virtus",
+            request_id="req_hop1234567",
+            tier="L2",
+            origin_conductor="opencode",
+            eta_s=90.0,
+            actual_s=61.5,
+            parsed_response=resposta,
+            validation_errors=[],
+            ledger_path=destino,
+        )
+
+    gravado = _lavrar(ledger)
+    assert gravado is not None
+    assert (gravado["eta_s"], gravado["eta_source"], gravado["actual_s"]) == (90.0, "executor_declared", 61.5)
+    dimensoes = gravado["dimensions"]
+    assert isinstance(dimensoes, dict)
+    assert dimensoes["eta_calibration"] > 0
+    assert _lavrar(ledger) is None
+    assert len(orca_rl.load_rl_events(ledger)) == 1
+
+
 def test_rl_record_herda_eta_do_selo_sem_sobrescrever_o_explicito(monkeypatch: pytest.MonkeyPatch) -> None:
     """Heranca so quando o fechamento nao declara; o estimate herdado e do executor."""
     import argparse  # noqa: PLC0415
