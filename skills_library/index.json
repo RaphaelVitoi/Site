@@ -399,6 +399,27 @@
       ],
       "token_estimate": 4499
     },
+    "orca-sprint-scout": {
+      "domain": "governance-and-handoff",
+      "scope": "local",
+      "source_path": ".agents/skills/orca-sprint-scout/SKILL.md",
+      "summary": "Fan out up to 4 read-only explore subagents for sprint reconnaissance, consolidate addressed evidence, and hand off to the Ars gate.",
+      "keywords": {
+        "sprint scout": 5,
+        "subagentes": 5,
+        "explore": 4,
+        "read-only": 4,
+        "reconhecimento": 4,
+        "fan-out": 3,
+        "scout": 3,
+        "hy4": 3
+      },
+      "explicit_aliases": [
+        "orca-sprint-scout"
+      ],
+      "cookbooks": [],
+      "token_estimate": 1620
+    },
     "marionetista": {
       "domain": "governance-and-handoff",
       "scope": "local",
@@ -740,10 +761,10 @@
     }
   },
   "stats": {
-    "local_skill_count": 17,
+    "local_skill_count": 18,
     "harness_skill_count": 3,
     "domain_count": 6,
     "cookbook_count": 6,
-    "full_library_tokens": 37558
+    "full_library_tokens": 39178
   }
 }

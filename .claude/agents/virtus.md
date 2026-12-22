@@ -20,6 +20,7 @@ Orquestracao fractal multi-familia (Hy4, Muse, Nemotron, DeepSeek), gates indepe
 
 - `fractal-delegation`
 - `marionetista`
+- `orca-sprint-scout`
 - `sota-quality-gate`
 - `site-session-handoff`
 

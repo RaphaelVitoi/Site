@@ -93,6 +93,20 @@ def test_despacho_sem_actual_s_entre_lavras_continua_bloqueando(tmp_path: Path) 
     assert any(r.startswith("orca_rl_incomplete") for r in rel["reasons"]), rel["reasons"]
 
 
+def test_recorte_por_bot_nomeia_quem_alimenta_o_sinal(tmp_path: Path) -> None:
+    """A janela global esconde bot ocioso; o recorte por bot o nomeia."""
+    _ledger(
+        tmp_path,
+        [{"bot": "Ars", "actual_s": 10.0}] * 6
+        + [{"bot": "Virtus", "actual_s": None, "actual_unknown_reason": "pending_close"}] * 4,
+    )
+    rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True)
+    por_bot = rel["orca_rl_ledger"]["por_bot"]
+    assert por_bot["Ars"] == {"n": 6, "valid": 6, "null_rate": 0.0}
+    assert por_bot["Virtus"] == {"n": 4, "valid": 0, "null_rate": 1.0}
+    assert not rel["passed"]  # 6 validos < minimo 10
+
+
 def test_janela_curta_exige_o_minimo_de_validos(tmp_path: Path) -> None:
     _ledger(tmp_path, [{"actual_s": 12.0}] * (ciclo.ORCA_RL_MIN_VALID_N - 1))
     rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True)

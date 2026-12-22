@@ -435,7 +435,7 @@
     "primary_model": "gemini-3.5-flash-lite",
     "skills": [
       "fractal-delegation",
-      "marionetista",
+      "marionetista", "orca-sprint-scout",
       "sota-quality-gate",
       "site-session-handoff"
     ],

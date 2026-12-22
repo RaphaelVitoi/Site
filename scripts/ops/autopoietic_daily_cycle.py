@@ -164,6 +164,17 @@ def _evaluate_orca_rl_ledger(root: Path, reasons: list[str]) -> dict[str, Any]:
     valid = sum(1 for rec in janela if rec.get("actual_s") is not None)
     lavra_manual = sum(1 for rec in registros[-ORCA_RL_JANELA_RECENTE:] if _is_lavra_manual(rec))
     null_rate = round((medidos - valid) / medidos, 4) if medidos > 0 else None
+    # Um bot sem evento ha dias nao aparece na janela global: o recorte por bot
+    # nomeia quem alimenta e quem nao alimenta o sinal de calibracao.
+    por_bot: dict[str, dict[str, Any]] = {}
+    for rec in janela:
+        nome = str(rec.get("bot") or "desconhecido")
+        stats_bot = por_bot.setdefault(nome, {"n": 0, "valid": 0})
+        stats_bot["n"] += 1
+        if rec.get("actual_s") is not None:
+            stats_bot["valid"] += 1
+    for stats_bot in por_bot.values():
+        stats_bot["null_rate"] = round((stats_bot["n"] - stats_bot["valid"]) / stats_bot["n"], 4)
     rl_stats.update(
         {
             "total": len(linhas[-ORCA_RL_JANELA_RECENTE:]),
@@ -171,6 +182,7 @@ def _evaluate_orca_rl_ledger(root: Path, reasons: list[str]) -> dict[str, Any]:
             "null_rate": null_rate,
             "medidos": medidos,
             "lavra_manual": lavra_manual,
+            "por_bot": dict(sorted(por_bot.items())),
             "ledger_total": len(linhas),
             "ledger_valid": _count_valid_rl_records(linhas),
         }
