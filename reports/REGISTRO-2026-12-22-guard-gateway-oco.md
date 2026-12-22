@@ -38,8 +38,9 @@ verificado:
     icm_skills_index respondeu."
   - "guard_gateway_oco.py read-only executado: 7 servidores, 95 tools, 0 ocos, 0
     inacessiveis (exit 0)."
-  - "pytest tests/test_guard_gateway_oco.py: 4 passed; ruff check/format e
-    pyright limpos; rastro JSONL por execucao coberto por teste."
+  - "pytest tests/test_guard_gateway_oco.py: 8 passed (SSE multi-evento, capability
+    ausente nao e oco, recusa sem gateway vivo, ordem /End->/Run, rastro JSONL);
+    tests/test_orca_rl.py 35 passed; ruff check/format e pyright limpos."
 nao_verificado:
   - "Caminho de reparo real (--reparar com servidor oco) nao exercitado
     end-to-end: o gateway esta saudavel desde o restart; a logica pura e coberta
@@ -66,13 +67,17 @@ mas a instância filha devolvia `tools/list` vazio e todo `tools/call` voltava
 
 `scripts/ops/guard_gateway_oco.py` sonda cada servidor do gateway (`initialize`
 → `notifications/initialized` → `tools/list` → `DELETE` da sessão) e classifica
-`ok`, `oco` (0 tools) ou `inacessivel`. Com `--reparar` ele reinicia a tarefa
-`SOTA_Shared_MCP_Gateway` **apenas** quando:
+`ok`, `oco` (declara a capability `tools` e nao lista nenhuma) ou `inacessivel`
+-- servidor de resources/prompts apenas e `ok`. O parser SSE casa a resposta
+pelo `id` pedido e ignora keep-alive. Com `--reparar` ele reinicia a tarefa
+`SOTA_Shared_MCP_Gateway` pelo proprio agendador (`/End` -> espera a porta
+fechar -> `/Run` -> aquecimento de 8 s) **apenas** quando:
 
 - há servidor oco, e
 - o gateway responde ao `/status` e nenhum servidor está inacessível, e
-- passou mais de 1 hora desde o último reparo
-  (`data/hm2/orca_gateway_guard.json`).
+- passou mais de 1 hora desde a última TENTATIVA de reparo
+  (`data/hm2/orca_gateway_guard.json`) -- falha de reparo também resfria, para
+  não virar loop de reinício.
 
 Servidores em quarentena declarada pelo núcleo são ignorados. Estado e resumo
 ficam em `data/hm2/` (ignorado pelo git); o relatório por servidor sai em stdout

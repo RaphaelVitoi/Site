@@ -45,6 +45,7 @@ TAREFA = "SOTA_Shared_MCP_Gateway"
 INTERVALO_REPARO_S = 3600
 ESPERA_REINICIO_S = 90
 TIMEOUT_S = 10
+AQUECIMENTO_S = 8
 
 
 def _gateway() -> tuple[str, int]:
@@ -60,26 +61,53 @@ def servidores_do_gateway(host: str, porta: int) -> list[str]:
     return sorted(status.get("server_instances") or {})
 
 
-def _post(url: str, corpo: dict[str, Any], cabecalhos: dict[str, str]) -> tuple[dict[str, Any], dict[str, str]]:
+def _mensagens(texto: str) -> list[dict[str, Any]]:
+    """Objetos JSON-RPC de um corpo JSON ou stream SSE: ignora keep-alive e linha ilegivel."""
+    mensagens: list[dict[str, Any]] = []
+    for linha in texto.splitlines():
+        if not linha.startswith("data:"):
+            continue
+        bruto = linha[5:].strip()
+        if not bruto:
+            continue
+        try:
+            item = json.loads(bruto)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(item, dict):
+            mensagens.append(item)
+    if not mensagens and texto.strip():
+        unico = json.loads(texto)
+        if isinstance(unico, dict):
+            mensagens.append(unico)
+    return mensagens
+
+
+def _resposta(texto: str, alvo_id: int | None = None) -> dict[str, Any]:
+    """Mensagem do `alvo_id` (ou a ultima recebida) -- nunca um evento intermediario."""
+    mensagens = _mensagens(texto)
+    if alvo_id is not None:
+        for item in reversed(mensagens):
+            if item.get("id") == alvo_id:
+                return item
+    return mensagens[-1] if mensagens else {}
+
+
+def _post(
+    url: str, corpo: dict[str, Any], cabecalhos: dict[str, str], *, alvo_id: int | None = None
+) -> tuple[dict[str, Any], dict[str, str]]:
     pedido = urllib.request.Request(  # noqa: S310 - url montada a partir do nucleo (loopback)  # Record-Id: registro-2026-12-22-guard-gateway-oco
         url, data=json.dumps(corpo).encode(), method="POST", headers=cabecalhos
     )
     with urllib.request.urlopen(pedido, timeout=TIMEOUT_S) as r:  # noqa: S310  # Record-Id: registro-2026-12-22-guard-gateway-oco
-        texto = r.read().decode("utf-8", "replace")
-        dados: dict[str, Any] = {}
-        for linha in texto.splitlines():
-            if linha.startswith("data:"):
-                dados = json.loads(linha[5:].strip())
-        if not dados and texto.strip():
-            dados = json.loads(texto)
-        return dados, dict(r.headers)
+        return _resposta(r.read().decode("utf-8", "replace"), alvo_id), dict(r.headers)
 
 
 def sondar_servidor(url: str) -> dict[str, Any]:
     """`tools/list` de um servidor do gateway: {estado: ok|oco|inacessivel, tools, erro}."""
     base = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
     try:
-        _, cab = _post(
+        init, cab = _post(
             url,
             {
                 "jsonrpc": "2.0",
@@ -92,12 +120,14 @@ def sondar_servidor(url: str) -> dict[str, Any]:
                 },
             },
             base,
+            alvo_id=1,
         )
+        declaradas = (init.get("result") or {}).get("capabilities") or {}
         sessao = next((v for k, v in cab.items() if k.lower() == "mcp-session-id"), None)
         if sessao:
             base["Mcp-Session-Id"] = sessao
         _post(url, {"jsonrpc": "2.0", "method": "notifications/initialized"}, base)
-        resposta, _ = _post(url, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, base)
+        resposta, _ = _post(url, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, base, alvo_id=2)
     except (urllib.error.URLError, OSError, ValueError, json.JSONDecodeError) as erro:
         return {"estado": "inacessivel", "tools": 0, "erro": f"{type(erro).__name__}: {erro}"[:160]}
     finally:
@@ -111,7 +141,11 @@ def sondar_servidor(url: str) -> dict[str, Any]:
         return {"estado": "inacessivel", "tools": 0, "erro": f"rpc: {str(resposta['error'])[:150]}"}
     tools = resposta.get("result", {}).get("tools") or []
     if not tools:
-        return {"estado": "oco", "tools": 0, "erro": "tools/list vazio"}
+        # Servidor que NAO declara a capability de tools e legitimo sem elas;
+        # instancia oca declara `tools` e nao lista nenhuma.
+        if "tools" not in declaradas:
+            return {"estado": "ok", "tools": 0, "erro": None}
+        return {"estado": "oco", "tools": 0, "erro": "tools/list vazio com capability declarada"}
     return {"estado": "ok", "tools": len(tools), "erro": None}
 
 
@@ -166,37 +200,51 @@ def registrar_execucao(entrada: dict[str, Any], *, log_path: pathlib.Path | None
     return destino
 
 
-def _pid_da_porta(porta: int) -> int | None:
-    import psutil  # noqa: PLC0415 - so o caminho de reparo precisa
-
-    for conexao in psutil.net_connections(kind="tcp"):
-        if tuple(conexao.laddr)[1] == porta and conexao.status == psutil.CONN_LISTEN:
-            return conexao.pid
-    return None
-
-
-def reparar(host: str, porta: int) -> dict[str, Any]:
-    """Reinicia a tarefa agendada do gateway e espera a porta voltar a escutar."""
-    pid = _pid_da_porta(porta)
-    if pid is None:
-        return {"ok": False, "erro": f"nenhum processo escutando em {porta}"}
-    import psutil  # noqa: PLC0415
-
-    processo = psutil.Process(pid)
-    processo.kill()
+def _escutando(host: str, porta: int) -> bool:
     try:
-        processo.wait(timeout=15)
-    except psutil.TimeoutExpired:
-        return {"ok": False, "erro": f"processo {pid} nao terminou em 15s"}
-    subprocess.run(["schtasks", "/Run", "/TN", TAREFA], check=True, capture_output=True)  # noqa: S603,S607  # Record-Id: registro-2026-12-22-guard-gateway-oco
+        servidores_do_gateway(host, porta)
+    except (urllib.error.URLError, OSError):
+        return False
+    return True
+
+
+def _schtasks(*argumentos: str, timeout: float = 30) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603,S607  # Record-Id: registro-2026-12-22-guard-gateway-oco
+        ["schtasks", *argumentos], capture_output=True, text=True, timeout=timeout
+    )
+
+
+def reparar(
+    host: str,
+    porta: int,
+    *,
+    espera_s: float = ESPERA_REINICIO_S,
+    aquecimento_s: float = AQUECIMENTO_S,
+) -> dict[str, Any]:
+    """Reinicia a tarefa agendada do gateway pelo proprio agendador e espera a porta voltar.
+
+    A ordem e /End -> esperar a porta fechar -> /Run: se o /End falhar, nada foi
+    derrubado; nunca existe a janela "gateway morto sem restauracao".
+    """
+    if not _escutando(host, porta):
+        return {"ok": False, "erro": f"gateway nao responde em {porta}; nao reiniciar as cegas"}
+    _schtasks("/End", "/TN", TAREFA)
+    limite = time.monotonic() + 20
+    while _escutando(host, porta) and time.monotonic() < limite:
+        time.sleep(1)
+    if _escutando(host, porta):
+        return {"ok": False, "erro": "porta continua escutando apos schtasks /End"}
     inicio = time.monotonic()
-    while time.monotonic() - inicio < ESPERA_REINICIO_S:
-        try:
-            servidores_do_gateway(host, porta)
-            return {"ok": True, "pid_antigo": pid, "espera_s": round(time.monotonic() - inicio, 1)}
-        except (urllib.error.URLError, OSError):
-            time.sleep(2)
-    return {"ok": False, "erro": f"porta {porta} nao voltou em {ESPERA_REINICIO_S}s", "pid_antigo": pid}
+    run = _schtasks("/Run", "/TN", TAREFA)
+    if run.returncode != 0:
+        return {"ok": False, "erro": f"schtasks /Run falhou: {(run.stderr or run.stdout).strip()[:150]}"}
+    while time.monotonic() - inicio < espera_s:
+        if _escutando(host, porta):
+            # /status responde antes dos servidores filhos ficarem prontos.
+            time.sleep(aquecimento_s)
+            return {"ok": True, "espera_s": round(time.monotonic() - inicio, 1)}
+        time.sleep(2)
+    return {"ok": False, "erro": f"porta {porta} nao voltou em {espera_s}s"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -226,11 +274,16 @@ def main(argv: list[str] | None = None) -> int:
     reparar_agora, motivo = deve_reparar(resumo, ultimo, agora)
     resultado: dict[str, Any] | None = None
     if args.reparar and reparar_agora:
-        resultado = reparar(host, porta)
+        # Cooldown por TENTATIVA: reparo que falha nao pode virar loop de reinicio.
+        estado["ultimo_reparo_epoch"] = agora
+        estado["ultimo_reparo_em"] = datetime.now(UTC).isoformat(timespec="seconds")
+        estado["ultimo_motivo"] = motivo
+        try:
+            resultado = reparar(host, porta)
+        except Exception as erro:  # noqa: BLE001 - nunca morrer com o gateway ja reiniciado
+            resultado = {"ok": False, "erro": f"{type(erro).__name__}: {erro}"}
+        estado["ultimo_resultado_reparo"] = resultado
         if resultado["ok"]:
-            estado["ultimo_reparo_epoch"] = agora
-            estado["ultimo_reparo_em"] = datetime.now(UTC).isoformat(timespec="seconds")
-            estado["ultimo_motivo"] = motivo
             relatorio = {nome: sondar_servidor(f"http://{host}:{porta}/servers/{nome}/mcp") for nome in servidores}
             resumo = classificar(relatorio, quarentenados)
     estado["ultima_sondagem_em"] = datetime.now(UTC).isoformat(timespec="seconds")

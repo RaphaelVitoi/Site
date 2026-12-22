@@ -378,6 +378,19 @@ def test_selo_guarda_o_eta_declarado_e_o_primeiro_vence(tmp_path: Path) -> None:
     assert orca_rl.eta_at_dispatch("req_eta01", path=tmp_path / "nao_existe.jsonl") is None
 
 
+@pytest.mark.parametrize(
+    ("eta", "invalido"), [(None, False), (0.0, False), (120.5, False), (-1.0, True), (float("nan"), True)]
+)
+def test_eta_invalido_e_a_mesma_regra_no_despacho_e_no_fechamento(eta: float | None, invalido: bool) -> None:
+    assert (orca_bridge._eta_invalido(eta) is not None) is invalido
+
+
+def test_despacho_recusa_eta_invalido_antes_de_qualquer_efeito() -> None:
+    """Sem a validacao antecipada, o selo guardaria o valor e so o rl-record quebraria."""
+    with pytest.raises(ValueError, match="eta-s"):
+        orca_bridge.dispatch_to_bot("bot:Fio", "L1", "assunto", "tarefa", orca_bridge.DispatchRequest(eta_s=-1.0))
+
+
 def test_rl_record_herda_eta_do_selo_sem_sobrescrever_o_explicito(monkeypatch: pytest.MonkeyPatch) -> None:
     """Heranca so quando o fechamento nao declara; o estimate herdado e do executor."""
     import argparse  # noqa: PLC0415

@@ -766,6 +766,10 @@ def dispatch_to_bot(
 ) -> dict[str, Any]:
     """Despacha via terminal efemero proprio; fecha no `finally`, exceto com reply pendente apos `wait_seconds` (fica aberto p/ coleta via inbox do handle)."""
     req = request or DispatchRequest()
+    # O estimate entra no selo: invalido aqui so quebraria o rl-record depois.
+    erro_eta = _eta_invalido(req.eta_s)
+    if erro_eta:
+        raise ValueError(erro_eta)
     t0 = time.monotonic()
     wt_resolved = Path(req.worktree_path or REPO_ROOT).resolve()
     wt = wt_resolved.as_posix()
@@ -2013,11 +2017,19 @@ def _run_rl_record(args: argparse.Namespace) -> int:
     return _emit(out, True)
 
 
-def _validate_eta_args(args: argparse.Namespace) -> str | None:
-    if args.eta_s is None:
+def _eta_invalido(eta_s: float | None) -> str | None:
+    """Motivo da recusa de um `eta_s`, ou None se valido -- mesma regra no despacho e no fechamento."""
+    if eta_s is None:
         return None
-    if not math.isfinite(args.eta_s) or args.eta_s < 0:
+    if not math.isfinite(eta_s) or eta_s < 0:
         return "--eta-s deve ser um numero finito nao negativo"
+    return None
+
+
+def _validate_eta_args(args: argparse.Namespace) -> str | None:
+    erro = _eta_invalido(args.eta_s)
+    if erro or args.eta_s is None:
+        return erro
     if args.eta_source is None:
         return "--eta-source e obrigatorio quando --eta-s e informado"
     return None
