@@ -140,3 +140,4 @@ HAC de 20.000 chars) preservando os fatos caros; detalhe efemero saiu.
   record_gate aprova com o lote. Fatias 2+ (ATUALIZAR 74, ARQUIVAR restantes,
   índices) e revitalização editorial dos 4+ docs seguem como missões separadas
   sob clearance por fatia (dono Virtus).
+- 2026-12-22 SILENCIO: 'nada aconteceu' e 'aconteceu e ninguem viu' sao o mesmo objeto epistemico, nao o mesmo estado; sem rastro decide-se sobre o identico. Rastro torna a distincao observavel; ausencia de evidencia nao e aprovacao.

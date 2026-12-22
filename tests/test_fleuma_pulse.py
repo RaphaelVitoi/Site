@@ -179,6 +179,112 @@ async def test_pulse_proof_failure_rolls_back(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
+async def test_pulse_repara_incisao_com_prova_vermelha(tmp_path: Path) -> None:
+    """Prova vermelha volta ao Cauter com o erro real; a 2a incisao fecha verde."""
+    repo = _make_repo(tmp_path)
+    tentativas = {"n": 0}
+
+    def cauter(prompt: str) -> str:
+        tentativas["n"] += 1
+        if tentativas["n"] == 1:
+            return json.dumps(
+                {
+                    "edits": [{"arquivo": "mod.py", "search": "    return a - b", "replace": "    return a * b"}],
+                    "resumo": "errado",
+                }
+            )
+        assert "FALHOU na tentativa anterior" in prompt
+        assert "    return a * b" in prompt  # o conteudo ja editado e o insumo
+        return json.dumps(
+            {
+                "edits": [{"arquivo": "mod.py", "search": "    return a * b", "replace": "    return a + b"}],
+                "resumo": "corrigido",
+            }
+        )
+
+    respostas = _responses()
+    respostas["cauter"] = cauter
+    result = await run_pulse(_contract(repo), FakeClient(respostas))
+    assert result.verdict == VERDICT_SUCESSO
+    assert result.changed_files == ["mod.py"]
+    assert result.rolled_back is False
+    assert (repo / "mod.py").read_text(encoding="utf-8") == "def soma(a, b):\n    return a + b\n"
+    assert tentativas["n"] == 2
+
+
+@pytest.mark.asyncio
+async def test_pulse_reparo_esgotado_reverte(tmp_path: Path) -> None:
+    """Duas incisões erradas: o reparo esgota e o rollback continua sendo o piso."""
+    repo = _make_repo(tmp_path)
+    original = (repo / "mod.py").read_text(encoding="utf-8")
+
+    def cauter(_prompt: str) -> str:
+        atual = (repo / "mod.py").read_text(encoding="utf-8")
+        if "a - b" in atual:
+            troca = {"search": "    return a - b", "replace": "    return a * b"}
+        else:
+            troca = {"search": "    return a * b", "replace": "    return a - c"}
+        return json.dumps({"edits": [{"arquivo": "mod.py", **troca}], "resumo": "errado de novo"})
+
+    respostas = _responses()
+    respostas["cauter"] = cauter
+    result = await run_pulse(_contract(repo), FakeClient(respostas))
+    assert result.verdict == VERDICT_FALHOU
+    assert result.rolled_back is True
+    assert result.changed_files == []
+    assert (repo / "mod.py").read_text(encoding="utf-8") == original
+
+
+@pytest.mark.asyncio
+async def test_pulse_reparo_que_anula_a_incisao_reverte(tmp_path: Path) -> None:
+    """Reparo que desfaz a tentativa 1 nao pode deixar o disco sujo com veredito FRAGIL."""
+    repo = _make_repo(tmp_path)
+    original = (repo / "mod.py").read_text(encoding="utf-8")
+
+    def cauter(_prompt: str) -> str:
+        atual = (repo / "mod.py").read_text(encoding="utf-8")
+        troca = (
+            {"search": "    return a - b", "replace": "    return a * b"}
+            if "a - b" in atual
+            else {"search": "    return a * b", "replace": "    return a - b"}
+        )
+        return json.dumps({"edits": [{"arquivo": "mod.py", **troca}], "resumo": "anula"})
+
+    respostas = _responses()
+    respostas["cauter"] = cauter
+    result = await run_pulse(_contract(repo), FakeClient(respostas))
+    assert result.verdict == VERDICT_FALHOU
+    assert result.rolled_back is True
+    assert result.changed_files == []
+    assert (repo / "mod.py").read_text(encoding="utf-8") == original
+
+
+@pytest.mark.asyncio
+async def test_pulse_reparo_sem_edits_reverte_a_incisao_anterior(tmp_path: Path) -> None:
+    """Prova vermelha + reparo vazio: a tentativa 1 nao pode ficar no disco."""
+    repo = _make_repo(tmp_path)
+    original = (repo / "mod.py").read_text(encoding="utf-8")
+    chamadas = {"n": 0}
+
+    def cauter(_prompt: str) -> str:
+        chamadas["n"] += 1
+        if chamadas["n"] == 1:
+            return json.dumps(
+                {"edits": [{"arquivo": "mod.py", "search": "    return a - b", "replace": "    return a + b"}]}
+            )
+        return json.dumps({"edits": []})
+
+    respostas = _responses()
+    respostas["cauter"] = cauter
+    result = await run_pulse(_contract(repo, proof_ok=False), FakeClient(respostas))
+    assert result.verdict == VERDICT_FALHOU
+    assert result.rolled_back is True
+    assert result.changed_files == []
+    assert (repo / "mod.py").read_text(encoding="utf-8") == original
+    assert chamadas["n"] == 2
+
+
+@pytest.mark.asyncio
 async def test_pulse_crux_veto_rolls_back(tmp_path: Path) -> None:
     repo = _make_repo(tmp_path)
     original = (repo / "mod.py").read_text(encoding="utf-8")

@@ -16,10 +16,12 @@ Stdout e reservado ao JSON-RPC do MCP; logs vao para stderr.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 import json
 import logging
 from pathlib import Path
 import sys
+import time
 
 logging.basicConfig(
     level=logging.INFO,
@@ -43,8 +45,36 @@ server = MCPServer("fleuma-bridge")
 _bridge = FleumaBridge()
 
 
+RASTRO = SITE_ROOT / "data" / "hm2" / "fleuma_pulses.jsonl"
+
+
 def _json(data: object) -> str:
     return json.dumps(data, ensure_ascii=False)
+
+
+def _registrar_rastro(
+    tool: str, entrada: dict[str, object], saida: str, duracao_ms: float, *, caminho: Path | None = None
+) -> None:
+    """Uma linha JSONL por chamada da ponte.
+
+    O corpo (Nod) e efemero e nao guarda memoria: sem este rastro, um pulso que
+    nao devolve nada no chat deixa o diagnostico impossivel (medido 2026-12-22).
+    Nunca derruba a ferramenta: falha de disco vira aviso.
+    """
+    try:
+        destino = caminho or RASTRO
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        linha = {
+            "ts": datetime.now(UTC).isoformat(timespec="seconds"),
+            "tool": tool,
+            "entrada": entrada,
+            "saida": saida[:600],
+            "ms": round(duracao_ms, 1),
+        }
+        with destino.open("a", encoding="utf-8", newline="\n") as arquivo:
+            arquivo.write(json.dumps(linha, ensure_ascii=False) + "\n")
+    except OSError:
+        logger.warning("nao foi possivel gravar o rastro da chamada %s", tool)
 
 
 @server.tool(
@@ -56,11 +86,14 @@ def _json(data: object) -> str:
 )
 def fleuma_status() -> str:
     """Devolve roster, perfis e politica da ponte em JSON."""
+    inicio = time.monotonic()
     try:
-        return _json(_bridge.status())
-    except Exception as exc:  # noqa: BLE001  # Record-Id: registro-2026-12-17-fleuma-casa-nod-e-pulso -- tool nunca derruba o servidor  # Record-Id: registro-2026-12-17-fleuma-casa-nod-e-pulso
+        saida = _json(_bridge.status())
+    except Exception as exc:  # noqa: BLE001  # Record-Id: registro-2026-12-17-fleuma-casa-nod-e-pulso -- tool nunca derruba o servidor
         logger.exception("falha em fleuma_status")
-        return _json({"schema": "fleuma-bridge/v1", "error": str(exc)})
+        saida = _json({"schema": "fleuma-bridge/v1", "error": str(exc)})
+    _registrar_rastro("fleuma_status", {}, saida, (time.monotonic() - inicio) * 1000)
+    return saida
 
 
 @server.tool(
@@ -78,8 +111,15 @@ def fleuma_contract(
     anticipation_min: float = 0.75,
 ) -> str:
     """Pre-visualiza o contrato minimo de um pulso Fleuma."""
+    inicio = time.monotonic()
+    entrada: dict[str, object] = {
+        "objective": objective[:200],
+        "target_lock": target_lock,
+        "proof_argv": proof_argv,
+        "budget_s": budget_s,
+    }
     try:
-        return _json(
+        saida = _json(
             _bridge.contract(
                 objective,
                 target_lock,
@@ -89,7 +129,9 @@ def fleuma_contract(
             )
         )
     except Exception as exc:  # noqa: BLE001  # Record-Id: registro-2026-12-17-fleuma-casa-nod-e-pulso
-        return _json({"schema": "fleuma-contract/v1", "ok": False, "error": str(exc)})
+        saida = _json({"schema": "fleuma-contract/v1", "ok": False, "error": str(exc)})
+    _registrar_rastro("fleuma_contract", entrada, saida, (time.monotonic() - inicio) * 1000)
+    return saida
 
 
 @server.tool(
@@ -109,6 +151,13 @@ async def fleuma_pulse(
     anticipation_min: float = 0.75,
 ) -> str:
     """Executa o pulso e devolve o resultado JSON (schema fleuma-pulse/v1)."""
+    inicio = time.monotonic()
+    entrada: dict[str, object] = {
+        "objective": objective[:200],
+        "target_lock": target_lock,
+        "proof_argv": proof_argv,
+        "budget_s": budget_s,
+    }
     try:
         result = await _bridge.pulse_async(
             objective,
@@ -117,10 +166,10 @@ async def fleuma_pulse(
             budget_s=budget_s,
             anticipation_min=anticipation_min,
         )
-        return _json(result)
+        saida = _json(result)
     except Exception as exc:  # noqa: BLE001  # Record-Id: registro-2026-12-17-fleuma-casa-nod-e-pulso
         logger.info("pulso recusado/erro: %s", exc)
-        return _json(
+        saida = _json(
             {
                 "schema": "fleuma-pulse/v1",
                 "verdict": "FALHOU",
@@ -129,6 +178,8 @@ async def fleuma_pulse(
                 "rolled_back": False,
             }
         )
+    _registrar_rastro("fleuma_pulse", entrada, saida, (time.monotonic() - inicio) * 1000)
+    return saida
 
 
 if __name__ == "__main__":

@@ -49,6 +49,10 @@ MAX_BUDGET_S = 90.0
 MAX_TARGET_FILES = 4
 MAX_FILE_CHARS = 65_536
 MAX_TOTAL_CHARS = 120_000
+# Prova vermelha devolve o erro ao Cauter antes do rollback. 1 reparo e o
+# bastante para separar erro de digitacao de erro de compreensao; mais que isso
+# vira laco pago dentro de um pulso de 90 s.
+MAX_REPAROS_CAUTER = 1
 DEFAULT_ANTECIPATION_MIN = 0.75
 SCHEMA = "fleuma-pulse/v1"
 
@@ -518,9 +522,15 @@ async def _call_node(
 
 async def _run_proof(proof_argv: tuple[str, ...], repo_root: Path, timeout_s: float) -> dict[str, Any]:
     started = time.monotonic()
+    # Cache de bytecode isolado: edicao de mesmo tamanho no mesmo segundo faz o
+    # Python reusar o .pyc antigo, e a prova mede o codigo velho (falso vermelho
+    # medido em 2026-12-22). Com prefixo proprio, o pulso sempre compila o atual.
+    ambiente = dict(os.environ)
+    ambiente["PYTHONPYCACHEPREFIX"] = str(Path(tempfile.gettempdir()) / "fleuma-pycache")
     proc = await asyncio.create_subprocess_exec(
         *proof_argv,
         cwd=str(repo_root),
+        env=ambiente,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
@@ -942,6 +952,8 @@ async def _node_cauter(
     deadline: float,
     clock: Callable[[], float],
     nodes_called: list[str],
+    conteudo: dict[str, str] | None = None,
+    falha_prova: dict[str, Any] | None = None,
 ) -> tuple[Any, list[Any]]:
     system = (
         "Voce e Cauter (V4 Incisao) da Equipe Fleuma. Aplique o MENOR diff cirurgico "
@@ -952,13 +964,22 @@ async def _node_cauter(
         'Responda SOMENTE JSON valido: {"edits": [{"arquivo": "rel", "search": "...", '
         '"replace": "..."}], "resumo": "..."}'
     )
+    arquivos = conteudo if conteudo is not None else normalized
     prompt = (
         f"Objetivo: {contract.objective}\n"
         f"Invariante: {invariante}\n"
         f"Diagnostico: {json.dumps(diagnosis, ensure_ascii=False)}\n"
         f"Mapa de foco: {json.dumps(foco, ensure_ascii=False)[:1500]}\n\n"
-        f"{_files_block({r: normalized[r] for r in contract.files})}"
+        f"{_files_block({r: arquivos[r] for r in contract.files})}"
     )
+    if falha_prova is not None:
+        prompt += (
+            "\n\nA prova independente FALHOU na tentativa anterior. O conteudo acima JA inclui "
+            "aquela tentativa: emita edits sobre ESTE conteudo, corrigindo o defeito real.\n"
+            f"{_proof_summary(falha_prova)}\n"
+            f"stdout (cauda): {str(falha_prova.get('stdout_tail') or '')[-600:]}\n"
+            f"stderr (cauda): {str(falha_prova.get('stderr_tail') or '')[-400:]}"
+        )
     response, _ = await _call_node(client, "cauter", system, prompt, deadline=deadline, clock=clock)
     nodes_called.append("cauter")
     try:
@@ -977,7 +998,7 @@ async def _node_cauter(
             f"Objetivo: {contract.objective}\n"
             f"Invariante: {invariante}\n"
             f"Plano: {diagnosis.get('plano', '')}\n\n"
-            f"{_files_block({r: normalized[r] for r in contract.files})}"
+            f"{_files_block({r: arquivos[r] for r in contract.files})}"
         )
         response, _ = await _call_node(client, "cauter", compact_system, compact_prompt, deadline=deadline, clock=clock)
         data = _extract_json(getattr(response, "text", ""), "cauter")
@@ -1180,90 +1201,144 @@ async def run_pulse(
             )
 
         # 4. CAUTER -- incisao: menor diff SEARCH/REPLACE, apenas no Target Lock.
-        started = clock()
-        resp_cauter, edits = await _node_cauter(
-            client,
-            contract,
-            invariante,
-            diagnosis,
-            foco,
-            normalized,
-            deadline=deadline,
-            clock=clock,
-            nodes_called=nodes_called,
-        )
-        if not edits:
-            note = "cauter nao propos incisao (lista de edits vazia); pulso sem mudanca"
-            timeline.append(_trace("cauter", started, clock, response=resp_cauter, resumo=note))
-            return await _encerra_cinis(
-                client,
-                contract,
-                verdict=VERDICT_FRAGIL,
-                changed_files=[],
-                proof=None,
-                diagnosis=diagnosis,
-                rolled_back=False,
-                note=note,
-                clock=clock,
-                timeline=timeline,
-                nodes_called=nodes_called,
-                start=start,
-            )
-
+        # Prova vermelha devolve o erro ao Cauter (com o arquivo ja editado) antes
+        # do rollback; o rollback continua sendo o piso de seguranca.
         working = dict(normalized)
-        _aplica_edits(edits, working)
-        changed_files = [rel for rel in contract.files if working[rel] != normalized[rel]]
-        _grava_edits(contract, normalized, working, newlines, touched, changed_files)
-        timeline.append(
-            _trace(
-                "cauter",
-                started,
-                clock,
-                response=resp_cauter,
-                resumo=f"{len(changed_files)} arquivo(s): {', '.join(changed_files)}",
-            )
-        )
-        if not changed_files:
-            note = "edits de cauter nao mudaram nenhum arquivo; pulso sem incisao efetiva"
-            return await _encerra_cinis(
-                client,
-                contract,
-                verdict=VERDICT_FRAGIL,
-                changed_files=[],
-                proof=None,
-                diagnosis=diagnosis,
-                rolled_back=False,
-                note=note,
-                clock=clock,
-                timeline=timeline,
-                nodes_called=nodes_called,
-                start=start,
-            )
-
-        # 5. CRUX -- prova independente (quem corta nao pontua).
+        falha_prova: dict[str, Any] | None = None
         started = clock()
-        remaining = max(1.0, deadline - clock())
-        proof = await _run_proof(contract.proof_argv, contract.repo_root, min(remaining, 60.0))
-        diff_text = _diff_text(changed_files, normalized, working)
-        if not _prova_ok(proof):
-            note = _proof_summary(proof)
-            timeline.append(_trace("crux", started, clock, resumo=f"prova vermelha: {note}"))
-            rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
-            return await _encerra_cinis(
+        for reparo in range(MAX_REPAROS_CAUTER + 1):
+            started = clock()
+            resp_cauter, edits = await _node_cauter(
                 client,
                 contract,
-                verdict=VERDICT_FALHOU,
-                changed_files=[],
-                proof=proof,
-                diagnosis=diagnosis,
-                rolled_back=rolled_back,
-                note=note,
+                invariante,
+                diagnosis,
+                foco,
+                normalized,
+                conteudo=working if reparo else None,
+                falha_prova=falha_prova,
+                deadline=deadline,
                 clock=clock,
-                timeline=timeline,
                 nodes_called=nodes_called,
-                start=start,
-                error=note,
             )
+            if not edits:
+                note = "cauter nao propos incisao (lista de edits vazia); pulso sem mudanca"
+                timeline.append(_trace("cauter", started, clock, response=resp_cauter, resumo=note))
+                if reparo:
+                    # A tentativa anterior segue no disco sem prova verde: reverte.
+                    note = f"reparo sem edits apos prova vermelha ({_proof_summary(falha_prova)})"
+                    rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+                    return await _encerra_cinis(
+                        client,
+                        contract,
+                        verdict=VERDICT_FALHOU,
+                        changed_files=[],
+                        proof=falha_prova,
+                        diagnosis=diagnosis,
+                        rolled_back=rolled_back,
+                        note=note,
+                        clock=clock,
+                        timeline=timeline,
+                        nodes_called=nodes_called,
+                        start=start,
+                        error=note,
+                    )
+                return await _encerra_cinis(
+                    client,
+                    contract,
+                    verdict=VERDICT_FRAGIL,
+                    changed_files=[],
+                    proof=None,
+                    diagnosis=diagnosis,
+                    rolled_back=False,
+                    note=note,
+                    clock=clock,
+                    timeline=timeline,
+                    nodes_called=nodes_called,
+                    start=start,
+                )
+            _aplica_edits(edits, working)
+            changed_files = [rel for rel in contract.files if working[rel] != normalized[rel]]
+            _grava_edits(contract, normalized, working, newlines, touched, changed_files)
+            timeline.append(
+                _trace(
+                    "cauter",
+                    started,
+                    clock,
+                    response=resp_cauter,
+                    resumo=f"{len(changed_files)} arquivo(s): {', '.join(changed_files)}"
+                    + (f" (reparo {reparo})" if reparo else ""),
+                )
+            )
+            if not changed_files:
+                if reparo:
+                    # O reparo anulou a incisao anterior, que continua no disco sem
+                    # prova verde: rollback e veredito vermelho, nunca FRAGIL limpo.
+                    note = _proof_summary(falha_prova)
+                    rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+                    return await _encerra_cinis(
+                        client,
+                        contract,
+                        verdict=VERDICT_FALHOU,
+                        changed_files=[],
+                        proof=falha_prova,
+                        diagnosis=diagnosis,
+                        rolled_back=rolled_back,
+                        note=note,
+                        clock=clock,
+                        timeline=timeline,
+                        nodes_called=nodes_called,
+                        start=start,
+                        error=note,
+                    )
+                note = "edits de cauter nao mudaram nenhum arquivo; pulso sem incisao efetiva"
+                return await _encerra_cinis(
+                    client,
+                    contract,
+                    verdict=VERDICT_FRAGIL,
+                    changed_files=[],
+                    proof=None,
+                    diagnosis=diagnosis,
+                    rolled_back=False,
+                    note=note,
+                    clock=clock,
+                    timeline=timeline,
+                    nodes_called=nodes_called,
+                    start=start,
+                )
+
+            # 5. CRUX -- prova independente (quem corta nao pontua).
+            started = clock()
+            remaining = max(1.0, deadline - clock())
+            proof = await _run_proof(contract.proof_argv, contract.repo_root, min(remaining, 60.0))
+            if _prova_ok(proof):
+                break
+            if reparo >= MAX_REPAROS_CAUTER or deadline - clock() < 10.0:
+                # O diff tentado entra no erro: rollback sem rastro do que se tentou
+                # deixa o diagnostico impossivel (medido em 2026-12-22).
+                tentado = _diff_text(changed_files, normalized, working)
+                note = f"{_proof_summary(proof)}; diff tentado: {tentado[:400]}"
+                timeline.append(_trace("crux", started, clock, resumo=f"prova vermelha: {_proof_summary(proof)}"))
+                rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+                return await _encerra_cinis(
+                    client,
+                    contract,
+                    verdict=VERDICT_FALHOU,
+                    changed_files=[],
+                    proof=proof,
+                    diagnosis=diagnosis,
+                    rolled_back=rolled_back,
+                    note=note,
+                    clock=clock,
+                    timeline=timeline,
+                    nodes_called=nodes_called,
+                    start=start,
+                    error=note,
+                )
+            falha_prova = proof
+
+        assert proof is not None  # o laco so sai por break (prova verde) ou return
+        diff_text = _diff_text(changed_files, normalized, working)
 
         aprova, motivo = await _node_crux(
             client,
