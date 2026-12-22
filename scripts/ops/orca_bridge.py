@@ -31,7 +31,7 @@ TEAM_BOTS = ("Virtus", "Ars", "Artifex", "Argus", "Sentinela", "Aeris", "Kunstwo
 VALID_TIERS = frozenset({"L1", "L2", "L3"})
 VALID_VERDICTS = frozenset({"pass", "fail", "blocked", "info"})
 VALID_CONDUCTORS = frozenset(
-    {"antigravity", "claude-code", "codex", "devin", "copilot", "opencode", "hermes", "orca-bot"}
+    {"antigravity", "claude-code", "codex", "devin", "copilot", "opencode", "hermes", "orca-bot", "workbuddy"}
 )
 DEFAULT_LEASES_PATH = Path.home() / ".orca" / "worktree-leases.json"
 DEFAULT_LEASE_TTL_SECONDS = 1800
@@ -704,6 +704,7 @@ def _prepare_dispatch_envelope(
         subject,
         task,
         DispatchRequest(
+            sender=f"conductor:{req.origin_conductor}",
             tier0_window=req.tier0_window,
             constraints=req.constraints,
             origin_conductor=req.origin_conductor,
@@ -1657,6 +1658,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_disp.add_argument("--subject", required=True)
     p_disp.add_argument("--task", required=True)
     p_disp.add_argument("--worktree", type=Path, default=REPO_ROOT)
+    p_disp.add_argument("--origin", default="antigravity", choices=sorted(VALID_CONDUCTORS))
     p_disp.add_argument("--type", dest="msg_type", choices=["question", "handoff"])
     p_disp.add_argument("--wait", type=float, default=0.0, help="Segundos aguardando reply")
     p_disp.add_argument("--window", default="active-session")
@@ -1881,6 +1883,7 @@ def main(argv: list[str] | None = None) -> int:
             args.subject,
             args.task,
             DispatchRequest(
+                origin_conductor=args.origin,
                 worktree_path=args.worktree,
                 msg_type=args.msg_type,
                 wait_seconds=args.wait,

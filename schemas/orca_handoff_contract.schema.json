@@ -19,7 +19,8 @@
         "copilot",
         "opencode",
         "hermes",
-        "orca-bot"
+        "orca-bot",
+        "workbuddy"
       ]
     },
     "dispatchEnvelope": {
