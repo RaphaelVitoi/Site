@@ -54,7 +54,7 @@ export type { ActiveTool } from './ui/ToolContent';
 
 export default function MasterSimulator({
   cenariosIniciais,
-}: Readonly<{ cenariosIniciais?: readonly Scenario[] | undefined }> = {}) {
+}: Readonly<{ cenariosIniciais?: readonly Scenario[] }> = {}) {
   const isMounted = useMounted();
   const { physics, updatePhysics, isHydrated: isSyncHydrated } = useSotaSync();
   const { scenario, setScenario, scenarios } = useScenario(cenariosIniciais);

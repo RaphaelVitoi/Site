@@ -390,7 +390,7 @@ export function CanonicalLabContent() {
 
           <div className="overflow-x-auto">
             <div
-              className="grid min-w-[540px] grid-cols-13 gap-1"
+              className="grid min-w-135 grid-cols-13 gap-1"
               role="grid"
               aria-label="Matriz 13 por 13 ChipEV versus PMev"
             >

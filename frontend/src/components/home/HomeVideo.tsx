@@ -46,7 +46,7 @@ export function HomeVideo() {
 
   return (
     <div className="border-light-border bg-light-surface rounded-md border p-3 shadow-[0_8px_32px_rgba(13,12,10,0.04)]">
-      <div className="bg-light-text-main relative overflow-hidden rounded border border-[var(--color-light-text-accent)]">
+      <div className="bg-light-text-main border-light-text-accent relative overflow-hidden rounded border">
         {/* Overlay label */}
         <div className="bg-light-text-main pointer-events-none absolute top-0 right-0 left-0 z-10 flex items-center justify-between px-6 py-3.5 font-mono text-xs tracking-[0.14em] text-white uppercase">
           <span>raphaelvitoi.mp4</span>

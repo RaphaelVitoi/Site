@@ -700,7 +700,7 @@ async def _test_api_key(session, provider, key, provider_id, semaphore):
                 ok, detail = await _check_openrouter_models(session, key)
             else:
                 anthropic_payload = {
-                    "model": "claude-haiku-5.5",
+                    "model": "claude-haiku-5-5",
                     "max_tokens": 1,
                     "messages": [{"role": "user", "content": "ping"}],
                 }

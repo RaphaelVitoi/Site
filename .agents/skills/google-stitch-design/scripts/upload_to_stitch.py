@@ -35,10 +35,13 @@ import json
 import pathlib
 import sys
 from typing import Any
+import urllib.error
+import urllib.parse
 import urllib.request
 
 try:
     import ssl
+
     import certifi
 
     _SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
@@ -99,8 +102,11 @@ def call_batch_create_screens(
         "createScreenInstances": create_screen_instances,
     }
 
+    if urllib.parse.urlparse(url).scheme not in ("http", "https"):
+        raise ValueError(f"api_url deve ser http(s), recebido: {api_url!r}")
+
     data = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(
+    req = urllib.request.Request(  # noqa: S310 - esquema http(s) validado acima  # Record-Id: registro-2026-12-22-deps-pypdf-anthropic-e-diagnosticos
         url,
         data=data,
         headers={
@@ -112,7 +118,7 @@ def call_batch_create_screens(
 
     try:
         print("Calling urlopen...")
-        urlopen_kwargs = {"timeout": 120}
+        urlopen_kwargs: dict[str, Any] = {"timeout": 120}
         if _SSL_CONTEXT is not None:
             urlopen_kwargs["context"] = _SSL_CONTEXT
         with urlopen(req, **urlopen_kwargs) as resp:

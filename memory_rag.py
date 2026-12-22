@@ -505,7 +505,8 @@ class MemoryRAG:
                 import pypdf  # type: ignore # noqa: PLC0415
 
                 reader = pypdf.PdfReader(str(file_path))
-                return "\n".join(page.extract_text() for page in reader.pages if page.extract_text())
+                texts = (page.extract_text() for page in reader.pages)
+                return "\n".join(text for text in texts if text)
             except ImportError:
                 logger.warning("[RAG] 'pypdf' ausente. Execute 'pip install pypdf' para indexar PDFs.")
                 return ""

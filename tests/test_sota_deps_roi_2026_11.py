@@ -398,3 +398,27 @@ def test_sota_deps_2026_11_27_pypdf_schemathesis_httpx_floors() -> None:
 
     pypdf_mod = importlib.import_module("pypdf")
     assert hasattr(pypdf_mod, "PdfReader")
+
+
+@pytest.mark.unit
+def test_sota_deps_2026_12_22_pypdf_anthropic_floors() -> None:
+    """Valida pisos de 2026-12-22 para pypdf e anthropic em runtime."""
+    import importlib  # noqa: PLC0415
+    import importlib.metadata as metadata  # noqa: PLC0415
+
+    from packaging.version import Version  # noqa: PLC0415
+
+    floors = {
+        "pypdf": "7.4.2",
+        "anthropic": "2.24.0",
+    }
+    for pkg, min_ver in floors.items():
+        installed = Version(metadata.version(pkg))
+        assert installed >= Version(min_ver), f"{pkg}=={installed} abaixo do piso {min_ver}"
+
+    pypdf_mod = importlib.import_module("pypdf")
+    assert hasattr(pypdf_mod, "PdfReader")
+    assert hasattr(pypdf_mod, "PdfWriter")
+    anthropic_mod = importlib.import_module("anthropic")
+    assert hasattr(anthropic_mod, "Anthropic")
+    assert hasattr(anthropic_mod, "AsyncAnthropic")

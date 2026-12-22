@@ -29,6 +29,9 @@ function SimulatorSkeleton() {
 
 export default function MasterSimulatorLoader({
   cenariosIniciais,
-}: Readonly<{ cenariosIniciais?: readonly Scenario[] | undefined }> = {}) {
+}: Readonly<{ cenariosIniciais?: readonly Scenario[] }> = {}) {
+  if (cenariosIniciais === undefined) {
+    return <MasterSimulatorDynamic />;
+  }
   return <MasterSimulatorDynamic cenariosIniciais={cenariosIniciais} />;
 }

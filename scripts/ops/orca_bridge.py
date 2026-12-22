@@ -1999,29 +1999,44 @@ def _run_rl_record(args: argparse.Namespace) -> int:
     return _emit(out, True)
 
 
-def _validate_rl_record_args(args: argparse.Namespace) -> str | None:
-    if args.evidence_count < 0:
-        return "--evidence-count nao pode ser negativo"
-    if args.eta_s is not None and (not math.isfinite(args.eta_s) or args.eta_s < 0):
+def _validate_eta_args(args: argparse.Namespace) -> str | None:
+    if args.eta_s is None:
+        return None
+    if not math.isfinite(args.eta_s) or args.eta_s < 0:
         return "--eta-s deve ser um numero finito nao negativo"
-    if args.eta_s is not None and args.eta_source is None:
+    if args.eta_source is None:
         return "--eta-source e obrigatorio quando --eta-s e informado"
-    if args.actual_s is not None and (not math.isfinite(args.actual_s) or args.actual_s < 0):
+    return None
+
+
+def _validate_actual_args(args: argparse.Namespace) -> str | None:
+    if args.actual_s is None:
+        return None
+    if not math.isfinite(args.actual_s) or args.actual_s < 0:
         return "--actual-s deve ser um numero finito nao negativo"
-    if args.actual_s is not None and args.actual_unknown_reason is not None:
+    if args.actual_unknown_reason is not None:
         return "--actual-s e --actual-unknown-reason sao mutuamente exclusivos"
-    if getattr(args, "started_at", None) and args.actual_unknown_reason is not None:
+    return None
+
+
+def _parse_started_at(raw_start: object) -> float:
+    normalized = str(raw_start).strip().replace("Z", "+00:00")
+    parsed = datetime.fromisoformat(normalized)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return round(max(0.01, (datetime.now(UTC) - parsed).total_seconds()), 2)
+
+
+def _resolve_actual_s(args: argparse.Namespace) -> str | None:
+    started_at = getattr(args, "started_at", None)
+    if started_at and args.actual_unknown_reason is not None:
         return "--started-at e --actual-unknown-reason sao mutuamente exclusivos"
-    if args.actual_s is None and getattr(args, "started_at", None):
-        raw_start = str(args.started_at).strip().replace("Z", "+00:00")
+    if args.actual_s is None and started_at:
         try:
-            parsed_start = datetime.fromisoformat(raw_start)
-            if parsed_start.tzinfo is None:
-                parsed_start = parsed_start.replace(tzinfo=UTC)
-            args.actual_s = round(max(0.01, (datetime.now(UTC) - parsed_start).total_seconds()), 2)
-            args.actual_unknown_reason = None
+            args.actual_s = _parse_started_at(started_at)
         except ValueError:
             return f"--started-at ISO-8601 invalido: {args.started_at!r}"
+        args.actual_unknown_reason = None
     if args.actual_s is None and args.actual_unknown_reason in (None, "stamp_unavailable"):
         medido = orca_rl.elapsed_since_dispatch(args.request_id)
         if medido is not None:
@@ -2029,6 +2044,12 @@ def _validate_rl_record_args(args: argparse.Namespace) -> str | None:
     if args.actual_s is None and args.actual_unknown_reason is None:
         return "rl-record exige --actual-s ou --actual-unknown-reason {pre_dispatch_estimate, stamp_unavailable, pending_close}"
     return None
+
+
+def _validate_rl_record_args(args: argparse.Namespace) -> str | None:
+    if args.evidence_count < 0:
+        return "--evidence-count nao pode ser negativo"
+    return _validate_eta_args(args) or _validate_actual_args(args) or _resolve_actual_s(args)
 
 
 def _run_rl_family(args: argparse.Namespace) -> int | None:
@@ -2041,6 +2062,21 @@ def _run_rl_family(args: argparse.Namespace) -> int | None:
         res = orca_rl.sync_bot_rl_profiles(bots_root=args.bots_root, ledger_path=args.ledger)
         return _emit({"ok": res["status"] == "ok", **res}, res["status"] == "ok")
     return None
+
+
+def _run_watch_child(args: argparse.Namespace) -> int:
+    try:
+        result = watch_child(
+            args.child,
+            args.request_id,
+            wake_parent=args.wake_parent,
+            max_wait=args.max_wait,
+            poll_interval=args.poll_interval,
+            dry_run=args.dry_run,
+        )
+    except (ValueError, RuntimeError) as exc:
+        return _emit({"ok": False, "error": str(exc)}, False)
+    return _emit(result, bool(result["ok"]))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -2143,18 +2179,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return _emit(result, bool(result["ok"]))
     if args.command == "watch-child":
-        try:
-            result = watch_child(
-                args.child,
-                args.request_id,
-                wake_parent=args.wake_parent,
-                max_wait=args.max_wait,
-                poll_interval=args.poll_interval,
-                dry_run=args.dry_run,
-            )
-        except (ValueError, RuntimeError) as exc:
-            return _emit({"ok": False, "error": str(exc)}, False)
-        return _emit(result, bool(result["ok"]))
+        return _run_watch_child(args)
 
     _rl_result = _run_rl_family(args)
     if _rl_result is not None:

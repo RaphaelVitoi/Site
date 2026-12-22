@@ -265,6 +265,73 @@ async function executeNeuralSynthesis(
   return null;
 }
 
+type RagRequestBody = { prompt?: unknown; scenarioContext?: unknown; mode?: unknown };
+type ParsedRagRequest = { prompt: string; scenarioText: string; mode: string | undefined };
+
+function normalizeScenarioContext(scenarioContext: unknown): string {
+  if (scenarioContext === undefined || scenarioContext === null) return '';
+  if (typeof scenarioContext === 'string') return scenarioContext;
+  return JSON.stringify(scenarioContext);
+}
+
+async function parseRagRequest(
+  request: Request,
+  baseHeaders: Record<string, string>,
+): Promise<{ ok: true; data: ParsedRagRequest } | { ok: false; response: NextResponse }> {
+  let rawBody: string;
+  try {
+    rawBody = await lerCorpoComLimite(request, MAX_RAG_BODY_BYTES);
+  } catch (err) {
+    if (err instanceof CorpoExcedeLimiteError) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { error: 'Payload RAG excede o limite de 32 KB.' },
+          { status: 413, headers: baseHeaders },
+        ),
+      };
+    }
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'Falha ao ler payload RAG.' }, { status: 400, headers: baseHeaders }),
+    };
+  }
+
+  let body: RagRequestBody;
+  try {
+    body = JSON.parse(rawBody) as RagRequestBody;
+  } catch {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'JSON inválido na requisição RAG.' }, { status: 400, headers: baseHeaders }),
+    };
+  }
+
+  const scenarioText = normalizeScenarioContext(body.scenarioContext);
+  if (scenarioText.length > MAX_RAG_SCENARIO_CHARS) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: `scenarioContext excede o limite de ${MAX_RAG_SCENARIO_CHARS} caracteres.` },
+        { status: 400, headers: baseHeaders },
+      ),
+    };
+  }
+
+  if (!body.prompt || typeof body.prompt !== 'string' || body.prompt.length > 3000) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'Prompt ausente ou violou a barreira de limite de tokens.' },
+        { status: 400, headers: baseHeaders },
+      ),
+    };
+  }
+
+  const mode = typeof body.mode === 'string' ? body.mode : undefined;
+  return { ok: true, data: { prompt: body.prompt, scenarioText, mode } };
+}
+
 export async function POST(request: Request) {
   const requestId = resolverCorrelationId(request);
   const baseHeaders = { 'Cache-Control': 'no-store', 'X-Request-Id': requestId };
@@ -286,53 +353,11 @@ export async function POST(request: Request) {
       );
     }
 
-    let rawBody: string;
-    try {
-      rawBody = await lerCorpoComLimite(request, MAX_RAG_BODY_BYTES);
-    } catch (err) {
-      if (err instanceof CorpoExcedeLimiteError) {
-        return NextResponse.json(
-          { error: 'Payload RAG excede o limite de 32 KB.' },
-          { status: 413, headers: baseHeaders },
-        );
-      }
-      return NextResponse.json(
-        { error: 'Falha ao ler payload RAG.' },
-        { status: 400, headers: baseHeaders },
-      );
+    const parsedRequest = await parseRagRequest(request, baseHeaders);
+    if (!parsedRequest.ok) {
+      return parsedRequest.response;
     }
-
-    let parsedBody: { prompt?: unknown; scenarioContext?: unknown; mode?: unknown };
-    try {
-      parsedBody = JSON.parse(rawBody) as { prompt?: unknown; scenarioContext?: unknown; mode?: unknown };
-    } catch {
-      return NextResponse.json(
-        { error: 'JSON inválido na requisição RAG.' },
-        { status: 400, headers: baseHeaders },
-      );
-    }
-
-    const { prompt, scenarioContext, mode } = parsedBody;
-    const scenarioText =
-      scenarioContext === undefined || scenarioContext === null
-        ? ''
-        : typeof scenarioContext === 'string'
-          ? scenarioContext
-          : JSON.stringify(scenarioContext);
-
-    if (scenarioText.length > MAX_RAG_SCENARIO_CHARS) {
-      return NextResponse.json(
-        { error: `scenarioContext excede o limite de ${MAX_RAG_SCENARIO_CHARS} caracteres.` },
-        { status: 400, headers: baseHeaders },
-      );
-    }
-
-    if (!prompt || typeof prompt !== 'string' || prompt.length > 3000) {
-      return NextResponse.json(
-        { error: 'Prompt ausente ou violou a barreira de limite de tokens.' },
-        { status: 400, headers: baseHeaders },
-      );
-    }
+    const { prompt, scenarioText, mode } = parsedRequest.data;
 
     logger.info('RAG', 'Consultando a Mente Coletiva via API do Orquestrador...');
     const visitorId = identificadorDoVisitante(session);
@@ -354,7 +379,7 @@ export async function POST(request: Request) {
     }
 
     logger.info('RAG', 'Sintetizando resposta com RAG e Contexto...');
-    const systemPrompt = `${getSystemPrompt(typeof mode === 'string' ? mode : undefined)}${buildSystem1Advisory(system1)}`;
+    const systemPrompt = `${getSystemPrompt(mode)}${buildSystem1Advisory(system1)}`;
     const userContent = `== CENÁRIO ATIVO NA TELA DO USUÁRIO ==\n${scenarioText || 'Nenhum'}\n\n== MENTE COLETIVA (RAG) ==\n${ragContext}\n\n== PERGUNTA DO USUÁRIO ==\n${prompt}`;
 
     const finalAnswer = await executeNeuralSynthesis(geminiKeys, openRouterKey, systemPrompt, userContent);

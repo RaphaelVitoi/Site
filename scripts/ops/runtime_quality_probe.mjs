@@ -57,13 +57,14 @@ if (!["localhost", "127.0.0.1", "[::1]"].includes(target.hostname)) {
 }
 
 class NativeCdp {
+  nextId = 1;
+  pending = new Map();
+  events = [];
+  waiters = [];
+  socket = null;
+
   constructor(webSocketUrl) {
     this.webSocketUrl = webSocketUrl;
-    this.nextId = 1;
-    this.pending = new Map();
-    this.events = [];
-    this.waiters = [];
-    this.socket = null;
   }
 
   async connect() {
