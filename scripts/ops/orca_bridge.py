@@ -658,6 +658,25 @@ def release_worktree_lease(
     return {"ok": True, "released": True, "worktree_key": wt_key}
 
 
+def _release_dispatch_lease(
+    worktree: Path | str, owner: str, request_id: str, leases_path: Path = DEFAULT_LEASES_PATH
+) -> dict[str, Any] | None:
+    """Devolve o lease adquirido por ESTE despacho ao fim do hop; nunca derruba o despacho.
+
+    Sem isso cada despacho de escrita deixava a worktree bloqueada pelo TTL inteiro
+    (30 min), enfileirando o proximo -- medido em 2026-12-22 ao despachar Virtus e
+    Artifex em sequencia. Libera so quando o holder e o mesmo request_id: lease de
+    outro despacho nao e meu para devolver.
+    """
+    try:
+        holder = _load_active_leases(leases_path).get(_normalize_worktree_key(worktree))
+        if holder and holder.get("request_id") == request_id:
+            return release_worktree_lease(worktree, owner=owner, leases_path=leases_path)
+    except (RuntimeError, OSError):
+        pass
+    return None
+
+
 def _resolve_msg_type(request: DispatchRequest, tier: str) -> str:
     if request.msg_type:
         return request.msg_type
@@ -806,6 +825,9 @@ def dispatch_to_bot(
     finally:
         if not reply_pending:
             terminal_closed, close_error = _close_ephemeral_terminal(handle)
+            if not envelope["read_only"] and not req.dry_run:
+                # Hop encerrado: o lease nao pode continuar bloqueando a fila.
+                _release_dispatch_lease(wt_resolved, resolved_owner, envelope["request_id"], req.leases_path)
 
     return {
         "ok": bool(message_id)

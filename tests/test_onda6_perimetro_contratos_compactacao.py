@@ -83,6 +83,23 @@ def test_orca_vm_scripts_sem_gh_token_em_argv() -> None:
         assert '--env "GH_TOKEN=' not in src, rel
 
 
+def test_release_dispatch_lease_so_devolve_o_proprio_request(tmp_path: Path) -> None:
+    """O hop encerrado devolve seu lease; lease alheio (outro request ou dono) fica."""
+    leases = tmp_path / "leases.json"
+    dono = "antigravity:bot:Virtus"
+    orca_bridge.acquire_worktree_lease(tmp_path, dono, request_id="req_a", leases_path=leases)
+
+    assert orca_bridge._release_dispatch_lease(tmp_path, dono, "req_b", leases) is None
+    assert orca_bridge._release_dispatch_lease(tmp_path, "outro:bot", "req_a", leases) is None
+    dados = json.loads(leases.read_text(encoding="utf-8"))
+    assert next(iter(dados.values()))["request_id"] == "req_a"
+
+    liberado = orca_bridge._release_dispatch_lease(tmp_path, dono, "req_a", leases)
+    assert liberado
+    assert liberado["released"] is True
+    assert json.loads(leases.read_text(encoding="utf-8")) == {}
+
+
 def test_orca_bridge_adquire_lease_em_escrita_e_nao_em_dry_run(tmp_path: Path) -> None:
     leases = tmp_path / "leases.json"
     req_dry = orca_bridge.DispatchRequest(
