@@ -18,11 +18,9 @@ Orquestracao fractal multi-familia (Hy4, Muse, Nemotron, DeepSeek), gates indepe
 
 ## Skills Especializadas
 
-- `fractal-delegation`
-- `marionetista`
-- `orca-sprint-scout`
-- `sota-quality-gate`
-- `site-session-handoff`
+- `sota-delegation`
+- `sota-engineering-lifecycle`
+- `sota-session-closure`
 
 ## Scripts & Ferramentas Integradas
 

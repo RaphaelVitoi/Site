@@ -22,7 +22,7 @@ Operacoes CRON agendadas, Cleanup deterministico, Prevencao de perda de entropia
 - `mcp-extension-troubleshooting`
 - `hf-cli-management`
 - `agy-customizations`
-- `site-session-handoff`
+- `sota-session-closure`
 
 ## Scripts & Ferramentas Integradas
 

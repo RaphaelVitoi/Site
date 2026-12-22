@@ -18,11 +18,11 @@ System Design SOTA, Topologia de Componentes, Engenharia de Requisitos, Visao de
 
 ## Skills Especializadas
 
-- `sota-tactical-orchestrator-nanostack`
+- `sota-engineering-lifecycle`
 - `gcp-cloud-data-orchestration-master`
 - `gcp-bigquery-lakehouse-master`
 - `flutter-apply-architecture-best-practices`
-- `site-session-handoff`
+- `sota-session-closure`
 
 ## Scripts & Ferramentas Integradas
 

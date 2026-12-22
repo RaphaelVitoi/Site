@@ -18,9 +18,9 @@ Engenharia de Requisitos, detalhamento de PRD/SPEC, criacao de milestones, divis
 
 ## Skills Especializadas
 
-- `sota-tactical-orchestrator-nanostack`
+- `sota-engineering-lifecycle`
 - `enforcing-resource-attribution`
-- `site-session-handoff`
+- `sota-session-closure`
 
 ## Scripts & Ferramentas Integradas
 

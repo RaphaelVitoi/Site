@@ -26,7 +26,7 @@ Analise competitiva profunda, OSINT, sintese de dados brutos, mapeamento de assi
 - `timesfm-forecasting`
 - `montecarlo-integrado`
 - `exa-search-engine`
-- `site-session-handoff`
+- `sota-session-closure`
 
 ## Scripts & Ferramentas Integradas
 

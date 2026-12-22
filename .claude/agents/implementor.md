@@ -26,7 +26,7 @@ Dominio absoluto em Next.js, React, Python e PowerShell SOTA. Engenharia de Soft
 - `supabase-postgres-best-practices`
 - `uv`
 - `mcp-toolbox-database`
-- `site-session-handoff`
+- `sota-session-closure`
 - `data-analyst-sota`
 
 ## Scripts & Ferramentas Integradas

@@ -18,17 +18,14 @@ God Mode 2.0, Roteamento Hibrido SOTA, Arbitragem Absoluta, Execucao Implacavel,
 
 ## Skills Especializadas
 
-- `sota-tactical-orchestrator-nanostack`
-- `sota-quality-gate`
+- `sota-engineering-lifecycle`
 - `sota-server-lifecycle-warmup`
 - `agy-customizations`
 - `windows-system-maintenance`
 - `windows-visual-tuning`
-- `session-impact-evaluator`
-- `fractal-delegation`
-- `fleuma-dispatch`
-- `marionetista`
-- `site-session-handoff`
+- `raphael-vitoi`
+- `sota-session-closure`
+- `sota-delegation`
 
 ## Scripts & Ferramentas Integradas
 

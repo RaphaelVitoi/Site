@@ -5,7 +5,7 @@ domain: engineering-and-quality
 summary: Five-phase verification pipeline combining static analysis, unit/integration suites, code scans, and optional E2E proof before commit or release.
 token_budget: 1800
 skills:
-  - sota-quality-gate
+  - sota-engineering-lifecycle
 triggers:
   keywords:
     - quality gate

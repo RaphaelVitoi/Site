@@ -5,8 +5,7 @@ domain: governance-and-handoff
 summary: Standard closure sequence computing quantitative/qualitative impact metrics, validating pre-commit anchor gates, and writing formal HANDOFF/REGISTRO artifacts.
 token_budget: 1600
 skills:
-  - session-impact-evaluator
-  - site-session-handoff
+  - sota-session-closure
 triggers:
   keywords:
     - handoff

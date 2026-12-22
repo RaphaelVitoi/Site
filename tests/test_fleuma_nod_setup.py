@@ -37,7 +37,7 @@ class FakeNodApi:
         return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
     def _preview(self, text: str) -> dict[str, Any]:
-        name = "fleuma-dispatch"
+        name = "sota-delegation"
         preview_hash = self._hash(text)
         existing = self.skills.get(name)
         if existing is not None:
@@ -179,7 +179,7 @@ def test_apply_registra_e_segunda_passada_converge() -> None:
     assert len(api.apps) == 1
     assert api.apps[0]["name"] == "fleuma-bridge"
     assert api.apps[0]["accessPaths"][0]["endpoint"] == setup.GATEWAY_URL
-    assert "fleuma-dispatch" in api.skills
+    assert "sota-delegation" in api.skills
     segunda = setup.run_setup(api, apply=True)
     assert [item["state"] for item in segunda] == ["convergido", "convergido", "convergido"]
     assert len(api.apps) == 1
@@ -224,7 +224,7 @@ def test_ensure_phlegma_bot_ausente_reporta_pendente() -> None:
 
 def test_apply_atualiza_skill_existente() -> None:
     api = FakeNodApi()
-    api.skills["fleuma-dispatch"] = {
+    api.skills["sota-delegation"] = {
         "text": "conteudo antigo",
         "hash": FakeNodApi._hash("conteudo antigo"),
         "description": "desc",
@@ -232,7 +232,7 @@ def test_apply_atualiza_skill_existente() -> None:
     resultado = setup.run_setup(api, apply=True)
     assert resultado[1]["state"] == "aplicado"
     assert "atualizada" in resultado[1]["detail"]
-    assert api.skills["fleuma-dispatch"]["text"] == setup.SKILL_PATH.read_text(encoding="utf-8")
+    assert api.skills["sota-delegation"]["text"] == setup.SKILL_PATH.read_text(encoding="utf-8")
 
 
 def test_apply_renomeia_conexao_existente_com_nome_divergente() -> None:

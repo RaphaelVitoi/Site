@@ -6,7 +6,7 @@ Load this domain ONLY for pre-commit/release 5-phase SOTA quality gates or stati
 
 ## Canonical Skills (1)
 
-- `sota-quality-gate` (`../../../.agents/skills/sota-quality-gate/SKILL.md`): Execute and interpret the 5-phase SOTA quality gate before commit, release, or audit, separating measured metrics from static baselines.
+- `sota-engineering-lifecycle` (`../../../.agents/skills/sota-engineering-lifecycle/SKILL.md`): Full SOTA engineering lifecycle -- tactical phases under Target Lock, the 5-phase quality gate interpreted honestly, and multi-agent invariants.
 
 ## Paired Cookbook
 

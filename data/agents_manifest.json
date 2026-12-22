@@ -15,8 +15,8 @@
       "bigquery-sql",
       "bigquery-ai-ml",
       "neuropsychology-high-performance",
-      "fleuma-dispatch",
-      "site-session-handoff"
+      "sota-delegation",
+      "sota-session-closure"
     ],
     "specialized_scripts": [
       "scripts/ops/Start-LlamaVulkanEngine.ps1",
@@ -39,17 +39,14 @@
     "color": "dodger_blue2",
     "primary_model": "gemini-3.5-flash-lite",
     "skills": [
-      "sota-tactical-orchestrator-nanostack",
-      "sota-quality-gate",
+      "sota-engineering-lifecycle",
       "sota-server-lifecycle-warmup",
       "agy-customizations",
       "windows-system-maintenance",
       "windows-visual-tuning",
-      "session-impact-evaluator",
-      "fractal-delegation",
-      "fleuma-dispatch",
-      "marionetista",
-      "site-session-handoff"
+      "raphael-vitoi",
+      "sota-session-closure",
+      "sota-delegation"
     ],
     "specialized_scripts": [
       "scripts/ops/cwv_gate.ps1",
@@ -74,11 +71,11 @@
     "color": "dark_orange",
     "primary_model": "claude-opus-5.5",
     "skills": [
-      "sota-tactical-orchestrator-nanostack",
+      "sota-engineering-lifecycle",
       "gcp-cloud-data-orchestration-master",
       "gcp-bigquery-lakehouse-master",
       "flutter-apply-architecture-best-practices",
-      "site-session-handoff"
+      "sota-session-closure"
     ],
     "specialized_scripts": ["core/arbitrator.py", "core/sota_context_engine.py"],
     "fallback_model": "gemini-3.5-flash-lite",
@@ -96,7 +93,11 @@
     "model_preference": "deep_thinking",
     "color": "orange3",
     "primary_model": "gemini-3.5-flash-lite",
-    "skills": ["sota-tactical-orchestrator-nanostack", "enforcing-resource-attribution", "site-session-handoff"],
+    "skills": [
+      "sota-engineering-lifecycle",
+      "enforcing-resource-attribution",
+      "sota-session-closure"
+    ],
     "specialized_scripts": ["database/queue_manager.py"],
     "fallback_model": "qwen2.5-coder:7b-instruct-q5_K_M",
     "tier": "Tier 3: Execution & Roadmap (Pipeline)",
@@ -113,7 +114,11 @@
     "model_preference": "fast_operations",
     "color": "steel_blue1",
     "primary_model": "qwen2.5-coder:1.5b",
-    "skills": ["sota-tactical-orchestrator-nanostack", "enforcing-resource-attribution", "site-session-handoff"],
+    "skills": [
+      "sota-engineering-lifecycle",
+      "enforcing-resource-attribution",
+      "sota-session-closure"
+    ],
     "specialized_scripts": ["core/arbitrator.py", "database/queue_manager.py"],
     "fallback_model": "qwen2.5-coder:0.5b",
     "tier": "Tier 3: DAG Routing & Epic Slicing (Pipeline)",
@@ -139,7 +144,7 @@
       "timesfm-forecasting",
       "montecarlo-integrado",
       "exa-search-engine",
-      "site-session-handoff"
+      "sota-session-closure"
     ],
     "specialized_scripts": ["memory_rag.py", "scripts/ops/Ensure-OllamaModels.ps1"],
     "fallback_model": "gemma4:12b",
@@ -157,7 +162,11 @@
     "model_preference": "fast_operations",
     "color": "orchid",
     "primary_model": "gemini-3.5-flash-lite",
-    "skills": ["sota-tactical-orchestrator-nanostack", "neuropsychology-high-performance", "site-session-handoff"],
+    "skills": [
+      "sota-engineering-lifecycle",
+      "neuropsychology-high-performance",
+      "sota-session-closure"
+    ],
     "specialized_scripts": ["core/sota_context_engine.py"],
     "fallback_model": "gemini-3.8-flash",
     "tier": "Tier 3: Prompt Engineering SOTA (Free Tier Workhorse)",
@@ -175,12 +184,11 @@
     "color": "indian_red",
     "primary_model": "gemini-3.5-flash-lite",
     "skills": [
-      "sota-quality-gate",
+      "sota-engineering-lifecycle",
       "firebase-security-rules-auditor",
       "credentials",
       "windows-system-maintenance",
-      "session-impact-evaluator",
-      "site-session-handoff"
+      "sota-session-closure"
     ],
     "specialized_scripts": ["scripts/ops/cwv_gate.ps1", "scripts/ops/sri_integrity_verifier.py"],
     "fallback_model": "gemini-3.8-flash",
@@ -207,7 +215,7 @@
       "supabase-postgres-best-practices",
       "uv",
       "mcp-toolbox-database",
-      "site-session-handoff",
+      "sota-session-closure",
       "data-analyst-sota"
     ],
     "specialized_scripts": ["engine/llama_cpp/start_vulkan_daemon.ps1", "engine/avatars/run_avatar.py"],
@@ -227,12 +235,12 @@
     "color": "sea_green3",
     "primary_model": "qwen-code-surgical",
     "skills": [
-      "sota-quality-gate",
+      "sota-engineering-lifecycle",
       "dart-add-unit-test",
       "flutter-add-widget-test",
       "firebase-security-rules-auditor",
       "chrome-devtools-agent-sota",
-      "site-session-handoff",
+      "sota-session-closure",
       "computer-use-local"
     ],
     "specialized_scripts": ["scripts/ops/cwv_gate.ps1", "tests/test_stress_circuit_breaker.py"],
@@ -255,7 +263,7 @@
       "neuropsychology-high-performance",
       "windows-visual-tuning",
       "google-stitch-design",
-      "site-session-handoff"
+      "sota-session-closure"
     ],
     "specialized_scripts": ["engine/avatars/avatar_dashboard.py"],
     "fallback_model": "gemini-3.5-flash-lite",
@@ -273,7 +281,12 @@
     "model_preference": "deep_thinking",
     "color": "gold3",
     "primary_model": "qwen-pmev-math",
-    "skills": ["pmev-game-theory-engine", "bigquery-sql", "bigquery-ai-ml", "site-session-handoff"],
+    "skills": [
+      "pmev-game-theory-engine",
+      "bigquery-sql",
+      "bigquery-ai-ml",
+      "sota-session-closure"
+    ],
     "specialized_scripts": ["tests/test_desambiguacao.py"],
     "fallback_model": "gemini-3.5-flash-lite",
     "tier": "Tier 3: Mathematical Formalism (Vulkan)",
@@ -290,7 +303,11 @@
     "model_preference": "fast_operations",
     "color": "cadet_blue",
     "primary_model": "qwen2.5-coder:0.5b",
-    "skills": ["sota-quality-gate", "data-autocleaning", "site-session-handoff"],
+    "skills": [
+      "sota-engineering-lifecycle",
+      "data-autocleaning",
+      "sota-session-closure"
+    ],
     "specialized_scripts": ["scripts/routines/sync_agents_reality.ps1"],
     "fallback_model": "qwen2.5-coder:1.5b",
     "tier": "Tier 3: Repository Hygiene & LFS (Pipeline)",
@@ -307,7 +324,11 @@
     "model_preference": "fast_operations",
     "color": "dark_goldenrod",
     "primary_model": "qwen2.5-coder:0.5b",
-    "skills": ["sota-tactical-orchestrator-nanostack", "gcp-cloud-data-orchestration-master", "site-session-handoff"],
+    "skills": [
+      "sota-engineering-lifecycle",
+      "gcp-cloud-data-orchestration-master",
+      "sota-session-closure"
+    ],
     "specialized_scripts": ["core/arbitrator.py", "monitoring/watchdog.py"],
     "fallback_model": "qwen2.5-coder:1.5b",
     "tier": "Tier 3: Task Queuing & Priority Order (Pipeline)",
@@ -328,9 +349,9 @@
       "credentials",
       "firebase-security-rules-auditor",
       "key-pool-audit",
-      "sota-quality-gate",
+      "sota-engineering-lifecycle",
       "gcloud-auth-verification",
-      "site-session-handoff"
+      "sota-session-closure"
     ],
     "specialized_scripts": ["scripts/ops/cwv_gate.ps1", "scripts/ops/sri_integrity_verifier.py"],
     "fallback_model": "gemini-3.8-flash",
@@ -353,7 +374,7 @@
       "literature-search-arxiv",
       "literature-search-europepmc",
       "poker-pmev-knowledge-engine",
-      "site-session-handoff"
+      "sota-session-closure"
     ],
     "specialized_scripts": ["memory_rag.py", "engine/gemma_server.py"],
     "fallback_model": "qwen2.5-coder:1.5b",
@@ -376,7 +397,7 @@
       "mcp-extension-troubleshooting",
       "hf-cli-management",
       "agy-customizations",
-      "site-session-handoff"
+      "sota-session-closure"
     ],
     "specialized_scripts": ["scripts/ops/Ensure-OllamaModels.ps1", "scripts/routines/sync_agents_reality.ps1"],
     "fallback_model": "gemini-3.8-flash",
@@ -398,7 +419,7 @@
       "sota-consciousness-memory-rag",
       "bigquery-sql",
       "neuropsychology-high-performance",
-      "site-session-handoff"
+      "sota-session-closure"
     ],
     "specialized_scripts": ["engine/avatars/run_avatar.py", "scripts/ops/Start-NexusDashboard.ps1"],
     "fallback_model": "gemini-3.5-flash-lite",
@@ -416,7 +437,12 @@
     "model_preference": "fast_operations",
     "color": "light_salmon3",
     "primary_model": "gemma4:e4b",
-    "skills": ["pmev-game-theory-engine", "sota-consciousness-memory-rag", "uv", "site-session-handoff"],
+    "skills": [
+      "pmev-game-theory-engine",
+      "sota-consciousness-memory-rag",
+      "uv",
+      "sota-session-closure"
+    ],
     "specialized_scripts": ["engine/llama_cpp/start_vulkan_daemon.ps1", "engine/gemma_server.py"],
     "fallback_model": "gemma4:12b",
     "tier": "Tier 3: Unified Multimodal Oracle (Pipeline)",
@@ -434,10 +460,9 @@
     "color": "gold3",
     "primary_model": "gemini-3.5-flash-lite",
     "skills": [
-      "fractal-delegation",
-      "marionetista", "orca-sprint-scout",
-      "sota-quality-gate",
-      "site-session-handoff"
+      "sota-delegation",
+      "sota-engineering-lifecycle",
+      "sota-session-closure"
     ],
     "specialized_scripts": [
       "scripts/ops/orca_bridge.py",

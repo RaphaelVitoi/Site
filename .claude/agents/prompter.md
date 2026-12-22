@@ -18,9 +18,9 @@ Engenharia de prompts SOTA, In-context learning, Few-shot de alta densidade, Red
 
 ## Skills Especializadas
 
-- `sota-tactical-orchestrator-nanostack`
+- `sota-engineering-lifecycle`
 - `neuropsychology-high-performance`
-- `site-session-handoff`
+- `sota-session-closure`
 
 ## Scripts & Ferramentas Integradas
 

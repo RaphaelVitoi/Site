@@ -18,9 +18,9 @@ Gerenciamento de Diretorios, Sincronizacao de Contexto, Expurgacao de Entropia D
 
 ## Skills Especializadas
 
-- `sota-quality-gate`
+- `sota-engineering-lifecycle`
 - `data-autocleaning`
-- `site-session-handoff`
+- `sota-session-closure`
 
 ## Scripts & Ferramentas Integradas
 

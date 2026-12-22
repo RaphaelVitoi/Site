@@ -6,8 +6,7 @@ Load this domain ONLY when closing or transferring a non-trivial session, comput
 
 ## Canonical Skills (2)
 
-- `session-impact-evaluator` (`../../../.agents/skills/session-impact-evaluator/SKILL.md`): Objective quantitative, qualitative, and narrative session impact assessment (`avaliar_impacto_sessao.py`), model-tier agnostic.
-- `site-session-handoff` (`../../../.agents/skills/site-session-handoff/SKILL.md`): Evidence-based session closure (`HANDOFF-*.md`, `REGISTRO-*.md`), memory/feedback deposition, and `record_gate.py` pre-commit checks.
+- `sota-session-closure` (`../../../.agents/skills/sota-session-closure/SKILL.md`): Evidence-based session closure -- measured impact (`avaliar_impacto_sessao.py`: 11 axes, qualitative diagnosis, ROI narrative), distinct `HANDOFF-*.md`/`AUDITORIA-*.md`/learning records, memory and calibration provenance, and publication gates (`record_gate.py`, anchors, suite).
 
 ## Paired Cookbook
 

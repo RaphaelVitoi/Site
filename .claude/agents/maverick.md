@@ -22,8 +22,8 @@ Desconstrucao estrategica, Teoria dos Jogos avancada, Analise Bayesiana, Maieuti
 - `bigquery-sql`
 - `bigquery-ai-ml`
 - `neuropsychology-high-performance`
-- `fleuma-dispatch`
-- `site-session-handoff`
+- `sota-delegation`
+- `sota-session-closure`
 
 ## Scripts & Ferramentas Integradas
 

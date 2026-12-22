@@ -21,7 +21,7 @@ Copywriting de Elite, revisao de UX visceral, alinhamento com a Cosmovisao, SEO 
 - `neuropsychology-high-performance`
 - `windows-visual-tuning`
 - `google-stitch-design`
-- `site-session-handoff`
+- `sota-session-closure`
 
 ## Scripts & Ferramentas Integradas
 

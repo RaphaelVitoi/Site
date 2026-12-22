@@ -8,6 +8,10 @@
   "_fronteiras_de_escopo": "Tres razes de skill coexistem e nao se confundem. (1) .agents/skills/ — raiz local DESTE repositorio, declarada em raizes_locais e descoberta por varredura; e a suite que os 19 agentes do manifesto podem declarar. (2) .devin/skills/ — skills do harness Devin (auto-review, design-system-review, focused-verify): ciclo de vida do condutor Devin, NAO declaradas em agents_manifest por desenho; nao sao raiz de resolucao da frota. (3) ~/.agents/skills/ — escopo de USUARIO fora do repositorio (suite egm-*, debug-live, frontend-design etc.): nao versionada aqui e nao entra em raizes_locais. Declarado em 2026-11-17 na Fase 4 da auditoria SOTA para fechar a fronteira que a taxonomia ja praticava sem escrever.",
   "externas": {
     "_uso": "Skill que o operador depende mas que NAO vive neste repositorio: pacote de plugin, escopo de usuario ou marketplace. Entrada aqui e declaracao do operador, nao verificacao do portao. 'status' diz ate onde a evidencia vai, e essa distincao e o ponto: 'verificada' foi observada carregada; 'nao-verificada' e declarada e nao observavel a partir do repositorio. Ausencia de observacao NAO e prova de ausencia (§8.2), por isso nenhuma foi removida do manifesto.",
+    "raphael-vitoi": {
+      "origem": "persona unificada do operador (Educador + Chico VIP+), em ~/.agents/skills",
+      "status": "nao-verificada"
+    },
     "bigquery-sql": {
       "origem": "pacote GCP data (escopo de usuario)",
       "status": "verificada"
@@ -102,10 +106,6 @@
     },
     "credentials": {
       "origem": "pacote de seguranca",
-      "status": "nao-verificada"
-    },
-    "sota-tactical-orchestrator-nanostack": {
-      "origem": "skill SOTA do operador",
       "status": "nao-verificada"
     },
     "sota-consciousness-memory-rag": {

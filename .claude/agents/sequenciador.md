@@ -18,9 +18,9 @@ Ordenacao de dependencias (DAG), cadencia de tarefas, prevencao de deadlocks, mo
 
 ## Skills Especializadas
 
-- `sota-tactical-orchestrator-nanostack`
+- `sota-engineering-lifecycle`
 - `gcp-cloud-data-orchestration-master`
-- `site-session-handoff`
+- `sota-session-closure`
 
 ## Scripts & Ferramentas Integradas
 

@@ -18,12 +18,12 @@ QA End-to-End, Simulacao de Regressao, Analise de integracao, Caca a bugs silenc
 
 ## Skills Especializadas
 
-- `sota-quality-gate`
+- `sota-engineering-lifecycle`
 - `dart-add-unit-test`
 - `flutter-add-widget-test`
 - `firebase-security-rules-auditor`
 - `chrome-devtools-agent-sota`
-- `site-session-handoff`
+- `sota-session-closure`
 - `computer-use-local`
 
 ## Scripts & Ferramentas Integradas

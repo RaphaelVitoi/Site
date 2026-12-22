@@ -21,9 +21,9 @@ SecOps, intercepcao de Regex destrutivo, Protecao de Permissoes (GDPR/IP), RBAC,
 - `credentials`
 - `firebase-security-rules-auditor`
 - `key-pool-audit`
-- `sota-quality-gate`
+- `sota-engineering-lifecycle`
 - `gcloud-auth-verification`
-- `site-session-handoff`
+- `sota-session-closure`
 
 ## Scripts & Ferramentas Integradas
 

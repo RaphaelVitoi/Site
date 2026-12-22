@@ -25,15 +25,15 @@ import urllib.parse
 import urllib.request
 
 SITE_ROOT = Path(__file__).resolve().parents[2]
-SKILL_PATH = SITE_ROOT / ".agents" / "skills" / "fleuma-dispatch" / "SKILL.md"
+SKILL_PATH = SITE_ROOT / ".agents" / "skills" / "sota-delegation" / "SKILL.md"
 GATEWAY_SERVER = "fleuma-bridge"
 GATEWAY_URL = "http://127.0.0.1:8933/servers/fleuma-bridge/mcp"
 CONNECTION_NAME = "fleuma-bridge"
 ITEM_CONEXAO = "conexao MCP fleuma-bridge"
 ACCOUNT_NAME = "Shared MCP Gateway (loopback)"
 LOOPBACK_TOKEN = "loopback-sem-segredo"
-SKILL_NAME = "fleuma-dispatch"
-ITEM_SKILL = "skill fleuma-dispatch"
+SKILL_NAME = "sota-delegation"
+ITEM_SKILL = "skill sota-delegation"
 ITEM_BOT = "bot lider Phlegma"
 PHLEGMA_JOB = "Lider da Equipe Fleuma (Vermelho): dispara pulsos e entrega o handoff."
 PHLEGMA_INSTRUCTIONS = """Voce e Phlegma (V1 Contencao), lider da Equipe Fleuma (Vermelho) na casa Nod. A casa orquestra; o braco efemero roda no Site via MCP fleuma-bridge.

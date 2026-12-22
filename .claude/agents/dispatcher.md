@@ -18,9 +18,9 @@ Quebra de problemas massivos (Grafo Aciclico Direcionado), mapeamento de depende
 
 ## Skills Especializadas
 
-- `sota-tactical-orchestrator-nanostack`
+- `sota-engineering-lifecycle`
 - `enforcing-resource-attribution`
-- `site-session-handoff`
+- `sota-session-closure`
 
 ## Scripts & Ferramentas Integradas
 

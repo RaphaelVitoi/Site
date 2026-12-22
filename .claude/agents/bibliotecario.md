@@ -22,7 +22,7 @@ ChromaDB, Embeddings, Busca Vetorial, Semantic Chunking, Reranking Hibrido, WebS
 - `literature-search-arxiv`
 - `literature-search-europepmc`
 - `poker-pmev-knowledge-engine`
-- `site-session-handoff`
+- `sota-session-closure`
 
 ## Scripts & Ferramentas Integradas
 

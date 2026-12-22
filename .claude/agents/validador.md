@@ -21,7 +21,7 @@ Perspectiva Matemática SOTA, EV Fold Dinâmico, Análise RIO Multiway, ICM, GTO
 - `pmev-game-theory-engine`
 - `bigquery-sql`
 - `bigquery-ai-ml`
-- `site-session-handoff`
+- `sota-session-closure`
 
 ## Scripts & Ferramentas Integradas
 

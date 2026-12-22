@@ -194,7 +194,15 @@
         "encerramento": 4,
         "closure": 4,
         "anchor": 3,
-        "memoria": 2
+        "memoria": 2,
+        "fleuma": 5,
+        "pulso": 3,
+        "micro-patch": 3,
+        "incisao": 3,
+        "delegacao": 5,
+        "subagentes": 4,
+        "marionetista": 3,
+        "scout": 3
       },
       "anti_keywords": {
         "devin": 2,
@@ -301,27 +309,6 @@
       ],
       "token_estimate": 2214
     },
-    "sota-quality-gate": {
-      "domain": "engineering-and-quality",
-      "scope": "local",
-      "source_path": ".agents/skills/sota-quality-gate/SKILL.md",
-      "summary": "Execute and interpret the 5-phase SOTA quality gate before commit, release, or audit.",
-      "keywords": {
-        "quality gate": 5,
-        "sota quality": 5,
-        "pre-commit": 4,
-        "release": 4,
-        "five phase": 4,
-        "audit": 3
-      },
-      "explicit_aliases": [
-        "sota-quality-gate"
-      ],
-      "cookbooks": [
-        "sota-release-quality-gate"
-      ],
-      "token_estimate": 1042
-    },
     "key-pool-audit": {
       "domain": "runtime-and-credentials",
       "scope": "local",
@@ -377,67 +364,28 @@
       ],
       "token_estimate": 489
     },
-    "fractal-delegation": {
-      "domain": "governance-and-handoff",
+    "sota-engineering-lifecycle": {
+      "domain": "engineering-and-quality",
       "scope": "local",
-      "source_path": ".agents/skills/fractal-delegation/SKILL.md",
-      "summary": "Delegate through the Virtus/Ars Orca team with pyramidal substrate compression, mailbox reply alerts, and resolved-at-node reporting to Tier 0.",
+      "source_path": ".agents/skills/sota-engineering-lifecycle/SKILL.md",
+      "summary": "Full SOTA engineering lifecycle: tactical phases under Target Lock, the five-phase quality gate interpreted honestly, and multi-agent invariants.",
       "keywords": {
-        "fractal delegation": 5,
-        "virtus": 5,
-        "orca bots": 5,
-        "delegacao fractal": 5,
-        "substrato minimo": 4,
-        "mailbox reply": 4,
-        "delegation": 4
+        "lifecycle": 5,
+        "quality gate": 5,
+        "target lock": 5,
+        "shannon": 4,
+        "portao": 4,
+        "five phase": 4,
+        "pre-commit": 3,
+        "audit": 3
       },
       "explicit_aliases": [
-        "fractal-delegation"
+        "sota-engineering-lifecycle"
       ],
       "cookbooks": [
-        "session-closure-handoff"
+        "sota-release-quality-gate"
       ],
-      "token_estimate": 4499
-    },
-    "orca-sprint-scout": {
-      "domain": "governance-and-handoff",
-      "scope": "local",
-      "source_path": ".agents/skills/orca-sprint-scout/SKILL.md",
-      "summary": "Fan out up to 4 read-only explore subagents for sprint reconnaissance, consolidate addressed evidence, and hand off to the Ars gate.",
-      "keywords": {
-        "sprint scout": 5,
-        "subagentes": 5,
-        "explore": 4,
-        "read-only": 4,
-        "reconhecimento": 4,
-        "fan-out": 3,
-        "scout": 3,
-        "hy4": 3
-      },
-      "explicit_aliases": [
-        "orca-sprint-scout"
-      ],
-      "cookbooks": [],
-      "token_estimate": 1620
-    },
-    "marionetista": {
-      "domain": "governance-and-handoff",
-      "scope": "local",
-      "source_path": ".agents/skills/marionetista/SKILL.md",
-      "summary": "Tier 1 marionetista overlay over the canonical Orca pyramid: pipeline-3 anti-idle packages, register-measured unblocking, sprint gates run by Ars, and structured runtime primitives measured in the pilots.",
-      "keywords": {
-        "marionetista": 5,
-        "pipeline-3": 5,
-        "anti-idle": 4,
-        "orca team": 4,
-        "sprint gate": 4,
-        "virtus": 3
-      },
-      "explicit_aliases": [
-        "marionetista"
-      ],
-      "cookbooks": [],
-      "token_estimate": 2236
+      "token_estimate": 1630
     },
     "chrome-devtools-agent-sota": {
       "domain": "browser-and-ui-design",
@@ -577,46 +525,57 @@
       ],
       "token_estimate": 1716
     },
-    "session-impact-evaluator": {
+    "sota-delegation": {
       "domain": "governance-and-handoff",
       "scope": "local",
-      "source_path": ".agents/skills/session-impact-evaluator/SKILL.md",
-      "summary": "Compute objective quantitative, qualitative, and narrative session impact evaluations.",
+      "source_path": ".agents/skills/sota-delegation/SKILL.md",
+      "summary": "Single delegation protocol: Orca Blue pyramid with compressed returns, Fleuma Red surgical pulse, Marionetista sprint overlay and read-only scout fan-out.",
       "keywords": {
-        "session impact": 5,
-        "avaliar_impacto": 5,
-        "impact": 4,
-        "scorecard": 4,
-        "evaluator": 4
+        "delegacao": 5,
+        "virtus": 5,
+        "orca bots": 5,
+        "fleuma": 4,
+        "marionetista": 4,
+        "subagentes": 4,
+        "sprint": 3,
+        "scout": 3
       },
       "explicit_aliases": [
+        "sota-delegation",
+        "fractal-delegation",
+        "marionetista",
+        "fleuma-dispatch",
+        "orca-sprint-scout"
+      ],
+      "cookbooks": [
+        "session-closure-handoff"
+      ],
+      "token_estimate": 6865
+    },
+    "sota-session-closure": {
+      "domain": "governance-and-handoff",
+      "scope": "local",
+      "source_path": ".agents/skills/sota-session-closure/SKILL.md",
+      "summary": "Formal session closeout: system reconstruction, measured session impact (11 axes), distinct handoff/audit/learning records, memory and calibration provenance, publication gates.",
+      "keywords": {
+        "handoff": 5,
+        "fechamento": 5,
+        "impacto": 5,
+        "sessao": 4,
+        "calibracao": 4,
+        "record_gate": 4,
+        "closing": 3,
+        "impact evaluator": 3
+      },
+      "explicit_aliases": [
+        "sota-session-closure",
+        "site-session-handoff",
         "session-impact-evaluator"
       ],
       "cookbooks": [
         "session-closure-handoff"
       ],
-      "token_estimate": 3371
-    },
-    "site-session-handoff": {
-      "domain": "governance-and-handoff",
-      "scope": "local",
-      "source_path": ".agents/skills/site-session-handoff/SKILL.md",
-      "summary": "Produce evidence-based HANDOFF/REGISTRO reports, update memory, and run record_gate pre-commit checks.",
-      "keywords": {
-        "handoff": 5,
-        "registro": 5,
-        "record_gate": 5,
-        "encerramento": 4,
-        "closure": 4,
-        "anchor": 3
-      },
-      "explicit_aliases": [
-        "site-session-handoff"
-      ],
-      "cookbooks": [
-        "session-closure-handoff"
-      ],
-      "token_estimate": 3150
+      "token_estimate": 4500
     }
   },
   "harness_skills": {
@@ -664,7 +623,7 @@
       "path": "skills_library/cookbooks/sota-release-quality-gate.yaml",
       "summary": "Five-phase static, scan, suite, and CWV verification before release.",
       "skills": [
-        "sota-quality-gate"
+        "sota-engineering-lifecycle"
       ],
       "keywords": [
         "quality gate",
@@ -746,8 +705,7 @@
       "path": "skills_library/cookbooks/session-closure-handoff.yaml",
       "summary": "Session impact scoring, pre-commit record gate, and formal HANDOFF/REGISTRO emission.",
       "skills": [
-        "session-impact-evaluator",
-        "site-session-handoff"
+        "sota-session-closure"
       ],
       "keywords": [
         "handoff",
@@ -761,10 +719,10 @@
     }
   },
   "stats": {
-    "local_skill_count": 18,
+    "local_skill_count": 15,
     "harness_skill_count": 3,
     "domain_count": 6,
     "cookbook_count": 6,
-    "full_library_tokens": 39178
+    "full_library_tokens": 36255
   }
 }
