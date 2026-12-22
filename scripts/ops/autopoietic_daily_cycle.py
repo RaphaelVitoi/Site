@@ -25,6 +25,9 @@ ORCA_RL_MIN_VALID_N: Final[int] = 10
 # O ledger e append-only e carrega legado sem medicao: avaliar o historico
 # inteiro faria os 70 registros antigos travarem para sempre os novos. A janela
 # recente mede o sinal ATUAL; e 2x o minimo para que o piso de validos caiba.
+# Lavra manual (`stamp_unavailable`) fica fora do denominador: sem selo de
+# despacho nunca houve duracao a medir, e conta-la como nula travaria a promocao
+# por eventos que jamais poderiam ser medidos.
 ORCA_RL_JANELA_RECENTE: Final[int] = 20
 _TCB_INJECTION_RE: Final[re.Pattern[str]] = re.compile(
     r"(?i)(ignore\s+(all\s+)?previous\s+instructions|--no-verify|SKIP_CWV_GATE=1"
@@ -108,16 +111,33 @@ def _run_homeostasis_tests() -> tuple[bool, list[str]]:
     return succeeded, test_targets
 
 
+def _rl_record(line: str) -> dict[str, Any] | None:
+    """Registro JSON do ledger, ou None para linha ilegivel."""
+    try:
+        rec = json.loads(line)
+    except json.JSONDecodeError:
+        return None
+    return rec if isinstance(rec, dict) else None
+
+
 def _count_valid_rl_records(recorte: list[str]) -> int:
     contagem = 0
     for line in recorte:
-        try:
-            rec = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(rec, dict) and rec.get("actual_s") is not None:
+        rec = _rl_record(line)
+        if rec is not None and rec.get("actual_s") is not None:
             contagem += 1
     return contagem
+
+
+def _is_lavra_manual(rec: dict[str, Any]) -> bool:
+    """Evento historico sem selo de despacho: nao houve duracao a medir.
+
+    `stamp_unavailable` e o unico motivo que declara AUSENCIA de selo na origem,
+    nao falha de medicao: lavras manuais de auditoria entram sem `dispatch_to_bot`
+    e nunca terao `actual_s`. Os demais motivos (`pending_close`,
+    `pre_dispatch_estimate`) descrevem despacho real e seguem no denominador.
+    """
+    return rec.get("actual_s") is None and rec.get("actual_unknown_reason") == "stamp_unavailable"
 
 
 def _evaluate_orca_rl_ledger(root: Path, reasons: list[str]) -> dict[str, Any]:
@@ -137,19 +157,24 @@ def _evaluate_orca_rl_ledger(root: Path, reasons: list[str]) -> dict[str, Any]:
         line for raw in ledger_path.read_text(encoding="utf-8", errors="replace").splitlines() if (line := raw.strip())
     ]
     janela = linhas[-ORCA_RL_JANELA_RECENTE:]
+    registros = [rec for rec in (_rl_record(line) for line in janela) if rec is not None]
+    lavra_manual = sum(1 for rec in registros if _is_lavra_manual(rec))
     total = len(janela)
+    medidos = total - lavra_manual
     valid = _count_valid_rl_records(janela)
-    null_rate = round((total - valid) / total, 4) if total > 0 else 1.0
+    null_rate = round((medidos - valid) / medidos, 4) if medidos > 0 else None
     rl_stats.update(
         {
             "total": total,
             "valid": valid,
             "null_rate": null_rate,
+            "medidos": medidos,
+            "lavra_manual": lavra_manual,
             "ledger_total": len(linhas),
             "ledger_valid": _count_valid_rl_records(linhas),
         }
     )
-    if valid < ORCA_RL_MIN_VALID_N or null_rate > ORCA_RL_MAX_NULL_RATE:
+    if medidos > 0 and (valid < ORCA_RL_MIN_VALID_N or (null_rate is not None and null_rate > ORCA_RL_MAX_NULL_RATE)):
         reasons.append(
             f"orca_rl_incomplete(valid={valid}/min={ORCA_RL_MIN_VALID_N}, "
             f"null_rate={null_rate:.2f}/max={ORCA_RL_MAX_NULL_RATE:.2f}, janela={total})"
@@ -283,7 +308,6 @@ def execute_autopoietic_cycle(promote: bool = False) -> dict[str, Any]:
         "duration_seconds": round(elapsed, 2),
         "jules": {
             "status": jules_status,
-            "report": "reports/integrations/JULES_REPORT.md",
             "active_model": "Gemini 3.8 Flash (Default)",
             "deep_model": "Gemini 4 Neon",
         },

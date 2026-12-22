@@ -8,13 +8,14 @@ visivel no relatorio (`ledger_total`/`ledger_valid`) sem decidir o veredito.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 import json
 from pathlib import Path
 
 from scripts.ops import autopoietic_daily_cycle as ciclo
 
 
-def _ledger(base: Path, eventos: list[dict[str, object] | str]) -> None:
+def _ledger(base: Path, eventos: Sequence[Mapping[str, object] | str]) -> None:
     pasta = base / "data"
     pasta.mkdir(parents=True)
     linhas = [e if isinstance(e, str) else json.dumps(e) for e in eventos]
@@ -35,6 +36,32 @@ def test_legado_nulo_nao_trava_a_janela_recente(tmp_path: Path) -> None:
 
 def test_janela_recente_nula_continua_bloqueando(tmp_path: Path) -> None:
     _ledger(tmp_path, [{"actual_s": 12.0}] * 70 + [{"actual_s": None}] * ciclo.ORCA_RL_JANELA_RECENTE)
+    rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True)
+    assert not rel["passed"]
+    assert any(r.startswith("orca_rl_incomplete") for r in rel["reasons"]), rel["reasons"]
+
+
+def test_lavra_manual_sem_selo_nao_trava_promocao(tmp_path: Path) -> None:
+    """Lavra manual (`stamp_unavailable`) nao e despacho que deixou de medir."""
+    _ledger(
+        tmp_path,
+        [{"actual_s": None, "actual_unknown_reason": "stamp_unavailable"}] * ciclo.ORCA_RL_JANELA_RECENTE,
+    )
+    rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True)
+    assert rel["passed"], rel["reasons"]
+    stats = rel["orca_rl_ledger"]
+    assert stats["lavra_manual"] == ciclo.ORCA_RL_JANELA_RECENTE
+    assert stats["medidos"] == 0
+    assert stats["null_rate"] is None
+
+
+def test_despacho_sem_actual_s_entre_lavras_continua_bloqueando(tmp_path: Path) -> None:
+    """So a lavra manual sai do denominador; despacho real sem medicao segue bloqueando."""
+    _ledger(
+        tmp_path,
+        [{"actual_s": None, "actual_unknown_reason": "stamp_unavailable"}] * (ciclo.ORCA_RL_JANELA_RECENTE - 5)
+        + [{"actual_s": None, "actual_unknown_reason": "pending_close"}] * 5,
+    )
     rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True)
     assert not rel["passed"]
     assert any(r.startswith("orca_rl_incomplete") for r in rel["reasons"]), rel["reasons"]
