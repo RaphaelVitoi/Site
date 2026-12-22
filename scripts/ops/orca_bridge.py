@@ -6,6 +6,7 @@ import argparse
 import contextlib
 from dataclasses import dataclass
 from datetime import UTC, datetime
+import hashlib
 import json
 import math
 import os
@@ -363,6 +364,7 @@ def _check_response_contract_fields(data: dict[str, Any]) -> list[str]:
         "next_action",
         "conductor",
         "hop_count",
+        "eta_s",
         "devolutorio",
     }
     extra = sorted(set(data) - allowed_keys)
@@ -409,6 +411,20 @@ def _check_response_hop_count(data: dict[str, Any], errors: list[str]) -> None:
             errors.append(f"hop_count invalido: {hc!r}")
 
 
+def _check_response_eta_s(data: dict[str, Any], errors: list[str]) -> None:
+    if "eta_s" not in data:
+        return
+    eta_s = data["eta_s"]
+    if isinstance(eta_s, bool) or not isinstance(eta_s, (int, float)):
+        errors.append(f"eta_s invalido (esperado numero finito em [0, 86400]): {eta_s!r}")
+        return
+    if isinstance(eta_s, float) and not math.isfinite(eta_s):
+        errors.append(f"eta_s invalido (esperado numero finito em [0, 86400]): {eta_s!r}")
+        return
+    if not (0 <= eta_s <= 86400):
+        errors.append(f"eta_s invalido (fora de [0, 86400]): {eta_s!r}")
+
+
 def _check_response_optional_fields(data: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     _check_response_list_fields(data, errors)
@@ -417,6 +433,7 @@ def _check_response_optional_fields(data: dict[str, Any]) -> list[str]:
     if "conductor" in data and data["conductor"] not in VALID_CONDUCTORS:
         errors.append(f"conductor invalido: {data['conductor']!r}")
     _check_response_hop_count(data, errors)
+    _check_response_eta_s(data, errors)
     if "devolutorio" in data:
         errors.extend(_check_devolutorio_field(data["devolutorio"]))
     return errors
@@ -1649,6 +1666,138 @@ def watch_github_pr(
     }
 
 
+def _watch_child_wake_request_id(child_request_id: str) -> str:
+    """Deriva request_id deterministico do wake (idempotencia em reexecucoes do watcher)."""
+    digest = hashlib.sha256(f"watch-child:{child_request_id}".encode()).hexdigest()[:12]
+    return f"req_{digest}"
+
+
+def _build_watch_child_wake_payload(
+    child_bot: str,
+    request_id: str,
+    response: dict[str, Any],
+) -> tuple[str, str]:
+    wake_payload = {
+        "request_id": request_id,
+        "verdict": response.get("verdict"),
+        "changed": response.get("changed", []),
+        "residuals": response.get("residuals", []),
+    }
+    subject = f"watch-child {child_bot}: {wake_payload['verdict']} {request_id}"
+    task = (
+        f"Wake idempotente do watch-child: envelope de {child_bot} para {request_id}.\n\n"
+        f"```json\n{json.dumps(wake_payload, ensure_ascii=False, indent=2)}\n```"
+    )
+    return subject, task
+
+
+def watch_child(
+    child_bot: str,
+    request_id: str,
+    *,
+    wake_parent: str = "Virtus",
+    max_wait: int = 900,
+    poll_interval: float = 15.0,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Acompanha o chat do filho (read-only) e acorda o pai 1 vez ao achar o envelope esperado."""
+    clean_child = child_bot.removeprefix("bot:").strip()
+    clean_parent = wake_parent.removeprefix("bot:").strip()
+    clean_request_id = request_id.strip()
+    if not clean_child:
+        raise ValueError("--child nao pode ser vazio")
+    if not clean_parent:
+        raise ValueError("--wake-parent nao pode ser vazio")
+    if not _REQUEST_ID_RE.match(clean_request_id):
+        raise ValueError(f"request_id invalido {request_id!r}; esperado padrao req_<12 hex>")
+    if max_wait < 0:
+        raise ValueError("--max-wait nao pode ser negativo")
+    if poll_interval <= 0:
+        raise ValueError("--poll-interval deve ser positivo")
+
+    started = time.monotonic()
+    session_id = resolve_bot_session_id(clean_child)
+    deadline = started + max_wait
+    read_limit = 20
+    reply_text: str | None = None
+    while True:
+        _read_res, reply_text, _state = _read_chat_reply(session_id, clean_request_id, read_limit)
+        if reply_text is not None:
+            break
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        read_limit = _next_chat_read_limit(read_limit)
+        time.sleep(min(poll_interval, remaining))
+
+    elapsed_s = round(time.monotonic() - started, 2)
+    if reply_text is None:
+        return {
+            "ok": False,
+            "timed_out": True,
+            "child": clean_child,
+            "request_id": clean_request_id,
+            "wake_parent": clean_parent,
+            "session_id": session_id,
+            "elapsed_s": elapsed_s,
+            "wake_sent": False,
+        }
+
+    valid, validation_errors, parsed_response = validate_handoff_response(
+        reply_text, expected_request_id=clean_request_id
+    )
+    if not valid or parsed_response is None:
+        return {
+            "ok": False,
+            "timed_out": False,
+            "error": "envelope de handoff invalido",
+            "child": clean_child,
+            "request_id": clean_request_id,
+            "wake_parent": clean_parent,
+            "session_id": session_id,
+            "validation_errors": validation_errors,
+            "elapsed_s": elapsed_s,
+            "wake_sent": False,
+        }
+
+    wake_request_id = _watch_child_wake_request_id(clean_request_id)
+    wake_subject, wake_task = _build_watch_child_wake_payload(clean_child, clean_request_id, parsed_response)
+    wake_recipient = f"bot:{clean_parent}"
+    if dry_run:
+        wake_result: dict[str, Any] = {
+            "dry_run": True,
+            "skipped": True,
+            "recipient": wake_recipient,
+            "request_id": wake_request_id,
+            "subject": wake_subject,
+            "task": wake_task,
+        }
+        wake_sent = False
+    else:
+        wake_result = chat_send_to_bot(
+            wake_recipient,
+            "L1",
+            wake_subject,
+            wake_task,
+            DispatchRequest(request_id=wake_request_id, wait_seconds=0),
+        )
+        wake_sent = bool(wake_result.get("ok"))
+    return {
+        "ok": True,
+        "timed_out": False,
+        "child": clean_child,
+        "request_id": clean_request_id,
+        "wake_parent": clean_parent,
+        "session_id": session_id,
+        "response": parsed_response,
+        "validation_errors": validation_errors,
+        "wake_request_id": wake_request_id,
+        "wake_sent": wake_sent,
+        "wake": wake_result,
+        "elapsed_s": elapsed_s,
+    }
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Ponte programatica Tier 1 <-> Equipe Orca")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1747,6 +1896,15 @@ def _build_parser() -> argparse.ArgumentParser:
     p_wp.add_argument("--prompt")
     p_wp.add_argument("--dry-run", action="store_true")
     p_wp.add_argument("--json", action="store_true")
+
+    p_wc = sub.add_parser("watch-child", help="Acompanha o chat do filho e acorda o pai ao receber o envelope")
+    p_wc.add_argument("--child", required=True, help="Bot filho (nome ou bot:<Nome>)")
+    p_wc.add_argument("--request-id", required=True, help="request_id do handoff esperado (req_<12 hex>)")
+    p_wc.add_argument("--wake-parent", default="Virtus", help="Bot pai que recebe o wake (default: Virtus)")
+    p_wc.add_argument("--max-wait", type=int, default=900, help="Segundos maximos de polling read-only (default: 900)")
+    p_wc.add_argument("--poll-interval", type=float, default=15.0, help="Intervalo entre leituras (default: 15)")
+    p_wc.add_argument("--dry-run", action="store_true")
+    p_wc.add_argument("--json", action="store_true")
 
     p_val = sub.add_parser("validate-response", help="Valida resposta JSON vinda via stdin")
     p_val.add_argument("--request-id")
@@ -1983,6 +2141,19 @@ def main(argv: list[str] | None = None) -> int:
             prompt=args.prompt,
             dry_run=args.dry_run,
         )
+        return _emit(result, bool(result["ok"]))
+    if args.command == "watch-child":
+        try:
+            result = watch_child(
+                args.child,
+                args.request_id,
+                wake_parent=args.wake_parent,
+                max_wait=args.max_wait,
+                poll_interval=args.poll_interval,
+                dry_run=args.dry_run,
+            )
+        except (ValueError, RuntimeError) as exc:
+            return _emit({"ok": False, "error": str(exc)}, False)
         return _emit(result, bool(result["ok"]))
 
     _rl_result = _run_rl_family(args)

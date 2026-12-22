@@ -653,6 +653,8 @@ def test_nao_rastreados_isenta_ritual_diario_e_cwv(monkeypatch):
             "reports/cwv/cwv_report_20261221.md",
             "reports/agent-calibration/daily/ritual-2330-2026-12-21.jsonl",
             "reports/agent-calibration/daily/ritual-2330-2026-12-21.md",
+            "reports/agent-calibration/daily/2026-12-21.json",
+            "reports/agent-calibration/daily/2026-12-21.md",
             "tests/test_novo.py",
         ]
     )

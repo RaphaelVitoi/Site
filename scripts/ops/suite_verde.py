@@ -187,12 +187,12 @@ def _git(*args: str) -> str:
 
 _UNTRACKED_CACHE_EXEMPT_PREFIXES: tuple[str, ...] = (
     "reports/cwv/",
-    "reports/agent-calibration/daily/ritual-",
+    "reports/agent-calibration/daily/",
 )
 
 
 def nao_rastreados() -> list[str]:
-    """Nao rastreados e nao ignorados, exceto artefatos efemeros de reports/cwv/ e crons ritual-*."""
+    """Nao rastreados e nao ignorados, exceto artefatos efemeros de reports/cwv/ e reports/agent-calibration/daily/."""
     return [
         n
         for n in _git("ls-files", "--others", "--exclude-standard").splitlines()

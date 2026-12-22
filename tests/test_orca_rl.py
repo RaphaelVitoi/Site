@@ -187,6 +187,58 @@ def test_query_orca_registry_filtra_por_palavra_chave_e_categoria() -> None:
     assert "devolutorio" in schema["$defs"]["handoffResponse"]["properties"]
 
 
+def _handoff_payload_base() -> dict[str, object]:
+    return {
+        "schema_version": "1.0",
+        "request_id": "req_abcdef012345",
+        "tier": "L2",
+        "bot": "Ars",
+        "verdict": "pass",
+        "changed": [],
+        "evidence": ["pytest ok"],
+        "not_verified": ["deploy remoto"],
+        "residuals": [],
+    }
+
+
+def test_schema_handoff_declara_eta_s_com_limites_e_mantem_fechado() -> None:
+    schema = json.loads((SITE_ROOT / "schemas" / "orca_handoff_contract.schema.json").read_text(encoding="utf-8"))
+    handoff = schema["$defs"]["handoffResponse"]
+    assert handoff["additionalProperties"] is False
+    assert handoff["properties"]["eta_s"] == {"type": "number", "minimum": 0, "maximum": 86400}
+
+
+@pytest.mark.parametrize("eta_s", [0, 0.0, 120.5, 86400, 86400.0])
+def test_validate_handoff_response_aceita_eta_s_valido(eta_s: float) -> None:
+    payload = _handoff_payload_base()
+    payload["eta_s"] = eta_s
+    ok, errs, parsed = orca_bridge.validate_handoff_response(payload)
+    assert ok is True, errs
+    assert parsed is not None
+    assert parsed["eta_s"] == eta_s
+
+
+@pytest.mark.parametrize(
+    "eta_s",
+    [True, False, -1, 86400.1, float("nan"), float("inf"), float("-inf"), "120", None],
+)
+def test_validate_handoff_response_rejeita_eta_s_invalido(eta_s: object) -> None:
+    payload = _handoff_payload_base()
+    payload["eta_s"] = eta_s
+    ok, errs, _ = orca_bridge.validate_handoff_response(payload)
+    assert ok is False
+    assert any("eta_s" in err for err in errs), errs
+
+
+def test_validate_handoff_response_rejeita_campo_fora_do_contrato() -> None:
+    payload = _handoff_payload_base()
+    payload["eta_s"] = 10.0
+    payload["campo_extra"] = 1
+    ok, errs, _ = orca_bridge.validate_handoff_response(payload)
+    assert ok is False
+    assert any("Campos fora do contrato" in err for err in errs), errs
+
+
 def test_eta_s_none_e_ratio_neutro_sem_actual() -> None:
     """B1: eta_s=None (sem default 120s) => _score_eta_calibration neutro (0.0, None)."""
     assert orca_rl._score_eta_calibration(None, None) == (0.0, None)
