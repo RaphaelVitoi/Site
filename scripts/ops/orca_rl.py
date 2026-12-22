@@ -238,11 +238,33 @@ def register_dispatch_stamp(
     *,
     path: Path = DEFAULT_DISPATCH_STAMPS,
     now: float | None = None,
+    eta_s: float | None = None,
 ) -> None:
-    """Grava o selo (epoch) do despacho; fonte de `actual_s` quando o fechamento nao o informa."""
+    """Grava o selo (epoch) do despacho; fonte de `actual_s` e do `eta_s` declarado no fechamento."""
     path.parent.mkdir(parents=True, exist_ok=True)
     _rotate_dispatch_stamps(path)
-    _locked_append(path, json.dumps({"request_id": request_id, "t": time.time() if now is None else now}) + "\n")
+    selo: dict[str, object] = {"request_id": request_id, "t": time.time() if now is None else now}
+    if eta_s is not None:
+        selo["eta_s"] = eta_s
+    _locked_append(path, json.dumps(selo) + "\n")
+
+
+def eta_at_dispatch(
+    request_id: str,
+    *,
+    path: Path = DEFAULT_DISPATCH_STAMPS,
+) -> float | None:
+    """`eta_s` declarado no PRIMEIRO selo do `request_id`; `None` se nao houver selo ou estimate."""
+    if not path.is_file():
+        return None
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        if not raw_line.strip():
+            continue
+        row = json.loads(raw_line)
+        if row.get("request_id") == request_id:
+            eta = row.get("eta_s")
+            return float(eta) if eta is not None else None
+    return None
 
 
 def elapsed_since_dispatch(

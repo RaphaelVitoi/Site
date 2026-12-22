@@ -41,18 +41,44 @@ def test_janela_recente_nula_continua_bloqueando(tmp_path: Path) -> None:
     assert any(r.startswith("orca_rl_incomplete") for r in rel["reasons"]), rel["reasons"]
 
 
-def test_lavra_manual_sem_selo_nao_trava_promocao(tmp_path: Path) -> None:
-    """Lavra manual (`stamp_unavailable`) nao e despacho que deixou de medir."""
+def test_lavra_manual_nao_conta_como_nula_mas_sem_evidencia_reprova(tmp_path: Path) -> None:
+    """Lavra manual (`stamp_unavailable`) nao e nula; sem despacho medido tambem nao ha prova."""
     _ledger(
         tmp_path,
         [{"actual_s": None, "actual_unknown_reason": "stamp_unavailable"}] * ciclo.ORCA_RL_JANELA_RECENTE,
     )
     rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True)
-    assert rel["passed"], rel["reasons"]
+    assert not rel["passed"]
+    assert any(r.startswith("orca_rl_incomplete") for r in rel["reasons"]), rel["reasons"]
     stats = rel["orca_rl_ledger"]
     assert stats["lavra_manual"] == ciclo.ORCA_RL_JANELA_RECENTE
     assert stats["medidos"] == 0
     assert stats["null_rate"] is None
+
+
+def test_rajada_de_lavras_nao_esconde_despachos_nulos(tmp_path: Path) -> None:
+    """A janela conta despachos: 20 lavras depois nao apagam 9 nulos + 1 ok."""
+    _ledger(
+        tmp_path,
+        [{"actual_s": None, "actual_unknown_reason": "pending_close"}] * 9
+        + [{"actual_s": 42.0}]
+        + [{"actual_s": None, "actual_unknown_reason": "stamp_unavailable"}] * ciclo.ORCA_RL_JANELA_RECENTE,
+    )
+    rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True)
+    assert not rel["passed"]
+    assert rel["orca_rl_ledger"]["null_rate"] == 0.9
+
+
+def test_dez_despachos_validos_passam_apos_rajada_de_lavras(tmp_path: Path) -> None:
+    """Com 10 despachos medidos na janela de despachos, a lavra posterior nao derruba o portao."""
+    _ledger(
+        tmp_path,
+        [{"actual_s": 42.0}] * 10
+        + [{"actual_s": None, "actual_unknown_reason": "stamp_unavailable"}] * ciclo.ORCA_RL_JANELA_RECENTE,
+    )
+    rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True)
+    assert rel["passed"], rel["reasons"]
+    assert rel["orca_rl_ledger"]["valid"] == 10
 
 
 def test_despacho_sem_actual_s_entre_lavras_continua_bloqueando(tmp_path: Path) -> None:

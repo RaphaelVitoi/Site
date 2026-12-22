@@ -156,16 +156,17 @@ def _evaluate_orca_rl_ledger(root: Path, reasons: list[str]) -> dict[str, Any]:
     linhas = [
         line for raw in ledger_path.read_text(encoding="utf-8", errors="replace").splitlines() if (line := raw.strip())
     ]
-    janela = linhas[-ORCA_RL_JANELA_RECENTE:]
-    registros = [rec for rec in (_rl_record(line) for line in janela) if rec is not None]
-    lavra_manual = sum(1 for rec in registros if _is_lavra_manual(rec))
-    total = len(janela)
-    medidos = total - lavra_manual
-    valid = _count_valid_rl_records(janela)
+    registros = [rec for rec in (_rl_record(line) for line in linhas) if rec is not None]
+    # A janela conta DESPACHOS, nao eventos: uma rajada de lavras manuais nao
+    # pode empurrar para fora os despachos que o portao precisa julgar.
+    janela = [rec for rec in registros if not _is_lavra_manual(rec)][-ORCA_RL_JANELA_RECENTE:]
+    medidos = len(janela)
+    valid = sum(1 for rec in janela if rec.get("actual_s") is not None)
+    lavra_manual = sum(1 for rec in registros[-ORCA_RL_JANELA_RECENTE:] if _is_lavra_manual(rec))
     null_rate = round((medidos - valid) / medidos, 4) if medidos > 0 else None
     rl_stats.update(
         {
-            "total": total,
+            "total": len(linhas[-ORCA_RL_JANELA_RECENTE:]),
             "valid": valid,
             "null_rate": null_rate,
             "medidos": medidos,
@@ -174,10 +175,13 @@ def _evaluate_orca_rl_ledger(root: Path, reasons: list[str]) -> dict[str, Any]:
             "ledger_valid": _count_valid_rl_records(linhas),
         }
     )
-    if medidos > 0 and (valid < ORCA_RL_MIN_VALID_N or (null_rate is not None and null_rate > ORCA_RL_MAX_NULL_RATE)):
+    # Sem evidencia medida (medidos=0) NAO passa: ausencia de despacho no
+    # recorte e ausencia de prova, nao prova de saude.
+    if valid < ORCA_RL_MIN_VALID_N or (null_rate is not None and null_rate > ORCA_RL_MAX_NULL_RATE):
+        taxa = "sem medicao" if null_rate is None else f"{null_rate:.2f}"
         reasons.append(
             f"orca_rl_incomplete(valid={valid}/min={ORCA_RL_MIN_VALID_N}, "
-            f"null_rate={null_rate:.2f}/max={ORCA_RL_MAX_NULL_RATE:.2f}, janela={total})"
+            f"null_rate={taxa}/max={ORCA_RL_MAX_NULL_RATE:.2f}, janela={medidos})"
         )
     return rl_stats
 

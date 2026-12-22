@@ -170,6 +170,7 @@ class DispatchRequest:
     steer_now: bool = False
     retry_request_id: str | None = None
     session_id: str | None = None
+    eta_s: float | None = None
 
 
 def _resolve_max_hops(tier: str, max_hops: int | None) -> int:
@@ -774,7 +775,7 @@ def dispatch_to_bot(
     title = f"TIER1-BRIDGE-{envelope['request_id'][-6:]}"
     # selo e telemetria: falha de disco nao derruba o despacho
     with contextlib.suppress(OSError):
-        orca_rl.register_dispatch_stamp(envelope["request_id"])
+        orca_rl.register_dispatch_stamp(envelope["request_id"], eta_s=req.eta_s)
     send_recipient = req.via_mailbox or recipient
 
     created = _run_orca(["terminal", "create", "--worktree", f"path:{wt}", "--title", title, "--keep-open", "--json"])
@@ -1289,6 +1290,7 @@ def dispatch_via_fio_mailbox(
         msg_type=req.msg_type,
         wait_seconds=req.wait_seconds,
         leases_path=req.leases_path,
+        eta_s=req.eta_s,
     )
     return dispatch_to_bot(target, tier, subject, task, forward)
 
@@ -1811,6 +1813,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_disp.add_argument("--origin", default="antigravity", choices=sorted(VALID_CONDUCTORS))
     p_disp.add_argument("--type", dest="msg_type", choices=["question", "handoff"])
     p_disp.add_argument("--wait", type=float, default=0.0, help="Segundos aguardando reply")
+    p_disp.add_argument(
+        "--eta-s",
+        type=float,
+        default=None,
+        help="Estimate (s) declarado no despacho; gravado no selo e herdado pelo rl-record.",
+    )
     p_disp.add_argument("--window", default="active-session")
     p_disp.add_argument("--constraint", action="append", default=[])
     p_disp.add_argument("--json", action="store_true")
@@ -1826,6 +1834,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_mb.add_argument("--worktree", type=Path, default=REPO_ROOT)
     p_mb.add_argument("--write-owner")
     p_mb.add_argument("--wait", type=float, default=0.0)
+    p_mb.add_argument(
+        "--eta-s",
+        type=float,
+        default=None,
+        help="Estimate (s) declarado no despacho; gravado no selo e herdado pelo rl-record.",
+    )
     p_mb.add_argument("--window", default="active-session")
     p_mb.add_argument("--constraint", action="append", default=[])
     p_mb.add_argument("--dry-run", action="store_true")
@@ -2027,6 +2041,22 @@ def _parse_started_at(raw_start: object) -> float:
     return round(max(0.01, (datetime.now(UTC) - parsed).total_seconds()), 2)
 
 
+def _resolve_eta_s(args: argparse.Namespace) -> None:
+    """Herda o `eta_s` declarado no despacho quando o fechamento nao o repete.
+
+    O estimate e do despachante, nao do fechamento: sem esta heranca todo
+    `rl-record` de uma lavra real entrava com `eta_s: None` e a dimensao de
+    calibracao de eta media sempre zero.
+    """
+    if args.eta_s is not None:
+        return
+    herdado = orca_rl.eta_at_dispatch(args.request_id)
+    if herdado is not None:
+        args.eta_s = herdado
+        # O selo nao guarda a origem do estimate: o que se sabe e que o despachante o declarou.
+        args.eta_source = "executor_declared"
+
+
 def _resolve_actual_s(args: argparse.Namespace) -> str | None:
     started_at = getattr(args, "started_at", None)
     if started_at and args.actual_unknown_reason is not None:
@@ -2049,7 +2079,11 @@ def _resolve_actual_s(args: argparse.Namespace) -> str | None:
 def _validate_rl_record_args(args: argparse.Namespace) -> str | None:
     if args.evidence_count < 0:
         return "--evidence-count nao pode ser negativo"
-    return _validate_eta_args(args) or _validate_actual_args(args) or _resolve_actual_s(args)
+    erro = _validate_eta_args(args) or _validate_actual_args(args) or _resolve_actual_s(args)
+    if erro:
+        return erro
+    _resolve_eta_s(args)
+    return _validate_eta_args(args)
 
 
 def _run_rl_family(args: argparse.Namespace) -> int | None:
@@ -2095,6 +2129,7 @@ def main(argv: list[str] | None = None) -> int:
                 wait_seconds=args.wait,
                 tier0_window=args.window,
                 constraints=args.constraint,
+                eta_s=args.eta_s,
             ),
         )
         return _emit(result, bool(result["ok"]))
@@ -2114,6 +2149,7 @@ def main(argv: list[str] | None = None) -> int:
                 tier0_window=args.window,
                 constraints=args.constraint,
                 dry_run=args.dry_run,
+                eta_s=args.eta_s,
             ),
         )
         return _emit(result, bool(result["ok"]))

@@ -366,6 +366,37 @@ def test_selo_de_despacho_deriva_actual_s_em_vez_de_stamp_unavailable(tmp_path: 
     assert orca_rl.elapsed_since_dispatch("req_selo01", path=tmp_path / "nao_existe.jsonl", now=1.0) is None
 
 
+def test_selo_guarda_o_eta_declarado_e_o_primeiro_vence(tmp_path: Path) -> None:
+    """O estimate e do despachante: fica no selo e o rl-record o herda."""
+    selos = tmp_path / "selos.jsonl"
+    orca_rl.register_dispatch_stamp("req_eta01", path=selos, now=1000.0, eta_s=90.0)
+    orca_rl.register_dispatch_stamp("req_eta01", path=selos, now=2000.0, eta_s=30.0)
+    orca_rl.register_dispatch_stamp("req_sem_eta", path=selos, now=3000.0)
+    assert orca_rl.eta_at_dispatch("req_eta01", path=selos) == 90.0
+    assert orca_rl.eta_at_dispatch("req_sem_eta", path=selos) is None
+    assert orca_rl.eta_at_dispatch("req_inexistente", path=selos) is None
+    assert orca_rl.eta_at_dispatch("req_eta01", path=tmp_path / "nao_existe.jsonl") is None
+
+
+def test_rl_record_herda_eta_do_selo_sem_sobrescrever_o_explicito(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Heranca so quando o fechamento nao declara; o estimate herdado e do executor."""
+    import argparse  # noqa: PLC0415
+
+    monkeypatch.setattr(orca_rl, "eta_at_dispatch", lambda rid: 90.0 if rid == "req_herda" else None)
+    herdado = argparse.Namespace(eta_s=None, eta_source=None, request_id="req_herda")
+    orca_bridge._resolve_eta_s(herdado)
+    assert herdado.eta_s == 90.0
+    assert herdado.eta_source == "executor_declared"
+
+    explicito = argparse.Namespace(eta_s=45.0, eta_source="aeris_cell", request_id="req_herda")
+    orca_bridge._resolve_eta_s(explicito)
+    assert (explicito.eta_s, explicito.eta_source) == (45.0, "aeris_cell")
+
+    sem_selo = argparse.Namespace(eta_s=None, eta_source=None, request_id="req_sem_selo")
+    orca_bridge._resolve_eta_s(sem_selo)
+    assert sem_selo.eta_s is None
+
+
 def test_selo_clampa_salto_negativo_de_relogio(tmp_path: Path) -> None:
     selos = tmp_path / "selos.jsonl"
     orca_rl.register_dispatch_stamp("req_relogio", path=selos, now=1000.0)
