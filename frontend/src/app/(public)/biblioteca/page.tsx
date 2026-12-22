@@ -305,11 +305,11 @@ export default function BibliotecaIndexPage() {
                               <Link
                                 href={article.relatedLabHref}
                                 title={article.relatedLabLabel}
-                                aria-label={article.relatedLabLabel ?? 'Testar no Simulador'}
                                 className="mt-1 ml-4 inline-flex w-fit min-h-8 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[0.55rem] font-black tracking-widest text-emerald-200 uppercase transition-colors hover:bg-emerald-400/20 hover:text-white"
                               >
                                 <i className="fa-solid fa-flask-vial text-[0.5rem]" aria-hidden="true" />
                                 <span>Testar no Simulador</span>
+                                {article.relatedLabLabel && <span className="sr-only"> — {article.relatedLabLabel}</span>}
                               </Link>
                             )}
                           </div>

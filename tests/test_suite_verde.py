@@ -645,3 +645,24 @@ def test_failover_workers_nao_dispara_sem_crash(monkeypatch, rc):
     cmd_inicial = ["python", "-m", "pytest", "-q", "-n", "4", "--dist", "loadfile"]
     assert sv._executar_com_failover_workers(cmd_inicial) == rc
     assert len(chamadas) == 1
+
+
+def test_nao_rastreados_isenta_ritual_diario_e_cwv(monkeypatch):
+    saida = "\n".join(
+        [
+            "reports/cwv/cwv_report_20261221.md",
+            "reports/agent-calibration/daily/ritual-2330-2026-12-21.jsonl",
+            "reports/agent-calibration/daily/ritual-2330-2026-12-21.md",
+            "tests/test_novo.py",
+        ]
+    )
+    monkeypatch.setattr(sv, "_git", lambda *a: saida if a[0] == "ls-files" else "")
+    assert sv.nao_rastreados() == ["tests/test_novo.py"]
+
+
+def test_acao_check_head_sugere_venv_do_site(monkeypatch, capsys):
+    monkeypatch.setattr(sv, "cache_valido_para_head", lambda: (False, "sem marcador"))
+    assert sv._acao_check_head() == 1
+    err = capsys.readouterr().err
+    assert ".venv/Scripts/python.exe scripts/ops/suite_verde.py ensure" in err
+    assert "uv run --no-sync python scripts/ops/suite_verde.py ensure" not in err

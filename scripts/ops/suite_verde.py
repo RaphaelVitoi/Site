@@ -185,12 +185,18 @@ def _git(*args: str) -> str:
     return r.stdout
 
 
+_UNTRACKED_CACHE_EXEMPT_PREFIXES: tuple[str, ...] = (
+    "reports/cwv/",
+    "reports/agent-calibration/daily/ritual-",
+)
+
+
 def nao_rastreados() -> list[str]:
-    """Nao rastreados e nao ignorados, exceto artefatos efemeros de reports/cwv/."""
+    """Nao rastreados e nao ignorados, exceto artefatos efemeros de reports/cwv/ e crons ritual-*."""
     return [
         n
         for n in _git("ls-files", "--others", "--exclude-standard").splitlines()
-        if n.strip() and not n.strip().replace("\\", "/").startswith("reports/cwv/")
+        if n.strip() and not n.strip().replace("\\", "/").startswith(_UNTRACKED_CACHE_EXEMPT_PREFIXES)
     ]
 
 
@@ -1206,7 +1212,7 @@ def _acao_check_head() -> int:
         return 0
     print(
         f"[SUITE] pre-push BLOQUEADO: {motivo}\n"
-        "[SUITE] Execute 'uv run --no-sync python scripts/ops/suite_verde.py ensure' antes de publicar.",
+        "[SUITE] Execute '.venv/Scripts/python.exe scripts/ops/suite_verde.py ensure' antes de publicar.",
         file=sys.stderr,
     )
     return 1
