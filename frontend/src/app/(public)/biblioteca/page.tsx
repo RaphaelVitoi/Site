@@ -271,33 +271,48 @@ export default function BibliotecaIndexPage() {
 
                       <div className="flex flex-col gap-2.5">
                         {category.articles.map((article) => (
-                          <Link
+                          <div
                             key={article.slug}
-                            href={article.href ?? `/biblioteca/${article.slug}`}
                             className="group/art flex flex-col gap-1 rounded-2xl border border-transparent p-3.5 transition-all hover:border-white/10 hover:bg-white/5"
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2.5">
-                                <div className="bg-text-darker group-hover/art:bg-accent-indigo-surface h-1.5 w-1.5 rounded-full transition-colors" />
-                                <span className="text-text-main text-xs font-bold tracking-tight transition-colors group-hover/art:text-white">
-                                  {article.title}
-                                </span>
+                            <Link
+                              href={article.href ?? `/biblioteca/${article.slug}`}
+                              className="flex flex-col gap-1"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5">
+                                  <div className="bg-text-darker group-hover/art:bg-accent-indigo-surface h-1.5 w-1.5 rounded-full transition-colors" />
+                                  <span className="text-text-main text-xs font-bold tracking-tight transition-colors group-hover/art:text-white">
+                                    {article.title}
+                                  </span>
+                                </div>
+                                {article.isLab && (
+                                  <span className="bg-accent-indigo/20 text-accent-indigo-light border-accent-indigo/30 shrink-0 rounded border px-2 py-0.5 text-[0.5rem] font-black tracking-widest uppercase">
+                                    LAB
+                                  </span>
+                                )}
                               </div>
-                              {article.isLab && (
-                                <span className="bg-accent-indigo/20 text-accent-indigo-light border-accent-indigo/30 shrink-0 rounded border px-2 py-0.5 text-[0.5rem] font-black tracking-widest uppercase">
-                                  LAB
-                                </span>
+                              {article.desc && (
+                                <p
+                                  title={article.desc}
+                                  className="text-text-dim group-hover/art:text-text-muted m-0 line-clamp-2 pl-4 text-[0.7rem] font-normal transition-colors"
+                                >
+                                  {article.desc}
+                                </p>
                               )}
-                            </div>
-                            {article.desc && (
-                              <p
-                                title={article.desc}
-                                className="text-text-dim group-hover/art:text-text-muted m-0 line-clamp-2 pl-4 text-[0.7rem] font-normal transition-colors"
+                            </Link>
+                            {article.relatedLabHref && (
+                              <Link
+                                href={article.relatedLabHref}
+                                title={article.relatedLabLabel}
+                                aria-label={article.relatedLabLabel ?? 'Testar no Simulador'}
+                                className="mt-1 ml-4 inline-flex w-fit min-h-8 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[0.55rem] font-black tracking-widest text-emerald-200 uppercase transition-colors hover:bg-emerald-400/20 hover:text-white"
                               >
-                                {article.desc}
-                              </p>
+                                <i className="fa-solid fa-flask-vial text-[0.5rem]" aria-hidden="true" />
+                                <span>Testar no Simulador</span>
+                              </Link>
                             )}
-                          </Link>
+                          </div>
                         ))}
                       </div>
                     </div>

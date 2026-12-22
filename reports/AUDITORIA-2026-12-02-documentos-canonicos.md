@@ -78,6 +78,10 @@ nao_verificado:
   - "test_nucleo_compartilhado.py::test_hospedeiros_batem_com_a_fonte falha por
     divergencia pre-existente de vscode + antigravity-2.0 (pendencia
     2026-12-02), nao por esta remediacao."
+revisoes_de_ancora:
+  - registro: auditoria-2026-12-02-documentos-canonicos
+    caminhos: [README.md]
+    parecer: "README.md reescrito como vitrine externa em 2026-12-21 (docs(vitrine)); sem mudanca de regra, tier ou threshold; ancora reavaliada; rev. 2: contagem 17 da Enciclopedia restaurada no README (medida em docs/research/pmev/)."
 ---
 
 # Auditoria dos documentos canônicos — 2026-12-02

@@ -19,6 +19,10 @@ export type ArticleItem = {
   isLab?: boolean;
   /** Termos de busca extras (topics/formatTags da enciclopédia); não renderizados. */
   searchTerms?: string[];
+  /** Deep link para o laboratório do simulador; habilita o CTA "Testar no Simulador". */
+  relatedLabHref?: string;
+  /** Rótulo acessível do CTA (o texto visível é fixo e compacto). */
+  relatedLabLabel?: string;
 };
 
 export type LibraryCategory = {
@@ -101,6 +105,8 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
         slug: 'icm-contra-a-mesa-real',
         desc: 'Quinze mil estados de torneios reais testam o ICM contra as fichas.',
         isLab: true,
+        relatedLabHref: '/simulador?cenario=icmev-puro',
+        relatedLabLabel: 'Abrir o ICMev puro no Simulador Mestre',
       },
       {
         title: 'Heurística ICM Pós-Flop',
@@ -117,6 +123,8 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
         slug: 'teto-equidade-river-icm',
         desc: 'O teto de equidade no river sob ICM: limites assintóticos da última aposta.',
         isLab: true,
+        relatedLabHref: '/simulador?cenario=agonia',
+        relatedLabLabel: 'Explorar colapso do MDF no Simulador Mestre',
       },
       {
         title: 'Estruturas de Torneio',
@@ -207,6 +215,8 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
         slug: 'teoria-da-perspectiva',
         desc: 'Seis camadas formais, uma cadeia compositiva e o ledger das doze hipóteses da PMev.',
         isLab: true,
+        relatedLabHref: '/simulador?cenario=paradoxo',
+        relatedLabLabel: 'Testar o Paradoxo da Valuation no Simulador Mestre',
       },
       {
         title: 'Falácia do Equilíbrio',
@@ -218,6 +228,8 @@ const MANUAL_CATEGORIES: LibraryCategory[] = [
         slug: 'laboratorio-chipev-vs-icmev',
         desc: 'Comparador interativo: a mesma mão em equidade de fichas e em equidade monetária.',
         isLab: true,
+        relatedLabHref: '/simulador?cenario=chipev',
+        relatedLabLabel: 'Comparar ChipEV vs ICMev no Simulador Mestre',
       },
       {
         title: 'Toy Games (Predator Mode)',
@@ -250,6 +262,8 @@ export const LIBRARY_CATEGORIES: LibraryCategory[] = [
       href: `${ENCYCLOPEDIA_BASE}/${e.slug}`,
       desc: e.subtitle,
       searchTerms: [...e.topics, ...e.formatTags],
+      relatedLabHref: e.relatedLabHref,
+      relatedLabLabel: e.relatedLabLabel,
     })),
   },
   {
@@ -264,6 +278,8 @@ export const LIBRARY_CATEGORIES: LibraryCategory[] = [
       href: `${ENCYCLOPEDIA_BASE}/${e.slug}`,
       desc: e.subtitle,
       searchTerms: [...e.topics, ...e.formatTags],
+      relatedLabHref: e.relatedLabHref,
+      relatedLabLabel: e.relatedLabLabel,
     })),
   },
 ];
