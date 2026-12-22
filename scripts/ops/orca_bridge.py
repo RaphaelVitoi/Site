@@ -1242,6 +1242,11 @@ def dispatch_via_fio_mailbox(
 ) -> dict[str, Any]:
     """Roteia despacho cross-CLI via `bot:Fio` impondo anti-loop, trava de escrita e contrato unico."""
     req = request or DispatchRequest()
+    # Antes de qualquer efeito (lease, trava, dry-run): o mesmo eta_s que o
+    # dispatch_to_bot recusaria nao pode ser aceito aqui e falhar depois.
+    erro_eta = _eta_invalido(req.eta_s)
+    if erro_eta:
+        raise ValueError(erro_eta)
     wt_resolved = Path(req.worktree_path or REPO_ROOT).resolve()
     resolved_owner = req.write_owner or f"{req.origin_conductor}:{target}"
     envelope = build_dispatch_envelope(

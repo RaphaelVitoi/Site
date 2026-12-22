@@ -56,16 +56,21 @@ def test_resposta_ignora_keep_alive_e_casa_o_id() -> None:
 
 
 def test_servidor_sem_capability_de_tools_nao_e_oco(monkeypatch) -> None:
-    """Servidor de resources/prompts apenas e legitimo; instancia oca declara tools e nao lista."""
+    """Servidor de resources/prompts apenas e legitimo e nem recebe tools/list."""
+    metodos: list[str] = []
 
     def _post_fake(url, corpo, cabecalhos, *, alvo_id=None):
+        metodos.append(str(corpo.get("method")))
         if corpo.get("method") == "initialize":
             return {"id": 1, "result": {"capabilities": {"resources": {}}}}, {}
         return {"id": 2, "result": {"tools": []}}, {}
 
     monkeypatch.setattr(guard, "_post", _post_fake)
     assert guard.sondar_servidor("http://127.0.0.1:1/servers/x/mcp")["estado"] == "ok"
+    assert "tools/list" not in metodos
 
+
+def test_servidor_oco_declara_tools_e_nao_lista(monkeypatch) -> None:
     def _post_oco(url, corpo, cabecalhos, *, alvo_id=None):
         if corpo.get("method") == "initialize":
             return {"id": 1, "result": {"capabilities": {"tools": {"listChanged": False}}}}, {}
@@ -73,6 +78,23 @@ def test_servidor_sem_capability_de_tools_nao_e_oco(monkeypatch) -> None:
 
     monkeypatch.setattr(guard, "_post", _post_oco)
     assert guard.sondar_servidor("http://127.0.0.1:1/servers/x/mcp")["estado"] == "oco"
+
+
+def test_ausencia_de_resposta_a_tools_list_e_inacessivel_e_nao_oco(monkeypatch) -> None:
+    """Notificacao no stream nao e resposta: sem id 2, o estado e inacessivel."""
+
+    def _post_mudo(url, corpo, cabecalhos, *, alvo_id=None):
+        if corpo.get("method") == "initialize":
+            return {"id": 1, "result": {"capabilities": {"tools": {}}}}, {}
+        return {}, {}
+
+    monkeypatch.setattr(guard, "_post", _post_mudo)
+    assert guard.sondar_servidor("http://127.0.0.1:1/servers/x/mcp")["estado"] == "inacessivel"
+
+
+def test_resposta_sem_id_alvo_nao_cai_na_ultima_notificacao() -> None:
+    stream = 'data: {"jsonrpc": "2.0", "method": "notifications/progress"}\n'
+    assert guard._resposta(stream, alvo_id=2) == {}
 
 
 def test_reparar_recusa_quando_gateway_nao_responde(monkeypatch) -> None:

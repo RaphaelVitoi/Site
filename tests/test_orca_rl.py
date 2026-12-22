@@ -391,6 +391,20 @@ def test_despacho_recusa_eta_invalido_antes_de_qualquer_efeito() -> None:
         orca_bridge.dispatch_to_bot("bot:Fio", "L1", "assunto", "tarefa", orca_bridge.DispatchRequest(eta_s=-1.0))
 
 
+def test_mailbox_recusa_eta_invalido_antes_de_trava_e_lease(monkeypatch: pytest.MonkeyPatch) -> None:
+    """O mailbox adquire lease antes de delegar: a recusa tem de vir antes de qualquer efeito."""
+
+    def _proibido(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("efeito colateral executado antes da validacao de eta_s")
+
+    monkeypatch.setattr(orca_bridge, "check_worktree_write_lock", _proibido)
+    monkeypatch.setattr(orca_bridge, "acquire_worktree_lease", _proibido)
+    with pytest.raises(ValueError, match="eta-s"):
+        orca_bridge.dispatch_via_fio_mailbox(
+            "bot:Fio", "L2", "assunto", "tarefa", orca_bridge.DispatchRequest(eta_s=float("nan"))
+        )
+
+
 def test_rl_record_herda_eta_do_selo_sem_sobrescrever_o_explicito(monkeypatch: pytest.MonkeyPatch) -> None:
     """Heranca so quando o fechamento nao declara; o estimate herdado e do executor."""
     import argparse  # noqa: PLC0415

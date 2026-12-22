@@ -38,9 +38,11 @@ verificado:
     icm_skills_index respondeu."
   - "guard_gateway_oco.py read-only executado: 7 servidores, 95 tools, 0 ocos, 0
     inacessiveis (exit 0)."
-  - "pytest tests/test_guard_gateway_oco.py: 8 passed (SSE multi-evento, capability
-    ausente nao e oco, recusa sem gateway vivo, ordem /End->/Run, rastro JSONL);
-    tests/test_orca_rl.py 35 passed; ruff check/format e pyright limpos."
+  - "pytest tests/test_guard_gateway_oco.py: 11 passed (SSE multi-evento, capability
+    ausente nao e oco, sem resposta a tools/list e inacessivel, recusa sem gateway
+    vivo, ordem /End->/Run, rastro JSONL); tests/test_orca_rl.py 36 passed (inclui
+    recusa de eta_s invalido no dispatch e no mailbox antes de trava/lease);
+    ruff check/format e pyright limpos."
 nao_verificado:
   - "Caminho de reparo real (--reparar com servidor oco) nao exercitado
     end-to-end: o gateway esta saudavel desde o restart; a logica pura e coberta

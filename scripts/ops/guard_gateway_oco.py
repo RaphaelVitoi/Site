@@ -87,9 +87,12 @@ def _resposta(texto: str, alvo_id: int | None = None) -> dict[str, Any]:
     """Mensagem do `alvo_id` (ou a ultima recebida) -- nunca um evento intermediario."""
     mensagens = _mensagens(texto)
     if alvo_id is not None:
+        # Sem fallback para notificacao: ausencia de resposta e ausencia de
+        # prova, e o chamador a trata como inacessivel.
         for item in reversed(mensagens):
             if item.get("id") == alvo_id:
                 return item
+        return {}
     return mensagens[-1] if mensagens else {}
 
 
@@ -127,6 +130,9 @@ def sondar_servidor(url: str) -> dict[str, Any]:
         if sessao:
             base["Mcp-Session-Id"] = sessao
         _post(url, {"jsonrpc": "2.0", "method": "notifications/initialized"}, base)
+        if "tools" not in declaradas:
+            # Servidor estrito so de resources/prompts responderia -32601 a tools/list.
+            return {"estado": "ok", "tools": 0, "erro": None}
         resposta, _ = _post(url, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, base, alvo_id=2)
     except (urllib.error.URLError, OSError, ValueError, json.JSONDecodeError) as erro:
         return {"estado": "inacessivel", "tools": 0, "erro": f"{type(erro).__name__}: {erro}"[:160]}
@@ -139,12 +145,10 @@ def sondar_servidor(url: str) -> dict[str, Any]:
                 urllib.request.urlopen(pedido_fim, timeout=5).close()  # noqa: S310  # Record-Id: registro-2026-12-22-guard-gateway-oco
     if "error" in resposta:
         return {"estado": "inacessivel", "tools": 0, "erro": f"rpc: {str(resposta['error'])[:150]}"}
-    tools = resposta.get("result", {}).get("tools") or []
+    if "result" not in resposta:
+        return {"estado": "inacessivel", "tools": 0, "erro": "sem resposta a tools/list"}
+    tools = resposta["result"].get("tools") or []
     if not tools:
-        # Servidor que NAO declara a capability de tools e legitimo sem elas;
-        # instancia oca declara `tools` e nao lista nenhuma.
-        if "tools" not in declaradas:
-            return {"estado": "ok", "tools": 0, "erro": None}
         return {"estado": "oco", "tools": 0, "erro": "tools/list vazio com capability declarada"}
     return {"estado": "ok", "tools": len(tools), "erro": None}
 
