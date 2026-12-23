@@ -1,8 +1,6 @@
 ---
 name: "Instrucoes de hospedeiro para GitHub Copilot"
-description:
-  "Adapta o contexto do projeto Site para GitHub Copilot sem duplicar
-  governanca."
+description: "Adapta o contexto do projeto Site para GitHub Copilot sem duplicar governanca."
 applyTo: "**"
 ---
 

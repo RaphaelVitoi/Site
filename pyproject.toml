@@ -67,7 +67,7 @@ dependencies = [
     "loguru>=0.8.0",
     "typer>=0.29.5",
     "edge-tts>=7.4.2",
-    "mcp>=2.4.0",
+    "mcp>=2.4.1",  # 2.4.1: latest PyPI 2026-12-22
     "nanobind>=3.1.0",
     "pyperclip>=1.11.0",
     # ── SISTEMA 1 (DECISION ENGINE) ────────────────────────────────────────────
@@ -188,8 +188,8 @@ embeddings = [
 
 # SDKs oficiais opcionais (runtime usa aiohttp REST direto em engine/llm_api.py e llm/anthropic.py).
 llm-sdks = [
-    "openai>=3.74.1",
-    "anthropic>=2.24.0",
+    "openai>=3.76.0",
+    "anthropic>=2.25.0",
 ]
 
 # Suite completa de extensoes opcionais
@@ -211,8 +211,8 @@ all = [
     "matplotlib>=3.11.2",
     "seaborn>=0.13.2",
     "sentence-transformers>=6.3.0",
-    "openai>=3.74.1",
-    "anthropic>=2.24.0",
+    "openai>=3.76.0",
+    "anthropic>=2.25.0",
 ]
 
 [dependency-groups]
