@@ -21,6 +21,11 @@ from engine.fleuma_pulse import (
 )
 
 
+async def run_pulse_legacy(*args: Any, **kwargs: Any) -> Any:
+    """Os testes abaixo guardam o pipeline serial de 6 nos (modo legado)."""
+    return await run_pulse(*args, mode="legacy", **kwargs)
+
+
 class FakeResponse:
     def __init__(self, text: str, tier: str = "fake", model: str = "fake-model") -> None:
         self.text = text
@@ -148,7 +153,7 @@ def test_contract_rejects_escape_excess_and_bad_budget(
 async def test_pulse_success_applies_edit_and_runs_six_nodes(tmp_path: Path) -> None:
     repo = _make_repo(tmp_path)
     client = FakeClient(_responses())
-    result = await run_pulse(_contract(repo), client)
+    result = await run_pulse_legacy(_contract(repo), client)
     data = result.to_dict()
     assert data["verdict"] == VERDICT_SUCESSO
     assert data["changed_files"] == ["mod.py"]
@@ -169,7 +174,7 @@ async def test_pulse_proof_failure_rolls_back(tmp_path: Path) -> None:
     repo = _make_repo(tmp_path)
     original = (repo / "mod.py").read_text(encoding="utf-8")
     client = FakeClient(_responses())
-    result = await run_pulse(_contract(repo, proof_ok=False), client)
+    result = await run_pulse_legacy(_contract(repo, proof_ok=False), client)
     assert result.verdict == VERDICT_FALHOU
     assert result.rolled_back is True
     assert result.changed_files == []
@@ -204,7 +209,7 @@ async def test_pulse_repara_incisao_com_prova_vermelha(tmp_path: Path) -> None:
 
     respostas = _responses()
     respostas["cauter"] = cauter
-    result = await run_pulse(_contract(repo), FakeClient(respostas))
+    result = await run_pulse_legacy(_contract(repo), FakeClient(respostas))
     assert result.verdict == VERDICT_SUCESSO
     assert result.changed_files == ["mod.py"]
     assert result.rolled_back is False
@@ -228,7 +233,7 @@ async def test_pulse_reparo_esgotado_reverte(tmp_path: Path) -> None:
 
     respostas = _responses()
     respostas["cauter"] = cauter
-    result = await run_pulse(_contract(repo), FakeClient(respostas))
+    result = await run_pulse_legacy(_contract(repo), FakeClient(respostas))
     assert result.verdict == VERDICT_FALHOU
     assert result.rolled_back is True
     assert result.changed_files == []
@@ -252,7 +257,7 @@ async def test_pulse_reparo_que_anula_a_incisao_reverte(tmp_path: Path) -> None:
 
     respostas = _responses()
     respostas["cauter"] = cauter
-    result = await run_pulse(_contract(repo), FakeClient(respostas))
+    result = await run_pulse_legacy(_contract(repo), FakeClient(respostas))
     assert result.verdict == VERDICT_FALHOU
     assert result.rolled_back is True
     assert result.changed_files == []
@@ -276,7 +281,7 @@ async def test_pulse_reparo_sem_edits_reverte_a_incisao_anterior(tmp_path: Path)
 
     respostas = _responses()
     respostas["cauter"] = cauter
-    result = await run_pulse(_contract(repo, proof_ok=False), FakeClient(respostas))
+    result = await run_pulse_legacy(_contract(repo, proof_ok=False), FakeClient(respostas))
     assert result.verdict == VERDICT_FALHOU
     assert result.rolled_back is True
     assert result.changed_files == []
@@ -289,7 +294,7 @@ async def test_pulse_crux_veto_rolls_back(tmp_path: Path) -> None:
     repo = _make_repo(tmp_path)
     original = (repo / "mod.py").read_text(encoding="utf-8")
     client = FakeClient(_responses(crux_aprova=False))
-    result = await run_pulse(_contract(repo), client)
+    result = await run_pulse_legacy(_contract(repo), client)
     assert result.verdict == VERDICT_FRAGIL
     assert result.rolled_back is True
     assert result.changed_files == []
@@ -303,7 +308,7 @@ async def test_pulse_low_anticipation_skips_incision(tmp_path: Path) -> None:
     repo = _make_repo(tmp_path)
     original = (repo / "mod.py").read_text(encoding="utf-8")
     client = FakeClient(_responses(antevisao=0.5))
-    result = await run_pulse(_contract(repo), client)
+    result = await run_pulse_legacy(_contract(repo), client)
     assert result.verdict == VERDICT_FRAGIL
     assert result.rolled_back is False
     assert result.changed_files == []
@@ -317,7 +322,7 @@ async def test_pulse_rejects_edit_outside_target_lock(tmp_path: Path) -> None:
     repo = _make_repo(tmp_path)
     edit = {"arquivo": "outro.py", "search": "VALOR = 1", "replace": "VALOR = 2"}
     client = FakeClient(_responses(edit=edit))
-    result = await run_pulse(_contract(repo), client)
+    result = await run_pulse_legacy(_contract(repo), client)
     assert result.verdict == VERDICT_FALHOU
     assert result.error
     assert "fora do Target Lock" in result.error
@@ -334,7 +339,7 @@ async def test_pulse_rejects_signature_change(tmp_path: Path) -> None:
         "replace": "def soma(a, b, c=0):\n    return a + b + c",
     }
     client = FakeClient(_responses(edit=edit))
-    result = await run_pulse(_contract(repo), client)
+    result = await run_pulse_legacy(_contract(repo), client)
     assert result.verdict == VERDICT_FALHOU
     assert result.error
     assert "assinatura" in result.error
@@ -349,7 +354,7 @@ async def test_pulse_rejects_ambiguous_search(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     client = FakeClient(_responses())
-    result = await run_pulse(_contract(repo), client)
+    result = await run_pulse_legacy(_contract(repo), client)
     assert result.verdict == VERDICT_FALHOU
     assert result.error
     assert "exatamente 1" in result.error
@@ -369,7 +374,7 @@ async def test_pulse_budget_exceeded_aborts_without_edits(tmp_path: Path) -> Non
 
     clock = FakeClock()
     client = FakeClient(_responses(), clock=clock, step=5.5)
-    result = await run_pulse(_contract(repo, budget_s=10.0), client, clock=clock)
+    result = await run_pulse_legacy(_contract(repo, budget_s=10.0), client, clock=clock)
     assert result.verdict == VERDICT_FALHOU
     assert result.error
     assert "orcamento" in result.error
@@ -384,7 +389,7 @@ async def test_pulse_busy_lock_refuses_without_touching_repo(tmp_path: Path) -> 
     lock.acquire()
     try:
         client = FakeClient(_responses())
-        result = await run_pulse(_contract(repo), client)
+        result = await run_pulse_legacy(_contract(repo), client)
     finally:
         lock.release()
     assert result.verdict == VERDICT_FRAGIL
@@ -410,7 +415,7 @@ async def test_pulse_cauter_recovers_from_truncated_json_with_compact_retry(tmp_
 
     responses["cauter"] = flaky_cauter
     client = FakeClient(responses)
-    result = await run_pulse(_contract(repo), client)
+    result = await run_pulse_legacy(_contract(repo), client)
     assert result.verdict == VERDICT_SUCESSO
     assert attempts == 2
     assert (repo / "mod.py").read_text(encoding="utf-8") == "def soma(a, b):\n    return a + b\n"

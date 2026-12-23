@@ -21,7 +21,8 @@ from llm.key_pool import UnifiedKeyPool, get_key_pool
 from llm.session import get_global_http_session, make_client_timeout
 
 TierName = Literal["local", "gemini", "openrouter"]
-TransportFn = Callable[..., Awaitable[tuple[str, dict[str, Any]]]]
+TransportResult = tuple[str, dict[str, Any]] | tuple[str, dict[str, Any], dict[str, Any]]
+TransportFn = Callable[..., Awaitable[TransportResult]]
 
 DEFAULT_LOCAL_OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_LOCAL_MODEL = "qwen3.5:4b"
@@ -40,19 +41,22 @@ JSON_CONTENT_TYPE = "application/json"
 # .agents/skills/fleuma-dispatch/SKILL.md. Os nomes legados (acus, scalpellum,
 # silex, limen) foram aposentados: papel fora do roster e erro explicito, nunca
 # fallback silencioso para outro perfil.
+#   O modelo local NAO e "custo zero": consome GPU, RAM e latencia (recurso
+#   escasso, disputado pelos demais processos). Ele e o ULTIMO degrau de toda
+#   cascata; os tiers de nuvem pagos por assinatura/pool vem antes.
 #   phlegma  (V1 contencao)   -> decisao/arbitragem: Gemini -> OpenRouter T4 -> local
-#   scintilla(V2 foco)        -> leitura focal:        local -> Gemini -> OpenRouter T3
-#   acies    (V3 rigor)       -> diagnostico:          Gemini -> OpenRouter T4 -> local
-#   cauter   (V4 incisao)     -> diff cirurgico:       local -> Gemini -> OpenRouter T3
-#   crux     (V5 prova)       -> prova independente:   Gemini -> OpenRouter T4 -> local
-#   cinis    (V6 dissolucao)  -> devolutario leve:     local -> Gemini -> OpenRouter T3
+#   scintilla(V2 foco)        -> leitura focal:       Gemini -> OpenRouter T3 -> local
+#   acies    (V3 rigor)       -> diagnostico:         Gemini -> OpenRouter T4 -> local
+#   cauter   (V4 incisao)     -> diff cirurgico:      Gemini -> OpenRouter T3 -> local
+#   crux     (V5 prova)       -> prova independente:  Gemini -> OpenRouter T4 -> local
+#   cinis    (V6 dissolucao)  -> devolutario leve:    Gemini -> OpenRouter T3 -> local
 FLEUMA_ROLE_PROFILES: dict[str, tuple[tuple[TierName, ...], str, int]] = {
     "phlegma": (("gemini", "openrouter", "local"), DEFAULT_GEMINI_FAST_MODEL, 4),
-    "scintilla": (("local", "gemini", "openrouter"), DEFAULT_GEMINI_FAST_MODEL, 3),
+    "scintilla": (("gemini", "openrouter", "local"), DEFAULT_GEMINI_FAST_MODEL, 3),
     "acies": (("gemini", "openrouter", "local"), DEFAULT_GEMINI_FAST_MODEL, 4),
-    "cauter": (("local", "gemini", "openrouter"), DEFAULT_GEMINI_FAST_MODEL, 3),
+    "cauter": (("gemini", "openrouter", "local"), DEFAULT_GEMINI_FAST_MODEL, 3),  # EXPERIMENTO 2026-12-22: medir MEDIUM
     "crux": (("gemini", "openrouter", "local"), DEFAULT_GEMINI_FAST_MODEL, 4),
-    "cinis": (("local", "gemini", "openrouter"), DEFAULT_GEMINI_FAST_MODEL, 3),
+    "cinis": (("gemini", "openrouter", "local"), DEFAULT_GEMINI_FAST_MODEL, 3),
 }
 FLEUMA_ROSTER: tuple[str, ...] = (*FLEUMA_ROLE_PROFILES,)
 
@@ -62,18 +66,26 @@ _PROJECT_QUOTA_MARKERS = (
     "quota exceeded for quota metric",
     "generate_requests_per_model_per_day",
 )
+_INVALID_KEY_MARKERS = ("api_key_invalid", "api key not valid", "api key expired")
+_OPENROUTER_ACCOUNT_MARKERS = ("free-models-per-day", "account rate limit", "daily limit")
 # Medido em 2026-12-18 com prompt real de 12,5k chars: 3.5-flash-lite responde em
 # qualquer nivel (~5 s), mas 3.8-flash REJEITA 'minimal' (HTTP 400) e o default
 # (high) estoura timeout. 'low' e o unico nivel explicito aceito pelos dois.
-_GEMINI_LOW_THINKING_MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash")
+# 2026-12-22: o roster Fleuma (6 papeis) roda todo em 3.5-flash-lite e o Tier 0
+# decidiu MEDIUM para ele; 3.8-flash NAO faz parte do roster e permanece em 'low'.
+_GEMINI_THINKING_LEVELS: dict[str, str] = {
+    "gemini-3.5-flash-lite": "medium",
+    "gemini-3.8-flash": "low",
+}
 _GEMINI_HELIUM_PREFIX = "gemini-4-helium"
 
 
 def _gemini_thinking_config(model: str, *, heavy: bool = False) -> dict[str, str] | None:
     if model.startswith(_GEMINI_HELIUM_PREFIX):
         return {"thinkingLevel": "high" if heavy else "minimal"}
-    if model.startswith(_GEMINI_LOW_THINKING_MODELS):
-        return {"thinkingLevel": "low"}
+    for prefix, level in _GEMINI_THINKING_LEVELS.items():
+        if model.startswith(prefix):
+            return {"thinkingLevel": level}
     return None
 
 
@@ -88,12 +100,25 @@ class ProviderCallError(RuntimeError):
         *,
         retry_after_s: float = 0.0,
         project_exhausted: bool = False,
+        truncated: bool = False,
+        invalid_key: bool = False,
     ) -> None:
         super().__init__(f"[{provider}] HTTP {status_code}: {message}")
         self.provider = provider
         self.status_code = status_code
         self.retry_after_s = retry_after_s
         self.project_exhausted = project_exhausted
+        self.truncated = truncated
+        self.invalid_key = invalid_key
+
+
+def _openrouter_account_scope(tier: TierName, exc: ProviderCallError) -> bool:
+    """402 ou 429 de cota diaria da conta OpenRouter bloqueiam a conta inteira."""
+    if tier != "openrouter":
+        return False
+    if exc.status_code == 402:
+        return True
+    return exc.status_code == 429 and any(m in str(exc).lower() for m in _OPENROUTER_ACCOUNT_MARKERS)
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +131,10 @@ class LLMResponse:
     key_sha8: str = ""
     usage: dict[str, Any] = field(default_factory=dict)
     attempts: int = 1
+    raw_parts: list[dict[str, Any]] = field(default_factory=list)
+    finish_reason: str = ""
+    cached_tokens: int = 0
+    thought_tokens: int = 0
 
 
 def _parse_retry_after(header_val: str | None, body: str = "") -> float:
@@ -116,6 +145,19 @@ def _parse_retry_after(header_val: str | None, body: str = "") -> float:
             pass
     m = _RE_RETRY_AFTER.search(body)
     return float(m.group(1)) if m else 0.0
+
+
+def _usage_cached_tokens(usage: dict[str, Any] | None) -> int:
+    """Hit de KV cache normalizado: Gemini (cachedContentTokenCount) e OpenRouter (cached_tokens)."""
+    u = usage or {}
+    bruto: Any = u.get("cachedContentTokenCount") or u.get("cached_tokens")
+    if not bruto:
+        detalhe = u.get("prompt_tokens_details")
+        bruto = detalhe.get("cached_tokens") if isinstance(detalhe, dict) else 0
+    try:
+        return int(bruto or 0)
+    except (TypeError, ValueError):
+        return 0
 
 
 def _strip_think_tags(text: str) -> str:
@@ -200,6 +242,14 @@ class FleumaLLMClient:
                 data = await resp.json(content_type=None)
         except (TimeoutError, aiohttp.ClientError) as exc:
             raise ProviderCallError("local", 503, f"local offline: {type(exc).__name__}") from exc
+        if isinstance(data, dict) and str(data.get("done_reason", "")).lower() == "length":
+            raise ProviderCallError(
+                "local",
+                200,
+                "resposta truncada por orcamento de tokens "
+                f"(done_reason=length, saida={int(data.get('eval_count') or 0)} tokens)",
+                truncated=True,
+            )
         text = _strip_think_tags(str((data.get("message") or {}).get("content", ""))) if isinstance(data, dict) else ""
         if not text:
             raise ProviderCallError("local", 502, "empty local response")
@@ -219,15 +269,24 @@ class FleumaLLMClient:
         temperature: float,
         require_json: bool,
         timeout_s: float,
-    ) -> tuple[str, dict[str, Any]]:
+        contents: list[dict[str, Any]] | None = None,
+        response_schema: dict[str, Any] | None = None,
+        thinking_level: str | None = None,
+    ) -> TransportResult:
         gen_cfg: dict[str, Any] = {"temperature": temperature, "maxOutputTokens": max_tokens}
-        thinking_cfg = _gemini_thinking_config(model)
-        if thinking_cfg is not None:
-            gen_cfg["thinkingConfig"] = thinking_cfg
+        if thinking_level is not None:
+            # Nivel fixo pelo pulso inteiro: mudar thinkingLevel invalida o prefixo no token 0.
+            gen_cfg["thinkingConfig"] = {"thinkingLevel": thinking_level}
+        else:
+            thinking_cfg = _gemini_thinking_config(model)
+            if thinking_cfg is not None:
+                gen_cfg["thinkingConfig"] = thinking_cfg
         if require_json:
             gen_cfg["responseMimeType"] = JSON_CONTENT_TYPE
+            if response_schema is not None:
+                gen_cfg["responseSchema"] = response_schema
         payload: dict[str, Any] = {
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "contents": contents if contents is not None else [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": gen_cfg,
         }
         if system:
@@ -240,23 +299,44 @@ class FleumaLLMClient:
             ) as resp:
                 if resp.status != 200:
                     body = await resp.text()
-                    is_proj = resp.status == 429 and any(m in body.lower() for m in _PROJECT_QUOTA_MARKERS)
+                    lowered = body.lower()
+                    is_proj = resp.status == 429 and any(m in lowered for m in _PROJECT_QUOTA_MARKERS)
+                    is_invalid = resp.status == 400 and any(m in lowered for m in _INVALID_KEY_MARKERS)
                     raise ProviderCallError(
                         "gemini",
                         resp.status,
                         body[:200],
                         retry_after_s=_parse_retry_after(resp.headers.get("Retry-After"), body),
                         project_exhausted=is_proj,
+                        invalid_key=is_invalid,
                     )
                 data = await resp.json(content_type=None)
         except (TimeoutError, aiohttp.ClientError) as exc:
             raise ProviderCallError("gemini", 503, f"network error: {type(exc).__name__}") from exc
         cands = data.get("candidates", []) if isinstance(data, dict) else []
         parts = cands[0].get("content", {}).get("parts", []) if cands else []
-        text = "".join(str(p.get("text", "")) for p in parts if isinstance(p, dict)).strip()
+        finish_reason = str(cands[0].get("finishReason", "")) if cands else ""
+        if finish_reason.upper() == "MAX_TOKENS":
+            # O mensageiro chega antes da mensagem: o CoT consome o teto e o texto
+            # final vem cortado. Nomeia o truncamento em vez de devolver fragmento.
+            usage = data.get("usageMetadata", {}) if isinstance(data, dict) else {}
+            raise ProviderCallError(
+                "gemini",
+                200,
+                "resposta truncada por orcamento de tokens "
+                f"(finishReason=MAX_TOKENS, pensamento={int(usage.get('thoughtsTokenCount') or 0)} tokens)",
+                truncated=True,
+            )
+        # Partes de pensamento (thought=True) nao sao a resposta: com thinking
+        # acima de minimal elas vinham concatenadas e corrompiam o JSON.
+        text = "".join(str(p.get("text", "")) for p in parts if isinstance(p, dict) and not p.get("thought")).strip()
         if not text:
             raise ProviderCallError("gemini", 502, "empty gemini response")
-        return text, (data.get("usageMetadata", {}) if isinstance(data, dict) else {})
+        return (
+            text,
+            (data.get("usageMetadata", {}) if isinstance(data, dict) else {}),
+            {"raw_parts": parts, "finish_reason": finish_reason},
+        )
 
     async def _call_openrouter_http(
         self,
@@ -302,6 +382,18 @@ class FleumaLLMClient:
         except (TimeoutError, aiohttp.ClientError) as exc:
             raise ProviderCallError("openrouter", 503, f"network error: {type(exc).__name__}") from exc
         choices = data.get("choices", []) if isinstance(data, dict) else []
+        finish_reason = str(choices[0].get("finish_reason", "")) if choices else ""
+        if finish_reason.lower() in {"length", "max_tokens"}:
+            # Mesma premissa do Gemini: o teto corta a mensagem no meio e o
+            # fragmento nao pode seguir como resposta valida.
+            usage = data.get("usage", {}) if isinstance(data, dict) else {}
+            raise ProviderCallError(
+                "openrouter",
+                502,
+                "resposta truncada por orcamento de tokens "
+                f"(finish_reason={finish_reason}, saida={int(usage.get('completion_tokens') or 0)} tokens)",
+                truncated=True,
+            )
         text = str(choices[0].get("message", {}).get("content", "")).strip() if choices else ""
         if not text:
             raise ProviderCallError("openrouter", 502, "empty openrouter response")
@@ -325,12 +417,23 @@ class FleumaLLMClient:
 
     @staticmethod
     def _fallback_groups(tier: TierName, openrouter_tier: int, gemini_group: str) -> list[str]:
-        if tier == "gemini" and gemini_group == "gemini_decision":
-            return ["gemini_decision_fallback"]
-        if tier == "openrouter" and openrouter_tier == 3:
-            return ["openrouter_t4"]
-        if tier == "openrouter" and openrouter_tier == 4:
-            return ["openrouter_t3"]
+        if tier == "gemini":
+            if gemini_group == "gemini_flash_lite":
+                return ["gemini_decision", "gemini_decision_fallback"]
+            if gemini_group == "gemini_decision":
+                return ["gemini_decision_fallback", "gemini_flash_lite"]
+            if gemini_group == "gemini_decision_fallback":
+                return ["gemini_decision", "gemini_flash_lite"]
+        if tier == "openrouter":
+            # Spillover entre os tiers genericos; as dedicadas (ANTIGRAVITY/DEVIN/
+            # HERMES) ficam fora do automatico.
+            spillover = {
+                1: ["openrouter_t2", "openrouter_t3", "openrouter_t4"],
+                2: ["openrouter_t3", "openrouter_t4", "openrouter_t1"],
+                3: ["openrouter_t4", "openrouter_t2", "openrouter_t1"],
+                4: ["openrouter_t3", "openrouter_t2", "openrouter_t1"],
+            }
+            return spillover.get(openrouter_tier, [])
         return []
 
     async def _attempt_keyed_tier(
@@ -343,17 +446,20 @@ class FleumaLLMClient:
         transport: TransportFn,
         max_key_tries: int,
         call_kwargs: dict[str, Any],
+        sticky_key: str | None = None,
     ) -> tuple[LLMResponse | None, list[str]]:
         errs: list[str] = []
         is_gem = tier == "gemini"
         for attempt in range(1, max_key_tries + 1):
-            rec = self.pool.acquire(group, model=model, fallback_groups=tuple(fallback_groups))
+            rec = self.pool.acquire(group, model=model, fallback_groups=tuple(fallback_groups), prefer_key=sticky_key)
             if rec is None:
                 errs.append(f"[{tier}] pool '{group}' sem chaves saudaveis")
                 return None, errs
             t0 = time.monotonic()
             try:
-                text, usage = await transport(key=rec.key, model=model, **call_kwargs)
+                resultado = await transport(key=rec.key, model=model, **call_kwargs)
+                text, usage = resultado[0], resultado[1]
+                meta = resultado[2] if len(resultado) > 2 else {}
                 elapsed_ms = round((time.monotonic() - t0) * 1000.0, 1)
                 self.pool.mark_success(rec.key, latency_ms=elapsed_ms, model=model)
                 return (
@@ -366,19 +472,26 @@ class FleumaLLMClient:
                         key_sha8=rec.sha8,
                         usage=usage,
                         attempts=attempt,
+                        raw_parts=list(meta.get("raw_parts") or []),
+                        finish_reason=str(meta.get("finish_reason") or ""),
+                        cached_tokens=_usage_cached_tokens(usage),
+                        thought_tokens=int((usage or {}).get("thoughtsTokenCount") or 0),
                     ),
                     errs,
                 )
             except ProviderCallError as exc:
-                self.pool.mark_failure(
-                    rec.key,
-                    status_code=exc.status_code,
-                    retry_after_s=exc.retry_after_s,
-                    model=model,
-                    project_scope=is_gem and exc.project_exhausted,
-                )
+                if not exc.truncated:
+                    # Truncamento e do orcamento do modelo, nao da chave: nao penaliza o pool.
+                    self.pool.mark_failure(
+                        rec.key,
+                        status_code=exc.status_code,
+                        retry_after_s=exc.retry_after_s,
+                        model=model,
+                        project_scope=(is_gem and exc.project_exhausted) or _openrouter_account_scope(tier, exc),
+                        invalid_key=exc.invalid_key,
+                    )
                 errs.append(str(exc))
-                if (is_gem and exc.project_exhausted) or (tier == "openrouter" and exc.status_code == 404):
+                if exc.truncated or (tier == "openrouter" and exc.status_code == 404):
                     return None, errs
         return None, errs
 
@@ -391,6 +504,7 @@ class FleumaLLMClient:
         gemini_group: str,
         max_key_tries: int,
         call_kwargs: dict[str, Any],
+        sticky_key: str | None = None,
     ) -> tuple[LLMResponse | None, list[str]]:
         if tier == "local":
             return await self._attempt_local_tier(model, call_kwargs)
@@ -409,6 +523,7 @@ class FleumaLLMClient:
             transport=transport,
             max_key_tries=max_key_tries,
             call_kwargs=call_kwargs,
+            sticky_key=sticky_key,
         )
 
     async def complete(
@@ -425,6 +540,10 @@ class FleumaLLMClient:
         require_json: bool = False,
         timeout_s: float = 45.0,
         max_key_tries: int = 2,
+        contents: list[dict[str, Any]] | None = None,
+        response_schema: dict[str, Any] | None = None,
+        thinking_level: str | None = None,
+        sticky_key: str | None = None,
     ) -> LLMResponse:
         overrides = model_overrides or {}
         defaults: dict[TierName, str] = {
@@ -432,7 +551,7 @@ class FleumaLLMClient:
             "gemini": self.gemini_model,
             "openrouter": self.openrouter_model,
         }
-        call_kw = {
+        base_kw = {
             "prompt": prompt,
             "system": system,
             "max_tokens": max_tokens,
@@ -442,6 +561,16 @@ class FleumaLLMClient:
         }
         all_errs: list[str] = []
         for tier in tier_order:
+            call_kw = dict(base_kw)
+            if tier == "gemini":
+                # Parametros exclusivos do transporte Gemini: contents multi-turn,
+                # responseSchema e nivel de thinking fixo no pulso.
+                if contents is not None:
+                    call_kw["contents"] = contents
+                if response_schema is not None:
+                    call_kw["response_schema"] = response_schema
+                if thinking_level is not None:
+                    call_kw["thinking_level"] = thinking_level
             resp, errs = await self._attempt_tier(
                 tier,
                 model=overrides.get(tier, defaults[tier]),
@@ -449,6 +578,7 @@ class FleumaLLMClient:
                 gemini_group=gemini_group,
                 max_key_tries=max_key_tries,
                 call_kwargs=call_kw,
+                sticky_key=sticky_key,
             )
             all_errs.extend(errs)
             if resp is not None:
@@ -461,11 +591,17 @@ class FleumaLLMClient:
         prompt: str,
         system: str = "",
         *,
-        max_tokens: int = 2048,
+        # Com thinking, os tokens de pensamento entram no maxOutputTokens: teto
+        # baixo trunca o JSON no meio (medido 2026-12-22, "Unterminated string").
+        max_tokens: int = 8192,
         temperature: float = 0.2,
         require_json: bool = False,
         timeout_s: float = 45.0,
         max_key_tries: int = 2,
+        contents: list[dict[str, Any]] | None = None,
+        response_schema: dict[str, Any] | None = None,
+        thinking_level: str | None = None,
+        sticky_key: str | None = None,
     ) -> LLMResponse:
         """Executa um no da Equipe Fleuma com o perfil canonico do papel.
 
@@ -488,6 +624,10 @@ class FleumaLLMClient:
             require_json=require_json,
             timeout_s=timeout_s,
             max_key_tries=max_key_tries,
+            contents=contents,
+            response_schema=response_schema,
+            thinking_level=thinking_level,
+            sticky_key=sticky_key,
         )
 
     async def execute_by_complexity(

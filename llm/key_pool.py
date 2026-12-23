@@ -30,6 +30,44 @@ DEFAULT_COOLDOWN_402_S: float = 1800.0
 DEFAULT_COOLDOWN_5XX_S: float = 15.0
 DEFAULT_GCP_PROJECT_ID: str = "projects/913870412920"
 DEFAULT_GCP_PROJECT_NAME: str = "original-498419"
+# Uma unica conta OpenRouter sustenta as chaves do ecossistema: elas isolam
+# atribuicao, revogacao e limite por chave, mas NAO multiplicam a cota diaria
+# `:free` nem o saldo. O id entra em `project_id` para o cooldown de conta.
+DEFAULT_OPENROUTER_ACCOUNT: str = "openrouter:default"
+GEMINI_PROJECT_MAP_ENV: str = "GEMINI_PROJECT_MAP"
+
+
+def _project_map(env_map: dict[str, str]) -> dict[str, str]:
+    """Mapa opcional variavel/sha8 -> projeto GCP, em JSON no GEMINI_PROJECT_MAP.
+
+    Ex.: {"GEMINI_API_KEY_3": "projects/111", "sha8:abcd1234": "projects/222"}
+    Permite dois projetos Gemini conviverem no mesmo grupo sem carimbo global.
+    """
+    raw = (env_map.get(GEMINI_PROJECT_MAP_ENV) or "").strip()
+    if not raw:
+        return {}
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        logger.warning("[KEY POOL] %s invalido; usando o projeto default.", GEMINI_PROJECT_MAP_ENV)
+        return {}
+    return {str(k): str(v) for k, v in data.items() if str(v).strip()} if isinstance(data, dict) else {}
+
+
+def _names_by_key(env_map: dict[str, str]) -> dict[str, tuple[str, ...]]:
+    idx: dict[str, list[str]] = {}
+    for name, value in env_map.items():
+        if is_real_key_value(value, min_len=12):
+            idx.setdefault(value, []).append(name)
+    return {key: tuple(names) for key, names in idx.items()}
+
+
+def _project_of(key: str, names: tuple[str, ...], project_map: dict[str, str], default: str) -> str:
+    for name in names:
+        if project_map.get(name):
+            return project_map[name]
+    return project_map.get(f"sha8:{key_sha8(key)}") or default
+
 
 REGISTRY_PATH: Path = Path(__file__).resolve().parents[1] / "data" / "credential_registry.json"
 RE_OPENROUTER_TIER = re.compile(r"^OPENROUTER_TIER(?P<tier>[1-4])_KEY_(?P<idx>\d+)$")
@@ -199,12 +237,13 @@ class KeyRecord:
         retry_after_s: float = 0.0,
         default_429_s: float = DEFAULT_COOLDOWN_429_S,
         model: str | None = None,
+        invalid_key: bool = False,
     ) -> None:
         self.attempts += 1
         self.failures += 1
         self.consecutive_failures += 1
         norm = normalize_model_key(model)
-        if status_code in (401, 403):
+        if status_code in (401, 403) or invalid_key:
             self.is_revoked = True
         elif status_code == 402:
             self.blocked_until = max(self.blocked_until, now + DEFAULT_COOLDOWN_402_S)
@@ -286,7 +325,9 @@ def collect_media_keys(env_map: dict[str, str], modality: str) -> dict[str, list
     return out
 
 
-def _build_media_groups(env_map: dict[str, str], gcp_id: str) -> dict[str, list[KeyRecord]]:
+def _build_media_groups(
+    env_map: dict[str, str], project_of: Callable[[str], str], or_account: str
+) -> dict[str, list[KeyRecord]]:
     pref = (env_map.get("MEDIA_POOL_PROVIDER") or "auto").strip().lower()
     media_order = (
         MEDIA_PROVIDERS
@@ -297,7 +338,13 @@ def _build_media_groups(env_map: dict[str, str], gcp_id: str) -> dict[str, list[
     for modality in MEDIA_MODALITIES:
         per_provider = collect_media_keys(env_map, modality)
         groups[f"media_{modality}"] = [
-            KeyRecord(key, f"media_{modality}", index, provider, gcp_id if provider == "aistudio" else "")
+            KeyRecord(
+                key,
+                f"media_{modality}",
+                index,
+                provider,
+                project_of(key) if provider == "aistudio" else or_account,
+            )
             for index, (provider, key) in enumerate(
                 ((provider, key) for provider in media_order for key in per_provider.get(provider, [])), 1
             )
@@ -330,28 +377,36 @@ class UnifiedKeyPool:
         ollama_keys, seen_ol = [], set()
         for name in ("OLLAMA_API_KEY", "OLLAMA_CLOUD_KEY"):
             _append_unique(ollama_keys, seen_ol, env_map.get(name, ""), min_len=12)
+        project_map = _project_map(env_map)
+        names_by_key = _names_by_key(env_map)
+        or_account = (env_map.get("OPENROUTER_ACCOUNT_ID") or "").strip() or DEFAULT_OPENROUTER_ACCOUNT
+
+        def _proj(key: str) -> str:
+            return _project_of(key, names_by_key.get(key, ()), project_map, gcp_id)
+
         groups: dict[str, list[KeyRecord]] = {
             f"openrouter_t{tier}": [
-                KeyRecord(key, f"openrouter_t{tier}", index + 1, "openrouter", avg_latency_ms=500.0)
+                KeyRecord(key, f"openrouter_t{tier}", index + 1, "openrouter", or_account, avg_latency_ms=500.0)
                 for index, key in enumerate(or_tiers[tier])
             ]
             for tier in (1, 2, 3, 4)
         }
         groups["openrouter_dedicated"] = [
-            KeyRecord(key, "openrouter_dedicated", index + 1, "openrouter", avg_latency_ms=500.0)
+            KeyRecord(key, "openrouter_dedicated", index + 1, "openrouter", or_account, avg_latency_ms=500.0)
             for index, key in enumerate(or_ded)
         ]
         groups["gemini_flash_lite"] = [
-            KeyRecord(key, "gemini_flash_lite", index + 1, "aistudio", gcp_id) for index, key in enumerate(gem_flash)
+            KeyRecord(key, "gemini_flash_lite", index + 1, "aistudio", _proj(key))
+            for index, key in enumerate(gem_flash)
         ]
         groups["gemini_decision"] = [
-            KeyRecord(key, "gemini_decision", index + 1, "aistudio", gcp_id) for index, key in enumerate(dec_ded)
+            KeyRecord(key, "gemini_decision", index + 1, "aistudio", _proj(key)) for index, key in enumerate(dec_ded)
         ]
         groups["gemini_decision_fallback"] = [
-            KeyRecord(key, "gemini_decision_fallback", index + 1, "aistudio", gcp_id)
+            KeyRecord(key, "gemini_decision_fallback", index + 1, "aistudio", _proj(key))
             for index, key in enumerate(dec_fb)
         ]
-        groups.update(_build_media_groups(env_map, gcp_id))
+        groups.update(_build_media_groups(env_map, _proj, or_account))
         groups["ollama_cloud"] = [
             KeyRecord(key, "ollama_cloud", index + 1, "ollama_cloud") for index, key in enumerate(ollama_keys)
         ]
@@ -424,9 +479,16 @@ class UnifiedKeyPool:
             )
 
     def acquire(
-        self, group: str, *, model: str | None = None, fallback_groups: tuple[str, ...] = (), adaptive: bool = True
+        self,
+        group: str,
+        *,
+        model: str | None = None,
+        fallback_groups: tuple[str, ...] = (),
+        adaptive: bool = True,
+        prefer_key: str | None = None,
     ) -> KeyRecord | None:
         now = self._clock()
+        prefer_sha = key_sha8(prefer_key) if prefer_key else ""
         with self._lock:
             for g in (group, *fallback_groups):
                 recs = self._groups.get(g, ())
@@ -437,6 +499,12 @@ class UnifiedKeyPool:
                 ]
                 if not avail:
                     continue
+                if prefer_key:
+                    # Chave fixa do pulso (KV cache): aceita sha8 mascarado ou chave crua,
+                    # sem girar o cursor e sem expor segredo.
+                    for rec in avail:
+                        if rec.sha8 == prefer_key or rec.sha8 == prefer_sha:
+                            return rec
                 cur = self._cursors.get(g, 0) % len(avail)
                 if adaptive:
                     rotated = sorted(
@@ -463,6 +531,7 @@ class UnifiedKeyPool:
         retry_after_s: float = 0.0,
         model: str | None = None,
         project_scope: bool = False,
+        invalid_key: bool = False,
     ) -> None:
         now, affected = self._clock(), set()
         with self._lock:
@@ -473,14 +542,22 @@ class UnifiedKeyPool:
                     else DEFAULT_COOLDOWN_429_S
                 )
                 rec.record_failure(
-                    now, status_code=status_code, retry_after_s=retry_after_s, default_429_s=d429, model=model
+                    now,
+                    status_code=status_code,
+                    retry_after_s=retry_after_s,
+                    default_429_s=d429,
+                    model=model,
+                    invalid_key=invalid_key,
                 )
-                if project_scope and status_code == 429 and rec.project_id:
+                if project_scope and rec.project_id and status_code in (402, 429):
                     affected.add(rec.project_id)
         for pid in affected:
-            self.mark_project_cooldown(
-                pid, cooldown_s=retry_after_s if retry_after_s > 0 else DEFAULT_COOLDOWN_429_S, model=model
+            cooldown = (
+                DEFAULT_COOLDOWN_402_S
+                if status_code == 402
+                else (retry_after_s if retry_after_s > 0 else DEFAULT_COOLDOWN_429_S)
             )
+            self.mark_project_cooldown(pid, cooldown_s=cooldown, model=model)
 
     def telemetry(self, group: str | None = None, *, model: str | None = None) -> list[dict[str, Any]]:
         now = self._clock()

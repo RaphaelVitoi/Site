@@ -22,6 +22,10 @@ class FakeResponse:
         self.text = text
         self.tier = "fake"
         self.model = "fake-model"
+        self.key_sha8 = "deadbeef"
+        self.raw_parts: list[dict[str, Any]] = []
+        self.finish_reason = "STOP"
+        self.usage: dict[str, Any] = {}
 
 
 class FakeClient:
@@ -30,33 +34,51 @@ class FakeClient:
 
     async def pulse(self, agent_role: str, prompt: str, system: str = "", **kwargs: Any) -> FakeResponse:
         self.calls.append(agent_role)
-        responses = {
-            "phlegma": {"invariante": "soma(a,b)==a+b", "criterio_de_sucesso": "teste passa"},
-            "scintilla": {"foco": [{"arquivo": "mod.py", "linhas": [1, 2]}], "resumo": "soma"},
-            "acies": {
-                "diagnostico": "sinal trocado",
-                "causa_raiz": "return a - b",
-                "edge_cases": [],
-                "invariantes": ["soma"],
-                "antevisao": 0.9,
-                "plano": "trocar sinal",
-            },
-            "cauter": {
-                "edits": [{"arquivo": "mod.py", "search": "    return a - b", "replace": "    return a + b"}],
-                "resumo": "troca",
-            },
-            "crux": {"aprova": True, "veredito_sugerido": "SUCESSO", "motivo": "ok"},
-            "cinis": {
-                "cinza_fertil": {
-                    "tipo": "teste_regressao",
-                    "resumo": "ok",
-                    "conteudo": "assert",
-                    "arquivo_sugerido": None,
-                },
-                "devolutorio": {"mudou": [], "verificado": [], "nao_verificado": [], "resta": []},
-            },
-        }
-        return FakeResponse(json.dumps(responses[agent_role]))
+        if agent_role == "phlegma":
+            return FakeResponse(
+                json.dumps(
+                    {
+                        "v1_phlegma": {"invariante": "soma(a,b)==a+b", "criterio_de_sucesso": "teste passa"},
+                        "v2_scintilla": {"foco": [{"arquivo": "mod.py", "linhas": [1, 2]}], "resumo": "soma"},
+                        "v3_acies": {
+                            "diagnostico": "sinal trocado",
+                            "causa_raiz": "return a - b",
+                            "edge_cases": [],
+                            "invariantes": ["soma"],
+                            "antevisao": 0.9,
+                            "plano": "trocar sinal",
+                        },
+                        "v4_cauter": {
+                            "edits": [
+                                {"arquivo": "mod.py", "search": "    return a - b", "replace": "    return a + b"}
+                            ],
+                            "resumo": "troca",
+                        },
+                        "v6_cinis_candidata": {
+                            "tipo": "teste_regressao",
+                            "resumo": "ok",
+                            "conteudo": "assert",
+                            "arquivo_sugerido": "",
+                        },
+                    }
+                )
+            )
+        return FakeResponse(
+            json.dumps(
+                {
+                    "v5_crux": {"aprova": True, "veredito_sugerido": "SUCESSO", "motivo": "ok"},
+                    "v6_cinis": {
+                        "cinza_fertil": {
+                            "tipo": "teste_regressao",
+                            "resumo": "ok",
+                            "conteudo": "assert",
+                            "arquivo_sugerido": "",
+                        },
+                        "devolutorio": {"mudou": [], "verificado": [], "nao_verificado": [], "resta": []},
+                    },
+                }
+            )
+        )
 
 
 def _repo(tmp_path: Path) -> Path:
@@ -147,7 +169,8 @@ async def test_bridge_pulse_end_to_end_with_fake_llm(tmp_path: Path) -> None:
     assert result["verdict"] == VERDICT_SUCESSO
     assert result["changed_files"] == ["mod.py"]
     assert (repo / "mod.py").read_text(encoding="utf-8") == "def soma(a, b):\n    return a + b\n"
-    assert client.calls == ["phlegma", "scintilla", "acies", "cauter", "crux", "cinis"]
+    # Micro-patch limpo: via seca da Diastole, uma unica chamada HTTP (Sistole).
+    assert client.calls == ["phlegma"]
 
 
 @pytest.mark.asyncio

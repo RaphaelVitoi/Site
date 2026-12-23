@@ -301,6 +301,10 @@ async def start_api_server(manager: QueueManager, port: int = 17042):
             )
 
             def _log_chrysalis_kickoff(task: asyncio.Task) -> None:
+                # Task cancelada no shutdown do loop: exception() relanca
+                # CancelledError e o callback vira traceback no teardown. Nada a registrar.
+                if task.cancelled():
+                    return
                 exc = task.exception()
                 if exc is not None:
                     logger.warning("Chrysalis ensure falhou no startup: %s", exc)

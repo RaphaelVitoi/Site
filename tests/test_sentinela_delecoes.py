@@ -144,7 +144,9 @@ def test_captura_a_delecao_e_nomeia_suspeitos(tmp_path: Path) -> None:
         raise
 
     assert saida.is_file(), f"nenhum registro produzido.\nSTDOUT:\n{stdout}\nSTDERR:\n{stderr}"
-    linhas = [json.loads(linha) for linha in saida.read_text(encoding="utf-8").splitlines() if linha.strip()]
+    # O sentinela escreve com Add-Content -Encoding utf8: no Windows PowerShell 5.1
+    # isso inclui BOM, no pwsh 7 nao. utf-8-sig le os dois sem mascarar o conteudo.
+    linhas = [json.loads(linha) for linha in saida.read_text(encoding="utf-8-sig").splitlines() if linha.strip()]
     registros = [linha for linha in linhas if linha["caminho"].endswith("isca.tmp")]
     assert registros, f"a isca sumiu e nao foi registrada.\nlinhas: {linhas}"
 

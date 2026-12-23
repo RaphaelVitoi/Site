@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from engine import fleuma_mcp_server as servidor
+from engine.fleuma_pulse import _trace, _uso_consolidado
 
 
 def test_rastro_grava_uma_linha_jsonl_por_chamada(tmp_path: Path, monkeypatch) -> None:
@@ -35,3 +36,21 @@ def test_status_real_deixa_rastro(tmp_path: Path, monkeypatch) -> None:
     linha = json.loads(rastro.read_text(encoding="utf-8").strip())
     assert linha["tool"] == "fleuma_status"
     assert "phlegma" in linha["saida"]
+
+
+def test_trace_registra_uso_e_cache_de_contexto(tmp_path: Path) -> None:
+    """O hit do context caching do Gemini precisa ser medido no rastro, nao suposto."""
+    assert tmp_path.is_dir()
+
+    class Resposta:
+        tier = "gemini"
+        model = "gemini-3.5-flash-lite"
+        usage = {"promptTokenCount": 5000, "candidatesTokenCount": 120, "cachedContentTokenCount": 4096}
+
+    entrada = _trace("acies", 0.0, lambda: 1.0, response=Resposta(), resumo="x")
+    assert entrada["usage"] == {"entrada": 5000, "saida": 120, "pensamento": 0, "cache": 4096}
+
+    # Saida do pulso: o consolidado soma os nos e mede o reaproveitamento real.
+    consolidado = _uso_consolidado([entrada, entrada])
+    assert consolidado == {"entrada": 10000, "saida": 240, "cache": 8192, "cache_pct": 81.9}
+    assert _uso_consolidado([]) == {"entrada": 0, "saida": 0, "cache": 0, "cache_pct": 0.0}

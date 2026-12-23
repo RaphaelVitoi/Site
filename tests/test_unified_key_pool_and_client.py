@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from unittest.mock import patch
 
 import pytest
@@ -134,9 +135,10 @@ def test_telemetry_and_masking_never_leak_plaintext() -> None:
     assert len(key_sha8(env["OPENROUTER_TIER1_KEY_1"])) == 8
 
 
-def test_gemini_thinking_level_pinned_to_low_for_measured_models() -> None:
-    """3.8-flash rejeita 'minimal' (HTTP 400); 'low' e aceito pelos dois modelos 3.x."""
-    assert _gemini_thinking_config("gemini-3.5-flash-lite") == {"thinkingLevel": "low"}
+def test_gemini_thinking_level_pinned_by_measured_model() -> None:
+    """3.8-flash rejeita 'minimal' (HTTP 400) e segue em 'low'; o roster Fleuma, todo em
+    3.5-flash-lite, usa MEDIUM por decisao do Tier 0 (2026-12-22)."""
+    assert _gemini_thinking_config("gemini-3.5-flash-lite") == {"thinkingLevel": "medium"}
     assert _gemini_thinking_config("gemini-3.8-flash") == {"thinkingLevel": "low"}
     assert _gemini_thinking_config("gemma-4-31b-it") is None
 
@@ -176,22 +178,22 @@ async def test_local_tier_timeout_is_capped_to_leave_room_for_cascade() -> None:
 
 
 @pytest.mark.asyncio
-async def test_client_3_tier_cascade_local_to_gemini_to_openrouter() -> None:
+async def test_client_3_tier_cascade_gemini_to_openrouter_to_local() -> None:
     pool = UnifiedKeyPool(read_registry=False)
     pool.reload(read_registry=False, env_override=_full_44_key_env())
     calls: list[str] = []
 
     async def fake_local(**_kwargs):
         calls.append("local")
-        raise ProviderCallError("local", 503, "ollama offline")
+        return "ok-local", {}
 
     async def fake_gemini(**_kwargs):
         calls.append("gemini")
         raise ProviderCallError("gemini", 429, "RESOURCE_EXHAUSTED", retry_after_s=30.0, project_exhausted=True)
 
-    async def fake_openrouter(**kwargs):
-        calls.append(f"openrouter:{key_sha8(kwargs['key'])}")
-        return "veredito-tier3", {"total_tokens": 77}
+    async def fake_openrouter(**_kwargs):
+        calls.append("openrouter")
+        raise ProviderCallError("openrouter", 503, "indisponivel")
 
     client = FleumaLLMClient(
         pool=pool,
@@ -199,10 +201,12 @@ async def test_client_3_tier_cascade_local_to_gemini_to_openrouter() -> None:
     )
     resp = await client.pulse("scintilla", "diagnosticar regressao")
 
-    assert resp.text == "veredito-tier3"
-    assert resp.tier == "openrouter"
-    assert calls[:2] == ["local", "gemini"]
-    assert len(calls) == 3
+    assert resp.text == "ok-local"
+    assert resp.tier == "local"
+    # Ordem dos tiers importa; o numero exato de tentativas depende do retry por chave.
+    assert calls[0] == "gemini"
+    assert calls[1] == "openrouter"
+    assert calls[-1] == "local"
     assert pool.available_count("gemini_flash_lite", model="gemini-3.5-flash-lite") == 0
 
 
@@ -251,10 +255,10 @@ async def test_client_all_six_fleuma_roles_and_pmev_contract() -> None:
     r_acies = await client.pulse("@acies", "audit")
     r_crux = await client.pulse("crux", "proof")
     r_cauter = await client.pulse("cauter", "patch")
-    assert r_scintilla.tier == "local"
+    assert r_scintilla.tier == "gemini"
     assert r_acies.tier == "gemini"
     assert r_crux.tier == "gemini"
-    assert r_cauter.tier == "local"
+    assert r_cauter.tier == "gemini"
     assert r_acies.model == "gemini-3.5-flash-lite"
     assert r_crux.model == "gemini-3.5-flash-lite"
     for legacy in ("@acus", "scalpellum", "silex", "limen", "inexistente"):
@@ -274,3 +278,322 @@ async def test_observatory_snapshot_exposes_runtime_pools_masked() -> None:
     assert isinstance(snap["runtime_pools"], dict)
     assert "openrouter_t1" in snap["runtime_pools"]
     assert "gemini_flash_lite" in snap["runtime_pools"]
+
+
+class _FakeGeminiResponse:
+    """Resposta aiohttp falsa: so o contrato lido pelo transporte (status/headers/text/json)."""
+
+    def __init__(self, payload: dict[str, object], status: int = 200) -> None:
+        self._payload = payload
+        self.status = status
+        self.headers: dict[str, str] = {}
+
+    async def __aenter__(self) -> _FakeGeminiResponse:
+        return self
+
+    async def __aexit__(self, *_exc: object) -> bool:
+        return False
+
+    async def text(self) -> str:
+        return json.dumps(self._payload)
+
+    async def json(self, content_type: str | None = None) -> dict[str, object]:
+        return self._payload
+
+
+class _FakeHttpSession:
+    def __init__(self, payload: dict[str, object]) -> None:
+        self._payload = payload
+
+    def post(self, *_args: object, **_kwargs: object) -> _FakeGeminiResponse:
+        return _FakeGeminiResponse(self._payload)
+
+
+@pytest.mark.asyncio
+async def test_gemini_truncamento_por_cot_e_nomeado_antes_de_entregar_json_parcial() -> None:
+    """O mensageiro chega antes da mensagem: o CoT consome o teto e o texto final vem
+    cortado. O transporte deve nomear o truncamento, nunca devolver o fragmento como resposta."""
+    payload = {
+        "candidates": [
+            {
+                "finishReason": "MAX_TOKENS",
+                "content": {
+                    "parts": [
+                        {"text": "raciocinio longo...", "thought": True},
+                        {"text": '{"invariante": "abc', "thought": False},
+                    ]
+                },
+            }
+        ],
+        "usageMetadata": {
+            "promptTokenCount": 100,
+            "candidatesTokenCount": 20,
+            "thoughtsTokenCount": 1500,
+        },
+    }
+    pool = UnifiedKeyPool(read_registry=False)
+    env = _full_44_key_env()
+    pool.reload(read_registry=False, env_override=env)
+    client = FleumaLLMClient(pool=pool, session_factory=lambda: _FakeHttpSession(payload))
+
+    with pytest.raises(ProviderCallError) as exc:
+        await client._call_gemini_http(  # pylint: disable=protected-access
+            key=env["GEMINI_API_KEY_1"],
+            model="gemini-3.5-flash-lite",
+            prompt="p",
+            system="",
+            max_tokens=2048,
+            temperature=0.1,
+            require_json=True,
+            timeout_s=5.0,
+        )
+    assert "trunc" in str(exc.value).lower()
+    assert exc.value.project_exhausted is False
+
+
+@pytest.mark.asyncio
+async def test_openrouter_truncamento_por_teto_e_nomeado_antes_de_entregar_json_parcial() -> None:
+    """Mesma premissa no caminho OpenRouter: finish_reason=length nao vira resposta."""
+    payload = {
+        "choices": [{"finish_reason": "length", "message": {"content": '{"foco": ['}}],
+        "usage": {"prompt_tokens": 100, "completion_tokens": 20},
+    }
+    pool = UnifiedKeyPool(read_registry=False)
+    pool.reload(read_registry=False, env_override=_full_44_key_env())
+    client = FleumaLLMClient(pool=pool, session_factory=lambda: _FakeHttpSession(payload))
+
+    with pytest.raises(ProviderCallError) as exc:
+        await client._call_openrouter_http(  # pylint: disable=protected-access
+            key="sk-or-v1-" + "4" * 64,
+            model="openai/gpt-x",
+            prompt="p",
+            system="",
+            max_tokens=2048,
+            temperature=0.1,
+            require_json=True,
+            timeout_s=5.0,
+        )
+    assert "trunc" in str(exc.value).lower()
+    assert exc.value.truncated is True
+
+
+@pytest.mark.asyncio
+async def test_local_truncamento_por_teto_e_nomeado_antes_de_entregar_json_parcial() -> None:
+    """Ollama tambem corta em num_predict: done_reason=length nao vira resposta."""
+    payload = {
+        "message": {"content": '{"a": '},
+        "done": True,
+        "done_reason": "length",
+        "prompt_eval_count": 10,
+        "eval_count": 20,
+    }
+    pool = UnifiedKeyPool(read_registry=False)
+    client = FleumaLLMClient(pool=pool, session_factory=lambda: _FakeHttpSession(payload))
+
+    with pytest.raises(ProviderCallError) as exc:
+        await client._call_local_http(  # pylint: disable=protected-access
+            model="qwen",
+            prompt="p",
+            system="",
+            max_tokens=64,
+            temperature=0.1,
+            require_json=True,
+            timeout_s=5.0,
+        )
+    assert "trunc" in str(exc.value).lower()
+    assert exc.value.truncated is True
+
+
+def test_sticky_key_reusa_a_chave_do_pulso_sem_girar_o_cursor() -> None:
+    """KV cache: a mesma chave saudavel serve Ida, Reparo e Volta; sem preferencia, o pool gira."""
+    pool = UnifiedKeyPool(read_registry=False)
+    env = _full_44_key_env()
+    pool.reload(read_registry=False, env_override=env)
+    chave = env["GEMINI_API_KEY_3"]
+
+    primeira = pool.acquire("gemini_flash_lite", prefer_key=chave)
+    assert primeira is not None
+    assert primeira.key == chave
+    cursor = pool._cursors["gemini_flash_lite"]  # pylint: disable=protected-access
+    segunda = pool.acquire("gemini_flash_lite", prefer_key=chave)
+    assert segunda is not None
+    assert segunda.key == chave
+    assert pool._cursors["gemini_flash_lite"] == cursor  # pylint: disable=protected-access
+
+    # O pulso real passa o sha8 mascarado, nunca a chave crua: sem aceitar sha8
+    # haveria duplo hash e a afinidade nunca casaria.
+    por_sha8 = pool.acquire("gemini_flash_lite", prefer_key=primeira.sha8)
+    assert por_sha8 is not None
+    assert por_sha8.key == chave
+    assert pool._cursors["gemini_flash_lite"] == cursor  # pylint: disable=protected-access
+
+    pool.mark_failure(chave, status_code=503)
+    terceira = pool.acquire("gemini_flash_lite", prefer_key=chave)
+    assert terceira is not None
+    assert terceira.key != chave
+
+
+@pytest.mark.asyncio
+async def test_truncamento_nao_penaliza_a_chave_e_curto_circuita(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Truncamento e do orcamento do modelo: nao pode chamar mark_failure nem queimar outra chave."""
+    pool = UnifiedKeyPool(read_registry=False)
+    pool.reload(read_registry=False, env_override=_full_44_key_env())
+    penalizadas: list[str] = []
+    original = pool.mark_failure
+
+    def espia(chave: str, **kwargs: object) -> None:
+        penalizadas.append(chave)
+        original(chave, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(pool, "mark_failure", espia)
+
+    async def gemini_truncado(**_kwargs: object) -> tuple[str, dict[str, object]]:
+        raise ProviderCallError("gemini", 200, "truncada", truncated=True)
+
+    async def openrouter_truncado(**_kwargs: object) -> tuple[str, dict[str, object]]:
+        raise ProviderCallError("openrouter", 502, "truncada", truncated=True)
+
+    cliente_gem = FleumaLLMClient(pool=pool, transports={"gemini": gemini_truncado})
+    with pytest.raises(RuntimeError, match="esgotada"):
+        await cliente_gem.complete("p", tier_order=("gemini",))
+    cliente_or = FleumaLLMClient(pool=pool, transports={"openrouter": openrouter_truncado})
+    with pytest.raises(RuntimeError, match="esgotada"):
+        await cliente_or.complete("p", tier_order=("openrouter",))
+    assert penalizadas == []
+
+
+@pytest.mark.asyncio
+async def test_promocao_bidirecional_de_pool_quando_grupo_esgota() -> None:
+    """Esgotar um grupo Gemini promove o outro automaticamente, sem o chamador trocar o nome."""
+    entregues: list[str] = []
+
+    async def transporte(**kwargs: object) -> tuple[str, dict[str, object]]:
+        entregues.append(str(kwargs["key"]))
+        return "ok-promovido", {"promptTokenCount": 10}
+
+    pool = UnifiedKeyPool(read_registry=False)
+    pool.reload(read_registry=False, env_override=_full_44_key_env())
+    client = FleumaLLMClient(pool=pool, transports={"gemini": transporte})
+
+    # flash-lite esgotado individualmente -> promove decision (mesmo pedindo flash_lite).
+    for chave in pool.group_keys("gemini_flash_lite"):
+        pool.mark_failure(chave, status_code=401)
+    await client.complete("p", tier_order=("gemini",), gemini_group="gemini_flash_lite")
+    assert entregues[-1] in pool.group_keys("gemini_decision")
+
+    # inverso: decision + fallback esgotados -> promove flash-lite.
+    pool2 = UnifiedKeyPool(read_registry=False)
+    pool2.reload(read_registry=False, env_override=_full_44_key_env())
+    entregues.clear()
+    client2 = FleumaLLMClient(pool=pool2, transports={"gemini": transporte})
+    for grupo in ("gemini_decision", "gemini_decision_fallback"):
+        for chave in pool2.group_keys(grupo):
+            pool2.mark_failure(chave, status_code=401)
+    await client2.complete("p", tier_order=("gemini",), gemini_group="gemini_decision")
+    assert entregues[-1] in pool2.group_keys("gemini_flash_lite")
+
+
+@pytest.mark.asyncio
+async def test_failover_multiprojeto_gcp_pula_apenas_o_projeto_bloqueado() -> None:
+    env = _full_44_key_env()
+    env["GEMINI_PROJECT_MAP"] = json.dumps({"GEMINI_API_KEY_1": "projects/111", "GEMINI_API_KEY_2": "projects/222"})
+    pool = UnifiedKeyPool(read_registry=False)
+    pool.reload(read_registry=False, env_override=env)
+    chamadas: list[str] = []
+
+    async def transporte(**kwargs: object) -> tuple[str, dict[str, object]]:
+        chamadas.append(str(kwargs["key"]))
+        if len(chamadas) == 1:
+            raise ProviderCallError("gemini", 429, "resource_exhausted", project_exhausted=True)
+        return "ok-B", {"promptTokenCount": 1}
+
+    client = FleumaLLMClient(pool=pool, transports={"gemini": transporte})
+    resp = await client.complete("p", tier_order=("gemini",), sticky_key=env["GEMINI_API_KEY_1"])
+    assert resp.text == "ok-B"
+    assert len(chamadas) == 2
+
+
+@pytest.mark.asyncio
+async def test_429_de_projeto_unico_nao_repete_no_mesmo_projeto() -> None:
+    pool = UnifiedKeyPool(read_registry=False)
+    pool.reload(read_registry=False, env_override=_full_44_key_env())
+    gemini_calls: list[str] = []
+
+    async def gemini_429(**kwargs: object) -> tuple[str, dict[str, object]]:
+        gemini_calls.append(str(kwargs["key"]))
+        raise ProviderCallError("gemini", 429, "resource_exhausted", project_exhausted=True)
+
+    async def local_ok(**_kwargs: object) -> tuple[str, dict[str, object]]:
+        return "ok-local", {}
+
+    client = FleumaLLMClient(pool=pool, transports={"gemini": gemini_429, "local": local_ok})
+    resp = await client.complete("p", tier_order=("gemini", "local"))
+    assert resp.tier == "local"
+    assert len(gemini_calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_400_api_key_invalid_revoga_mas_400_generico_nao() -> None:
+    pool = UnifiedKeyPool(read_registry=False)
+    pool.reload(read_registry=False, env_override=_full_44_key_env())
+    roteiro: list[object] = [ProviderCallError("gemini", 400, "API_KEY_INVALID", invalid_key=True), "ok"]
+
+    async def transporte(**_kwargs: object) -> tuple[str, dict[str, object]]:
+        valor = roteiro.pop(0)
+        if isinstance(valor, ProviderCallError):
+            raise valor
+        return str(valor), {"promptTokenCount": 1}
+
+    client = FleumaLLMClient(pool=pool, transports={"gemini": transporte})
+    resp = await client.complete("p", tier_order=("gemini",))
+    assert resp.text == "ok"
+    assert sum(1 for t in pool.telemetry("gemini_flash_lite") if t["is_revoked"]) == 1
+
+    pool2 = UnifiedKeyPool(read_registry=False)
+    pool2.reload(read_registry=False, env_override=_full_44_key_env())
+
+    async def transporte_payload(**_kwargs: object) -> tuple[str, dict[str, object]]:
+        raise ProviderCallError("gemini", 400, "invalid argument: contents")
+
+    client2 = FleumaLLMClient(pool=pool2, transports={"gemini": transporte_payload})
+    with pytest.raises(RuntimeError, match="esgotada"):
+        await client2.complete("p", tier_order=("gemini",))
+    assert all(not t["is_revoked"] for t in pool2.telemetry("gemini_flash_lite"))
+
+
+@pytest.mark.asyncio
+async def test_spillover_individual_entre_tiers_openrouter() -> None:
+    pool = UnifiedKeyPool(read_registry=False)
+    pool.reload(read_registry=False, env_override=_full_44_key_env())
+    for chave in pool.group_keys("openrouter_t1"):
+        pool.mark_failure(chave, status_code=401)
+    entregues: list[str] = []
+
+    async def transporte(**kwargs: object) -> tuple[str, dict[str, object]]:
+        entregues.append(str(kwargs["key"]))
+        return "ok-t2", {"prompt_tokens": 1}
+
+    client = FleumaLLMClient(pool=pool, transports={"openrouter": transporte})
+    resp = await client.complete("p", tier_order=("openrouter",), openrouter_tier=1)
+    assert resp.text == "ok-t2"
+    assert entregues[-1] in pool.group_keys("openrouter_t2")
+    assert entregues[-1] not in pool.group_keys("openrouter_dedicated")
+
+
+@pytest.mark.asyncio
+async def test_402_openrouter_bloqueia_conta_unica_e_pivota_de_tier() -> None:
+    pool = UnifiedKeyPool(read_registry=False)
+    pool.reload(read_registry=False, env_override=_full_44_key_env())
+    tentativas: list[str] = []
+
+    async def or_402(**kwargs: object) -> tuple[str, dict[str, object]]:
+        tentativas.append(str(kwargs["key"]))
+        raise ProviderCallError("openrouter", 402, "insufficient credits")
+
+    async def local_ok(**_kwargs: object) -> tuple[str, dict[str, object]]:
+        return "ok-local", {}
+
+    client = FleumaLLMClient(pool=pool, transports={"openrouter": or_402, "local": local_ok})
+    resp = await client.complete("p", tier_order=("openrouter", "local"), openrouter_tier=1)
+    assert resp.tier == "local"
+    assert len(tentativas) == 1

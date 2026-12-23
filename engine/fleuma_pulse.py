@@ -35,9 +35,11 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
+import shutil
 import tempfile
 import time
-from typing import Any
+from typing import Any, Literal
 
 ROSTER: tuple[str, ...] = ("phlegma", "scintilla", "acies", "cauter", "crux", "cinis")
 VERDICT_SUCESSO = "SUCESSO"
@@ -65,13 +67,17 @@ NODE_CAPS_S: dict[str, float] = {
     "crux": 20.0,
     "cinis": 12.0,
 }
+# O maxOutputTokens inclui os tokens de pensamento: com teto justo, o modelo
+# raciocina e o JSON sai truncado (medido 2026-12-22: phlegma gastou 382 de 400
+# em raciocinio e devolveu 14 tokens de saida). Os valores abaixo sao o necessario
+# para o JSON + folga de raciocinio; o custo segue so os tokens gerados.
 NODE_MAX_TOKENS: dict[str, int] = {
-    "phlegma": 400,
-    "scintilla": 700,
-    "acies": 1200,
-    "cauter": 3072,
-    "crux": 600,
-    "cinis": 800,
+    "phlegma": 2048,
+    "scintilla": 2048,
+    "acies": 3072,
+    "cauter": 8192,
+    "crux": 2048,
+    "cinis": 2048,
 }
 
 _CINZA_TIPOS = ("teste_regressao", "correcao_contrato", "emenda_cosmovisao", "nenhuma")
@@ -257,6 +263,7 @@ class PulseResult:
         "budget_s",
         "nodes_called",
         "error",
+        "uso",
     )
 
     def __init__(
@@ -273,6 +280,7 @@ class PulseResult:
         budget_s: float,
         nodes_called: list[str],
         error: str | None = None,
+        uso: dict[str, Any] | None = None,
     ) -> None:
         self.verdict = verdict
         self.contract = contract
@@ -285,6 +293,7 @@ class PulseResult:
         self.budget_s = budget_s
         self.nodes_called = nodes_called
         self.error = error
+        self.uso = uso or {}
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -300,6 +309,7 @@ class PulseResult:
             "budget_s": self.budget_s,
             "nodes_called": self.nodes_called,
             "error": self.error,
+            "uso": self.uso,
         }
 
 
@@ -465,6 +475,19 @@ def _pulse_lock(repo_root: Path) -> Generator[None, None, None]:
         lock.release()
 
 
+def _uso_consolidado(timeline: list[dict[str, Any]]) -> dict[str, Any]:
+    """Tokens e hit de cache somados na SAIDA do pulso; cache_pct mede o reaproveitamento real."""
+    entrada = sum(int((t.get("usage") or {}).get("entrada", 0)) for t in timeline)
+    saida = sum(int((t.get("usage") or {}).get("saida", 0)) for t in timeline)
+    cache = sum(int((t.get("usage") or {}).get("cache", 0)) for t in timeline)
+    return {
+        "entrada": entrada,
+        "saida": saida,
+        "cache": cache,
+        "cache_pct": round(cache / entrada * 100, 1) if entrada else 0.0,
+    }
+
+
 def _trace(
     node: str,
     started: float,
@@ -482,6 +505,18 @@ def _trace(
     if response is not None:
         entry["tier"] = getattr(response, "tier", "")
         entry["model"] = getattr(response, "model", "")
+        entry["finish_reason"] = getattr(response, "finish_reason", "")
+        entry["key_sha8"] = getattr(response, "key_sha8", "")
+        uso = getattr(response, "usage", None)
+        if isinstance(uso, dict) and uso:
+            # cachedContentTokenCount e o hit real do context caching do Gemini;
+            # sem registra-lo, "reaproveitou" seria fe, nao medida.
+            entry["usage"] = {
+                "entrada": int(uso.get("promptTokenCount") or uso.get("prompt_tokens") or 0),
+                "saida": int(uso.get("candidatesTokenCount") or uso.get("completion_tokens") or 0),
+                "pensamento": int(uso.get("thoughtsTokenCount") or 0),
+                "cache": int(uso.get("cachedContentTokenCount") or uso.get("cached_tokens") or 0),
+            }
     if erro:
         entry["erro"] = erro[:400]
     return entry
@@ -522,11 +557,14 @@ async def _call_node(
 
 async def _run_proof(proof_argv: tuple[str, ...], repo_root: Path, timeout_s: float) -> dict[str, Any]:
     started = time.monotonic()
-    # Cache de bytecode isolado: edicao de mesmo tamanho no mesmo segundo faz o
-    # Python reusar o .pyc antigo, e a prova mede o codigo velho (falso vermelho
-    # medido em 2026-12-22). Com prefixo proprio, o pulso sempre compila o atual.
+    # Cache de bytecode descartavel por prova: edicao de mesmo tamanho no mesmo
+    # segundo faz o Python reusar o .pyc antigo, e a prova mede o codigo velho
+    # (falso vermelho medido 2026-12-22, com o diff correto reprovado). Prefixo
+    # novo a cada execucao + sem escrita = sempre compila da fonte atual.
+    cache_dir = Path(tempfile.mkdtemp(prefix="fleuma-pycache-"))
     ambiente = dict(os.environ)
-    ambiente["PYTHONPYCACHEPREFIX"] = str(Path(tempfile.gettempdir()) / "fleuma-pycache")
+    ambiente["PYTHONPYCACHEPREFIX"] = str(cache_dir)
+    ambiente["PYTHONDONTWRITEBYTECODE"] = "1"
     proc = await asyncio.create_subprocess_exec(
         *proof_argv,
         cwd=str(repo_root),
@@ -543,6 +581,8 @@ async def _run_proof(proof_argv: tuple[str, ...], repo_root: Path, timeout_s: fl
             proc.kill()
         stdout_b, stderr_b = await proc.communicate()
     exit_code = None if timed_out else proc.returncode
+    with contextlib.suppress(OSError):
+        shutil.rmtree(cache_dir)
     stdout = (stdout_b or b"").decode("utf-8", errors="replace")
     stderr = (stderr_b or b"").decode("utf-8", errors="replace")
     return {
@@ -738,6 +778,7 @@ def _resultado_pulso(
         budget_s=budget_s,
         nodes_called=nodes_called,
         error=error,
+        uso=_uso_consolidado(timeline),
     )
 
 
@@ -1108,7 +1149,7 @@ async def _node_crux(
     return aprova, motivo
 
 
-async def run_pulse(
+async def _run_pulse_legacy(
     contract: TargetLock,
     client: Any,
     *,
@@ -1419,3 +1460,615 @@ async def run_pulse(
     finally:
         with contextlib.suppress(Exception):
             lock_ctx.__exit__(None, None, None)
+
+
+# ---------------------------------------------------------------------------
+# Pulso fluido (Sistole -> Barreira -> Diastole) sobre ancora P0 + Prefix-Forking
+# ---------------------------------------------------------------------------
+
+CruxMode = Literal["auto", "fork", "deterministic"]
+PulseMode = Literal["fluid", "legacy"]
+
+FLUID_THINKING_LEVEL = "low"
+FLUID_IDA_MAX_TOKENS = 6144
+FLUID_REPARO_MAX_TOKENS = FLUID_IDA_MAX_TOKENS
+FLUID_VOLTA_MAX_TOKENS = FLUID_IDA_MAX_TOKENS
+MICRO_PATCH_MAX_LINHAS = 30
+_FLUID_TIMEOUT_S: dict[str, float] = {"phlegma": 45.0, "crux": 20.0}
+
+_FOCO_ITEM_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "arquivo": {"type": "string"},
+        "linhas": {"type": "array", "items": {"type": "integer"}},
+        "simbolos": {"type": "array", "items": {"type": "string"}},
+        "callers": {"type": "array", "items": {"type": "string"}},
+        "testes": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["arquivo"],
+    "propertyOrdering": ["arquivo", "linhas", "simbolos", "callers", "testes"],
+}
+
+_EDITS_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "edits": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "arquivo": {"type": "string"},
+                    "search": {"type": "string"},
+                    "replace": {"type": "string"},
+                },
+                "required": ["arquivo", "search", "replace"],
+                "propertyOrdering": ["arquivo", "search", "replace"],
+            },
+        },
+        "resumo": {"type": "string"},
+    },
+    "required": ["edits"],
+    "propertyOrdering": ["edits", "resumo"],
+}
+
+_CINZA_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "tipo": {"type": "string", "enum": list(_CINZA_TIPOS)},
+        "resumo": {"type": "string"},
+        "conteudo": {"type": "string"},
+        "arquivo_sugerido": {"type": "string"},
+    },
+    "required": ["tipo"],
+    "propertyOrdering": ["tipo", "resumo", "conteudo", "arquivo_sugerido"],
+}
+
+_CRUX_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "aprova": {"type": "boolean"},
+        "veredito_sugerido": {"type": "string"},
+        "motivo": {"type": "string"},
+    },
+    "required": ["aprova", "motivo"],
+    "propertyOrdering": ["aprova", "veredito_sugerido", "motivo"],
+}
+
+_DEVOLUTORIO_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "mudou": {"type": "array", "items": {"type": "string"}},
+        "verificado": {"type": "array", "items": {"type": "string"}},
+        "nao_verificado": {"type": "array", "items": {"type": "string"}},
+        "resta": {"type": "array", "items": {"type": "string"}},
+    },
+    "propertyOrdering": ["mudou", "verificado", "nao_verificado", "resta"],
+}
+
+_V6_CINIS_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"cinza_fertil": _CINZA_SCHEMA, "devolutorio": _DEVOLUTORIO_SCHEMA},
+    "required": ["cinza_fertil", "devolutorio"],
+    "propertyOrdering": ["cinza_fertil", "devolutorio"],
+}
+
+# Schema UNICO do pulso: identico em Sistole, Reparo e Diastole. E o que mantem
+# generationConfig bit-a-bit estavel entre as fases (o unico delta e o turno user),
+# deixando P0 elegivel ao KV cache. Cada fase preenche so os blocos que lhe
+# pertencem; os required internos de cada bloco continuam intactos e a raiz nao
+# exige nenhum (a validacao por fase e feita em Python).
+SCHEMA_PHLEGMA_UNIFICADO: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "v1_phlegma": {
+            "type": "object",
+            "properties": {
+                "invariante": {"type": "string"},
+                "criterio_de_sucesso": {"type": "string"},
+            },
+            "required": ["invariante", "criterio_de_sucesso"],
+            "propertyOrdering": ["invariante", "criterio_de_sucesso"],
+        },
+        "v2_scintilla": {
+            "type": "object",
+            "properties": {
+                "foco": {"type": "array", "items": _FOCO_ITEM_SCHEMA},
+                "resumo": {"type": "string"},
+            },
+            "required": ["foco"],
+            "propertyOrdering": ["foco", "resumo"],
+        },
+        "v3_acies": {
+            "type": "object",
+            "properties": {
+                "diagnostico": {"type": "string"},
+                "causa_raiz": {"type": "string"},
+                "edge_cases": {"type": "array", "items": {"type": "string"}},
+                "invariantes": {"type": "array", "items": {"type": "string"}},
+                "antevisao": {"type": "number"},
+                "plano": {"type": "string"},
+            },
+            "required": ["causa_raiz", "antevisao", "plano"],
+            "propertyOrdering": ["diagnostico", "causa_raiz", "edge_cases", "invariantes", "antevisao", "plano"],
+        },
+        "v4_cauter": _EDITS_SCHEMA,
+        "v5_crux": _CRUX_SCHEMA,
+        "v6_cinis": _V6_CINIS_SCHEMA,
+        "v6_cinis_candidata": _CINZA_SCHEMA,
+    },
+    "required": [],
+    "propertyOrdering": [
+        "v1_phlegma",
+        "v2_scintilla",
+        "v3_acies",
+        "v4_cauter",
+        "v5_crux",
+        "v6_cinis",
+        "v6_cinis_candidata",
+    ],
+}
+
+
+def _build_p0_anchor(contract: TargetLock, normalized: dict[str, str]) -> str:
+    """Prefixo imutavel do pulso: canone das 6 lentes + Target Lock em ordem lexicografica.
+
+    Vai em ``systemInstruction`` e precisa sair byte-a-byte identico entre Sistole, Reparo e
+    Diastole: qualquer campo volatil (objetivo, prova, orcamento, timestamp, tentativa) no
+    prefixo invalida o KV cache a partir do token 0.
+    """
+    canone = (
+        "Voce e o motor do pulso fluido da Equipe Fleuma (Vermelho), ramo efemero do Coletivo "
+        "MAVERICK sob o CHICO (Tier 1) e o Tier 0. Pulso unico, in-place, 10-90 s, zero daemon, "
+        "zero memoria persistente. As seis lentes, na ordem causal: "
+        "V1 Phlegma (contencao e contrato minimo), "
+        "V2 Scintilla (foco: linhas, simbolos, callers e testes), "
+        "V3 Acies (rigor: causa raiz, edge cases, invariantes e antevisao A), "
+        "V4 Cauter (incisao: o MENOR diff SEARCH/REPLACE), "
+        "V5 Crux (prova independente; quem corta nao pontua), "
+        "V6 Cinis (dissolucao e cinza fertil). "
+        "Regras: anti-Boy-Scout estrito; preserve 100% das assinaturas e interfaces; nunca "
+        "toque arquivo fora do Target Lock; search unico por arquivo. Responda SOMENTE JSON "
+        "valido, sem markdown, sem comentarios e sem prosa."
+    )
+    bloco = _files_block({rel: normalized[rel] for rel in sorted(contract.files)})
+    return f"{canone}\n\n## Target Lock (imutavel durante o pulso)\n{bloco}"
+
+
+def _campo_dict(data: dict[str, Any], nome: str) -> dict[str, Any]:
+    valor = data.get(nome)
+    return valor if isinstance(valor, dict) else {}
+
+
+def _net_changed_lines(diff_text: str) -> int:
+    return sum(
+        1 for linha in diff_text.splitlines() if linha[:1] in {"+", "-"} and not linha.startswith(("+++", "---"))
+    )
+
+
+def _is_test_file(rel: str) -> bool:
+    nome = Path(rel).name.lower()
+    return (
+        rel.lower().startswith("tests/")
+        or "/tests/" in f"/{rel.lower()}/"
+        or nome.startswith("test_")
+        or nome.endswith("_test.py")
+    )
+
+
+def _assert_no_test_weakening(
+    changed_files: list[str], normalized: dict[str, str], working: dict[str, str], objective: str
+) -> None:
+    """Guarda deterministica: arquivo de teste editado nao pode perder poder de prova."""
+    justificado = any(m in objective.lower() for m in ("skip", "xfail", "remover teste", "desativar teste"))
+    for rel in changed_files:
+        if not _is_test_file(rel):
+            continue
+        antes, depois = normalized[rel], working[rel]
+        assert_antes = len(re.findall(r"\bassert\b", antes))
+        assert_depois = len(re.findall(r"\bassert\b", depois))
+        raises_antes = antes.count("pytest.raises")
+        raises_depois = depois.count("pytest.raises")
+        skips_antes = len(re.findall(r"pytest\.(?:mark\.)?(?:skip|xfail)", antes))
+        skips_depois = len(re.findall(r"pytest\.(?:mark\.)?(?:skip|xfail)", depois))
+        if (
+            assert_depois < assert_antes
+            or raises_depois < raises_antes
+            or (skips_depois > skips_antes and not justificado)
+        ):
+            raise PulseError(
+                "barreira",
+                f"edicao enfraquece o teste {rel}: assert {assert_antes}->{assert_depois}, "
+                f"pytest.raises {raises_antes}->{raises_depois}, skip/xfail {skips_antes}->{skips_depois}",
+            )
+
+
+async def _chamada_fluida(
+    client: Any,
+    role: str,
+    prompt: str,
+    *,
+    system: str,
+    deadline: float,
+    clock: Callable[[], float],
+    max_tokens: int,
+    schema: dict[str, Any],
+    thinking_level: str,
+    sticky_key: str | None = None,
+    contents: list[dict[str, Any]] | None = None,
+) -> Any:
+    restante = deadline - clock()
+    if restante <= 1.0:
+        raise PulseBudgetExceeded(role, "orcamento esgotado antes da chamada fluida")
+    timeout = max(1.0, min(_FLUID_TIMEOUT_S[role], restante))
+    try:
+        return await asyncio.wait_for(
+            client.pulse(
+                role,
+                prompt,
+                system=system,
+                max_tokens=max_tokens,
+                temperature=0.1,
+                require_json=True,
+                timeout_s=timeout,
+                max_key_tries=2,
+                response_schema=schema,
+                thinking_level=thinking_level,
+                sticky_key=sticky_key,
+                contents=contents,
+            ),
+            timeout=timeout + 0.75,
+        )
+    except TimeoutError as exc:
+        raise PulseBudgetExceeded(role, f"timeout de {timeout:.1f}s na chamada fluida") from exc
+
+
+async def _run_pulse_fluid(
+    contract: TargetLock,
+    client: Any,
+    *,
+    clock: Callable[[], float],
+    crux_mode: CruxMode = "auto",
+    thinking_level: str = FLUID_THINKING_LEVEL,
+) -> PulseResult:
+    """Sistole (1 chamada) -> barreira fisica local -> Diastole (0 ou 1 chamada sobre P0)."""
+    start = clock()
+    deadline = start + contract.budget_s
+    contract_dict = contract.to_dict()
+    timeline: list[dict[str, Any]] = []
+    nodes_called: list[str] = []
+    originals: dict[str, str] = {}
+    normalized: dict[str, str] = {}
+    newlines: dict[str, str] = {}
+    touched: list[str] = []
+    working: dict[str, str] = {}
+    changed_files: list[str] = []
+    rolled_back = False
+    proof: dict[str, Any] | None = None
+    http_calls = 0
+
+    def _fecha(
+        verdict: str,
+        *,
+        note: str = "",
+        cinza: dict[str, Any] | None = None,
+        devolutorio: dict[str, list[str]] | None = None,
+        erro: str | None = None,
+        prova: dict[str, Any] | None = None,
+    ) -> PulseResult:
+        timeline.append({"node": "cinis:deterministico", "ms": 0.0, "resumo": note or verdict, "http_calls": 0})
+        return _resultado_pulso(
+            verdict=verdict,
+            contract_dict=contract_dict,
+            devolutorio=devolutorio or _base_devolutorio(verdict, [], prova, rolled_back=rolled_back, note=note),
+            cinza_fertil=cinza or _default_cinza(verdict, note),
+            timeline=timeline,
+            changed_files=_entregues(verdict, changed_files),
+            rolled_back=rolled_back,
+            duration_ms=round((clock() - start) * 1000.0, 1),
+            budget_s=contract.budget_s,
+            nodes_called=nodes_called,
+            error=erro,
+        )
+
+    try:
+        lock_ctx: Any = _pulse_lock(contract.repo_root)
+        lock_ctx.__enter__()
+    except PulseBusyError as exc:
+        timeline.append({"node": "phlegma", "ms": 0.0, "resumo": "pulso recusado: lock ocupado"})
+        return _resultado_pulso(
+            verdict=VERDICT_FRAGIL,
+            contract_dict=contract_dict,
+            devolutorio=_base_devolutorio(VERDICT_FRAGIL, [], None, rolled_back=False, note=str(exc)),
+            cinza_fertil=_default_cinza(VERDICT_FRAGIL, str(exc)),
+            timeline=timeline,
+            changed_files=[],
+            rolled_back=False,
+            duration_ms=round((clock() - start) * 1000.0, 1),
+            budget_s=contract.budget_s,
+            nodes_called=nodes_called,
+            error=str(exc),
+        )
+
+    try:
+        _carrega_originais(contract, originals, normalized, newlines)
+        working = dict(normalized)
+        p0 = _build_p0_anchor(contract, normalized)
+        sticky: str | None = None
+
+        # --- SISTOLE: uma chamada HTTP com V1 -> V2 -> V3 -> V4 + V6 candidata ---
+        prompt_ida = (
+            "FASE=IDA\n"
+            f"Objetivo: {contract.objective}\n"
+            f"Prova: {' '.join(contract.proof_argv)}\n"
+            f"Antevisao minima: {contract.anticipation_min:.2f}\n"
+            "Execute as lentes V1 -> V2 -> V3 -> V4 e entregue a V6 candidata no MESMO JSON.\n"
+            "Preencha SOMENTE os blocos desta fase (v1_phlegma, v2_scintilla, v3_acies, "
+            "v4_cauter, v6_cinis_candidata) e omita os demais campos do schema."
+        )
+        started = clock()
+        resp_ida = await _chamada_fluida(
+            client,
+            "phlegma",
+            prompt_ida,
+            system=p0,
+            deadline=deadline,
+            clock=clock,
+            max_tokens=FLUID_IDA_MAX_TOKENS,
+            schema=SCHEMA_PHLEGMA_UNIFICADO,
+            thinking_level=thinking_level,
+        )
+        http_calls += 1
+        nodes_called.append("phlegma")
+        sticky = resp_ida.key_sha8 or None
+        data_ida = _extract_json(resp_ida.text, "phlegma")
+        v1 = _campo_dict(data_ida, "v1_phlegma")
+        v2 = _campo_dict(data_ida, "v2_scintilla")
+        v3 = _campo_dict(data_ida, "v3_acies")
+        v4 = _campo_dict(data_ida, "v4_cauter")
+        v6_candidata = _campo_dict(data_ida, "v6_cinis_candidata")
+        invariante = str(v1.get("invariante", "")).strip()
+        criterio = str(v1.get("criterio_de_sucesso", "")).strip()
+        foco = v2.get("foco") if isinstance(v2.get("foco"), list) else []
+        try:
+            antevisao = float(v3.get("antevisao"))
+        except (TypeError, ValueError):
+            antevisao = -1.0
+        entrada_ida = _trace(
+            "phlegma:ida",
+            started,
+            clock,
+            response=resp_ida,
+            resumo=f"A={antevisao:.2f}; {len(foco)} coordenada(s); {len(v4.get('edits') or [])} edit(s)",
+        )
+        entrada_ida.update({"http_calls": 1, "lentes": ["V1", "V2", "V3", "V4", "V6"]})
+        timeline.append(entrada_ida)
+
+        faltando = [
+            nome
+            for nome in ("v1_phlegma", "v2_scintilla", "v3_acies", "v4_cauter", "v6_cinis_candidata")
+            if not _campo_dict(data_ida, nome)
+        ]
+        if faltando:
+            return _fecha(VERDICT_FRAGIL, note=f"sistole omitiu bloco(s) obrigatorio(s): {', '.join(faltando)}")
+
+        if not invariante or not criterio:
+            return _fecha(VERDICT_FRAGIL, note="sistole sem invariante ou criterio de sucesso")
+        for item in foco:
+            if (
+                isinstance(item, dict)
+                and item.get("arquivo")
+                and str(item["arquivo"]).replace("\\", "/") not in contract.files
+            ):
+                return _fecha(VERDICT_FRAGIL, note=f"foco fora do Target Lock: {item['arquivo']}")
+        if not 0.0 <= antevisao <= 1.0:
+            return _fecha(VERDICT_FRAGIL, note=f"antevisao invalida na sistole: {antevisao}")
+        if antevisao < contract.anticipation_min:
+            return _fecha(
+                VERDICT_FRAGIL,
+                note=f"antevisao {antevisao:.2f} abaixo do limiar {contract.anticipation_min:.2f}; pulso sem incisao",
+            )
+        edits = v4.get("edits") if isinstance(v4.get("edits"), list) else []
+        if not edits:
+            return _fecha(VERDICT_FRAGIL, note="sistole sem edits; pulso sem incisao")
+
+        # --- BARREIRA FISICA LOCAL (zero LLM) ---
+        _aplica_edits(edits, working)
+        changed_files = [rel for rel in contract.files if working[rel] != normalized[rel]]
+        if not changed_files:
+            return _fecha(VERDICT_FRAGIL, note="edits da sistole nao mudaram nenhum arquivo")
+        _assert_no_test_weakening(changed_files, normalized, working, contract.objective)
+        _grava_edits(contract, normalized, working, newlines, touched, changed_files)
+
+        started = clock()
+        restante = max(1.0, deadline - clock())
+        proof = await _run_proof(contract.proof_argv, contract.repo_root, min(restante, 60.0))
+        timeline.append(
+            {
+                "node": "crux:prova_deterministica",
+                "ms": round((clock() - started) * 1000.0, 1),
+                "resumo": _proof_summary(proof),
+                "http_calls": 0,
+            }
+        )
+
+        # --- RAMO REPARO: continua a MESMA sessao Gemini (thoughtSignature) ---
+        reparos = 0
+        while not _prova_ok(proof) and reparos < MAX_REPAROS_CAUTER:
+            reparos += 1
+            prompt_reparo = (
+                "FASE=REPARO\n"
+                "A prova deterministica FALHOU depois da incisao. O conteudo abaixo e o estado "
+                "ATUAL em disco (pos-incisao): emita SEARCH/REPLACE sobre ELE, sem reverter a "
+                "tentativa anterior, salvo se o search nao existir.\n"
+                "Preencha SOMENTE o bloco v4_cauter e omita os demais campos do schema.\n"
+                f"Objetivo: {contract.objective}\n"
+                f"Invariante: {invariante}\n"
+                f"{_proof_summary(proof)}\n"
+                f"stdout (cauda): {str(proof.get('stdout_tail') or '')[-1200:]}\n"
+                f"stderr (cauda): {str(proof.get('stderr_tail') or '')[-600:]}\n\n"
+                f"{_files_block({rel: working[rel] for rel in contract.files})}"
+            )
+            contents: list[dict[str, Any]] | None = None
+            if resp_ida.tier == "gemini" and resp_ida.raw_parts:
+                contents = [
+                    {"role": "user", "parts": [{"text": prompt_ida}]},
+                    {"role": "model", "parts": resp_ida.raw_parts},
+                    {"role": "user", "parts": [{"text": prompt_reparo}]},
+                ]
+            started = clock()
+            resp_reparo = await _chamada_fluida(
+                client,
+                "phlegma",
+                prompt_reparo,
+                system=p0,
+                deadline=deadline,
+                clock=clock,
+                max_tokens=FLUID_REPARO_MAX_TOKENS,
+                schema=SCHEMA_PHLEGMA_UNIFICADO,
+                thinking_level=thinking_level,
+                sticky_key=sticky,
+                contents=contents,
+            )
+            http_calls += 1
+            data_reparo = _extract_json(resp_reparo.text, "phlegma")
+            v4r = _campo_dict(data_reparo, "v4_cauter")
+            edits_r = v4r.get("edits") if isinstance(v4r.get("edits"), list) else []
+            entrada_rep = _trace(
+                "phlegma:reparo",
+                started,
+                clock,
+                response=resp_reparo,
+                resumo=f"{len(edits_r)} edit(s); multi_turn={bool(contents)}",
+            )
+            entrada_rep["http_calls"] = 1
+            timeline.append(entrada_rep)
+            if not edits_r:
+                break
+            _aplica_edits(edits_r, working)
+            changed_files = [rel for rel in contract.files if working[rel] != normalized[rel]]
+            _assert_no_test_weakening(changed_files, normalized, working, contract.objective)
+            _grava_edits(contract, normalized, working, newlines, touched, changed_files)
+            started = clock()
+            restante = max(1.0, deadline - clock())
+            proof = await _run_proof(contract.proof_argv, contract.repo_root, min(restante, 60.0))
+            timeline.append(
+                {
+                    "node": "crux:prova_reparo",
+                    "ms": round((clock() - started) * 1000.0, 1),
+                    "resumo": _proof_summary(proof),
+                    "http_calls": 0,
+                }
+            )
+
+        if proof is None or not _prova_ok(proof):
+            tentado = _diff_text(changed_files, normalized, working)
+            note = f"{_proof_summary(proof)}; diff tentado: {tentado[:400]}"
+            rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+            return _fecha(VERDICT_FALHOU, note=note, erro=note, prova=proof)
+
+        # --- DIASTOLE: via seca (0 chamadas) ou bifurcacao limpa a partir de P0 ---
+        diff_text = _diff_text(changed_files, normalized, working)
+        teste_tocado = any(_is_test_file(rel) for rel in changed_files)
+        via_seca = crux_mode == "deterministic" or (
+            crux_mode == "auto"
+            and reparos == 0
+            and not teste_tocado
+            and len(changed_files) == 1
+            and _net_changed_lines(diff_text) <= MICRO_PATCH_MAX_LINHAS
+        )
+        if via_seca:
+            timeline.append(
+                {
+                    "node": "crux:via_seca",
+                    "ms": 0.0,
+                    "resumo": "micro-patch limpo; 0 chamada extra",
+                    "http_calls": 0,
+                    "crux_mode": crux_mode,
+                }
+            )
+            cinza = _cinza_da_resposta({"cinza_fertil": v6_candidata}, VERDICT_SUCESSO, "")
+            return _fecha(VERDICT_SUCESSO, note="via seca (deterministica)", cinza=cinza, prova=proof)
+
+        prompt_volta = (
+            "FASE=VOLTA\n"
+            f"Objetivo: {contract.objective}\n"
+            f"Invariante: {invariante}\n"
+            f"Criterio: {criterio}\n"
+            f"{_proof_summary(proof)}\n"
+            f"stdout (cauda): {str(proof.get('stdout_tail') or '')[-1200:]}\n"
+            f"stderr (cauda): {str(proof.get('stderr_tail') or '')[-600:]}\n"
+            "Preencha SOMENTE os blocos v5_crux e v6_cinis e omita os demais campos do schema.\n\n"
+            f"DIFF:\n{diff_text}"
+        )
+        started = clock()
+        resp_volta = await _chamada_fluida(
+            client,
+            "crux",
+            prompt_volta,
+            system=p0,
+            deadline=deadline,
+            clock=clock,
+            max_tokens=FLUID_VOLTA_MAX_TOKENS,
+            schema=SCHEMA_PHLEGMA_UNIFICADO,
+            thinking_level=thinking_level,
+            sticky_key=sticky,
+        )
+        http_calls += 1
+        nodes_called.append("crux")
+        entrada_volta = _trace(
+            "phlegma:volta",
+            started,
+            clock,
+            response=resp_volta,
+            resumo="bifurcacao limpa a partir de P0 (sem historico de Cauter)",
+        )
+        entrada_volta.update({"http_calls": 1, "crux_mode": crux_mode})
+        timeline.append(entrada_volta)
+        data_volta = _extract_json(resp_volta.text, "crux")
+        v5 = _campo_dict(data_volta, "v5_crux")
+        v6 = _campo_dict(data_volta, "v6_cinis")
+        if not v5 or not v6:
+            note = "diastole omitiu v5_crux ou v6_cinis"
+            rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+            return _fecha(VERDICT_FRAGIL, note=note, cinza=_default_cinza(VERDICT_FRAGIL, note), prova=proof)
+        if not bool(v5.get("aprova")):
+            motivo = str(v5.get("motivo", ""))[:600] or "sem motivo declarado"
+            note = f"crux vetou o diff: {motivo}"
+            rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+            return _fecha(VERDICT_FRAGIL, note=note, cinza=_default_cinza(VERDICT_FRAGIL, note), prova=proof)
+        dev_raw = v6.get("devolutorio") if isinstance(v6.get("devolutorio"), dict) else {}
+        devolutorio = _merge_devolutorio(
+            _base_devolutorio(VERDICT_SUCESSO, changed_files, proof, rolled_back=False), dev_raw
+        )
+        cinza = _cinza_da_resposta(v6, VERDICT_SUCESSO, "")
+        return _fecha(VERDICT_SUCESSO, note="volta aprovada", cinza=cinza, devolutorio=devolutorio, prova=proof)
+
+    except PulseError as exc:
+        timeline.append({"node": exc.node, "ms": 0.0, "erro": exc.message[:400]})
+        if exc.node not in nodes_called:
+            nodes_called.append(exc.node)
+        rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+        return _fecha(VERDICT_FALHOU, note=str(exc), erro=str(exc), prova=proof)
+    except Exception as exc:  # noqa: BLE001 -- fechamento deterministico garantido mesmo em falha inesperada
+        error = f"{type(exc).__name__}: {exc}"
+        timeline.append({"node": "pulso", "ms": 0.0, "erro": error[:400]})
+        rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+        return _fecha(VERDICT_FALHOU, note=error, erro=error, prova=proof)
+    finally:
+        with contextlib.suppress(Exception):
+            lock_ctx.__exit__(None, None, None)
+
+
+async def run_pulse(
+    contract: TargetLock,
+    client: Any,
+    *,
+    clock: Callable[[], float] = time.monotonic,
+    mode: PulseMode = "fluid",
+    crux_mode: CruxMode = "auto",
+    thinking_level: str = FLUID_THINKING_LEVEL,
+) -> PulseResult:
+    """Pulso Fleuma: fluido (Sistole/Diastole + Prefix-Forking) ou legado (6 nos)."""
+    if mode == "legacy":
+        return await _run_pulse_legacy(contract, client, clock=clock)
+    return await _run_pulse_fluid(contract, client, clock=clock, crux_mode=crux_mode, thinking_level=thinking_level)

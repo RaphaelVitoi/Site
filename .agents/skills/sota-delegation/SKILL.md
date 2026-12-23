@@ -336,10 +336,12 @@ pontua**), `Cinis` cinza fértil e dissolução (V6).
 
 ## 14. Cascata de modelos
 
-Local GPU (Ollama / Laya S1 `:8192`) para triagem e diffs triviais → Gemini
-Flash-Lite/Decision para Acies, Crux e arbitragem +ROI → OpenRouter T3/T4 em
-fallback ou saturação. Invariante: nunca daemon residente, nunca contornar
-gates, nunca commit/push sem ordem do Tier 0.
+Ancora: Gemini Flash-Lite/Decision (`gemini-3.5-flash-lite`) via API do Google,
+sustentado pela rotacao de chaves do ecossistema → OpenRouter T3/T4 em fallback ou
+saturacao → modelo local (Ollama / Laya S1 `:8192`) por ULTIMO: ele consome GPU, RAM e
+latencia (nao e custo zero) e existe para registrar o motivo de um pulso sem sucesso.
+Invariante: nunca daemon residente, nunca contornar gates, nunca commit/push sem ordem
+do Tier 0.
 
 ## 15. Casa Nod e ponte MCP
 
