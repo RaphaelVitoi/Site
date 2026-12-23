@@ -12,9 +12,9 @@ Governanca: `C:\Users\rapha\.gemini\CLAUDE.md` (raiz) e `Site\CLAUDE.md`
 
 ## Estado medido em 2026-12-22 (pos-V39)
 
-- `Site @ 015a19de` (master, sincronizada com origin) e
-  `raiz-multiprojeto @ 6e3fe4a` (main). Arvore do Site SUJA, nao commitada:
-  publicar so com `record_gate.py` verde e ordem do Tier 0.
+- `Site @ aa2e40ee` (master, sincronizada com origin) e
+  `raiz-multiprojeto @ 6e3fe4a` (main). Arvore do Site LIMPA: o conjunto sujo do
+  V39 foi publicado (ultimo toque em `3372287a`).
 - Fleuma V39 fechada: pulso fluido em **2 chamadas HTTP** no `fork` (1 na via
   seca), `SUCESSO` reprodutivel em 7,52-7,54 s. `Crux` bifurcado sem historico
   nem `thoughtSignature` da Ida; aborto/rollback fecha deterministicamente (0
@@ -22,6 +22,13 @@ Governanca: `C:\Users\rapha\.gemini\CLAUDE.md` (raiz) e `Site\CLAUDE.md`
 - Roster Fleuma: **6 papeis em `gemini-3.5-flash-lite`**, thinking MEDIUM
   (decisao do Tier 0). `gemini-3.8-flash` NAO pertence a Fleuma: segue no
   caminho heavy do Site com pin `low`.
+- `FLUID_THINKING_LEVEL` segue **`low`** (`engine/fleuma_pulse.py:1472`): a
+  rodada A/B N=10 (low vs medium) de 2026-12-23 nao pode rodar -- cascata do
+  provedor esgotada (Gemini 503, OpenRouter 429, local offline), 0 tokens.
+  Promover MEDIUM so com aprovacao na Barreira Fisica sem `truncated` e sem
+  regressao liquida de latencia.
+- `sota-chrome-cockpit @ 7bc9da1f`
+  (`../extensions/sota-chrome-cockpit`, HEAD medido sem edicao).
 - Truncamento por CoT/teto agora e nomeado (`truncated=True`) em Gemini,
   OpenRouter e Local, sem `mark_failure` de chave saudavel.
 - `sticky_key` sem duplo hash: `acquire(prefer_key=...)` aceita sha8 mascarado
@@ -31,15 +38,11 @@ Governanca: `C:\Users\rapha\.gemini\CLAUDE.md` (raiz) e `Site\CLAUDE.md`
 
 ## O que esta pendente (nao perca)
 
-1. **Publicar o conjunto sujo do Site** (sem commit/push ate ordem do Tier 0):
-   `llm/client.py`, `llm/key_pool.py`, `engine/fleuma_pulse.py`,
-   `tests/test_fleuma_fluido.py` (novo), `tests/test_fleuma_bridge.py`,
-   `tests/test_fleuma_pulse.py`, `tests/test_fleuma_mcp_server_rastro.py`,
-   `tests/test_unified_key_pool_and_client.py`,
-   `tests/test_sentinela_delecoes.py`, `.agents/skills/sota-delegation/SKILL.md`
-   e os registros (V38/V39, HANDOFF, REGISTRO). Rodar `record_gate.py` e
-   registrar as revisoes de ancora pedidas.
-2. **Suite completa:** re-rodar apos os edits finais e antes de publicar.
+1. **Conjunto sujo do Site: publicado** -- arvore limpa em `aa2e40ee`. Resta o
+   experimento de thinking level: rodada limpa do pulso em MEDIUM quando houver
+   capacidade do provedor, para decidir sobre manter MEDIUM nos 6 papeis
+   (`pend-2026-12-22-medio-experimento`, ainda aberta).
+2. **Suite completa:** ja verde na arvore publicada; re-rodar apos novos edits.
 3. Cache implicito: so revisitar se P0 passar a morar no prefixo de
    `contents[0]` (hipotese registrada; sem ciclo novo justificado).
 4. **Alavancas do anel de credenciais:** o dashboard "Credenciais Gemini" vive

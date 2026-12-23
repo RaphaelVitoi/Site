@@ -6,11 +6,14 @@ from pathlib import Path
 import subprocess
 import sys
 
+import pytest
+
 from scripts.ops import avaliar_impacto_sessao as evaluator
 
 RAIZ = Path(__file__).resolve().parents[1]
 
 
+@pytest.mark.xdist_group("git_raiz")
 def test_avaliar_sessao_le_artefatos_reais() -> None:
     relatorio = evaluator.avaliar_sessao(
         raiz=RAIZ,
@@ -37,6 +40,7 @@ def test_avaliar_sessao_le_artefatos_reais() -> None:
     assert "Reativacao v2" in md
 
 
+@pytest.mark.xdist_group("git_raiz")
 def test_cli_markdown_retorna_zero() -> None:
     res = subprocess.run(
         [
@@ -56,3 +60,23 @@ def test_cli_markdown_retorna_zero() -> None:
     assert "[Medido]" in res.stdout
     assert "[Git]" in res.stdout
     assert "Avaliacao de Impacto da Sessao (v2.0)" in res.stdout
+
+
+def test_medir_saude_e_pendencias_conta_vencidas_e_nao_orfas(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(evaluator.saude_da_malha, "coletar", list)
+    monkeypatch.setattr(
+        evaluator.record_gate,
+        "coletar_pendencias",
+        lambda: (
+            [
+                {"id": "p1", "vencida": True},
+                {"id": "p2", "vencida": False},
+            ],
+            ["orfa-1", "orfa-2", "orfa-3"],
+        ),
+    )
+    res = evaluator.medir_saude_e_pendencias(pendencias_inicio=2)
+    assert res["pendencias_abertas"] == 2
+    assert res["pendencias_vencidas"] == 1
+    assert res["pendencias_orfas"] == 3
+    assert res["delta_pendencias"] == 0

@@ -34,8 +34,10 @@ from engine.fleuma_bridge import BridgePolicyError, validate_proof_argv  # noqa:
 from engine.fleuma_pulse import (  # noqa: E402  # Record-Id: registro-2026-12-17-fleuma-casa-nod-e-pulso
     DEFAULT_ANTECIPATION_MIN,
     DEFAULT_BUDGET_S,
+    FLUID_THINKING_LEVEL,
     VERDICT_FRAGIL,
     VERDICT_SUCESSO,
+    CruxMode,
     PulseContractError,
     build_target_lock,
     run_pulse,
@@ -44,11 +46,17 @@ from engine.fleuma_pulse import (  # noqa: E402  # Record-Id: registro-2026-12-1
 EXIT_CODES = {VERDICT_SUCESSO: 0, VERDICT_FRAGIL: 2, "FALHOU": 3}
 
 
-async def _run_pulse_async(contract: Any, client: Any) -> Any:
+async def _run_pulse_async(
+    contract: Any,
+    client: Any,
+    *,
+    crux_mode: CruxMode = "auto",
+    thinking_level: str = FLUID_THINKING_LEVEL,
+) -> Any:
     from llm.session import close_all_http_sessions  # noqa: PLC0415  # Record-Id: registro-2026-12-17-fleuma-casa-nod-e-pulso
 
     try:
-        return await run_pulse(contract, client)
+        return await run_pulse(contract, client, crux_mode=crux_mode, thinking_level=thinking_level)
     finally:
         await close_all_http_sessions()
 
@@ -95,6 +103,18 @@ def _build_parser() -> argparse.ArgumentParser:
         type=float,
         default=DEFAULT_ANTECIPATION_MIN,
         help="limiar minimo de antevisao A de Acies (0..1; default 0.75)",
+    )
+    parser.add_argument(
+        "--crux-mode",
+        choices=("auto", "fork", "deterministic"),
+        default="auto",
+        help="modo da Diastole/Crux no pulso fluido (default: auto)",
+    )
+    parser.add_argument(
+        "--thinking-level",
+        choices=("low", "medium", "high"),
+        default=FLUID_THINKING_LEVEL,
+        help=f"nivel de raciocinio do pulso fluido (default: {FLUID_THINKING_LEVEL})",
     )
     parser.add_argument(
         "--check",
@@ -163,7 +183,14 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         from llm.client import fleuma_client  # noqa: PLC0415  # Record-Id: registro-2026-12-17-fleuma-casa-nod-e-pulso
 
-        result = asyncio.run(_run_pulse_async(contract, fleuma_client))
+        result = asyncio.run(
+            _run_pulse_async(
+                contract,
+                fleuma_client,
+                crux_mode=args.crux_mode,
+                thinking_level=args.thinking_level,
+            )
+        )
         data = result.to_dict()
         if args.json:
             sys.stdout.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")

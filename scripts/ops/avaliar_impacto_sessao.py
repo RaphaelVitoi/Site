@@ -20,6 +20,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 from typing import Any
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -50,15 +51,23 @@ RE_NUMSTAT = re.compile(r"^(?P<ins>\d+|-)\t(?P<del>\d+|-)\t(?P<arq>.+)$")
 
 
 def _executar_git(raiz: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["git", *args],
-        cwd=raiz,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
+    ultimo: subprocess.CompletedProcess[str] | None = None
+    for tentativa in range(3):
+        ultimo = subprocess.run(
+            ["git", "--no-optional-locks", *args],
+            cwd=raiz,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        if ultimo.returncode == 0:
+            return ultimo
+        if tentativa < 2:
+            time.sleep(0.1 * (tentativa + 1))
+    assert ultimo is not None
+    return ultimo
 
 
 def _contar_numstat(saida: str) -> tuple[int, int, int]:
@@ -133,8 +142,9 @@ def medir_saude_e_pendencias(pendencias_inicio: int | None = None) -> dict[str, 
     graves = [s.titulo for s in sinais if s.grave]
     informativos = [s.titulo for s in sinais if not s.grave]
 
-    abertas, vencidas = record_gate.coletar_pendencias()
+    abertas, orfas = record_gate.coletar_pendencias()
     total_abertas = len(abertas)
+    total_vencidas = sum(1 for item in abertas if item.get("vencida"))
     delta: int | None = None
     delta_pct: float | None = None
     if pendencias_inicio is not None:
@@ -150,7 +160,8 @@ def medir_saude_e_pendencias(pendencias_inicio: int | None = None) -> dict[str, 
         "sinais_info_count": len(informativos),
         "sinais_info": informativos,
         "pendencias_abertas": total_abertas,
-        "pendencias_vencidas": len(vencidas),
+        "pendencias_vencidas": total_vencidas,
+        "pendencias_orfas": len(orfas),
         "pendencias_ids": [str(item.get("id", "?")) for item in abertas],
         "pendencias_inicio": pendencias_inicio,
         "delta_pendencias": delta,
