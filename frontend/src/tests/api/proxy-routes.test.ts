@@ -98,7 +98,7 @@ describe('Proxy autenticado das rotas SOTA', () => {
     const corpo = await res.json();
     expect(corpo).toEqual({ status: 'ERROR', error: 'TimesFM: backend inalcançável.' });
     expect(JSON.stringify(corpo)).not.toContain('ECONNREFUSED');
-    expect(aviso).toHaveBeenCalledWith(expect.stringContaining('backend inalcançável'), expect.any(Error));
+    expect(aviso).toHaveBeenCalledWith(expect.stringContaining('backend inalcançável'), 'TimesFM', expect.any(Error));
     aviso.mockRestore();
   });
 
