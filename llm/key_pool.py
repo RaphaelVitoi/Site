@@ -35,6 +35,17 @@ DEFAULT_GCP_PROJECT_NAME: str = "original-498419"
 # `:free` nem o saldo. O id entra em `project_id` para o cooldown de conta.
 DEFAULT_OPENROUTER_ACCOUNT: str = "openrouter:default"
 GEMINI_PROJECT_MAP_ENV: str = "GEMINI_PROJECT_MAP"
+KEY_HEALTH_PATH_ENV: str = "SOTA_KEY_HEALTH_PATH"
+KEY_HEALTH_SCHEMA: str = "sota-key-health/v1"
+KEY_HEALTH_PROMOTED_BONUS: float = 50.0
+KEY_HEALTH_DEMOTED_PENALTY: float = 50.0
+_KEY_HEALTH_REVOKED_MARKERS: tuple[str, ...] = (
+    "api key not valid",
+    "api_key_invalid",
+    "api key expired",
+    "leaked",
+)
+_KEY_HEALTH_DISABLED_VALUES: frozenset[str] = frozenset({"0", "off", "none", "false", "disabled"})
 
 
 def _project_map(env_map: dict[str, str]) -> dict[str, str]:
@@ -352,12 +363,128 @@ def _build_media_groups(
     return groups
 
 
+@dataclass(frozen=True)
+class _KeyHealthSnapshot:
+    """Visao imutavel e fail-open do arquivo ``key-health.json`` do Cockpit."""
+
+    promoted: frozenset[str] = frozenset()
+    demoted: frozenset[str] = frozenset()
+    quarantine: dict[str, float] = field(default_factory=dict)
+    windows: dict[tuple[str, str], float] = field(default_factory=dict)
+    revoked: frozenset[str] = frozenset()
+
+
+_EMPTY_KEY_HEALTH = _KeyHealthSnapshot()
+
+
+def default_key_health_path(env_map: dict[str, str] | None = None) -> Path | None:
+    """Resolve ``SOTA_KEY_HEALTH_PATH`` com fallback para ``<SOTA_DATA_DIR>/key-health.json``."""
+    src = env_map if env_map is not None else os.environ
+    explicit = (src.get(KEY_HEALTH_PATH_ENV) or "").strip()
+    if explicit.lower() in _KEY_HEALTH_DISABLED_VALUES:
+        return None
+    if explicit:
+        return Path(explicit)
+    data_dir = (src.get("SOTA_DATA_DIR") or "").strip()
+    if data_dir:
+        return Path(data_dir) / "key-health.json"
+    base = Path(src.get("LOCALAPPDATA") or (Path.home() / ".local" / "share"))
+    return base / "SOTA" / "key-health.json"
+
+
+class _KeyHealthOverlay:
+    """Leitor ``mtime``-cached e estritamente fail-open de ``key-health.json``."""
+
+    def __init__(self, path: Path | None = None) -> None:
+        self._path: Path | None = path
+        self._sig: tuple[int, int] | None = None
+        self._snapshot: _KeyHealthSnapshot = _EMPTY_KEY_HEALTH
+
+    @property
+    def path(self) -> Path | None:
+        return self._path
+
+    def configure(self, path: Path | None) -> None:
+        if path != self._path:
+            self._path = path
+            self._sig = None
+            self._snapshot = _EMPTY_KEY_HEALTH
+
+    def snapshot(self) -> _KeyHealthSnapshot:
+        if self._path is None:
+            return _EMPTY_KEY_HEALTH
+        try:
+            st = self._path.stat()
+        except OSError:
+            self._sig = None
+            self._snapshot = _EMPTY_KEY_HEALTH
+            return _EMPTY_KEY_HEALTH
+        sig = (st.st_mtime_ns, st.st_size)
+        if sig == self._sig:
+            return self._snapshot
+        try:
+            raw = json.loads(self._path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            self._sig = sig
+            self._snapshot = _EMPTY_KEY_HEALTH
+            return _EMPTY_KEY_HEALTH
+        if not isinstance(raw, dict) or raw.get("schema") != KEY_HEALTH_SCHEMA:
+            self._sig = sig
+            self._snapshot = _EMPTY_KEY_HEALTH
+            return _EMPTY_KEY_HEALTH
+
+        ov = raw.get("overrides") if isinstance(raw.get("overrides"), dict) else {}
+        promoted = frozenset(str(x) for x in (ov.get("promoted") or ()) if isinstance(x, str))
+        demoted = frozenset(str(x) for x in (ov.get("demoted") or ()) if isinstance(x, str))
+        raw_q = ov.get("quarantine") if isinstance(ov.get("quarantine"), dict) else {}
+        quarantine = {str(k): float(v) for k, v in raw_q.items() if isinstance(v, (int, float))}
+
+        windows: dict[tuple[str, str], float] = {}
+        raw_w = raw.get("windows") if isinstance(raw.get("windows"), dict) else {}
+        for composite, until in raw_w.items():
+            if not isinstance(composite, str) or not isinstance(until, (int, float)):
+                continue
+            fp, sep, model_name = composite.partition(":")
+            norm_model = normalize_model_key(model_name)
+            if sep and fp and norm_model:
+                windows[(fp, norm_model)] = max(windows.get((fp, norm_model), 0.0), float(until))
+
+        revoked_fps: set[str] = set()
+        raw_m = raw.get("metrics") if isinstance(raw.get("metrics"), dict) else {}
+        for fp, entry in raw_m.items():
+            if not isinstance(entry, dict):
+                continue
+            err = str(entry.get("lastError") or "").lower()
+            if any(marker in err for marker in _KEY_HEALTH_REVOKED_MARKERS):
+                revoked_fps.add(str(fp))
+
+        self._sig = sig
+        self._snapshot = _KeyHealthSnapshot(
+            promoted=promoted,
+            demoted=demoted,
+            quarantine=quarantine,
+            windows=windows,
+            revoked=frozenset(revoked_fps),
+        )
+        return self._snapshot
+
+
 class UnifiedKeyPool:
     """Pool unificado das 44+ credenciais com circuit breaker por chave, modelo e projeto GCP."""
 
-    def __init__(self, *, read_registry: bool = True, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self,
+        *,
+        read_registry: bool = True,
+        clock: Callable[[], float] = time.monotonic,
+        key_health_path: str | Path | None = None,
+        wall_clock: Callable[[], float] = time.time,
+    ) -> None:
         self._lock = threading.RLock()
         self._clock = clock
+        self._wall_clock = wall_clock
+        self._explicit_key_health_path: Path | None = Path(key_health_path) if key_health_path is not None else None
+        self._key_health = _KeyHealthOverlay(self._explicit_key_health_path)
         self._groups: dict[str, list[KeyRecord]] = {}
         self._by_sha8: dict[str, list[KeyRecord]] = {}
         self._cursors: dict[str, int] = {}
@@ -412,7 +539,13 @@ class UnifiedKeyPool:
         ]
         return groups
 
-    def reload(self, *, read_registry: bool = True, env_override: dict[str, str] | None = None) -> None:
+    def reload(
+        self,
+        *,
+        read_registry: bool = True,
+        env_override: dict[str, str] | None = None,
+        key_health_path: str | Path | None = None,
+    ) -> None:
         env_map: dict[str, str] = dict(env_override) if env_override is not None else dict(os.environ)
         if read_registry and env_override is None:
             read_windows_registry_env(env_map)
@@ -429,11 +562,24 @@ class UnifiedKeyPool:
         )
         new_groups = self._build_groups(env_map, gcp_id, include_auxiliary=read_registry and env_override is None)
 
+        if key_health_path is not None:
+            self._explicit_key_health_path = Path(key_health_path)
+            resolved_kh: Path | None = self._explicit_key_health_path
+        elif self._explicit_key_health_path is not None:
+            resolved_kh = self._explicit_key_health_path
+        elif env_override is not None:
+            resolved_kh = default_key_health_path(env_override) if KEY_HEALTH_PATH_ENV in env_override else None
+        elif read_registry:
+            resolved_kh = default_key_health_path(env_map)
+        else:
+            resolved_kh = None
+
         by_sha8: dict[str, list[KeyRecord]] = {}
         for recs in new_groups.values():
             for rec in recs:
                 by_sha8.setdefault(rec.sha8, []).append(rec)
         with self._lock:
+            self._key_health.configure(resolved_kh)
             self.gcp_project_id, self.gcp_project_name = gcp_id, gcp_name
             self._groups, self._by_sha8 = new_groups, by_sha8
             for g in new_groups:
@@ -469,13 +615,48 @@ class UnifiedKeyPool:
         with self._lock:
             return len(self._groups.get(group, ())) if group is not None else len(self._by_sha8)
 
+    def _is_record_available(
+        self,
+        rec: KeyRecord,
+        now: float,
+        wall_now: float,
+        model: str | None,
+        snap: _KeyHealthSnapshot,
+    ) -> bool:
+        if not rec.is_available(now, model=model) or self._is_project_blocked(rec.project_id, now, model=model):
+            return False
+        if rec.sha8 in snap.revoked:
+            return False
+        if wall_now < snap.quarantine.get(rec.sha8, 0.0):
+            return False
+        norm = normalize_model_key(model)
+        return not (norm and wall_now < snap.windows.get((rec.sha8, norm), 0.0))
+
+    def _effective_health_score(
+        self,
+        rec: KeyRecord,
+        now: float,
+        wall_now: float,
+        model: str | None,
+        snap: _KeyHealthSnapshot,
+    ) -> float:
+        if rec.is_revoked or rec.sha8 in snap.revoked:
+            return -1000.0
+        if not self._is_record_available(rec, now, wall_now, model, snap):
+            return -500.0
+        score = rec.health_score(now, model=model)
+        if rec.sha8 in snap.promoted and rec.sha8 not in snap.demoted:
+            return score + KEY_HEALTH_PROMOTED_BONUS
+        if rec.sha8 in snap.demoted and rec.sha8 not in snap.promoted:
+            return score - KEY_HEALTH_DEMOTED_PENALTY
+        return score
+
     def available_count(self, group: str, *, model: str | None = None) -> int:
-        now = self._clock()
+        now, wall_now = self._clock(), self._wall_clock()
         with self._lock:
+            snap = self._key_health.snapshot()
             return sum(
-                1
-                for r in self._groups.get(group, ())
-                if r.is_available(now, model=model) and not self._is_project_blocked(r.project_id, now, model=model)
+                1 for r in self._groups.get(group, ()) if self._is_record_available(r, now, wall_now, model, snap)
             )
 
     def acquire(
@@ -487,16 +668,13 @@ class UnifiedKeyPool:
         adaptive: bool = True,
         prefer_key: str | None = None,
     ) -> KeyRecord | None:
-        now = self._clock()
+        now, wall_now = self._clock(), self._wall_clock()
         prefer_sha = key_sha8(prefer_key) if prefer_key else ""
         with self._lock:
+            snap = self._key_health.snapshot()
             for g in (group, *fallback_groups):
                 recs = self._groups.get(g, ())
-                avail = [
-                    r
-                    for r in recs
-                    if r.is_available(now, model=model) and not self._is_project_blocked(r.project_id, now, model=model)
-                ]
+                avail = [r for r in recs if self._is_record_available(r, now, wall_now, model, snap)]
                 if not avail:
                     continue
                 if prefer_key:
@@ -509,7 +687,10 @@ class UnifiedKeyPool:
                 if adaptive:
                     rotated = sorted(
                         ((i, avail[(cur + i) % len(avail)]) for i in range(len(avail))),
-                        key=lambda it: (-round(it[1].health_score(now, model=model), 3), it[0]),
+                        key=lambda it: (
+                            -round(self._effective_health_score(it[1], now, wall_now, model, snap), 3),
+                            it[0],
+                        ),
                     )
                     chosen = rotated[0][1]
                 else:
@@ -560,8 +741,9 @@ class UnifiedKeyPool:
             self.mark_project_cooldown(pid, cooldown_s=cooldown, model=model)
 
     def telemetry(self, group: str | None = None, *, model: str | None = None) -> list[dict[str, Any]]:
-        now = self._clock()
+        now, wall_now = self._clock(), self._wall_clock()
         with self._lock:
+            snap = self._key_health.snapshot()
             groups = (group,) if group is not None else tuple(self._groups.keys())
             return [
                 {
@@ -573,25 +755,23 @@ class UnifiedKeyPool:
                     "successes": r.successes,
                     "failures": r.failures,
                     "avg_latency_ms": round(r.avg_latency_ms, 1),
-                    "available": r.is_available(now, model=model)
-                    and not self._is_project_blocked(r.project_id, now, model=model),
-                    "is_revoked": r.is_revoked,
-                    "health_score": round(r.health_score(now, model=model), 1),
+                    "available": self._is_record_available(r, now, wall_now, model, snap),
+                    "is_revoked": r.is_revoked or (r.sha8 in snap.revoked),
+                    "health_score": round(self._effective_health_score(r, now, wall_now, model, snap), 1),
                 }
                 for g in groups
                 for r in self._groups.get(g, ())
             ]
 
     def telemetry_overview(self) -> dict[str, dict[str, int]]:
-        now = self._clock()
+        now, wall_now = self._clock(), self._wall_clock()
         with self._lock:
+            snap = self._key_health.snapshot()
             return {
                 g: {
                     "total": len(recs),
-                    "available": sum(
-                        1 for r in recs if r.is_available(now) and not self._is_project_blocked(r.project_id, now)
-                    ),
-                    "revoked": sum(1 for r in recs if r.is_revoked),
+                    "available": sum(1 for r in recs if self._is_record_available(r, now, wall_now, None, snap)),
+                    "revoked": sum(1 for r in recs if r.is_revoked or (r.sha8 in snap.revoked)),
                 }
                 for g, recs in self._groups.items()
             }

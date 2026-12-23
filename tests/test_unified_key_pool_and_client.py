@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -16,7 +18,13 @@ from llm.client import (
     _local_chat_payload,
 )
 from llm.key_observatory import collect_observatory_snapshot
-from llm.key_pool import UnifiedKeyPool, key_sha8, mask_secret, read_windows_registry_env
+from llm.key_pool import (
+    UnifiedKeyPool,
+    default_key_health_path,
+    key_sha8,
+    mask_secret,
+    read_windows_registry_env,
+)
 
 
 def _full_44_key_env() -> dict[str, str]:
@@ -597,3 +605,135 @@ async def test_402_openrouter_bloqueia_conta_unica_e_pivota_de_tier() -> None:
     resp = await client.complete("p", tier_order=("openrouter", "local"), openrouter_tier=1)
     assert resp.tier == "local"
     assert len(tentativas) == 1
+
+
+def _write_key_health(path: Path, payload: dict[str, object], mtime_ns: int | None = None) -> None:
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    if mtime_ns is not None:
+        os.utime(path, ns=(mtime_ns, mtime_ns))
+
+
+def test_key_health_bridge_quarantine_expiry_and_windows(tmp_path: Path) -> None:
+    kh_file = tmp_path / "key-health.json"
+    env = _full_44_key_env()
+    sha1 = key_sha8(env["GEMINI_API_KEY_1"])
+    sha2 = key_sha8(env["GEMINI_API_KEY_2"])
+    wall = [1_700_000_000.0]
+
+    _write_key_health(
+        kh_file,
+        {
+            "schema": "sota-key-health/v1",
+            "overrides": {"promoted": [], "demoted": [], "quarantine": {sha1: wall[0] + 60.0}},
+            "windows": {f"{sha2}:gemini-3.8-flash-tts": wall[0] + 120.0},
+            "metrics": {},
+        },
+    )
+
+    pool = UnifiedKeyPool(read_registry=False, key_health_path=kh_file, wall_clock=lambda: wall[0])
+    pool.reload(read_registry=False, env_override=env)
+
+    assert pool.available_count("gemini_flash_lite") == 4
+    assert pool.available_count("gemini_flash_lite", model="models/gemini-3.8-flash-tts") == 3
+    chosen = pool.acquire("gemini_flash_lite", model="gemini-3.8-flash-tts")
+    assert chosen is not None
+    assert chosen.sha8 not in {sha1, sha2}
+    # prefer_key nao pode furar quarentena externa
+    pinned = pool.acquire("gemini_flash_lite", prefer_key=sha1)
+    assert pinned is not None
+    assert pinned.sha8 != sha1
+
+    wall[0] += 150.0
+    assert pool.available_count("gemini_flash_lite", model="gemini-3.8-flash-tts") == 5
+
+
+def test_key_health_bridge_promoted_demoted_and_revoked(tmp_path: Path) -> None:
+    kh_file = tmp_path / "key-health.json"
+    env = _full_44_key_env()
+    sha1 = key_sha8(env["GEMINI_API_KEY_1"])
+    sha2 = key_sha8(env["GEMINI_API_KEY_2"])
+    sha5 = key_sha8(env["GEMINI_API_KEY_5"])
+
+    _write_key_health(
+        kh_file,
+        {
+            "schema": "sota-key-health/v1",
+            "overrides": {"promoted": [sha5], "demoted": [sha1], "quarantine": {}},
+            "windows": {},
+            "metrics": {sha2: {"lastError": "gemini HTTP 400: API_KEY_INVALID"}},
+        },
+    )
+
+    pool = UnifiedKeyPool(read_registry=False, key_health_path=kh_file, wall_clock=lambda: 1_700_000_000.0)
+    pool.reload(read_registry=False, env_override=env)
+
+    assert pool.available_count("gemini_flash_lite") == 4
+    first = pool.acquire("gemini_flash_lite", adaptive=True)
+    assert first is not None
+    assert first.sha8 == sha5
+
+    tel = {row["sha8"]: row for row in pool.telemetry("gemini_flash_lite")}
+    assert tel[sha2]["is_revoked"] is True
+    assert tel[sha2]["available"] is False
+    assert tel[sha5]["health_score"] > tel[sha1]["health_score"]
+    overview = pool.telemetry_overview()["gemini_flash_lite"]
+    assert overview["revoked"] == 1
+    assert overview["available"] == 4
+
+
+def test_key_health_bridge_mtime_hot_reload_and_fail_open(tmp_path: Path) -> None:
+    kh_file = tmp_path / "key-health.json"
+    env = _full_44_key_env()
+    sha1 = key_sha8(env["GEMINI_API_KEY_1"])
+
+    pool = UnifiedKeyPool(read_registry=False, key_health_path=kh_file, wall_clock=lambda: 1_700_000_000.0)
+    pool.reload(read_registry=False, env_override=env)
+    assert pool.available_count("gemini_flash_lite") == 5
+
+    kh_file.write_text("{corrupt json", encoding="utf-8")
+    os.utime(kh_file, ns=(1_700_000_001_000_000_000, 1_700_000_001_000_000_000))
+    assert pool.available_count("gemini_flash_lite") == 5
+
+    _write_key_health(
+        kh_file,
+        {"schema": "other/v99", "overrides": {"quarantine": {sha1: 9_999_999_999.0}}},
+        mtime_ns=1_700_000_002_000_000_000,
+    )
+    assert pool.available_count("gemini_flash_lite") == 5
+
+    _write_key_health(
+        kh_file,
+        {
+            "schema": "sota-key-health/v1",
+            "overrides": {"promoted": [], "demoted": [], "quarantine": {sha1: 1_700_000_500.0}},
+            "windows": {},
+            "metrics": {},
+        },
+        mtime_ns=1_700_000_003_000_000_000,
+    )
+    assert pool.available_count("gemini_flash_lite") == 4
+
+
+def test_key_health_bridge_isolation_and_disable_sentinels(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    kh_file = tmp_path / "host-key-health.json"
+    env = _full_44_key_env()
+    sha1 = key_sha8(env["GEMINI_API_KEY_1"])
+    _write_key_health(
+        kh_file,
+        {
+            "schema": "sota-key-health/v1",
+            "overrides": {"promoted": [], "demoted": [], "quarantine": {sha1: 9_999_999_999.0}},
+            "windows": {},
+            "metrics": {},
+        },
+    )
+    monkeypatch.setenv("SOTA_KEY_HEALTH_PATH", str(kh_file))
+
+    pool = UnifiedKeyPool(read_registry=False, wall_clock=lambda: 1_700_000_000.0)
+    pool.reload(read_registry=False, env_override=env)
+    assert pool.available_count("gemini_flash_lite") == 5
+
+    pool.reload(read_registry=False, env_override={**env, "SOTA_KEY_HEALTH_PATH": str(kh_file)})
+    assert pool.available_count("gemini_flash_lite") == 4
+
+    assert default_key_health_path({"SOTA_KEY_HEALTH_PATH": "off"}) is None
