@@ -157,6 +157,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             return _to_response(r)
         except UpstreamError:
             return JSONResponse(status_code=502, content={"detail": "upstream indisponível", "path": path})
+        except ValueError:
+            # `path` absoluto ou com host embutido: _url recusa trocar a origem.
+            return JSONResponse(status_code=400, content={"detail": "path inválido", "path": path})
 
     # Uma rota por método, com operation_id único — elimina colisão no OpenAPI.
     for _metodo in ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"):

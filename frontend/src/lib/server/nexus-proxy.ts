@@ -61,7 +61,11 @@ function jwtAindaVigente(jwt: string, nowSeconds: number): boolean {
   if (parts.length !== 3 || !parts[1]) return false;
   try {
     const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf-8')) as { exp?: unknown };
-    return typeof payload.exp === 'number' && Number.isFinite(payload.exp) && payload.exp > nowSeconds + JWT_REFRESH_MARGIN_SECONDS;
+    return (
+      typeof payload.exp === 'number' &&
+      Number.isFinite(payload.exp) &&
+      payload.exp > nowSeconds + JWT_REFRESH_MARGIN_SECONDS
+    );
   } catch {
     return false;
   }
@@ -251,14 +255,14 @@ export async function encaminharAoNexus(
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'TimeoutError') {
-      console.warn(`[nexus-proxy] ${rotulo}: tempo limite excedido (${timeoutMs}ms)`, error);
+      console.warn('[nexus-proxy] %s: tempo limite excedido (%dms)', rotulo, timeoutMs, error);
       return NextResponse.json(
         { status: 'ERROR', error: `${rotulo}: tempo limite excedido no backend.` },
         { status: 504, headers: responseHeaders },
       );
     }
     // A mensagem do fetch carrega host, porta e código de socket do backend (BK-15): fica no log.
-    console.warn(`[nexus-proxy] ${rotulo}: backend inalcançável`, error);
+    console.warn('[nexus-proxy] %s: backend inalcançável', rotulo, error);
     return NextResponse.json(
       { status: 'ERROR', error: `${rotulo}: backend inalcançável.` },
       { status: 503, headers: responseHeaders },

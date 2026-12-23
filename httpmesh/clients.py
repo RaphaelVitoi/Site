@@ -24,7 +24,7 @@ import asyncio
 from dataclasses import dataclass
 import time
 from typing import Any
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 import aiohttp
 import httpx
@@ -136,8 +136,22 @@ class ResilientGateway:
             self._aiohttp = None
 
     def _url(self, path: str | None) -> str:
+        """Resolve `path` SOB o upstream configurado -- a origem nunca muda.
+
+        `urljoin(base, path)` sozinho aceita URL absoluta no segundo argumento:
+        `_url("http://169.254.169.254/latest/meta-data")` devolvia o host de
+        fora, e a rota /proxy/{path} repassa o path cru. Rejeitar esquema ou
+        host no relativo fecha esse SSRF sem mudar o contrato: `path` e
+        caminho, nao destino -- quem precisa de outra origem usa `url=`.
+        """
         base = self.config.upstream_base_url.rstrip("/") + "/"
-        return urljoin(base, path.lstrip("/")) if path else base
+        if not path:
+            return base
+        alvo = urljoin(base, path.lstrip("/"))
+        origem_base, origem_alvo = urlparse(base), urlparse(alvo)
+        if (origem_alvo.scheme, origem_alvo.netloc) != (origem_base.scheme, origem_base.netloc):
+            raise ValueError(f"path escapa do upstream configurado: {path!r}")
+        return alvo
 
     async def _httpx_call(
         self,
