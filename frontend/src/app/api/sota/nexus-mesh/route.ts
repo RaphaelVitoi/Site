@@ -15,6 +15,7 @@ export const runtime = 'nodejs';
 const MODEL_NAME_RX = /^[a-zA-Z0-9._:/-]{1,80}$/;
 const KEEP_ALIVE_RX = /^\d{1,3}[smh]$/;
 const DEFAULT_NO_STORE_HEADERS: Record<string, string> = { 'Cache-Control': 'no-store' };
+const DEFAULT_WARMUP_MODEL = process.env.SOTA_WARMUP_MODEL || 'qwen-code-surgical:latest';
 
 export interface EcosystemNode {
   id: string;
@@ -239,7 +240,9 @@ function buildProbeServiceNodes(input: ProbeServiceNodesInput): {
     details: ollama.details,
     category: 'llm',
     actionAvailable: ollama.status === 'ACTIVE',
-    actionLabel: ollama.vramDetails ? 'Reaquecer VRAM (1h)' : 'Aquecer qwen-code na VRAM',
+    actionLabel: ollama.vramDetails
+      ? 'Reaquecer VRAM (1h)'
+      : `Aquecer ${DEFAULT_WARMUP_MODEL.split(':')[0]} na VRAM`,
     actionType: 'warmup_ollama',
     vramDetails: ollama.vramDetails,
   };
@@ -430,7 +433,7 @@ export async function GET(request?: Request) {
 }
 
 async function handleWarmupOllama(
-  model = 'qwen-code-surgical:latest',
+  model = DEFAULT_WARMUP_MODEL,
   keepAlive = '1h',
   responseHeaders: Record<string, string> = DEFAULT_NO_STORE_HEADERS,
 ) {

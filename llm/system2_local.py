@@ -79,6 +79,8 @@ SYSTEM2_TIERS: dict[str, str] = {
     "tool": "functiongemma_270m",
     "distilled": "e4b",
     "moe": "qwen3.6-35b-a3b-mtp",
+    # Gate explicito: promover para qwen3_5_4b (ou tag destilada/quantizada)
+    # somente apos auditoria + Modelfile + destilacao/quantizacao; override via CHICO_S2_EDGE_MODEL.
     "edge": "12b",
     "translate": "translategemma_4b",
 }
@@ -674,7 +676,18 @@ def _try_edge_proxy_local(
                 return text, meta
         except Exception as e:  # pylint: disable=broad-except
             logger.warning("[system2] edge proxy :17043 falhou para %s: %s", model, e)
-    return _try_ollama_local(model, prompt, system, json_mode, timeout, meta_base)
+    direct = _try_ollama_local(model, prompt, system, json_mode, timeout, meta_base)
+    if direct is not None:
+        return direct
+    if model != "e4b":
+        logger.warning("[system2] edge %s indisponivel localmente; failover local para e4b.", model)
+        failover = _try_ollama_local("e4b", prompt, system, json_mode, timeout, meta_base)
+        if failover is not None:
+            text_fb, meta_fb = failover
+            meta_fb["fallback_used"] = True
+            meta_fb["local_failover_from"] = model
+            return text_fb, meta_fb
+    return None
 
 
 def system2_generate(

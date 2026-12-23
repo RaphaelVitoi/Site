@@ -226,8 +226,11 @@
       "size_gb": 3.3,
       "fits_100pct_gpu_6gb": true,
       "vram_profile_6gb": "resident_gpu",
-      "role": "Qwen 3.5 4B local — variante compacta da geracao 3.5. Medido via ollama list em 2026-11-10; capacidade ainda nao validada em rota.",
-      "consumers": []
+      "role": "Qwen 3.5 4B local — baseline GTX 1060 medido em 2026-12-23 (29.01 tok/s, 100% GPU, 3436 MiB VRAM, think=false; num_ctx=16384 recomendado para coexistencia com embeddinggemma-2:270m). Em gate de analise, configuracao, destilacao e quantizacao antes de promocao ao tier edge.",
+      "consumers": [
+        "engine/gemma_server.py",
+        "llm/system2_local.py"
+      ]
     },
     {
       "alias": "gemma_latest",

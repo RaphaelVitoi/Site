@@ -1,0 +1,68 @@
+"""Subsistema modular de inferencia hibrida (Ollama local -> e4b -> Gemini -> OpenRouter)."""
+
+from __future__ import annotations
+
+from engine.inference.cloud_failover import stream_gemini_with_pool, stream_openrouter_with_pool
+from engine.inference.ollama_client import (
+    InferenceUnavailableError,
+    OllamaHealthProbe,
+    ProbeResult,
+    ProviderStreamError,
+    build_ollama_options,
+    calculate_dynamic_context,
+    consume_ollama_stream,
+    get_target_gpu_layers,
+    parse_ollama_chunk,
+    prepare_ollama_payload,
+    sanitize_messages_for_gemma,
+    stream_local_ollama,
+)
+from engine.inference.routing import (
+    CLOUD_MODEL_MAP,
+    DEFAULT_LOCAL_ALIAS,
+    DEFAULT_STOP_TOKENS,
+    GEMMA4_E4B,
+    LOCAL_FAILOVER_ALIAS,
+    MODEL_INFERENCE_PARAMS,
+    MULTIMODAL_CAPABLE_ALIASES,
+    MULTIMODAL_TRANSVERSAL_ALIAS,
+    OLLAMA_MODEL_MAP,
+    OLLAMA_MODELS_MANIFEST,
+    RoutePlan,
+    load_ollama_manifest,
+    names_local_engine,
+    normalize_model,
+    resolve_route_plan,
+)
+
+__all__ = [
+    "CLOUD_MODEL_MAP",
+    "DEFAULT_LOCAL_ALIAS",
+    "DEFAULT_STOP_TOKENS",
+    "GEMMA4_E4B",
+    "InferenceUnavailableError",
+    "LOCAL_FAILOVER_ALIAS",
+    "MODEL_INFERENCE_PARAMS",
+    "MULTIMODAL_CAPABLE_ALIASES",
+    "MULTIMODAL_TRANSVERSAL_ALIAS",
+    "OLLAMA_MODELS_MANIFEST",
+    "OLLAMA_MODEL_MAP",
+    "OllamaHealthProbe",
+    "ProbeResult",
+    "ProviderStreamError",
+    "RoutePlan",
+    "build_ollama_options",
+    "calculate_dynamic_context",
+    "consume_ollama_stream",
+    "get_target_gpu_layers",
+    "load_ollama_manifest",
+    "names_local_engine",
+    "normalize_model",
+    "parse_ollama_chunk",
+    "prepare_ollama_payload",
+    "resolve_route_plan",
+    "sanitize_messages_for_gemma",
+    "stream_gemini_with_pool",
+    "stream_local_ollama",
+    "stream_openrouter_with_pool",
+]

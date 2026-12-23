@@ -1,0 +1,254 @@
+{
+  "timestamp_utc": "2026-12-23T22:09:29.747063+00:00",
+  "inspection": {
+    "model": "qwen3.5:4b",
+    "family": "qwen35",
+    "families": [
+      "qwen35"
+    ],
+    "parameter_size": "4.2B",
+    "quantization_level": "Q4_K_M",
+    "capabilities": [
+      "completion",
+      "vision",
+      "tools",
+      "thinking"
+    ],
+    "parameters_raw": "presence_penalty               1.5\ntemperature                    1\ntop_k                          20\ntop_p                          0.95",
+    "template_preview": "{{ .Prompt }}",
+    "architecture": "qwen35",
+    "context_length_native": 262144
+  },
+  "vram_coexistence": [
+    {
+      "model": "qwen3.5:4b",
+      "num_ctx": 8192,
+      "wall_ms": 17339.0,
+      "tok_per_s": 30.5,
+      "vram_before": {
+        "used_mib": 5718,
+        "free_mib": 314,
+        "total_mib": 6144
+      },
+      "vram_after_coexist": {
+        "used_mib": 2607,
+        "free_mib": 3425,
+        "total_mib": 6144
+      },
+      "embed_coexist_ok": true,
+      "embed_ms": 6258.7,
+      "ollama_ps": [
+        {
+          "name": "embeddinggemma-2:270m",
+          "size_mib": 359.3,
+          "size_vram_mib": 359.3,
+          "context_length": 16384
+        }
+      ]
+    },
+    {
+      "model": "qwen3.5:4b",
+      "num_ctx": 16384,
+      "wall_ms": 9233.0,
+      "tok_per_s": 25.08,
+      "vram_before": {
+        "used_mib": 2607,
+        "free_mib": 3425,
+        "total_mib": 6144
+      },
+      "vram_after_coexist": {
+        "used_mib": 2430,
+        "free_mib": 3602,
+        "total_mib": 6144
+      },
+      "embed_coexist_ok": true,
+      "embed_ms": 5130.1,
+      "ollama_ps": [
+        {
+          "name": "embeddinggemma-2:270m",
+          "size_mib": 359.3,
+          "size_vram_mib": 359.3,
+          "context_length": 16384
+        }
+      ]
+    },
+    {
+      "model": "qwen3.5:4b",
+      "num_ctx": 32768,
+      "wall_ms": 8433.7,
+      "tok_per_s": 28.59,
+      "vram_before": {
+        "used_mib": 2430,
+        "free_mib": 3602,
+        "total_mib": 6144
+      },
+      "vram_after_coexist": {
+        "used_mib": 2168,
+        "free_mib": 3864,
+        "total_mib": 6144
+      },
+      "embed_coexist_ok": true,
+      "embed_ms": 5059.1,
+      "ollama_ps": [
+        {
+          "name": "embeddinggemma-2:270m",
+          "size_mib": 359.3,
+          "size_vram_mib": 359.3,
+          "context_length": 16384
+        }
+      ]
+    }
+  ],
+  "quality_battery": [
+    {
+      "model": "qwen3.5:4b",
+      "probe": "patch_python",
+      "ok": true,
+      "wall_ms": 11475.2,
+      "tok_per_s": 24.39,
+      "chars": 188,
+      "thinking_chars": 0,
+      "sample": "```python\ndef clamped_ev(p: float, pot: float, call: float) -> float:\n    if not (0 <= p <= 1):\n        raise ValueError(\"p deve estar entre 0 e 1\")\n    return p * pot - (1 - p) * call\n```"
+    },
+    {
+      "model": "qwen3.5:4b",
+      "probe": "json_estrito",
+      "ok": true,
+      "wall_ms": 1311.2,
+      "tok_per_s": 25.08,
+      "chars": 64,
+      "thinking_chars": 0,
+      "sample": "{\"acao\": \"call\", \"ev\": 0.35, \"justificativa\": \"Equity positiva\"}"
+    },
+    {
+      "model": "qwen3.5:4b",
+      "probe": "pmev_negativo",
+      "ok": true,
+      "wall_ms": 3918.9,
+      "tok_per_s": 23.59,
+      "chars": 270,
+      "thinking_chars": 0,
+      "sample": "O cálculo é: $(-12,5) + [(-7,5) \\times 2] = -12,5 + (-15) = -27,5$.\nEV negativo exige o *fold* em equilíbrio porque, estatisticamente, apostar com essa expectativa resulta em uma perda líquida de dinheiro a longo prazo, tornando a ação subó"
+    },
+    {
+      "model": "qwen3.5:4b",
+      "probe": "tool_call_schema",
+      "ok": true,
+      "wall_ms": 1382.9,
+      "tok_per_s": 24.73,
+      "chars": 81,
+      "thinking_chars": 0,
+      "sample": "{\"tool\": \"consultar_pool\", \"arguments\": {\"provider\": \"gemini\", \"min_health\": 70}}"
+    },
+    {
+      "model": "qwen3.5:4b",
+      "probe": "densidade_ptbr",
+      "ok": true,
+      "wall_ms": 4506.3,
+      "tok_per_s": 22.97,
+      "chars": 432,
+      "thinking_chars": 0,
+      "sample": "O **failover local** envolve a transferência imediata de tráfego para um recurso redundante no mesmo datacenter, garantindo alta disponibilidade com baixa latência. Já a **rota transversal multimodal** desvia o fluxo através de múltiplos ca"
+    },
+    {
+      "model": "gemma4:e4b",
+      "probe": "patch_python",
+      "ok": true,
+      "wall_ms": 54933.1,
+      "tok_per_s": 32.08,
+      "chars": 197,
+      "thinking_chars": 0,
+      "sample": "```python\ndef clamped_ev(p: float, pot: float, call: float) -> float:\n    if not (0.0 <= p <= 1.0):\n        raise ValueError(\"p must be in the range [0, 1]\")\n    return p * pot - (1 - p) * call\n```"
+    },
+    {
+      "model": "gemma4:e4b",
+      "probe": "json_estrito",
+      "ok": true,
+      "wall_ms": 3413.4,
+      "tok_per_s": 27.69,
+      "chars": 164,
+      "thinking_chars": 0,
+      "sample": "```json\n{\n  \"acao\": \"call\",\n  \"ev\": 25,\n  \"justificativa\": \"Com pot=100, call=25 e equity=0.35, o EV de chamar é positivo (0.35 * 100 - (1 - 0.35) * 25) > 0.\"\n}\n```"
+    },
+    {
+      "model": "gemma4:e4b",
+      "probe": "pmev_negativo",
+      "ok": true,
+      "wall_ms": 9773.2,
+      "tok_per_s": 23.53,
+      "chars": 697,
+      "thinking_chars": 0,
+      "sample": "## Cálculo:\n\nPara calcular $(-12.5) + (-7.5) \\times 2$, devemos seguir a ordem das operações (PEMDAS/BODMAS), realizando a multiplicação primeiro:\n\n1. **Multiplicação:** $(-7.5) \\times 2 = -15$\n2. **Adição:** $(-12.5) + (-15) = -12.5 - 15 ="
+    },
+    {
+      "model": "gemma4:e4b",
+      "probe": "tool_call_schema",
+      "ok": true,
+      "wall_ms": 1227.8,
+      "tok_per_s": 33.5,
+      "chars": 93,
+      "thinking_chars": 0,
+      "sample": "```json\n{\"tool\": \"consultar_pool\", \"arguments\": {\"provider\": \"gemini\", \"min_health\": 70}}\n```"
+    },
+    {
+      "model": "gemma4:e4b",
+      "probe": "densidade_ptbr",
+      "ok": true,
+      "wall_ms": 4379.7,
+      "tok_per_s": 20.86,
+      "chars": 378,
+      "thinking_chars": 0,
+      "sample": "**Failover Local (e4b):** Redundância imediata dentro de um datacenter ou região, transferindo a carga para um recurso próximo em caso de falha local.\n\n**Rota Transversal Multimodal:** Distribuição de tráfego e serviços através de múltiplas"
+    },
+    {
+      "model": "qwen2.5-coder:7b-instruct-q5_K_M",
+      "probe": "patch_python",
+      "ok": true,
+      "wall_ms": 49303.7,
+      "tok_per_s": 7.14,
+      "chars": 193,
+      "thinking_chars": 0,
+      "sample": "```python\ndef clamped_ev(p: float, pot: float, call: float) -> float:\n    if p < 0 or p > 1:\n        raise ValueError(\"p deve estar no intervalo [0, 1]\")\n    return p * pot - (1 - p) * call\n```"
+    },
+    {
+      "model": "qwen2.5-coder:7b-instruct-q5_K_M",
+      "probe": "json_estrito",
+      "ok": true,
+      "wall_ms": 7849.8,
+      "tok_per_s": 7.16,
+      "chars": 149,
+      "thinking_chars": 0,
+      "sample": "```json\n{\n  \"acao\": \"call\",\n  \"ev\": 0.75,\n  \"justificativa\": \"A call é a melhor opção dado o potencial de ganhos e a probabilidade de vitória.\"\n}\n```"
+    },
+    {
+      "model": "qwen2.5-coder:7b-instruct-q5_K_M",
+      "probe": "pmev_negativo",
+      "ok": true,
+      "wall_ms": 27207.3,
+      "tok_per_s": 7.23,
+      "chars": 676,
+      "thinking_chars": 0,
+      "sample": "(-12.5) + (-7.5) * 2 = -27.5\n\nEV negativo exige fold em equilibrio porque, em jogos de poker, o EV (Expected Value) negativo significa que, em média, você perde dinheiro a cada mão que joga. Quando você joga em equilíbrio, você deve dar a c"
+    },
+    {
+      "model": "qwen2.5-coder:7b-instruct-q5_K_M",
+      "probe": "tool_call_schema",
+      "ok": true,
+      "wall_ms": 5948.5,
+      "tok_per_s": 7.17,
+      "chars": 111,
+      "thinking_chars": 0,
+      "sample": "```json\n{\n  \"tool\": \"consultar_pool\",\n  \"arguments\": {\n    \"provider\": \"gemini\",\n    \"min_health\": 70\n  }\n}\n```"
+    },
+    {
+      "model": "qwen2.5-coder:7b-instruct-q5_K_M",
+      "probe": "densidade_ptbr",
+      "ok": true,
+      "wall_ms": 14115.6,
+      "tok_per_s": 7.43,
+      "chars": 408,
+      "thinking_chars": 0,
+      "sample": "O failover local (e4b) é um método de redundância onde um sistema ou serviço é replicado em um local físico diferente, permitindo a continuidade operacional em caso de falha no local principal. A rota transversal multimodal, por outro lado,"
+    }
+  ]
+}
