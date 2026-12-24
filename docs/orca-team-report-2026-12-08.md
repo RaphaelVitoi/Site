@@ -9,7 +9,7 @@ status: active
 owner: site-governance
 autor: "Tinsel Alpha Free <noreply@opencode.ai>"
 criado_em: "2026-12-08T12:45:00-03:00"
-updated_at: 2026-12-12
+updated_at: 2026-12-24
 verificado:
   - missões Espelho, Correção 4, Vigia, Fractal, Espelho II, Farol e inaugural
     de código executadas pela pirâmide com artefatos em
@@ -227,3 +227,35 @@ H-KW03/H-KW12. Células do estimador agora com n≥5 em três combinações
 Aeris. As frases-essência dos sete nomes vivem no índice pré-sessão de cada bot
 e são governadas pelo Tier 1 na higienização das 23:30 (skill
 `fractal-delegation` §§12–13) — substrato vivo, não slogan.
+
+## 12. Adendo 2026-12-24 — Identidade cromática, complexidade subquadrática e simetria com a Equipe Fleuma
+
+Formalização de cosmovisão e regime assintótico submetida pelo Vértice (Tier 0) e
+validada pelo ecossistema (sem alterar as medições históricas das seções §1–§11):
+
+- **Em si vs. em equipe (por que a Orca é Azul):** a orca biológica (*Orcinus orca*)
+  é **preta e branca** (contraste binário nítido), não azul. **Em equipe**, é
+  **Azul** — a cor do oceano profundo onde a matilha opera em ciclos longos. Na
+  óptica marinha, o vermelho (`~620–750 nm`) extingue-se na superfície rasa e o
+  azul (`~450–495 nm`) penetra até a profundidade, espelhando a polaridade
+  operacional *Blue × Red* e a própria contingência do nome do harness
+  (`stablyai/orca`) convertida em restrição produtiva.
+- **Assinatura de complexidade — subquadrática transversal de profundidade ($o(n^2)$):**
+  uma malha *all-to-all* de $k$ agentes ou $n$ módulos explode em $\Theta(k^2)$ /
+  $\Theta(n^2)$. A Equipe Orca sustenta custo **subquadrático** ($o(n^2)$, faixa
+  log-linear $O(n \log n)$) combinando pirâmide fractal com compressão de retorno
+  ($\le 2.000$ chars de narrativa + ponteiros preservados) e transversais fora do
+  ciclo decisório (`Aeris` recursivo no passado + `Kunstwollen` preditivo no
+  futuro, sem veto). **Limite assintótico:** sem compressão de retorno e sem
+  destilação no Ritual das 23:30, a releitura acumulada de memória ao longo de
+  $T$ sessões degenera para $\sum_{t=1}^{T} O(t) = \Theta(T^2)$ (quadrático) —
+  a higiene diária é o operador que preserva a subquadraticidade.
+- **Yin-Yang arquitetural com a Equipe Fleuma (simétricas por serem assimétricas):**
+  enquanto a Orca é **preto e branco em si → Azul em equipe** (subquadrática
+  transversal de profundidade), a **Equipe Fleuma** é **cinza residual fria em
+  si** (fusão do preto + branco e temperança de *phlégō*) → **Vermelho em
+  equipe** (pulso rápido, objetivo, linear/modular e efêmero em `10–90 s`, que
+  volta a zero deixando **apenas cinza fértil**). Cada frente existe para
+  preencher exatamente o *gap* deixado pela outra por arquitetura: **ambas são
+  simétricas justamente por serem assimétricas** (sempre sujeitas à primazia da
+  medição em runtime sobre o léxico).

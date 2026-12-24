@@ -35,8 +35,8 @@ pilotos Fleuma/Marionetista. Otimização permanente: **não reexecutar cerimôn
 
 | Regime                     | Quando                                                                                            | Duração | Escrita                                    |
 | :------------------------- | :------------------------------------------------------------------------------------------------ | :------ | :----------------------------------------- |
-| **Orca Azul** (padrão)     | missão multi-turno, decisão, gate, sprint                                                         | ≥ 5 min | worktree isolado, fatias disjuntas         |
-| **Fleuma Vermelho**        | incisão aguda: micro-patch, hotfix, contrato/governança pontual, refactor estritamente delimitado | 10–90 s | in-place, 1–4 arquivos, Target Lock rígido |
+| **Orca Azul** (padrão)     | missão multi-turno, decisão, gate, sprint (**subquadrática transversal de profundidade**, $o(n^2)$) | ≥ 5 min | worktree isolado, fatias disjuntas         |
+| **Fleuma Vermelho**        | incisão aguda: micro-patch, hotfix, contrato/governança pontual (**pulso linear/modular efêmero**)  | 10–90 s | in-place, 1–4 arquivos, Target Lock rígido |
 | **Marionetista** (overlay) | sprint longa com stall medido ou ordem do Tier 0                                                  | horas   | igual ao Azul, com destrave ativo          |
 | **Scout** (modo)           | incógnitas antes do plano: onde está X, quem consome Y, o que quebra                              | minutos | read-only                                  |
 
@@ -236,8 +236,8 @@ conferido no disco.
 
 ## 9. Barramento cross-CLI e primitivas Orca
 
-- **Interoperabilidade:** sessões `agy`, `claude`, `devin`, `copilot`, `codex` e
-  `hermes` em terminal Orca falam com os 8 bots via
+- **Interoperabilidade:** sessões `agy`, `claude`, `devin`, `copilot`, `codex`,
+  `workbuddy` e `hermes` em terminal Orca falam com os 8 bots via
   `python scripts/ops/orca_bridge.py mailbox --to bot:<Alvo> --origin <condutor>`,
   compartilhando conectores, plugins e worktrees sem silos.
 - **Três travas:** (1) anti-loop (`request_id`, `origin_conductor`,
@@ -306,13 +306,16 @@ memória.
 
 ## 12. Fronteira Fleuma vs. Orca
 
-| Critério      | Fleuma (Vermelho)                               | Orca (Azul)                 |
-| :------------ | :---------------------------------------------- | :-------------------------- |
-| Duração       | 10–90 s (pulso único)                           | ≥ 5 min, multi-turno        |
-| Arquivos      | 1–4, in-place, Target Lock rígido               | multi-módulo, worktree      |
-| Estado        | zero daemon, zero MEMORY persistente            | memória por bot + RL ledger |
-| Autopoiese    | **cinza fértil (Cinis)**: teste/contrato/emenda |
-| Escalonamento | falha do Crux 2× ou > 90 s → Orca/Tier 1        | impasse → Tier 1/Tier 0     |
+| Critério               | Fleuma (Vermelho)                                                                        | Orca (Azul)                                                                                     |
+| :--------------------- | :--------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| Em si → Em equipe      | **Cinza residual fria** em si → **pulso vermelho** rápido e objetivo em equipe           | **Preto e branco** em si (contraste binário) → **Azul** oceânico profundo em equipe             |
+| Regime de complexidade | **Linear / modular efêmero** ($\Theta(T)$ em pulsos; $O(1)$ calls no Pulso Fluido)       | **Subquadrático transversal de profundidade** ($o(n^2)$; pirâmide + compressão + 23:30)         |
+| Duração                | 10–90 s (pulso único)                                                                    | ≥ 5 min, multi-turno                                                                            |
+| Arquivos               | 1–4, in-place, Target Lock rígido                                                        | multi-módulo, worktree                                                                          |
+| Estado                 | zero daemon, zero MEMORY persistente (retorna a $\varnothing$)                           | memória por bot + RL ledger (destilada às 23:30 para não degenerar a $\Theta(T^2)$)             |
+| Autopoiese             | **só cinza fértil (Cinis)**: teste/contrato/emenda                                       | memória longitudinal + backtest (`Aeris` passado / `Kunstwollen` futuro)                        |
+| Complementaridade      | Preenche o *gap* agudo/modular da Orca (**yin-yang: simétricas por serem assimétricas**) | Preenche o *gap* profundo/diacrônico da Fleuma (**yin-yang: simétricas por serem assimétricas**) |
+| Escalonamento          | falha do Crux 2×, > 4 arquivos ou > 90 s → Orca/Tier 1                                   | impasse constitucional/crítico → Tier 1/Tier 0                                                  |
 
 Roster: **Phlegma > Crux > Cauter/Scintilla/Acies; Cinis** (`Phlegma` de *phlégō*, chama contida que arde sem febre porque se importa) -- `Phlegma` é a
 líder (V1 contenção), `Scintilla` foco (V2), `Acies` rigor+antevisão (V3),
