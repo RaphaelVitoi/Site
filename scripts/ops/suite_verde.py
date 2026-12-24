@@ -382,7 +382,13 @@ def _validar_arvore_contra_marcador(m: dict, arvore: str, *, origem: str = "medi
                 f"{prefixo} preserva codigo verde de {arvore_marcada[:8]} (apenas documentacao/reports alterados)",
             )
         if origem == "head":
-            return False, f"HEAD {arvore[:8]} sem selo verde do pre-commit (ultimo verde: {arvore_marcada[:8]})"
+            divergentes = arquivos_modificados_entre_arvores(arvore_marcada, arvore)
+            resumo = ""
+            if divergentes:
+                amostra = ", ".join(divergentes[:5])
+                extra = f" (+{len(divergentes) - 5})" if len(divergentes) > 5 else ""
+                resumo = f" — diferenca vs arvore selada (possivel stage parcial com arquivos rastreados sujos): {amostra}{extra}"
+            return False, f"HEAD {arvore[:8]} sem selo verde do pre-commit (ultimo verde: {arvore_marcada[:8]}){resumo}"
         return False, f"o conteudo mudou desde a ultima medicao ({arvore_marcada[:8]} -> {arvore[:8]})"
     if origem == "head":
         return True, f"HEAD {arvore[:8]} ja validado verde no pre-commit em {m.get('em')}"

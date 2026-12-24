@@ -229,6 +229,15 @@
       "tier": "1",
       "subtier": "1.5",
       "nota": "Identidade de agente do bot Virtus no Orca — lider da Equipe Orca em posicao hibrida Tier 1.5 (subordinada ao Tier 1 como potencializador de execucoes e acima do Tier 2: Virtus > Ars > Artifex/Argus/Sentinela, com Aeris e Kunstwollen transversais e Fio como barramento), registrada pelo Tier 0 em 2026-12-12 e oficializada em 2026-12-13. Por serem subordinados ao Tier 1, o Tier 1 detem responsabilidade fractal e autopoietica por sua manutenabilidade, calibracao e evolucao organica/dirigida. Loop bidirecional fractal/autopoietico: Base -> Tier 1.5 -> Tier 1 -> Tier 0 (vertice) comprimindo substrato na ascensao, retornando Tier 0 -> Base expandindo substrato na descensao. O campo 'tier' preserva '1' para compatibilidade do commit-msg; 'subtier' marca '1.5'; 'modelo' e indeterminado pois varia por despacho e vai na Assinatura. Casa: ~/.orca/bots/virtus; memoria no manifesto: @virtus (Site/data/agents_manifest.json). E-mail canonico opencode.ai (nunca resolve para perfil humano)."
+    },
+    {
+      "nome": "Kimi K3.2 Flash",
+      "email": "noreply@moonshot.ai",
+      "veiculo": "workbuddy",
+      "modelo": "kimi-k3.2-flash",
+      "tier": "1",
+      "subtier": "1b",
+      "nota": "Condutor do harness WorkBuddy (Moonshot AI — Kimi K3.2 Flash), batizado e registrado por ordem do Tier 0 em 2026-12-23 (terceiro condutor do veiculo, alem de DeepSeek V4.1 Flash e Hy4 Flash — nao substitui nenhum deles; WorkBuddy segue compartilhado e a paridade veiculo@modelo e estrita). O campo 'tier' guarda o numero '1' por compatibilidade dos hooks commit-msg; a subdivisao operacional e Tier 1b (executor supervisionado, solo, fora da Trilogia e blindado da calibracao formal). Modelo canonico de assinatura: kimi-k3.2-flash (nunca rotas de app kimi-k3-2 ou kimi-k3.2-flash-paid). Alma individual compilada por SSOT (alvo kimi_workbuddy_soul) em ~/.workbuddy-ai/condutores/kimi-k3-2-flash/SOUL.md, com MEMORY.md e NOTEPAD.md proprios no mesmo diretorio — nao usa nem sobrescreve o slot workbuddy_soul (user-*-personal/SOUL.md) nem o MEMORY.md compartilhado de Hy4/DeepSeek. E-mail canonico noreply@moonshot.ai (nunca resolve para perfil humano)."
     }
   ],
   "nunca": [

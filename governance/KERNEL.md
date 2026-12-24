@@ -3,7 +3,7 @@ title: "Governance Kernel — ponteiro"
 type: governance
 status: active
 owner: site-governance
-updated_at: 2026-12-21
+updated_at: 2026-12-23
 ---
 
 # Governance Kernel — ponteiro
@@ -74,8 +74,11 @@ olhar lê esta lista e para:
    roteamento de mudança.
 5. **[`../docs/INDEX.md`](../docs/INDEX.md)** — índice de referências. **Não é
    ordem de autoridade**; é mapa de leitura.
-6. `AGENTS.md`, `GEMINI.md`, `.claude/GOVERNANCA/*` — **adaptadores**. Apontam
-   para o que está acima; nunca definem.
+6. `AGENTS.md`, `GEMINI.md` — **adaptadores** (apontam para o que está acima;
+   nunca definem). As páginas constitucionais complementares em
+   `.claude/GOVERNANCA/` (`COSMOVISAO.md`, `GLOBAL_INSTRUCTIONS.md`,
+   `LIDERANCA_GOVERNANCE_RAPHAEL_MAVERICK_CHICO.md`) seguem o índice de escopo
+   em `../CLAUDE.md` (seção 9 da raiz).
 
 **Em conflito, vence a fonte mais específica da lista acima, e o desacordo se
 declara em vez de ser resolvido por cópia.** É a doutrina que o

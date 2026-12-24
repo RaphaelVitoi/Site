@@ -3,7 +3,7 @@ title: "Governança — projeto `Site`"
 type: governance
 status: active
 owner: raphael-vitoi
-updated_at: 2026-12-21
+updated_at: 2026-12-23
 ---
 
 # Governança — projeto `Site`
@@ -29,7 +29,7 @@ Fatos **EXTERNOS** (gerações, preços, disponibilidade — §13.A do M.O. da r
 - **Tier 1 — Coletivo `CHICO` (Núcleo Cognitivo Mestre):** a superfície primária é o **Antigravity** (desktop, IDE, CLI e SDK); versões e builds vivem no inventário, não aqui. **Não existem feudos funcionais** nem proibições artificiais: modelos equivalentes cobrem uns aos outros sem exclusividade. Preferências operacionais (quem exatamente compõe cada papel vive em `data/model_catalog.json`):
   - Design, Brainstorm, Planejamento e Curadoria/Documentação: família **Gemini 4** via Antigravity, em alinhamento com **Google A2UI + Stitch Design + AI Studio** e o Tier 2 **(Exa + Stitch Design)**.
   - Governança, Contratos, Âncoras e Código Cirúrgico: linhagem **Claude Opus/Sonnet** (`Opus` pode atuar solo ou como orquestrador; `Sonnet` atua como executor, sem função solo nem de orquestrador). Deep Reasoning: linhagens **ChatGPT Sol** e **Claude Opus**. Pesquisa/Arquitetura Macro: linhagens **ChatGPT Terra** e **Codex Luna**. Engenharia pontual densa e execução agêntica concreta: **Devin** (Tier 1b, realocado pelo Tier 0 em 2026-12-13; sessões managed), no mesmo papel.
-  - Harnesses e condutores (**WorkBuddy**, **Hermes Agent**, **llama.cpp**) não são identidades de modelo nem autores: quando inventariados, entram no tier natural com `tipo` próprio (`harness`, `condutor` ou `infra`); modelos servidos por eles recebem sufixo `b` e são blindados da calibração. A composição e a assinatura vivem em `data/model_catalog.json` / `data/agent_identities.json`.
+  - Harnesses e condutores (**WorkBuddy**, **Hermes Agent**, **llama.cpp**) não são identidades de modelo nem autores: quando inventariados, entram no tier natural com `tipo` próprio (`harness`, `condutor` ou `infra`). Distinção do sufixo `b`: em harnesses roteadores dinâmicos (**Hermes Agent**), modelos servidos ocupam o tier natural com sufixo `b` e são blindados da calibração; em harnesses compartilhados/dedicados com condutores fixos (**WorkBuddy**, **OpenCode**, **Devin**), `Tier 1b` designa subdivisão operacional de condutor no Tier 1. A composição e a assinatura vivem em `data/model_catalog.json` / `data/agent_identities.json`.
   - *Avatar `chico`:* persona agêntica de **representação pontual** do Coletivo (situações burocráticas/representativas); qualquer membro do Tier 1 pode assumi-la. Não é Tier próprio nem identidade de autoria: a `Assinatura:` continua do condutor individual.
   - *Notação `+` e Retirados:* `+` indica linha viva em `llm/model_registry.py`; modelo aposentado em `data/model_catalog.json` (`aposentados`) / `MODELOS_RETIRADOS` sai da rota e não vira fallback silencioso. Alias interno não vai ao provedor — usa-se o ID resolvido no registry.
   - *Assinaturas Pro (`Faixa.FLAT_FEE`):* cotas flat-fee ativas têm precedência sobre pay-as-you-go (ver §3.2).
@@ -130,11 +130,11 @@ Auditar `requirements.txt` (`-r`) além do `.venv`, e consultar `api.osv.dev` pa
 
 | Decisão | Fonte única | Consumido em |
 | :--- | :--- | :--- |
-| Preferência por agente | `data/agents_manifest.json` → `model_preference` | `archive/nexus_v8/engine/llm_api.py`, `archive/nexus_v8/llm/orchestrator.py` |
-| Cadeias de fallback | `data/system_config.json` → `model_routing` | `core/config.py` |
-| Modelo concreto por agente | `archive/nexus_v8/llm/routing_policy.py` → `core.config.AGENT_MODEL_MAP` | `_resolver_modelos` |
-| Capacidade, preço, `autorizado`, `esforcos_autorizados`, `cota_por_assinatura`, `MODELOS_RETIRADOS` | `llm/model_registry.py` | `archive/nexus_v8/llm/adapters.py`, `archive/nexus_v8/llm/routing_policy.py` |
-| Modelos locais (Ollama) | `data/ollama_models.json` | `scripts/ops/Ensure-OllamaModels.ps1` |
+| Preferência por agente *(legado Nexus v8)* | `data/agents_manifest.json` → `model_preference` (histórico/contagem; ver §0) | `api/v1/handlers.py` (contagem); arquivado em `archive/nexus_v8/` |
+| Cadeias de fallback *(ativo)* | `data/system_config.json` → `model_routing` | `core/config.py`, `engine/inference/cloud_failover.py` |
+| Modelo concreto por agente *(legado Nexus v8)* | `archive/nexus_v8/llm/routing_policy.py` → `core.config.AGENT_MODEL_MAP` | `_resolver_modelos` (arquivado) |
+| Capacidade, preço, `autorizado`, `esforcos_autorizados`, `cota_por_assinatura`, `MODELOS_RETIRADOS` *(ativo)* | `llm/model_registry.py` | `data/model_catalog.json` (`tests/test_model_catalog.py`), consumidores `llm/` |
+| Modelos locais (Ollama) *(ativo)* | `data/ollama_models.json` | `engine/inference/ollama_client.py`, `engine/inference/routing.py`, `scripts/ops/Ensure-OllamaModels.ps1` |
 | Pools OpenRouter/Gemini/Decision | `HKCU`/`HKLM` + `data/credential_registry.json` | `llm/key_pool.py` (shims arquivados em `archive/nexus_v8/llm/openrouter_pool.py`, `archive/nexus_v8/llm/gemini_pool.py`, `archive/nexus_v8/llm/decision_pool.py`) |
 
 `data/routing_map.json` é apenas fallback sombreado por `system_config.json`. Os `.claude/agents/*.md` são gerados por `scripts/routines/sync_agents_reality.ps1` (nunca editar à mão). Capacidade (`MODELOS_NAO_VERIFICADOS`), recusa (`MODELOS_RETIRADOS`) e permissão (`autorizado=False`, `esforcos_autorizados`) são eixos ortogonais e falham fechado (`archive/nexus_v8/tests/test_gpt6_astra.py`).

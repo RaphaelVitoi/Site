@@ -93,10 +93,13 @@ def test_workbuddy_e_harness_compartilhado(catalogo: dict) -> None:
     assert ("workbuddy", "deepseek-v4.1-flash", "noreply@deepseek.com") in pares, (
         "a entrada de DeepSeek V4.1 Flash no WorkBuddy foi perdida: o harness e compartilhado"
     )
+    assert ("workbuddy", "kimi-k3.2-flash", "noreply@moonshot.ai") in pares, (
+        "a entrada de Kimi K3.2 Flash no WorkBuddy foi perdida: o harness e compartilhado"
+    )
 
     modelos_tier1 = {m.get("modelo") for m in catalogo["tiers"]["1"]["membros"]}
-    assert {"hy4-flash", "deepseek-v4.1-flash"} <= modelos_tier1, (
-        "o catalogo de composicao nao lista os dois condutores do WorkBuddy"
+    assert {"hy4-flash", "deepseek-v4.1-flash", "kimi-k3.2-flash"} <= modelos_tier1, (
+        "o catalogo de composicao nao lista os tres condutores do WorkBuddy"
     )
 
     cabecalho_path = RAIZ.parent / "nucleo" / "rules_ssot" / "souls" / "workbuddy_header.md"
@@ -106,6 +109,17 @@ def test_workbuddy_e_harness_compartilhado(catalogo: dict) -> None:
         assert "deepseek-v4.1-flash" in cabecalho, (
             "a alma do WorkBuddy perdeu DeepSeek V4.1 Flash: o harness e compartilhado"
         )
+        assert "kimi-k3.2-flash" in cabecalho, "a alma do WorkBuddy perdeu Kimi K3.2 Flash: o harness e compartilhado"
+
+
+@pytest.mark.unit
+def test_google_jules_nao_consta_como_vigente_no_tier2(membros_por_tier: dict[str, list[dict]]) -> None:
+    """Google Jules foi declarado obsoleto pelo Tier 0 em 2026-12-21 (CLAUDE.md secao 0)."""
+    jules = [m for m in membros_por_tier["2"] if m.get("nome") == "Google Jules"]
+    assert jules, "entrada historica Google Jules sumiu do Tier 2 (necessaria para lastro da GitHub App)"
+    assert jules[0].get("status") != "vigente", (
+        "Google Jules voltou a constar como vigente no Tier 2, contradizendo CLAUDE.md secao 0"
+    )
 
 
 @pytest.mark.unit

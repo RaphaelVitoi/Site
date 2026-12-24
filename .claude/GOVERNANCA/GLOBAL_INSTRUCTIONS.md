@@ -3,7 +3,7 @@ title: "Instrucoes operacionais do runtime"
 type: governance
 status: active
 owner: site-governance
-updated_at: 2026-12-21
+updated_at: 2026-12-23
 ---
 
 # Instrucoes operacionais do runtime
@@ -19,7 +19,7 @@ operacionais para o runtime; nao e fonte paralela de governanca.
 - Paginas constitucionais por escopo: `CLAUDE.md` (Site) e `../CLAUDE.md`
   (raiz), indexadas na secao 9 da raiz; `../COSMOVISAO_MALHA_SOTA_v8_GOLD.md` e
   continuacao da `COSMOVISAO` (fonte em `.claude/GOVERNANCA/COSMOVISAO.md`).
-- Preferencia/modelo por agente: `data/agents_manifest.json`.
+- Preferencia/modelo por agente (historico/contagem legado Nexus v8; nenhum prompt nasce dele — ver `CLAUDE.md` secao 0): `data/agents_manifest.json`.
 - Fallback e roteamento: `data/system_config.json` e `llm/model_registry.py` (o
   antigo `llm/routing_policy.py` foi arquivado na 3B-2; `core/config.py` faz
   fallback ao modelo primario do manifesto).
@@ -47,7 +47,8 @@ para este prompt. Configuracao, catalogo ou documentacao nao provam runtime.
 - Preserve autoria e proveniencia. Texto-fonte, derivacao, adaptador, simulacao
   e validacao empirica sao classes distintas; codigo nao prova hipotese.
 - Nao escreva memoria, backup ou relatorio sem autorizacao da tarefa ou contrato
-  explicito do artefato.
+  explicito do artefato (camadas nativas de memoria de harness seguem os tetos
+  e regras de `../nucleo/limites_de_contexto.json`).
 
 ## Runtime do backend
 

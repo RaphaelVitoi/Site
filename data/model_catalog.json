@@ -263,6 +263,16 @@
           "fonte": "data/agent_identities.json"
         },
         {
+          "nome": "Kimi K3.2 Flash",
+          "tipo": "condutor",
+          "modelo": "kimi-k3.2-flash",
+          "identidade": "Kimi K3.2 Flash",
+          "status": "vigente",
+          "subtier": "1b",
+          "preferencia": "Harness WorkBuddy (casa e veiculo compartilhado com DeepSeek V4.1 Flash e Hy4 Flash) — execucao agentica supervisionada (reasoning High default; Target Lock e contencao de diretorio; frontend/WebDev, leitura longa com cache e subtarefas bem delimitadas; raciocinio PMev de fronteira escalado ao Tier 1); Tier 1b (subdivisao operacional), batizado pelo Tier 0 em 2026-12-23; assina noreply@moonshot.ai; SOUL e memoria proprias em ~/.workbuddy-ai/condutores/kimi-k3-2-flash/",
+          "fonte": "data/agent_identities.json"
+        },
+        {
           "nome": "Tinsel Alpha Free",
           "tipo": "condutor",
           "modelo": "tinsel-alpha-free",
@@ -287,7 +297,7 @@
         }
       ],
       "preferencias_mandatorias": {
-        "DESIGN|BRAINSTORM|PLANEJAMENTO|CURADORIA": "familia Gemini 4 via Antigravity IDE, alinhada ao trio Tier 2 (Exa-Stitch-Jules)",
+        "DESIGN|BRAINSTORM|PLANEJAMENTO|CURADORIA": "familia Gemini 4 via Antigravity IDE, alinhada ao par Tier 2 (Exa + Stitch Design; Google Jules obsoleto em 2026-12-21)",
         "PLANEJAMENTO|ORQUESTRACAO": "Gemini 4 Argon, Gemini 4 Carbon, Gemini 4 Neon ou Claude Opus 5.5 no modo bifasico Orchestrator",
         "EXECUCAO|FLUXO_AGENTICO": "Gemini 4 Helium (FastOpps, evolucao do Hydrogen; preferencial), Gemini 4 Hydrogen ou Claude Sonnet 5.5 — executores no modo bifasico Orchestrator; Helium e Hydrogen aceitam solo permitido; Sonnet nao atua solo nem como orquestrador",
         "curadoria_documental": "familia Gemini 4 — preservacao, conservacao, atualizacao e criacao de documentacoes do ecossistema"
@@ -299,8 +309,8 @@
         {
           "nome": "Google Jules",
           "tipo": "cloud-agent",
-          "status": "vigente",
-          "nota": "Identidade de commit google-labs-jules[bot] nao e configuravel (vem da GitHub App); rodape de atribuicao obrigatorio",
+          "status": "obsoleto",
+          "nota": "Obsoleto por decisao Tier 0 em 2026-12-21 (mantido no catalogo apenas para lastro historico da GitHub App google-labs-jules[bot] e paridade com data/agent_identities.json); rodape de atribuicao obrigatorio caso reativado",
           "fonte": "data/agent_identities.json",
           "identidade": "google-labs-jules[bot]"
         },
@@ -311,10 +321,10 @@
           "fonte": ".agents/skills/exa-search-engine/SKILL.md"
         },
         {
-          "nome": "Stitch",
+          "nome": "Stitch Design",
           "tipo": "cloud-agent",
           "status": "vigente",
-          "nota": "Trio de integracao continua Exa-Stitch-Jules em sinergia com a familia Gemini 4",
+          "nota": "Par de integracao continua Exa + Stitch Design (stitch_StitchMCP; antigo Stitch MCP e Google Jules obsoletos em 2026-12-21) em sinergia com a familia Gemini 4",
           "fonte": "skills/Stitch"
         },
         {
