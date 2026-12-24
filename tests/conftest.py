@@ -13,6 +13,7 @@ os.environ.setdefault("TORCH_NUM_THREADS", "1")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "max_split_size_mb:128")
 
+from collections.abc import MutableMapping
 import contextlib
 import logging
 import sys
@@ -112,6 +113,33 @@ def _configurar_safetensors_pread_windows() -> None:
 
 
 _configurar_safetensors_pread_windows()
+
+_WIN32_MAX_ENV_CHARS = 32767
+
+
+def _sanitizar_env_longas_windows(
+    env: MutableMapping[str, str] | None = None,
+    *,
+    plataforma: str | None = None,
+) -> list[str]:
+    """Remove variaveis de ambiente acima do teto Win32 (32767 chars) antes da coleta.
+
+    Hosts externos (ex.: WorkBuddy via CODEBUDDY_MCP_CONFIG) podem injetar valores
+    superiores a 32767 chars no processo filho. Ao encerrar blocos
+    `unittest.mock.patch.dict("os.environ", clear=True)`, a restauracao via `os.putenv`
+    falha no Windows com `ValueError: the environment variable is longer than 32767
+    characters`. Sanitizar na carga do conftest protege toda a suite.
+    """
+    if (plataforma if plataforma is not None else sys.platform) != "win32":
+        return []
+    alvo = os.environ if env is None else env
+    removidas = [chave for chave, valor in list(alvo.items()) if len(valor) > _WIN32_MAX_ENV_CHARS]
+    for chave in removidas:
+        alvo.pop(chave, None)
+    return removidas
+
+
+_sanitizar_env_longas_windows()
 
 
 class SotaTestLogFilter(logging.Filter):
