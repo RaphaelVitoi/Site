@@ -2,7 +2,8 @@
 
 Extrai blocos `revisoes_de_ancora` de relatorios cujo frontmatter e referencias
 vivas passam integralmente em `record_gate` (sem tocar documentos com divida
-preexistente) para o ledger append-only `reports/revisoes_ancora_historico.jsonl`.
+preexistente) para o ledger sharded append-only
+`reports/revisoes_ancora_historico_NN.jsonl` (< 3,5 MB por shard).
 """
 
 from __future__ import annotations
@@ -24,8 +25,24 @@ from scripts.ops import record_gate as rg  # noqa: E402
 from scripts.ops.orca_rl import _locked_append  # noqa: E402
 from scripts.ops.record_index import resolvedores_de_ambiente  # noqa: E402
 
-HISTORICO_REL = "reports/revisoes_ancora_historico.jsonl"
+MAX_SHARD_BYTES = 3_500_000
+_RE_SHARD_IDX = re.compile(r"revisoes_ancora_historico_(\d+)\.jsonl$")
 _RE_REVISOES_BLOCK = re.compile(r"(?m)^revisoes_de_ancora:\s*\n(?:[ \t-].*\n)*")
+
+
+def _resolve_target_shard(raiz: Path, extra_bytes: int, max_bytes: int = MAX_SHARD_BYTES) -> Path:
+    """Retorna shard atual se couber sob `max_bytes`, senao o proximo shard numerado."""
+    reports_dir = raiz / "reports"
+    shards = sorted(reports_dir.glob("revisoes_ancora_historico_*.jsonl"))
+    if shards:
+        last = shards[-1]
+        if last.stat().st_size + extra_bytes <= max_bytes:
+            return last
+        m = _RE_SHARD_IDX.search(last.name)
+        next_idx = (int(m.group(1)) if m else len(shards)) + 1
+    else:
+        next_idx = 1
+    return reports_dir / f"revisoes_ancora_historico_{next_idx:02d}.jsonl"
 
 
 def _strip_revisoes_block(texto: str) -> tuple[str | None, list[dict] | None]:
@@ -138,8 +155,9 @@ def compactar(*, aplicar: bool = False) -> dict[str, int]:
         rg.texto_como_vai_ao_commit = orig_reader
 
     if aplicar and alteracoes:
-        ledger_path = RAIZ / HISTORICO_REL
-        _locked_append(ledger_path, "".join(linhas_ledger))
+        payload = "".join(linhas_ledger)
+        ledger_path = _resolve_target_shard(RAIZ, len(payload.encode("utf-8")))
+        _locked_append(ledger_path, payload)
         for path, novo_txt in alteracoes:
             path.write_text(novo_txt, encoding="utf-8", newline="")
 

@@ -35,3 +35,18 @@ def test_gemini_4_helium_integrado_em_config_e_thinking_level() -> None:
         assert "gemini-4-helium" in cfg["model_routing"][bucket], bucket
     assert _gemini_thinking_config("gemini-4-helium") == {"thinkingLevel": "minimal"}
     assert _gemini_thinking_config("gemini-4-helium", heavy=True) == {"thinkingLevel": "high"}
+
+
+def test_antigravity_hooks_json_wires_trilogy_tier1() -> None:
+    import json
+
+    hooks_path = RAIZ.parent / "config" / "hooks.json"
+    assert hooks_path.is_file(), f"hooks.json ausente em {hooks_path}"
+    data = json.loads(hooks_path.read_text(encoding="utf-8"))
+    assert "trilogy-tier1" in data
+    trilogy = data["trilogy-tier1"]
+    for ev in ("SessionStart", "PreInvocation", "PostToolUse", "Stop"):
+        assert ev in trilogy, f"evento {ev} ausente em trilogy-tier1"
+    serialized = json.dumps(trilogy)
+    assert "hook_trilogy_post_compact.py" in serialized
+    assert "--client antigravity" in serialized
