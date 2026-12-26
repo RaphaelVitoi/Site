@@ -48,6 +48,7 @@ verificado:
 nao_verificado:
   - 'Execucao assincrona posterior das actions no cluster remoto do GitHub apos o push'
 referencias_nao_resolviveis:
+  - llm/budget.py
   - llm/gemini_pool.py
   - llm/openrouter_pool.py
 ---

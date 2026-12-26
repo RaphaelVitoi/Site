@@ -33,6 +33,7 @@ nao_verificado:
   - >-
     Latencia em nos de terceiros do pool gratuito do OpenRouter sob picos de congestionamento global.
 referencias_nao_resolviveis:
+  - llm/budget.py
   - llm/free_router.py
   - tests/test_free_router_concurrency.py
 ---

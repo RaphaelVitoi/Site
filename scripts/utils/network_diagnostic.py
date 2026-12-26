@@ -8,7 +8,7 @@ import requests
 
 # Adiciona a raiz ao path para importar modulos do Kernel
 sys.path.append(str(Path(__file__).parent.parent.parent))
-from llm.budget import GEMINI_KEYS  # type: ignore # pylint: disable=no-name-in-module
+from llm.rate_limit import GEMINI_KEYS  # type: ignore # pylint: disable=no-name-in-module
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 

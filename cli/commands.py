@@ -34,7 +34,7 @@ from rich.table import Table
 from core.arbitrator import UniversalArbitrator
 from core.schemas import Task
 from database.queue_manager import QueueManager
-from llm.budget import (
+from llm.rate_limit import (
     ANTHROPIC_KEYS,
     DAILY_API_BUDGET,
     DEEPSEEK_ROUTE_COOLDOWN_DURATION,

@@ -36,6 +36,7 @@ verificado:
 nao_verificado:
   - "esgotamento simultaneo sob carga sintetica de estresse em producao real por 24 horas continuas"
 referencias_nao_resolviveis:
+  - llm/budget.py
   - llm/openrouter_pool.py
   - nucleo/nucleo_compartilhado.json
   - scripts/ops/avaliar_impacto_sessao.py

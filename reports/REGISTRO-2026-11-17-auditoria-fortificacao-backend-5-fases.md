@@ -77,6 +77,7 @@ nao_verificado:
   - "Execucao completa irrestrita de todo tests/ sob pytest-xdist nao reexecutada apos timeout anterior >6 min; cobertura integral das 22 suites backend e hybrid_router validada"
   - "Reconstrucao de imagem Docker e testes de carga/integracao externa com provedores reais nao executados nesta entrega"
 referencias_nao_resolviveis:
+  - llm/budget.py
   - engine/llm_api.py
   - llm/gemini_pool.py
   - llm/openrouter_pool.py

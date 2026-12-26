@@ -16,7 +16,7 @@ import pytest
 
 from api.v1 import handlers
 from api.v1.keys import MANAGER_KEY
-from llm.budget import DAILY_API_BUDGET
+from llm.rate_limit import DAILY_API_BUDGET
 
 RAIZ = Path(__file__).resolve().parent.parent
 

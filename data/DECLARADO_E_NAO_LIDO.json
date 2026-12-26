@@ -47,7 +47,7 @@
     },
     {
       "nome": "AUTONOMY_MODE_CACHE",
-      "onde": "llm/budget.py",
+      "onde": "llm/rate_limit.py",
       "por_que": [
         "Segundo mecanismo para um fato que ja tem dono: o modo autonomo vem de",
         "manager.get_system_state('autonomy_mode') em agents/autonomy.py. E o",
@@ -209,7 +209,7 @@
     },
     {
       "nome": "GEMINI_ALL_KEYS_WITH_POOLS",
-      "onde": "llm/budget.py",
+      "onde": "llm/rate_limit.py",
       "veredito": "REMOVIDO -- o consumidor da forma monta a propria lista, com outra taxonomia",
       "por_que": [
         "A forma {key, pool} TEM consumidor: cli/commands.py:490 le entry['pool'] e",

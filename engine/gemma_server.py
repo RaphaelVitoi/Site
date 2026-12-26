@@ -30,6 +30,12 @@ if PROJECT_ROOT not in sys.path:
 from api.v1.middleware import DEFAULT_TRUSTED_ORIGINS  # noqa: E402
 from core.config import AsciiEnforcementFilter  # noqa: E402
 from engine.inference.cloud_failover import stream_gemini_with_pool, stream_openrouter_with_pool  # noqa: E402
+from engine.inference.llama_server_client import (  # noqa: E402
+    LLAMA_SERVER_BASE,
+    LLAMA_SERVER_MODEL_MAP,
+    LlamaServerHealthProbe,
+    stream_llama_server,
+)
 from engine.inference.ollama_client import (  # noqa: E402
     InferenceUnavailableError,
     OllamaHealthProbe,
@@ -82,6 +88,9 @@ _sanitize_messages_for_gemma = sanitize_messages_for_gemma
 _get_target_gpu_layers = get_target_gpu_layers
 
 OLLAMA_HEALTH_PROBE = OllamaHealthProbe(probe_ttl_s=5.0)
+LLAMA_SERVER_HEALTH_PROBE = LlamaServerHealthProbe(probe_ttl_s=5.0)
+PREFER_LLAMA_SERVER = os.environ.get("SOTA_PREFER_LLAMA_SERVER", "0").strip() == "1"
+ENABLE_LLAMA_SERVER = os.environ.get("SOTA_ENABLE_LLAMA_SERVER", "0").strip() == "1"
 
 __all__ = [
     "CLOUD_MODEL_MAP",
@@ -437,6 +446,23 @@ async def _orchestrate_streams(
             local_targets.append(local_failover_alias)
 
     for alias in local_targets:
+        if PREFER_LLAMA_SERVER and not local_only:
+            attempted.append(f"llama-server:{alias}")
+            try:
+                async for chunk in stream_llama_server(
+                    session,
+                    messages,
+                    alias,
+                    base_url=LLAMA_SERVER_BASE,
+                    model_map=LLAMA_SERVER_MODEL_MAP,
+                    health_probe=LLAMA_SERVER_HEALTH_PROBE,
+                    request=request,
+                ):
+                    yield chunk
+                return
+            except ProviderStreamError as exc:
+                logger.warning("[HIBRIDO] llama-server %s falhou antes do 1o token: %s", alias, exc)
+
         attempted.append(f"ollama:{alias}")
         try:
             async for chunk in stream_local_ollama(
@@ -458,6 +484,24 @@ async def _orchestrate_streams(
             f"Motor local pinado '{req.model}' indisponivel no Ollama; sem substituicao silenciosa.",
             attempted_providers=tuple(attempted),
         )
+
+    if ENABLE_LLAMA_SERVER and not PREFER_LLAMA_SERVER:
+        llama_alias = local_failover_alias or target_model
+        attempted.append(f"llama-server:{llama_alias}")
+        try:
+            async for chunk in stream_llama_server(
+                session,
+                messages,
+                llama_alias,
+                base_url=LLAMA_SERVER_BASE,
+                model_map=LLAMA_SERVER_MODEL_MAP,
+                health_probe=LLAMA_SERVER_HEALTH_PROBE,
+                request=request,
+            ):
+                yield chunk
+            return
+        except ProviderStreamError as exc:
+            logger.warning("[HIBRIDO] llama-server %s falhou antes do 1o token: %s", llama_alias, exc)
 
     attempted.append(f"gemini:{effective_cloud}")
     try:

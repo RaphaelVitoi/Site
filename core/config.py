@@ -382,7 +382,7 @@ KEY_BLOCKLIST: dict[str, datetime] = {}
 _BLOCKLIST_LOCK = threading.RLock()
 _KEY_FINGERPRINT_SALT: bytes = b"sota_budget_pool_salt"
 
-# Teto do blocklist sincrono (paralelo ao async de llm/budget.py -- os dois
+# Teto do blocklist sincrono (paralelo ao async de llm/rate_limit.py -- os dois
 # servem subsistemas distintos e convergir as assinaturas e refactor maior que
 # o escopo da Fase 3; o bound, porem, e a mesma classe de defeito medida la).
 _CONFIG_BLOCKLIST_MAX = 1024

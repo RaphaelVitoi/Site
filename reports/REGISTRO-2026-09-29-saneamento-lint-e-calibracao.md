@@ -42,6 +42,7 @@ verificado:
 nao_verificado:
   - "execucao de inferencia fisica em GPU em tempo real durante este registro"
 referencias_nao_resolviveis:
+  - llm/budget.py
   - agents/context_builder.py
   - llm/gemini.py
   - llm/local_llama_client.py

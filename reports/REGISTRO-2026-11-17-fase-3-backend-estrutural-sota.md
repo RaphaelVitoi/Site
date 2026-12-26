@@ -59,6 +59,7 @@ nao_verificado:
   - "Skills de computer-use que dependem dos extras nao exercitadas -- necessitam 'uv sync --extra computer-use'"
   - "Fases 4-5 do plano de auditoria seguem planejadas, nao executadas"
 referencias_nao_resolviveis:
+  - llm/budget.py
   - agents/autonomy.py
   - engine/llm_api.py
   - llm/providers.py

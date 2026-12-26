@@ -52,6 +52,9 @@ pendencias:
     o_que: Retirar ou rotular como exemplo o perfil e a telemetria sinteticos exibidos como dado do usuario (FE-03, FE-05)
     dono: Tier 0
     prazo: 2026-09-24
+referencias_nao_resolviveis:
+- llm/budget.py
+
 ---
 
 # Auditoria do frontend — 2026-09-17

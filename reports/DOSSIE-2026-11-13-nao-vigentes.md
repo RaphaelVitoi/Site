@@ -434,6 +434,7 @@ revisoes_de_ancora:
 pendencias_resolvidas:
   - pend-2026-11-13-reconciliacao-ancoras-registros
 referencias_nao_resolviveis:
+  - llm/budget.py
   - agents/autonomy.py
   - agents/context_builder.py
   - agents/execution.py

@@ -48,6 +48,7 @@ nao_verificado:
     de lint em llm/providers.py
   - Execucao live de scripts/validation/hrc-native-read.mjs contra instalacao local do HRC e JDK
 referencias_nao_resolviveis:
+  - llm/budget.py
   - engine/llm_api.py
   - llm/gemini.py
   - llm/gemini_pool.py

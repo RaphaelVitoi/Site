@@ -55,6 +55,7 @@ nao_verificado:
   - "escopo fine-grained do HF_TOKEN em repositorios gated especificos -- whoami
     OK; download de modelo gated nao exercitado"
 referencias_nao_resolviveis:
+  - llm/budget.py
   - llm/ollama_cloud.py
   - llm/orchestrator.py
   - llm/providers.py

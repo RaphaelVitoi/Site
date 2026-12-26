@@ -87,6 +87,7 @@ nao_verificado:
 - Fechamento automatico via Record-AgentCalibration.ps1 (exige >= 3 sessoes elegiveis
   acumuladas no ledger)
 referencias_nao_resolviveis:
+  - llm/budget.py
   - engine/llm_api.py
   - llm/ollama_cloud.py
   - llm/openrouter_pool.py

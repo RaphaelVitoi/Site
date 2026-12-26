@@ -2,7 +2,7 @@
 
 Medido em 2026-11-17: quatro mapas de processo cresciam sem teto nem TTL --
 USUARIOS_DE_SESSAO (middleware), SYSTEM_PROMPT_CACHE (agents/prompts via
-llm.budget), as blocklists de telemetria (llm/budget) e _TELEMETRY_LOCKS,
+llm.rate_limit), as blocklists de telemetria (llm/rate_limit) e _TELEMETRY_LOCKS,
 que vazava uma entrada por `asyncio.run` porque guardava so o lock, sem o
 loop dono. Cada teste aqui prova a politica de eviction/poda introduzida.
 """
@@ -16,7 +16,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from api.v1 import middleware
-from llm import budget
+from llm import rate_limit as budget
 
 
 @pytest.fixture(autouse=True)

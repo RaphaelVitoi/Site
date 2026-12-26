@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 from aiohttp import web
 
 from api.v1.middleware_correlation import CORRELATION_HEADER, correlation_id_for
-from llm.budget import API_SECRET_TOKEN, cache_put_bounded
+from llm.rate_limit import API_SECRET_TOKEN, cache_put_bounded
 
 _INITIAL_API_SECRET_TOKEN = API_SECRET_TOKEN
 

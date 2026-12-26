@@ -524,7 +524,7 @@ _FALLBACK_LOOP_GUARD = threading.Lock()
 def _shared_fallback_loop() -> asyncio.AbstractEventLoop:
     """Loop dedicado e unico para as chamadas Gemini do fallback System-2.
 
-    ``llm/gemini_pool`` e ``llm/budget`` usam ``asyncio.Lock``/``Semaphore``
+    ``llm/gemini_pool`` e ``llm/rate_limit`` usam ``asyncio.Lock``/``Semaphore``
     de modulo: um ``asyncio.run`` por chamada criava loops distintos que
     disputavam esses locks. Um unico loop em thread daemon isola o estado
     assincrono compartilhado.
