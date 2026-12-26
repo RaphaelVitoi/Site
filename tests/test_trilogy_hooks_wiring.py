@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+
+import pytest
 
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -25,8 +28,6 @@ def test_register_feedback_expoe_trilogy_state_sem_alterar_ledger() -> None:
 
 
 def test_gemini_4_helium_integrado_em_config_e_thinking_level() -> None:
-    import json
-
     from llm.client import _gemini_thinking_config
 
     cfg = json.loads((RAIZ / "data" / "system_config.json").read_text(encoding="utf-8"))
@@ -37,11 +38,7 @@ def test_gemini_4_helium_integrado_em_config_e_thinking_level() -> None:
     assert _gemini_thinking_config("gemini-4-helium", heavy=True) == {"thinkingLevel": "high"}
 
 
-def test_antigravity_hooks_json_wires_trilogy_tier1() -> None:
-    import json
-
-    hooks_path = RAIZ.parent / "config" / "hooks.json"
-    assert hooks_path.is_file(), f"hooks.json ausente em {hooks_path}"
+def _assert_trilogy_hooks_contract(hooks_path: Path) -> None:
     data = json.loads(hooks_path.read_text(encoding="utf-8"))
     assert "trilogy-tier1" in data
     trilogy = data["trilogy-tier1"]
@@ -50,3 +47,36 @@ def test_antigravity_hooks_json_wires_trilogy_tier1() -> None:
     serialized = json.dumps(trilogy)
     assert "hook_trilogy_post_compact.py" in serialized
     assert "--client antigravity" in serialized
+
+
+def test_antigravity_hooks_json_wires_trilogy_tier1() -> None:
+    """Pula o teste se hooks.json nao existir em checkout isolado."""
+    hooks_path = RAIZ.parent / "config" / "hooks.json"
+    if not hooks_path.is_file() and not (RAIZ.parent / "nucleo").is_dir():
+        pytest.skip("checkout isolado sem raiz-multiprojeto (config/hooks.json ausente)")
+    assert hooks_path.is_file(), f"hooks.json ausente em {hooks_path}"
+    _assert_trilogy_hooks_contract(hooks_path)
+
+
+def test_antigravity_hooks_json_contract_schema_isolated(tmp_path: Path) -> None:
+    fixture = tmp_path / "hooks.json"
+    cmd_base = "python hook_trilogy_post_compact.py --client antigravity"
+    fixture.write_text(
+        json.dumps(
+            {
+                "trilogy-tier1": {
+                    "SessionStart": [{"type": "command", "command": f"{cmd_base} --event session-start"}],
+                    "PreInvocation": [{"type": "command", "command": f"{cmd_base} --event pre-invocation"}],
+                    "PostToolUse": [
+                        {
+                            "matcher": "*",
+                            "hooks": [{"type": "command", "command": f"{cmd_base} --event post-tool-use"}],
+                        }
+                    ],
+                    "Stop": [{"type": "command", "command": f"{cmd_base} --event stop"}],
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    _assert_trilogy_hooks_contract(fixture)
