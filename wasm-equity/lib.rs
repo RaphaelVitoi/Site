@@ -864,9 +864,11 @@ pub fn solve_insolvency_matrix_binary(
     let eq_kernel =
         calculate_equity_monte_carlo_binary(&[], &effective_villain, board, iterations, seed, kappa);
 
-    let tie_rate = 0.05; // Fallback baseline (Pode ser calculado direto no loop real se necessário)
-    let win_rate = (eq_kernel - (tie_rate * 0.5)).clamp(0.0, 1.0);
-    let lose_rate = (1.0 - win_rate - tie_rate).clamp(0.0, 1.0);
+    let eq_clamped = eq_kernel.clamp(0.0, 1.0);
+    let max_feasible_tie = 2.0 * eq_clamped.min(1.0 - eq_clamped);
+    let tie_rate = 0.05_f64.min(max_feasible_tie); // Baseline limitado ao teto viavel do simplex
+    let win_rate = eq_clamped - (tie_rate * 0.5);
+    let lose_rate = 1.0 - win_rate - tie_rate;
 
     // SOTA RIO (Reverse Implied Odds) Model
     let base_ev = (win_rate * current_pot) - (lose_rate * hero_invested);
