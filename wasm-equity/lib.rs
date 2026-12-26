@@ -857,16 +857,16 @@ pub fn solve_insolvency_matrix_binary(
     seed: u32,
     kappa: f64,
 ) -> js_sys::Array {
-    let _effective_villain = apply_kappa_mutation(villain_mask, kappa, seed);
+    let effective_villain = apply_kappa_mutation(villain_mask, kappa, seed);
 
     // Executa a amostra matemática de Risco O(1) usando Fricção Zero
     // (Como a FFI exige JS_SYS, extraímos a performance aqui)
     let eq_kernel =
-        calculate_equity_monte_carlo_binary(&[], villain_mask, board, iterations, seed, kappa);
+        calculate_equity_monte_carlo_binary(&[], &effective_villain, board, iterations, seed, kappa);
 
     let tie_rate = 0.05; // Fallback baseline (Pode ser calculado direto no loop real se necessário)
-    let win_rate = eq_kernel - (tie_rate * 0.5);
-    let lose_rate = 1.0 - win_rate - tie_rate;
+    let win_rate = (eq_kernel - (tie_rate * 0.5)).clamp(0.0, 1.0);
+    let lose_rate = (1.0 - win_rate - tie_rate).clamp(0.0, 1.0);
 
     // SOTA RIO (Reverse Implied Odds) Model
     let base_ev = (win_rate * current_pot) - (lose_rate * hero_invested);

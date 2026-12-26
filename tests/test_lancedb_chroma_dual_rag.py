@@ -290,6 +290,46 @@ def test_lancedb_mrl_tabela_dedicada_e_guarda_dimensional(temp_lance_dir: Path):
         mrl_backend.search_hybrid(query_vector=[0.1] * 384, query_text="legado", limit=1)
 
 
+def test_post_ollama_embed_envia_num_gpu_zero_e_keep_alive(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Garante envio de options.num_gpu=0 e keep_alive=30m para evitar eviction de VRAM na GTX 1060."""
+    import json
+
+    from memory.rag import embeddings
+
+    captured: dict[str, object] = {}
+
+    class _FakeResp:
+        status = 200
+
+        def read(self) -> bytes:
+            return json.dumps({"embeddings": [[1.0, 0.0]]}).encode("utf-8")
+
+    class _FakeConn:
+        def __init__(self, _host: str, _port: int, timeout: float = 15.0) -> None:
+            captured["timeout"] = timeout
+
+        def request(self, _method: str, _path: str, body: bytes | None = None, headers: dict | None = None) -> None:
+            captured["body"] = json.loads((body or b"{}").decode("utf-8"))
+            captured["headers"] = headers
+
+        def getresponse(self) -> _FakeResp:
+            return _FakeResp()
+
+        def close(self) -> None:
+            captured["closed"] = True
+
+    monkeypatch.delenv("CHICO_EMBED_NUM_GPU", raising=False)
+    monkeypatch.delenv("CHICO_EMBED_KEEP_ALIVE", raising=False)
+    monkeypatch.setattr(embeddings.http.client, "HTTPConnection", _FakeConn)
+    out = embeddings._post_ollama_embed("http://127.0.0.1:11434", "embeddinggemma-2:270m", ["oi"], 5.0)
+    assert out == [[1.0, 0.0]]
+    body = captured["body"]
+    assert isinstance(body, dict)
+    assert body["options"] == {"num_gpu": 0}
+    assert body["keep_alive"] == "30m"
+    assert captured["closed"] is True
+
+
 @pytest.mark.asyncio
 async def test_ingest_all_memories_sem_manifest_e_noop(monkeypatch: pytest.MonkeyPatch):
     """Caracterizacao F5.3d: manifesto vazio/ausente interrompe a ingestao

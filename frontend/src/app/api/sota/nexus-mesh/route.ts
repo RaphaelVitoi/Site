@@ -201,6 +201,9 @@ interface ProbeServiceNodesInput {
   ollamaPingLatencyMs: number;
   cdp: ReturnType<typeof resolveCdpNode>;
   backend: PingResult;
+  gemmaServer: PingResult;
+  llamaServer: PingResult;
+  cockpitBridge: PingResult;
   mcpGateway: PingResult;
   playwrightMcp: PingResult;
   chrysalis: PingResult;
@@ -217,6 +220,9 @@ function buildProbeServiceNodes(input: ProbeServiceNodesInput): {
     ollamaPingLatencyMs,
     cdp,
     backend,
+    gemmaServer,
+    llamaServer,
+    cockpitBridge,
     mcpGateway,
     playwrightMcp,
     chrysalis,
@@ -277,6 +283,48 @@ function buildProbeServiceNodes(input: ProbeServiceNodesInput): {
       actionAvailable: false,
     },
     {
+      id: 'gemma-local-server',
+      name: 'Gemma Local Inference Server',
+      role: 'Roteamento modular Ollama/cloud failover para agentes locais',
+      port: 17043,
+      protocol: 'HTTP REST',
+      status: gemmaServer.ok ? 'ACTIVE' : 'OFFLINE',
+      latencyMs: gemmaServer.latencyMs,
+      details: gemmaServer.ok
+        ? 'gemma_server.py ativo e respondendo ao /health'
+        : 'Servidor local 17043 inativo ou em standby',
+      category: 'llm',
+      actionAvailable: false,
+    },
+    {
+      id: 'llama-server-9931',
+      name: 'llama-server Local (9931)',
+      role: 'Backend nativo GGUF/llama.cpp de baixa latencia',
+      port: 9931,
+      protocol: 'HTTP REST',
+      status: llamaServer.ok ? 'ACTIVE' : 'STANDBY',
+      latencyMs: llamaServer.latencyMs,
+      details: llamaServer.ok
+        ? 'llama-server respondendo ao /health na porta 9931'
+        : 'llama-server 9931 em standby (nao inicializado)',
+      category: 'llm',
+      actionAvailable: false,
+    },
+    {
+      id: 'sota-chrome-cockpit',
+      name: 'SOTA Chrome Cockpit Bridge',
+      role: 'Observabilidade do pool de chaves, telemetria e extensao Chrome',
+      port: 9333,
+      protocol: 'HTTP REST',
+      status: cockpitBridge.ok ? 'ACTIVE' : 'STANDBY',
+      latencyMs: cockpitBridge.latencyMs,
+      details: cockpitBridge.ok
+        ? 'Cockpit Bridge ativo respondendo ao /health na porta 9333'
+        : 'Cockpit Bridge 9333 em standby',
+      category: 'browser',
+      actionAvailable: false,
+    },
+    {
       id: 'shared-mcp',
       name: 'Shared MCP Gateway',
       role: 'Hub central de ferramentas MCP unificado na porta 8933',
@@ -333,7 +381,19 @@ export async function GET(request?: Request) {
   const chrysalisPort = resolveChrysalisPort(chrysalisBase);
   const cleanChrysalisBase = chrysalisBase.replace(/\/$/, '');
 
-  const [ollamaPing, ollamaPs, cdp9222, cdp9223, mcpGateway, playwrightMcp, backend, chrysalis] = await Promise.all([
+  const [
+    ollamaPing,
+    ollamaPs,
+    cdp9222,
+    cdp9223,
+    mcpGateway,
+    playwrightMcp,
+    backend,
+    gemmaServer,
+    llamaServer,
+    cockpitBridge,
+    chrysalis,
+  ] = await Promise.all([
     pingEndpoint('http://127.0.0.1:11434/api/tags', 1200),
     pingEndpoint('http://127.0.0.1:11434/api/ps', 1200),
     pingEndpoint('http://127.0.0.1:9222/json/version', 1000),
@@ -341,6 +401,9 @@ export async function GET(request?: Request) {
     pingEndpoint('http://127.0.0.1:8933/status', 1000),
     pingEndpoint('http://127.0.0.1:8931/', 1000),
     pingEndpoint(buildNexusServerUrl('/ping'), 1000, { headers: { 'X-Request-Id': guard.requestId } }),
+    pingEndpoint('http://127.0.0.1:17043/health', 1000),
+    pingEndpoint('http://127.0.0.1:9931/health', 1000),
+    pingEndpoint('http://127.0.0.1:9333/health', 1000),
     pingEndpoint(`${cleanChrysalisBase}/v1/apps`, 1000),
   ]);
 
@@ -351,6 +414,9 @@ export async function GET(request?: Request) {
     ollamaPingLatencyMs: ollamaPing.latencyMs,
     cdp,
     backend,
+    gemmaServer,
+    llamaServer,
+    cockpitBridge,
     mcpGateway,
     playwrightMcp,
     chrysalis,

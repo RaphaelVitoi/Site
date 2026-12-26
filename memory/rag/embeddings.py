@@ -12,6 +12,8 @@ import urllib.parse
 
 OLLAMA_BASE_URL = os.environ.get("OLLAMA_API_BASE", "http://127.0.0.1:11434")
 DEFAULT_OLLAMA_EMBED_MODEL = os.environ.get("CHICO_EMBEDDING_MODEL", "embeddinggemma-2:270m")
+DEFAULT_OLLAMA_EMBED_NUM_GPU = int(os.environ.get("CHICO_EMBED_NUM_GPU", "0"))
+DEFAULT_OLLAMA_EMBED_KEEP_ALIVE = os.environ.get("CHICO_EMBED_KEEP_ALIVE", "30m")
 EMBEDDING_MODEL = DEFAULT_OLLAMA_EMBED_MODEL
 VALID_MRL_DIMS: tuple[int, ...] = (768, 512, 256, 128)
 DEFAULT_MRL_DIM: int = int(os.environ.get("CHICO_MRL_DIM", "512"))
@@ -35,7 +37,17 @@ def _post_ollama_embed(base_url: str, model: str, inputs: list[str], timeout_s: 
     port = parsed.port or (443 if parsed.scheme == "https" else 11434)
     conn = conn_cls(parsed.hostname or "127.0.0.1", port, timeout=timeout_s)
     try:
-        payload = json.dumps({"model": model, "input": inputs}, ensure_ascii=False).encode("utf-8")
+        num_gpu = int(os.environ.get("CHICO_EMBED_NUM_GPU", str(DEFAULT_OLLAMA_EMBED_NUM_GPU)))
+        keep_alive = os.environ.get("CHICO_EMBED_KEEP_ALIVE", DEFAULT_OLLAMA_EMBED_KEEP_ALIVE)
+        payload = json.dumps(
+            {
+                "model": model,
+                "input": inputs,
+                "keep_alive": keep_alive,
+                "options": {"num_gpu": num_gpu},
+            },
+            ensure_ascii=False,
+        ).encode("utf-8")
         conn.request("POST", "/api/embed", body=payload, headers={"Content-Type": "application/json"})
         resp = conn.getresponse()
         raw = resp.read().decode("utf-8")

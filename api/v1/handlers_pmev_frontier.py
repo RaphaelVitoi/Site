@@ -118,6 +118,8 @@ async def handle_matrix_free_solve(request: web.Request) -> web.Response:
 
 MIN_REGIME_ACTIONS_PRIOR: int = 1000
 _BUNDLE_EXCLUDED_KEYS = ("bundle_sha256", "generated_at", "runtime_seconds")
+_PRIOR_BUNDLE_CACHE_MAX = 16
+_PRIOR_BUNDLE_CACHE: dict[str, tuple[dict[str, Any], str]] = {}
 
 
 def _canonical_bundle_sha256(bundle: dict[str, Any]) -> str:
@@ -127,18 +129,25 @@ def _canonical_bundle_sha256(bundle: dict[str, Any]) -> str:
 
 
 def _load_bundle_for_prior(path: Path) -> tuple[dict[str, Any] | None, str | None, str | None]:
-    """Leitura por-request do bundle (sem cache de modulo): (bundle, fingerprint bruto, sha interno)."""
+    """Leitura com cache content-addressed por SHA-256 bruto: (bundle, fingerprint, sha interno)."""
     if not path.is_file():
         return None, None, None
     raw = path.read_bytes()
     fingerprint = hashlib.sha256(raw).hexdigest()
+    cached = _PRIOR_BUNDLE_CACHE.get(fingerprint)
+    if cached is not None:
+        return cached[0], fingerprint, cached[1]
     try:
         bundle = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
         return None, fingerprint, None
     if not isinstance(bundle, dict):
         return None, fingerprint, None
-    return bundle, fingerprint, _canonical_bundle_sha256(bundle)
+    internal_sha = _canonical_bundle_sha256(bundle)
+    if len(_PRIOR_BUNDLE_CACHE) >= _PRIOR_BUNDLE_CACHE_MAX:
+        _PRIOR_BUNDLE_CACHE.pop(next(iter(_PRIOR_BUNDLE_CACHE)), None)
+    _PRIOR_BUNDLE_CACHE[fingerprint] = (bundle, internal_sha)
+    return bundle, fingerprint, internal_sha
 
 
 def _base_prior_provenance(
