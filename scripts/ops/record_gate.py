@@ -1226,6 +1226,7 @@ def _ancoras_pendentes(
     avisos: list[str],
     transversais: set[str] | None = None,
     crescidos_acumulados: dict[tuple[str, ...], list[str]] | None = None,
+    transversais_acumulados: dict[tuple[str, ...], list[str]] | None = None,
 ) -> list[str]:
     pendentes = sorted(set(atingidos) - revisoes_aceitas.get(doc_id, set()))
     if not pendentes:
@@ -1242,7 +1243,10 @@ def _ancoras_pendentes(
     if transversais:
         manif = [p for p in pendentes if p in transversais]
         if manif:
-            avisos.append(f"{rel} ancora manifesto transversal {manif}: aviso sem bloqueio em cascata.")
+            if transversais_acumulados is not None:
+                transversais_acumulados.setdefault(tuple(manif), []).append(rel)
+            else:
+                avisos.append(f"{rel} ancora manifesto transversal {manif}: aviso sem bloqueio em cascata.")
             pendentes = [p for p in pendentes if p not in transversais]
     return pendentes
 
@@ -1257,6 +1261,17 @@ def _emitir_avisos_crescidos(crescidos_acumulados: dict[tuple[str, ...], list[st
         else:
             avisos.append(
                 f"{len(rels)} registros ancoram {lista}: so ganharam linhas no fim. Nao bloqueia: o atestado segue intacto."
+            )
+
+
+def _emitir_avisos_transversais(transversais_acumulados: dict[tuple[str, ...], list[str]], avisos: list[str]) -> None:
+    for caminhos_chave, rels in sorted(transversais_acumulados.items()):
+        lista = list(caminhos_chave)
+        if len(rels) == 1:
+            avisos.append(f"{rels[0]} ancora manifesto transversal {lista}: aviso sem bloqueio em cascata.")
+        else:
+            avisos.append(
+                f"{len(rels)} registros ancoram manifesto transversal {lista}: aviso sem bloqueio em cascata."
             )
 
 
@@ -1359,6 +1374,7 @@ def _verificar_detalhado(hoje: date | None = None) -> tuple[list[str], list[str]
     ancestrais: _AncestraisHead | None = None
     ancestrais_carregado = False
     crescidos_acumulados: dict[tuple[str, ...], list[str]] = {}
+    transversais_acumulados: dict[tuple[str, ...], list[str]] = {}
     for rel, fm, doc_id, atingidos in _ancoras_atingidas(registros_lidos, supersedidos_em_stage, tocados):
         pendentes = _ancoras_pendentes(
             rel,
@@ -1369,6 +1385,7 @@ def _verificar_detalhado(hoje: date | None = None) -> tuple[list[str], list[str]
             avisos,
             transversais=transversais,
             crescidos_acumulados=crescidos_acumulados,
+            transversais_acumulados=transversais_acumulados,
         )
         if not pendentes:
             continue
@@ -1381,6 +1398,7 @@ def _verificar_detalhado(hoje: date | None = None) -> tuple[list[str], list[str]
         if erro:
             erros.append(erro)
     _emitir_avisos_crescidos(crescidos_acumulados, avisos)
+    _emitir_avisos_transversais(transversais_acumulados, avisos)
 
     _verificar_referencias(em_stage, erros)
     erros.extend(citacoes_ao_que_o_commit_remove(em_stage))
