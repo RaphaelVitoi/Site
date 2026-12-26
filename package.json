@@ -55,7 +55,7 @@
     "concurrently": "10.1.0",
     "jest": "30.5.2",
     "jest-environment-jsdom": "30.5.2",
-    "knip": "^6.57.0",
+    "knip": "^6.58.0",
     "lighthouse": "13.9.1",
     "markdownlint-cli": "^0.50.1",
     "prettier": "^3.10.3",
@@ -132,7 +132,7 @@
   "dependencies": {
     "@higgsfield/client": "^0.2.6",
     "dotenv": "^18.0.10",
-    "vega": "^6.4.3",
+    "vega": "^6.4.4",
     "vega-embed": "^8.0.0",
     "vega-lite": "^6.5.0"
   }

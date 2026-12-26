@@ -1,6 +1,6 @@
 ---
 name: computer-use-local
-description: "Computer Use local — controle de desktop medido no ecossistema (Chrome CDP :9222, Playwright, pyautogui, mss) como equivalente ao Computer Use do Devin Cloud. Use para interagir com GUIs, testar apps desktop, verificar visualmente telas, ou automatizar fluxos de UI sem nuvem."
+description: "Computer Use local (CDP :9222, Playwright :8931, pyautogui, mss) para GUIs desktop e fluxos visuais sem nuvem."
 argument-hint: "[app/janela alvo ou acao de UI a executar]"
 allowed-tools:
   - read
@@ -14,57 +14,31 @@ metadata:
   hermes:
     tags: ["computer-use", "desktop", "gui", "automation", "cdp", "screenshot"]
     category: automation
-    related_skills: ["debug-live"]
+    related_skills: ["debug-live", "chrome-devtools-agent-sota"]
 ---
 
-# Computer Use Local — desktop automation medida
+# Computer Use Local — Automação Desktop & CDP
 
-Referencia: docs.devin.ai/work-with-devin/computer-use. O Devin usa um
-desktop Linux provisionado; **a maquina local JA E o desktop** — Windows,
-Chrome real do usuario, sessao logada. Nao ha nada a provisionar.
+Interpretador obrigatório: `Site/.venv/Scripts/python.exe`.
 
-## 0. Stack medida nesta sessao (2026-11-13)
+## 1. Decisor de Camada
 
-| Camada | Ferramenta | Estado |
-| :--- | :--- | :--- |
-| Browser web | Chrome CDP `:9222` (Chrome/159) + `connect_over_cdp` | **vivo** |
-| Browser MCP | `mcpbrowser` (sessao real, cookies intactos) | disponivel |
-| Browser MCP | Playwright `127.0.0.1:8931` (video nativo) | disponivel |
-| Desktop Windows | `pyautogui` (click/type/scroll/screenshot) | instalado |
-| Captura tela | `mss` (screenshot rapido multi-monitor) | instalado |
-| Debug de app | skill `debug-live` (breakpoints/inspect) | disponivel |
+| Alvo | Camada |
+| :--- | :--- |
+| App web / login / SPA (sessão real) | **CDP `:9222`** (`connect_over_cdp`) ou `mcpbrowser` |
+| Fluxo visual / captura E2E | Playwright `:8931` ou `chrome-devtools-agent-sota` |
+| GUI nativa em background sem roubar foco | `orca-computer-use` (acessibilidade/clicks via `orca computer`) |
+| App desktop nativo (tela cheia) | `pyautogui` + `mss` |
+| Bug de runtime | `debug-live` primeiro (causa > sintoma) |
 
-Interpretador: `Site/.venv/Scripts/python.exe` — nunca o python do sistema.
+## 2. Loop Determinístico (Observe → Aja → Observe)
 
-## 1. Decisor: qual camada usar
+1. Capturar estado real (`mss` / `pyautogui.screenshot()`).
+2. Localizar elemento (browser: `data-testid`/`role` > coordenada).
+3. Agir (`pyautogui.click/type` ou `page.click/fill` via CDP).
+4. Novo screenshot para confirmar; após 2 falhas no mesmo ponto → parar e reportar.
 
-| Alvo | Camada | Por que |
-| :--- | :--- | :--- |
-| App web / login / SPA | **CDP `:9222`** ou mcpbrowser | estado real do usuario, cookies, sessao viva — igual ao truque do Devin na porta 29229 |
-| Fluxo visual / captura E2E | Playwright :8931 ou CDP :9222 | screenshots via Playwright :8931 ou `chrome-devtools-agent-sota` |
-| App desktop nativo (Electron, WPF, TUI) | `pyautogui` + `mss` | unica camada que ve a tela inteira |
-| Bug de runtime em app | `debug-live` primeiro | screenshot mostra sintoma; debug mostra causa |
-
-## 2. Padrao de execucao (o loop screenshot→acao→screenshot)
-
-O Devin faz: screenshot → identifica elemento → age → observa → repete.
-Local, o mesmo loop com ferramentas deterministicas:
-
-1. `mss` ou `pyautogui.screenshot()` → ver o estado real
-2. Localizar o elemento (coordenada, OCR visual, ou CDP `DOM.querySelector`
-   quando for browser)
-3. `pyautogui.click/type` ou `page.click/fill` via CDP
-4. Novo screenshot → verificar resultado antes do proximo passo
-5. Repetir ate concluir ou falhar 2x no mesmo ponto → PARAR e reportar
-
-**Nunca agir em tela sem screenshot previo** — e o equivalente local da
-regra "observe antes de interagir". Em browser, prefira seletores
-estaveis (`data-testid`, role) a coordenadas.
-
-## 3. CDP :9222 — o equivalente do "port 29229" do Devin
-
-O Chrome local ja expoe CDP. Script conecta, age e desconecta — cookies,
-localStorage e tokens **persistem** porque e o browser real:
+## 3. CDP `:9222` (Chrome Real Logado)
 
 ```python
 from playwright.sync_api import sync_playwright
@@ -75,26 +49,16 @@ with sync_playwright() as p:
     page.screenshot(path="reports/e2e/prova.png")
 ```
 
-- Chrome SOTA sobe com `Launch-ChromeSOTA.ps1` (portas 9222/9223 por
-  profile). Se `connect_over_cdp` falhar, verificar se o Chrome certo
-  esta no ar — `curl http://127.0.0.1:9222/json/version`.
-- Estado de auth: scripts podem injetar localStorage/cookies via env
-  vars — mesmo padrao do Devin (secrets → estado de browser).
+- Subir Chrome SOTA com `Launch-ChromeSOTA.ps1` (`:9222`/`:9223`). Health check: `curl http://127.0.0.1:9222/json/version`.
 
-## 4. pyautogui — desktop Windows
+## 4. `pyautogui` (Windows)
 
-- Sempre `pyautogui.FAILSAFE = True` (mover mouse ao canto aborta).
-- `locateOnScreen`/`locateCenterOnScreen` para elementos visuais;
-  coordenada absoluta e ultimo recurso (janela pode ter mudado).
-- Para apps Win32 com UI Automation de verdade, `pywinauto`/`uiautomation`
-  NAO estao instalados — nao instalar sem instrucao; pyautogui cobre o
-  caso medido.
+- Sempre ativar `pyautogui.FAILSAFE = True`.
+- Preferir `locateOnScreen` / `locateCenterOnScreen` a coordenadas fixas.
+- `pywinauto`/`uiautomation` não estão instalados — não instalar sem ordem explícita.
 
-## 5. Proibicoes
+## 5. Proibições
 
-- Nao ampliar `--remote-allow-origins` nem abrir CDP para `*` — o CDP
-  local e controle total do browser do usuario; exposicao e risco.
-- Nao clicar em dialogos de sistema destrutivos (desinstalar, formatar,
-  "sim" de UAC) — parar e escalar ao Tier 0.
-- Screenshot pode conter dado sensivel — artefatos vao para `reports/`
-  local, nunca para repo publico.
+- Nunca ampliar `--remote-allow-origins` nem expor CDP para `*`.
+- Nunca clicar em diálogos destrutivos (UAC, desinstalar, formatar) — escalar ao Tier 0.
+- Screenshots locais vão para `reports/` (nunca repo público).

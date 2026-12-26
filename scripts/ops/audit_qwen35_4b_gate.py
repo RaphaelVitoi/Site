@@ -18,10 +18,10 @@ import shutil
 import subprocess  # noqa: S404  # Record-Id: registro-2026-11-08-otimizacao-backend-sonarlint-pyright-e-headings
 import time
 from typing import Any
-import urllib.error
 import urllib.request
 
 OLLAMA_BASE = os.environ.get("OLLAMA_API_BASE", "http://127.0.0.1:11434").rstrip("/")
+DEFAULT_GATE_MODEL = "qwen3.5:4b"
 EMBED_MODEL = "embeddinggemma-2:270m"
 
 PROBES: tuple[tuple[str, str], ...] = (
@@ -93,7 +93,7 @@ def _ps_snapshot() -> list[dict[str, Any]]:
             }
             for m in data.get("models", [])
         ]
-    except (OSError, urllib.error.URLError, ValueError):
+    except (OSError, ValueError):
         return []
 
 
@@ -146,7 +146,7 @@ def benchmark_vram_coexistence(model: str, ctx_values: tuple[int, ...] = (8192, 
             _http_json("/api/embed", {"model": EMBED_MODEL, "input": "coexistencia vram gtx 1060"}, timeout=30.0)
             embed_ms = round((time.perf_counter() - te0) * 1000.0, 1)
             embed_ok = True
-        except (OSError, urllib.error.URLError, ValueError):
+        except (OSError, ValueError):
             embed_ok = False
 
         rows.append(
@@ -201,7 +201,7 @@ def run_quality_battery(models: tuple[str, ...]) -> list[dict[str, Any]]:
                         "sample": content[:240],
                     }
                 )
-            except (OSError, urllib.error.URLError, ValueError) as exc:
+            except (OSError, ValueError) as exc:
                 results.append({"model": model, "probe": probe_id, "ok": False, "error": str(exc)})
     return results
 
@@ -215,11 +215,11 @@ def main() -> None:
 
     report: dict[str, Any] = {
         "timestamp_utc": datetime.now(UTC).isoformat(),
-        "inspection": inspect_model("qwen3.5:4b"),
-        "vram_coexistence": benchmark_vram_coexistence("qwen3.5:4b"),
+        "inspection": inspect_model(DEFAULT_GATE_MODEL),
+        "vram_coexistence": benchmark_vram_coexistence(DEFAULT_GATE_MODEL),
         "quality_battery": []
         if args.skip_battery
-        else run_quality_battery(("qwen3.5:4b", "gemma4:e4b", "qwen2.5-coder:7b-instruct-q5_K_M")),
+        else run_quality_battery((DEFAULT_GATE_MODEL, "gemma4:e4b", "qwen2.5-coder:7b-instruct-q5_K_M")),
     }
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)

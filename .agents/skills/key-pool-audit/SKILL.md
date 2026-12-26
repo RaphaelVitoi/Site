@@ -1,6 +1,6 @@
 ---
 name: key-pool-audit
-description: Use when auditing API keys, OpenRouter tiers, Gemini/Decision/multimodal pools, HKCU/HKLM registry sync, or checking credential hygiene without exposing secrets
+description: "Auditoria de API keys, pools OpenRouter T1-T4, Gemini/Decision e paridade HKCU/HKLM sem expor segredos."
 ---
 
 # Key Pool Audit (HKCU / HKLM / Process)

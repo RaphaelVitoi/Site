@@ -10,7 +10,7 @@
     "_uso": "Skill que o operador depende mas que NAO vive neste repositorio: pacote de plugin, escopo de usuario ou marketplace. Entrada aqui e declaracao do operador, nao verificacao do portao. 'status' diz ate onde a evidencia vai, e essa distincao e o ponto: 'verificada' foi observada carregada; 'nao-verificada' e declarada e nao observavel a partir do repositorio. Ausencia de observacao NAO e prova de ausencia (§8.2), por isso nenhuma foi removida do manifesto.",
     "raphael-vitoi": {
       "origem": "persona unificada do operador (Educador + Chico VIP+), em ~/.agents/skills",
-      "status": "nao-verificada"
+      "status": "verificada"
     },
     "bigquery-sql": {
       "origem": "pacote GCP data (escopo de usuario)",

@@ -73,31 +73,44 @@ _STATIC_DOMAIN_ASSIGNMENTS: dict[str, tuple[str, dict[str, int]]] = {
             "gateway": 4,
         },
     ),
-    "sota-tactical-orchestrator-nanostack": (
-        "runtime-and-credentials",
-        {"nanostack": 5, "tactical orchestrator": 5, "sota": 3},
+    "egm": (
+        _EGM_DOMAIN_ID,
+        {
+            "egm": 6,
+            "goldfish": 6,
+            "concepts_brief": 5,
+            "design review": 5,
+            "spec": 4,
+            "drift": 5,
+            "brief": 4,
+        },
     ),
     "test-driven-development": (
         "engineering-and-quality",
-        {"tdd": 6, "test-driven": 6, "red-green": 5, "unit test": 4, "failing test": 5},
+        {
+            "tdd": 6,
+            "test-driven": 6,
+            "red-green": 5,
+            "unit test": 4,
+            "failing test": 5,
+            "verification": 5,
+            "before completion": 6,
+            "evidencia": 4,
+        },
     ),
     "using-git-worktrees": (
         "engineering-and-quality",
         {"worktree": 6, "git worktree": 6, "branch isolation": 5},
-    ),
-    "verification-before-completion": (
-        "engineering-and-quality",
-        {"verification": 5, "before completion": 6, "evidencia": 4},
     ),
     "nexo-sql-studio": ("data-and-knowledge", {"nexo": 5, "sql": 4, "studio": 3, "database": 3}),
     "escada-tratamento-outsiders": (
         "governance-and-handoff",
         {"escada": 5, "outsiders": 5, "arquivar": 4, "excluir": 3},
     ),
-    "raphael-vitoi-gpt": (
-        "pmev-and-quant",
+    "raphael-vitoi": (
+        _CHICO_DOMAIN_ID,
         {
-            "raphael-vitoi-gpt": 6,
+            "raphael-vitoi": 6,
             "educador raphael vitoi": 6,
             "toy game": 5,
             "aula icm": 5,
@@ -107,16 +120,7 @@ _STATIC_DOMAIN_ASSIGNMENTS: dict[str, tuple[str, dict[str, int]]] = {
             "gto wizard": 4,
             "late registration": 4,
             "coaching poker": 4,
-            "multiway": 4,
-            "hu": 3,
-            "nlhe": 4,
             "revisao de mao": 5,
-        },
-    ),
-    "raphael-vitoi-sota": (
-        _CHICO_DOMAIN_ID,
-        {
-            "raphael-vitoi-sota": 6,
             "masterpiece": 5,
             "poker racional": 5,
             "smart mda": 5,
@@ -127,9 +131,6 @@ _STATIC_DOMAIN_ASSIGNMENTS: dict[str, tuple[str, dict[str, int]]] = {
             "piosolver": 4,
             "simple postflop": 4,
             "mlops": 4,
-            "cad": 4,
-            "apa": 3,
-            "mla": 3,
         },
     ),
 }

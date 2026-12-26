@@ -1,9 +1,6 @@
 ---
 name: sota-server-lifecycle-warmup
-description:
-  "Orquestra build Turbopack, higienizacao de porta 3000 e warmup do Site
-  (17042/3000). NAO carregar antes de rodar sonda rapida de saude; para Gateway
-  MCP 8933/8931 use shared-mcp-gateway."
+description: "Build Turbopack, higienizacao porta 3000 e warmup do Site (:17042/:3000). Rodar sonda antes; MCP :8933 usa shared-mcp-gateway."
 metadata:
   hermes:
     tags: ["server", "lifecycle", "warmup", "sota"]

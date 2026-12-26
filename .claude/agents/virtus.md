@@ -30,7 +30,6 @@ Orquestracao fractal multi-familia (Hy4, Muse, Nemotron, DeepSeek), gates indepe
 - `flutter-build-responsive-layout`
 - `flutter-fix-layout-issues`
 - `google-stitch-design`
-- `mcp-toolbox-database`
 - `supabase`
 - `supabase-postgres-best-practices`
 - `gcp-bigquery-lakehouse-master`

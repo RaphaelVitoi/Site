@@ -366,6 +366,24 @@ def _apenas_documentacao_mudou(arvore_a: str, arvore_b: str) -> bool:
         return False
 
 
+def _motivo_divergencia_arvore(arvore_marcada: str, arvore: str, origem: str) -> tuple[bool, str]:
+    if arvore_marcada and _apenas_documentacao_mudou(arvore_marcada, arvore):
+        prefixo = f"HEAD {arvore[:8]}" if origem == "head" else f"conteudo {arvore[:8]}"
+        return (
+            True,
+            f"{prefixo} preserva codigo verde de {arvore_marcada[:8]} (apenas documentacao/reports alterados)",
+        )
+    if origem == "head":
+        divergentes = arquivos_modificados_entre_arvores(arvore_marcada, arvore)
+        resumo = ""
+        if divergentes:
+            amostra = ", ".join(divergentes[:5])
+            extra = f" (+{len(divergentes) - 5})" if len(divergentes) > 5 else ""
+            resumo = f" — diferenca vs arvore selada (possivel stage parcial com arquivos rastreados sujos): {amostra}{extra}"
+        return False, f"HEAD {arvore[:8]} sem selo verde do pre-commit (ultimo verde: {arvore_marcada[:8]}){resumo}"
+    return False, f"o conteudo mudou desde a ultima medicao ({arvore_marcada[:8]} -> {arvore[:8]})"
+
+
 def _validar_arvore_contra_marcador(m: dict, arvore: str, *, origem: str = "medicao") -> tuple[bool, str]:
     """Valida se `m` cobre exatamente `arvore` ou se a diferenca e puramente documental."""
     if not m:
@@ -375,21 +393,7 @@ def _validar_arvore_contra_marcador(m: dict, arvore: str, *, origem: str = "medi
         return False, "marcador de contrato antigo"
     arvore_marcada = str(m.get("arvore") or "")
     if arvore_marcada != arvore:
-        if arvore_marcada and _apenas_documentacao_mudou(arvore_marcada, arvore):
-            prefixo = f"HEAD {arvore[:8]}" if origem == "head" else f"conteudo {arvore[:8]}"
-            return (
-                True,
-                f"{prefixo} preserva codigo verde de {arvore_marcada[:8]} (apenas documentacao/reports alterados)",
-            )
-        if origem == "head":
-            divergentes = arquivos_modificados_entre_arvores(arvore_marcada, arvore)
-            resumo = ""
-            if divergentes:
-                amostra = ", ".join(divergentes[:5])
-                extra = f" (+{len(divergentes) - 5})" if len(divergentes) > 5 else ""
-                resumo = f" — diferenca vs arvore selada (possivel stage parcial com arquivos rastreados sujos): {amostra}{extra}"
-            return False, f"HEAD {arvore[:8]} sem selo verde do pre-commit (ultimo verde: {arvore_marcada[:8]}){resumo}"
-        return False, f"o conteudo mudou desde a ultima medicao ({arvore_marcada[:8]} -> {arvore[:8]})"
+        return _motivo_divergencia_arvore(arvore_marcada, arvore, origem)
     if origem == "head":
         return True, f"HEAD {arvore[:8]} ja validado verde no pre-commit em {m.get('em')}"
     return True, f"conteudo {arvore[:8]} ja medido verde em {m.get('em')}"

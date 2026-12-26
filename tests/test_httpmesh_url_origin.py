@@ -15,13 +15,15 @@ def _gw() -> ResilientGateway:
 
 
 def test_path_absoluto_nao_troca_a_origem() -> None:
+    gw = _gw()
     with pytest.raises(ValueError, match="escapa do upstream"):
-        _gw()._url("http://169.254.169.254/latest/meta-data")
+        gw._url("http://169.254.169.254/latest/meta-data")
 
 
 def test_path_com_esquema_https_recusado() -> None:
+    gw = _gw()
     with pytest.raises(ValueError, match="escapa do upstream"):
-        _gw()._url("https://evil.example/coleta")
+        gw._url("https://evil.example/coleta")
 
 
 def test_path_relativo_preserva_a_origem() -> None:

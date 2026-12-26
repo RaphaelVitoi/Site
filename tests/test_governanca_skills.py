@@ -97,7 +97,7 @@ def test_ponte_antigravity_descobre_a_fonte_versionada_sem_copia():
             {
                 "path": ".agents/skills",
                 "include_only": [
-                    "^(chrome-devtools-agent-sota|computer-use-local|data-analyst-sota|exa-search-engine|google-stitch-design|key-pool-audit|mcp-toolbox-database|pmev-game-theory-engine|poker-pmev-knowledge-engine|session-impact-evaluator|site-session-handoff|sota-quality-gate|sota-server-lifecycle-warmup|timesfm-forecasting)$"
+                    "^(chrome-devtools-agent-sota|computer-use-local|data-analyst-sota|exa-search-engine|google-stitch-design|key-pool-audit|montecarlo-integrado|pmev-game-theory-engine|poker-pmev-knowledge-engine|sota-delegation|sota-engineering-lifecycle|sota-server-lifecycle-warmup|sota-session-closure|timesfm-forecasting)$"
                 ],
             }
         ]

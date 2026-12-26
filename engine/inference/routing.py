@@ -184,28 +184,25 @@ def load_ollama_manifest(manifest_path: Path = OLLAMA_MODELS_MANIFEST) -> dict[s
 OLLAMA_MODEL_MAP: dict[str, str] = load_ollama_manifest() or dict(_FALLBACK_OLLAMA_MODEL_MAP)
 
 
+_HEURISTIC_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("triagem", "triage", "fast"), "e2b"),
+    (("31b", "cloud"), "31b_cloud"),
+    (("qwen3.5", "qwen3_5"), "qwen3_5_4b"),
+    (("26b", "12b"), "12b"),
+    (("e2b", "2b"), "e2b"),
+    (("4b", "latest", "e4b"), "e4b"),
+    (("llama",), "llama3_8b"),
+    (("qwen",), "qwen"),
+    (("laguna",), "laguna"),
+    (("oss",), "gpt_oss"),
+)
+
+
 def _resolve_heuristic(model_name_lower: str) -> str | None:
     """Resolve pedidos vagos por heuristica controlada (somente apos match exato falhar)."""
-    if "triagem" in model_name_lower or "triage" in model_name_lower or "fast" in model_name_lower:
-        return "e2b"
-    if "31b" in model_name_lower or "cloud" in model_name_lower:
-        return "31b_cloud"
-    if "qwen3.5" in model_name_lower or "qwen3_5" in model_name_lower:
-        return "qwen3_5_4b"
-    if "26b" in model_name_lower or "12b" in model_name_lower:
-        return "12b"
-    if "e2b" in model_name_lower or "2b" in model_name_lower:
-        return "e2b"
-    if "4b" in model_name_lower or "latest" in model_name_lower or "e4b" in model_name_lower:
-        return "e4b"
-    if "llama" in model_name_lower:
-        return "llama3_8b"
-    if "qwen" in model_name_lower:
-        return "qwen"
-    if "laguna" in model_name_lower:
-        return "laguna"
-    if "oss" in model_name_lower:
-        return "gpt_oss"
+    for markers, alias in _HEURISTIC_RULES:
+        if any(marker in model_name_lower for marker in markers):
+            return alias
     return None
 
 

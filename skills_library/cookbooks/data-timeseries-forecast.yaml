@@ -6,7 +6,6 @@ summary: Structured pipeline for querying SQLite/Postgres/BigQuery via MCP Toolb
 token_budget: 1800
 skills:
   - data-analyst-sota
-  - mcp-toolbox-database
   - timesfm-forecasting
   - montecarlo-integrado
 triggers:

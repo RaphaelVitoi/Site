@@ -820,6 +820,39 @@ def _close_ephemeral_terminal(handle: str) -> tuple[bool, str | None]:
         return False, str(exc)
 
 
+def _finalizar_dispatch_terminal(
+    *,
+    handle: str,
+    envelope: dict[str, Any],
+    req: DispatchRequest,
+    wt_resolved: Path,
+    resolved_owner: str,
+    recipient: str,
+    tier: str,
+    t0: float,
+    reply_received: bool,
+    parsed_response: dict[str, Any] | None,
+    validation_errors: list[str],
+) -> tuple[bool, str | None]:
+    terminal_closed, close_error = _close_ephemeral_terminal(handle)
+    if not envelope["read_only"] and not req.dry_run:
+        # Hop encerrado: o lease nao pode continuar bloqueando a fila.
+        _release_dispatch_lease(wt_resolved, resolved_owner, envelope["request_id"], req.leases_path)
+    if reply_received and not req.dry_run:
+        # Sinal RL do hop medido no fecho, nao em backfill tardio.
+        _lavrar_rl_do_despacho(
+            recipient=recipient,
+            request_id=envelope["request_id"],
+            tier=tier,
+            origin_conductor=req.origin_conductor,
+            eta_s=req.eta_s,
+            actual_s=round(time.monotonic() - t0, 2),
+            parsed_response=parsed_response,
+            validation_errors=validation_errors,
+        )
+    return terminal_closed, close_error
+
+
 def dispatch_to_bot(
     recipient: str,
     tier: str,
@@ -868,22 +901,19 @@ def dispatch_to_bot(
         reply_pending = bool(req.wait_seconds > 0 and message_id and not reply_received)
     finally:
         if not reply_pending:
-            terminal_closed, close_error = _close_ephemeral_terminal(handle)
-            if not envelope["read_only"] and not req.dry_run:
-                # Hop encerrado: o lease nao pode continuar bloqueando a fila.
-                _release_dispatch_lease(wt_resolved, resolved_owner, envelope["request_id"], req.leases_path)
-            if reply_received and not req.dry_run:
-                # Sinal RL do hop medido no fecho, nao em backfill tardio.
-                _lavrar_rl_do_despacho(
-                    recipient=recipient,
-                    request_id=envelope["request_id"],
-                    tier=tier,
-                    origin_conductor=req.origin_conductor,
-                    eta_s=req.eta_s,
-                    actual_s=round(time.monotonic() - t0, 2),
-                    parsed_response=parsed_response,
-                    validation_errors=validation_errors,
-                )
+            terminal_closed, close_error = _finalizar_dispatch_terminal(
+                handle=handle,
+                envelope=envelope,
+                req=req,
+                wt_resolved=wt_resolved,
+                resolved_owner=resolved_owner,
+                recipient=recipient,
+                tier=tier,
+                t0=t0,
+                reply_received=reply_received,
+                parsed_response=parsed_response,
+                validation_errors=validation_errors,
+            )
 
     return {
         "ok": bool(message_id)

@@ -102,7 +102,7 @@ class OllamaHealthProbe:
                         error=f"Ollama retornou HTTP {resp.status}",
                         cached=False,
                     )
-        except (aiohttp.ClientError, TimeoutError, OSError) as exc:
+        except (aiohttp.ClientError, OSError) as exc:
             elapsed_ms = round((self._clock() - t0) * 1000.0, 1)
             result = ProbeResult(online=False, latency_ms=elapsed_ms, error=str(exc), cached=False)
 
@@ -251,6 +251,12 @@ def prepare_ollama_payload(
     return payload
 
 
+def _handle_ollama_error(err_msg: str, yielded: int) -> None:
+    if not yielded:
+        raise ProviderStreamError("ollama", 502, err_msg)
+    logger.warning("[ROTEAMENTO LOCAL] Erro mid-stream no Ollama apos %d chunks: %s", yielded, err_msg)
+
+
 async def consume_ollama_stream(
     response: aiohttp.ClientResponse,
     request: Request,
@@ -266,9 +272,7 @@ async def consume_ollama_stream(
             continue
         content, done, err_msg = parse_ollama_chunk(line_str)
         if err_msg:
-            if not yielded:
-                raise ProviderStreamError("ollama", 502, err_msg)
-            logger.warning("[ROTEAMENTO LOCAL] Erro mid-stream no Ollama apos %d chunks: %s", yielded, err_msg)
+            _handle_ollama_error(err_msg, yielded)
             break
         if content:
             yielded += 1
@@ -317,7 +321,7 @@ async def stream_local_ollama(
     except ProviderStreamError:
         if not yielded_any:
             raise
-    except (aiohttp.ClientError, TimeoutError, OSError) as exc:
+    except (aiohttp.ClientError, OSError) as exc:
         if health_probe is not None:
             health_probe.invalidate_probe()
         logger.warning("[ROTEAMENTO LOCAL] Falha de transporte Ollama (%s): %s", ollama_model, exc)

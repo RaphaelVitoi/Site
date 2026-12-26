@@ -1,6 +1,6 @@
 ---
 name: data-analyst-sota
-description: "Analista de dados SOTA local — equivalente ao Data Analyst Agent (DANA) do Devin Cloud, executado na malha propria com MCPs de banco, BigQuery, TimesFM e notebooks. Use para queries SQL, analise de dados, metricas, series temporais e visualizacoes sem custo de nuvem e sem sair do ecossistema."
+description: "Analista de dados local-first (SQL, SQLite/FTS5, Postgres/Neon/Supabase, BigQuery, TimesFM) e runbook MCP Toolbox (toolbox.exe, tools.yaml)."
 argument-hint: "[pergunta de dados ou escopo da analise]"
 allowed-tools:
   - read
@@ -12,99 +12,55 @@ triggers:
   - model
 metadata:
   hermes:
-    tags: ["data", "analyst", "dana", "sql", "bigquery", "visualization"]
+    tags: ["data", "analyst", "dana", "sql", "bigquery", "mcp-toolbox", "visualization"]
     category: data-science
-    related_skills: ["mcp-toolbox-database", "timesfm-forecasting", "poker-pmev-knowledge-engine"]
+    related_skills: ["timesfm-forecasting", "poker-pmev-knowledge-engine", "shared-mcp-gateway"]
 ---
 
-# Data Analyst SOTA — o DANA local do ecossistema
+# Data Analyst SOTA (Local-First) & MCP Toolbox
 
-Referencia: docs.devin.ai/work-with-devin/data-analyst-agent (DANA). O DANA
-exige plano pago e envia dados para a nuvem Devin. **Este skill entrega a
-mesma capacidade na malha local**: custo zero, dados privados, auditavel —
-e sem o teto de plano.
+Dado que pode ficar local, fica local (custo zero, privado, auditável).
 
-## 0. Decisor: DANA cloud vs. malha local
+## 1. Decisor de Rota
 
 | Necessidade | Rota |
 | :--- | :--- |
-| Pergunta sobre dados do Site/ecossistema (SQLite locais, FTS5, telemetria) | **sempre local** (este skill) |
-| BigQuery / dados GCP | local via skills `bigquery-*` + MCP Toolbox |
-| Postgres/Supabase/Neon | local via `mcp-server-neon`, `supabase*` MCPs |
-| Forecasting de series temporais | local via `timesfm-forecasting` (zero-shot, local) |
-| DANA cloud | SOMENTE se o dado ja vive na org Devin e o plano for pago — caso contrario nunca |
+| SQLite local, FTS5, telemetria do Site | **Local** (esta skill) |
+| BigQuery / GCP | Skills `bigquery-*` (`~/.copilot/skills`) + MCP Toolbox |
+| Postgres / Supabase / Neon | `mcp-server-neon`, `supabase` / `supabase-write` |
+| Forecasting de séries temporais | `timesfm-forecasting` (zero-shot local) |
+| DANA cloud | Somente se o dado já vive na org Devin e o plano for pago |
 
-Regra de ouro: **dado que pode ficar local, fica local.** O DANA existe
-para quem nao tem malha; voce tem.
+## 2. Fontes Locais & MCP Toolbox (`:8933`)
 
-## 1. Fontes de dados disponiveis (medidas na sessao)
+- `mcp-toolbox-for-databases` (Gateway `:8933`): `discovery_tree.db`, `dream_history.db` e `C:\Users\rapha\.gemini\config\tools.yaml` (`@toolbox-sdk/server@>=0.26.0`, `toolbox v1.9.0+`).
+  - **Regra Windows (`ERROR_INVALID_FUNCTION`):** nunca aponte `--config` (ou legado `--tools-file`) para um **diretório**. Use `--config=file.yaml`, `--configs=a.yaml,b.yaml`, `--config-folder=dir` ou `--prebuilt=postgres|bigquery`.
+  - Runbook completo (STDIO `mcp_config.json`, `tools.yaml`, guardrails `--allowed-origins`/`--allowed-hosts`/`--sql-commenter`/RLS): [references/mcp-toolbox-runbook.md](./references/mcp-toolbox-runbook.md).
+- `poker-pmev-knowledge-engine`: corpus Poker/PMev em SQLite FTS5.
+- `memory/notepad_memory.py`, `memory_rag.py`: memória agêntica.
+- `data/task_queue.db`, `reports/agent-calibration/*.jsonl`: telemetria operacional.
 
-- `mcp-toolbox-for-databases` (Gateway :8933) — SQLite `discovery_tree.db`,
-  `dream_history.db` e qualquer fonte declarada em `config/tools.yaml`.
-  Runbook: skill `mcp-toolbox-database`.
-- `mcp-server-neon`, `supabase`, `supabase-write` — Postgres/Supabase.
-- Skills `bigquery-*` (~20 em `~/.copilot/skills`) — analytics GCP completo.
-- `poker-pmev-knowledge-engine` — corpus Poker/PMev indexado SQLite FTS5.
-- `memory/notepad_memory.py`, `memory_rag.py` — memoria agentica consultavel.
-- `data/task_queue.db`, `reports/agent-calibration/*.jsonl` — telemetria
-  operacional do proprio ecossistema.
+## 3. Disciplina de Análise & SQL
 
-## 2. Disciplina de prompt (herdada do DANA, adaptada)
+- **Métrica e período explícitos** (relativo assume UTC); definir fórmula de negócio upfront.
+- **Comparação obrigatória:** período atual vs. anterior (desvio >15% é sinal).
+- **SQL parametrizado** — nunca concatenar entrada do usuário; exibir sempre a query exata.
 
-O DANA falha com prompts vagos — a mesma régua vale aqui:
+## 4. Fluxo (6 passos)
 
-- **Metrica especifica:** "7-day active users" → definir exatamente o que
-  conta como ativo. Nunca "usuarios ativos" sem definicao.
-- **Periodo explicito:** sempre declarar range; relativo assume UTC.
-- **Formato de saida:** tabela, grafico (matplotlib/seaborn local) ou
-  resumo — pedir explicitamente.
-- **Logica de negocio upfront:** churn, retencao, LTV — definir a formula
-  no prompt para evitar ambiguidade.
-- **Comparacao obrigatoria:** periodo atual vs. anterior ou vs. mesmo
-  periodo do ano passado; desvio >15% e sinal, nao ruido.
-- **Validar o SQL:** sempre mostrar a query usada — o revisor humano
-  confere joins/filtros/agregacoes.
+1. Classificar (lookup, agregação, join, série temporal, anomalia).
+2. Selecionar fonte mais próxima do dado (SQLite > Neon > Supabase > BigQuery).
+3. Redigir SQL parametrizado.
+4. Executar via MCP ou `.venv/Scripts/python.exe` (`sqlite3`/`psycopg`).
+5. Visualizar se pedido (matplotlib/seaborn; `timesfm-forecasting` para previsão).
+6. Persistir schema/regra/caveat novo em `Site/memory/`.
 
-## 3. Fluxo de execucao
+## 5. Saída Padrão
 
-1. **Classificar a pergunta** — lookup, agregacao, join cross-source,
-   serie temporal, anomalia, ou multi-step.
-2. **Escolher a fonte** — §1; preferir a mais proxima do dado (SQLite
-   local > Neon > Supabase > BigQuery > payload externo).
-3. **Declarar a query** — SQL parametrizado, nunca string concatenada
-   com entrada do usuario (§3 governanca raiz: consulta parametrizada).
-4. **Executar** — via MCP da fonte ou `.venv/Scripts/python.exe` +
-   sqlite3/psycopg conforme o caso.
-5. **Visualizar se pedido** — matplotlib/seaborn local; TimesFM para
-   forecast quando a pergunta for preditiva.
-6. **Persistir aprendizado** — schema novo, regra de negocio descoberta,
-   caveat de qualidade de dado → nota em `Site/memory/` (equivalente
-   local do "Database Knowledge" do DANA) ou skill update.
+`## Analise` (resumo) · `## Query` (bloco `sql` exato) · `## Numeros-chave` · `## Insights`.
 
-## 4. Saida padrao (formato DANA adaptado)
+## 6. Proibições
 
-```
-## Analise
-<resposta em linguagem simples>
-
-## Query
-```sql
-<sql exato usado>
-```
-
-## Numeros-chave
-<metricas principais>
-
-## Insights
-<padroes, anomalias, desvios vs. comparacao>
-```
-
-## 5. Proibicoes
-
-- Nunca enviar dados privados do ecossistema para API externa de analise
-  sem autorizacao do Tier 0 — o argumento de venda do DANA ("seus dados
-  vao para a nuvem") e aqui um motivo para NAO usa-lo.
-- Nunca rodar SQL destrutivo (DROP/TRUNCATE/DELETE sem WHERE) — skill
-  `accidental-data-loss-prevention` e piso de seguranca.
-- Nao criar grafico sem dados medidos — visualizacao de placeholder e
-  proibida (§8 governanca: evidencia antes de alegacao).
+- Nunca enviar dados privados para API externa de análise sem autorização do Tier 0.
+- Nunca rodar SQL destrutivo (`DROP`/`TRUNCATE`/`DELETE` sem `WHERE`).
+- Nunca gerar gráfico com dados placeholder/não medidos.

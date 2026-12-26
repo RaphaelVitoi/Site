@@ -78,6 +78,53 @@ def _parse_retry_after(header_val: str | None) -> float:
         return 0.0
 
 
+async def _raise_http_error(resp: aiohttp.ClientResponse, label: str) -> None:
+    err_txt = (await resp.text())[:300]
+    retry_after = _parse_retry_after(resp.headers.get("Retry-After"))
+    err = ProviderStreamError(label, resp.status, err_txt)
+    err.retry_after_s = retry_after  # type: ignore[attr-defined]
+    raise err
+
+
+async def _iter_sse_chunks(
+    resp: aiohttp.ClientResponse,
+    request: Request,
+    label: str,
+) -> AsyncGenerator[str, None]:
+    yielded = 0
+    async for line in resp.content:
+        if yielded and await request.is_disconnected():
+            break
+        line_str = line.decode("utf-8", errors="replace").strip()
+        if not line_str:
+            continue
+        parsed = _parse_sse_chunk(line_str, label)
+        if parsed == _SSE_DONE:
+            break
+        if parsed:
+            yielded += 1
+            yield parsed
+
+
+def _record_key_failure(
+    active_pool: UnifiedKeyPool,
+    rec: Any,
+    exc: ProviderStreamError,
+    label: str,
+    model_name: str,
+) -> None:
+    retry_after_s = float(getattr(exc, "retry_after_s", 0.0))
+    active_pool.mark_failure(
+        rec.key,
+        status_code=exc.status_code,
+        retry_after_s=retry_after_s,
+        model=model_name,
+        project_scope=(label == "GEMINI" and exc.status_code in (402, 429)),
+        invalid_key=(exc.status_code in (401, 403)),
+    )
+    logger.warning("[%s] Chave %s falhou (HTTP %d); rotacionando.", label, rec.sha8, exc.status_code)
+
+
 async def stream_openai_compat(
     request: Request,
     session: aiohttp.ClientSession,
@@ -91,27 +138,14 @@ async def stream_openai_compat(
     try:
         async with session.post(url, json=payload, headers=headers, timeout=_CLOUD_TIMEOUT) as resp:
             if resp.status != 200:
-                err_txt = (await resp.text())[:300]
-                retry_after = _parse_retry_after(resp.headers.get("Retry-After"))
-                err = ProviderStreamError(label, resp.status, err_txt)
-                err.retry_after_s = retry_after  # type: ignore[attr-defined]
-                raise err
-            async for line in resp.content:
-                if yielded and await request.is_disconnected():
-                    break
-                line_str = line.decode("utf-8", errors="replace").strip()
-                if not line_str:
-                    continue
-                parsed = _parse_sse_chunk(line_str, label)
-                if parsed == _SSE_DONE:
-                    break
-                if parsed:
-                    yielded += 1
-                    yield parsed
+                await _raise_http_error(resp, label)
+            async for parsed in _iter_sse_chunks(resp, request, label):
+                yielded += 1
+                yield parsed
     except ProviderStreamError:
         if not yielded:
             raise
-    except (aiohttp.ClientError, TimeoutError, OSError) as exc:
+    except (aiohttp.ClientError, OSError) as exc:
         logger.warning("[%s] Falha de transporte: %s", label, exc)
         if not yielded:
             raise ProviderStreamError(label, 503, str(exc)) from exc
@@ -161,21 +195,11 @@ async def _stream_with_pool_rotation(
                 yield chunk
         except ProviderStreamError as exc:
             last_error = exc
-            retry_after_s = float(getattr(exc, "retry_after_s", 0.0))
-            active_pool.mark_failure(
-                rec.key,
-                status_code=exc.status_code,
-                retry_after_s=retry_after_s,
-                model=model_name,
-                project_scope=(label == "GEMINI" and exc.status_code in (402, 429)),
-                invalid_key=(exc.status_code in (401, 403)),
-            )
-            logger.warning("[%s] Chave %s falhou (HTTP %d); rotacionando.", label, rec.sha8, exc.status_code)
+            _record_key_failure(active_pool, rec, exc, label, model_name)
             continue
 
         if yielded:
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            active_pool.mark_success(rec.key, latency_ms=elapsed_ms, model=model_name)
+            active_pool.mark_success(rec.key, latency_ms=(time.perf_counter() - t0) * 1000.0, model=model_name)
             return
 
     if last_error is not None:

@@ -33,7 +33,6 @@ import subprocess
 import sys
 import time
 from typing import Any
-import urllib.error
 import urllib.request
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -54,9 +53,17 @@ def _gateway() -> tuple[str, int]:
     return str(gw["host"]), int(gw["port"])
 
 
+def _loopback_gateway_url(host: str, porta: int, path: str) -> str:
+    """Valida loopback antes de montar URL HTTP do gateway MCP local (anti-SSRF)."""
+    if host not in {"127.0.0.1", "localhost", "::1"}:
+        raise ValueError(f"gateway MCP deve ser loopback, recebido host={host!r}")
+    return f"http://{host}:{porta}{path}"  # NOSONAR - loopback gateway MCP local
+
+
 def servidores_do_gateway(host: str, porta: int) -> list[str]:
     """Nomes que o proprio gateway declara configurados; vazio se ele nao responde."""
-    with urllib.request.urlopen(f"http://{host}:{porta}/status", timeout=TIMEOUT_S) as r:  # noqa: S310  # Record-Id: registro-2026-12-22-guard-gateway-oco
+    url = _loopback_gateway_url(host, porta, "/status")
+    with urllib.request.urlopen(url, timeout=TIMEOUT_S) as r:  # noqa: S310  # Record-Id: registro-2026-12-22-guard-gateway-oco
         status = json.loads(r.read().decode("utf-8"))
     return sorted(status.get("server_instances") or {})
 
@@ -134,14 +141,14 @@ def sondar_servidor(url: str) -> dict[str, Any]:
             # Servidor estrito so de resources/prompts responderia -32601 a tools/list.
             return {"estado": "ok", "tools": 0, "erro": None}
         resposta, _ = _post(url, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, base, alvo_id=2)
-    except (urllib.error.URLError, OSError, ValueError, json.JSONDecodeError) as erro:
+    except (OSError, ValueError) as erro:
         return {"estado": "inacessivel", "tools": 0, "erro": f"{type(erro).__name__}: {erro}"[:160]}
     finally:
         if "Mcp-Session-Id" in base:
             pedido_fim = urllib.request.Request(  # noqa: S310 - loopback do nucleo  # Record-Id: registro-2026-12-22-guard-gateway-oco
                 url, method="DELETE", headers=base
             )
-            with contextlib.suppress(urllib.error.URLError, OSError):
+            with contextlib.suppress(OSError):
                 urllib.request.urlopen(pedido_fim, timeout=5).close()  # noqa: S310  # Record-Id: registro-2026-12-22-guard-gateway-oco
     if "error" in resposta:
         return {"estado": "inacessivel", "tools": 0, "erro": f"rpc: {str(resposta['error'])[:150]}"}
@@ -207,7 +214,7 @@ def registrar_execucao(entrada: dict[str, Any], *, log_path: pathlib.Path | None
 def _escutando(host: str, porta: int) -> bool:
     try:
         servidores_do_gateway(host, porta)
-    except (urllib.error.URLError, OSError):
+    except OSError:
         return False
     return True
 
@@ -251,6 +258,36 @@ def reparar(
     return {"ok": False, "erro": f"porta {porta} nao voltou em {espera_s}s"}
 
 
+def _sondar_todos(host: str, porta: int, servidores: list[str]) -> dict[str, dict[str, Any]]:
+    return {nome: sondar_servidor(_loopback_gateway_url(host, porta, f"/servers/{nome}/mcp")) for nome in servidores}
+
+
+def _tentar_reparo(
+    host: str,
+    porta: int,
+    servidores: list[str],
+    quarentenados: set[str],
+    estado: dict[str, Any],
+    motivo: str,
+    agora: float,
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
+    # Cooldown por TENTATIVA: reparo que falha nao pode virar loop de reinicio.
+    estado["ultimo_reparo_epoch"] = agora
+    estado["ultimo_reparo_em"] = datetime.now(UTC).isoformat(timespec="seconds")
+    estado["ultimo_motivo"] = motivo
+    try:
+        resultado = reparar(host, porta)
+    except Exception as erro:  # noqa: BLE001 - nunca morrer com o gateway ja reiniciado
+        resultado = {"ok": False, "erro": f"{type(erro).__name__}: {erro}"}
+    estado["ultimo_resultado_reparo"] = resultado
+    relatorio: dict[str, dict[str, Any]] = {}
+    resumo: dict[str, Any] = {}
+    if resultado["ok"]:
+        relatorio = _sondar_todos(host, porta, servidores)
+        resumo = classificar(relatorio, quarentenados)
+    return resultado, relatorio, resumo
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Guard da instancia oca do gateway MCP compartilhado")
     parser.add_argument("--reparar", action="store_true", help="Reinicia a tarefa do gateway se houver servidor oco")
@@ -264,32 +301,22 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         servidores = servidores_do_gateway(host, porta)
-    except (urllib.error.URLError, OSError) as erro:
+    except OSError as erro:
         saida = {"gateway": f"{host}:{porta}", "resumo": None, "erro": f"gateway inacessivel: {erro}"}
         registrar_execucao({"evento": "execucao", "gateway": saida["gateway"], "erro": saida["erro"], "exit": 1})
         print(json.dumps(saida, ensure_ascii=False, indent=2) if args.json else saida["erro"])
         return 1
 
-    relatorio = {nome: sondar_servidor(f"http://{host}:{porta}/servers/{nome}/mcp") for nome in servidores}
+    relatorio = _sondar_todos(host, porta, servidores)
     resumo = classificar(relatorio, quarentenados)
     estado = _ler_estado()
-    ultimo = estado.get("ultimo_reparo_epoch")
     agora = time.time()
-    reparar_agora, motivo = deve_reparar(resumo, ultimo, agora)
+    reparar_agora, motivo = deve_reparar(resumo, estado.get("ultimo_reparo_epoch"), agora)
     resultado: dict[str, Any] | None = None
     if args.reparar and reparar_agora:
-        # Cooldown por TENTATIVA: reparo que falha nao pode virar loop de reinicio.
-        estado["ultimo_reparo_epoch"] = agora
-        estado["ultimo_reparo_em"] = datetime.now(UTC).isoformat(timespec="seconds")
-        estado["ultimo_motivo"] = motivo
-        try:
-            resultado = reparar(host, porta)
-        except Exception as erro:  # noqa: BLE001 - nunca morrer com o gateway ja reiniciado
-            resultado = {"ok": False, "erro": f"{type(erro).__name__}: {erro}"}
-        estado["ultimo_resultado_reparo"] = resultado
-        if resultado["ok"]:
-            relatorio = {nome: sondar_servidor(f"http://{host}:{porta}/servers/{nome}/mcp") for nome in servidores}
-            resumo = classificar(relatorio, quarentenados)
+        resultado, novo_rel, novo_res = _tentar_reparo(host, porta, servidores, quarentenados, estado, motivo, agora)
+        if novo_rel:
+            relatorio, resumo = novo_rel, novo_res
     estado["ultima_sondagem_em"] = datetime.now(UTC).isoformat(timespec="seconds")
     estado["ultimo_resumo"] = resumo
     _gravar_estado(estado)

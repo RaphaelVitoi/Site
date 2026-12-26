@@ -1,6 +1,6 @@
 ---
 name: poker-pmev-knowledge-engine
-description: "Busca, download e leitura de material de Poker e PMev (Google Drive via ADC, arquivos locais) com indice SQLite FTS5 enderecado por conteudo."
+description: "Busca, download e leitura de material Poker/PMev (Drive via ADC, arquivos locais) com indice SQLite FTS5."
 license: Apache-2.0
 metadata:
   version: v1.1.0
@@ -8,7 +8,7 @@ metadata:
   hermes:
     tags: ['poker', 'pmev', 'knowledge', 'engine', 'game']
     category: research
-    related_skills: ['pmev-game-theory-engine']
+    related_skills: ['pmev-game-theory-engine', 'gdrive', 'gdocs']
 allowed-tools:
   - read
   - grep

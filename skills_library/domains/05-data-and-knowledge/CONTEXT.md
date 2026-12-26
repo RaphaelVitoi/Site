@@ -4,10 +4,9 @@
 
 Load this domain ONLY for SQL analytics (SQLite/Postgres/BigQuery), MCP Toolbox for Databases (`tools.yaml`), or Exa neural semantic web search/fetch operations.
 
-## Canonical Skills (3)
+## Canonical Skills (2)
 
-- `data-analyst-sota` (`../../../.agents/skills/data-analyst-sota/SKILL.md`): Local SOTA data analyst for SQL queries, metrics, analytics, and visualizations across database MCPs, BigQuery, and notebooks.
-- `mcp-toolbox-database` (`../../../.agents/skills/mcp-toolbox-database/SKILL.md`): Runbook for Google Cloud MCP Toolbox for Databases (`@toolbox-sdk/server`), `tools.yaml` setup, and SQLite/Postgres/BigQuery queries.
+- `data-analyst-sota` (`../../../.agents/skills/data-analyst-sota/SKILL.md`): Local SOTA data analyst for SQL queries, metrics, analytics, visualizations, and embedded MCP Toolbox runbook (`references/mcp-toolbox-runbook.md`).
 - `exa-search-engine` (`../../../.agents/skills/exa-search-engine/SKILL.md`): Runbook and execution bridge for Exa MCP (`mcp.exa.ai`), semantic web search, page extraction, and Exa Agent research.
 
 ## Paired Cookbook

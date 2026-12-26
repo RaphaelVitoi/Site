@@ -151,6 +151,12 @@ class OpenAIMessage(BaseModel):
             return "\n".join(parts)
         return str(self.content) if self.content else ""
 
+    @staticmethod
+    def _extract_media_url(part: dict[str, Any], key: str, nested_key: str) -> str | None:
+        raw = part.get(key)
+        val = raw.get(nested_key) if isinstance(raw, dict) else raw
+        return val if isinstance(val, str) and val else None
+
     @property
     def media_attachments(self) -> tuple[list[str], list[str]]:
         """Extrai imagens e audios de blocos multimodais OpenAI."""
@@ -163,14 +169,12 @@ class OpenAIMessage(BaseModel):
                 continue
             ptype = part.get("type")
             if ptype == "image_url":
-                img = part.get("image_url")
-                url = img.get("url") if isinstance(img, dict) else img
-                if isinstance(url, str) and url:
+                url = self._extract_media_url(part, "image_url", "url")
+                if url:
                     images.append(url)
             elif ptype == "input_audio":
-                aud = part.get("input_audio")
-                data = aud.get("data") if isinstance(aud, dict) else aud
-                if isinstance(data, str) and data:
+                data = self._extract_media_url(part, "input_audio", "data")
+                if data:
                     audios.append(data)
         return images, audios
 
@@ -490,17 +494,23 @@ async def _orchestrate_streams(
         ) from exc
 
 
+@app.exception_handler(InferenceUnavailableError)
+async def _inference_unavailable_handler(_request: Request, exc: InferenceUnavailableError) -> JSONResponse:
+    """Converte falha de cascata em HTTP 503 mantendo contrato JSON `detail`."""
+    detail: str | dict[str, Any] = (
+        {"error": exc.detail, "attempted_providers": list(exc.attempted_providers)}
+        if exc.attempted_providers
+        else exc.detail
+    )
+    return JSONResponse(status_code=503, content={"detail": detail})
+
+
 async def _prime_stream(gen: AsyncGenerator[str, None]) -> AsyncGenerator[str, None]:
     """Consome o 1o chunk antes de abrir StreamingResponse para garantir HTTP 503 em falhas."""
     try:
         first_chunk = await anext(gen)
     except StopAsyncIteration as exc:
-        raise HTTPException(status_code=503, detail="Motor encerrou stream sem produzir tokens.") from exc
-    except InferenceUnavailableError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail={"error": exc.detail, "attempted_providers": list(exc.attempted_providers)},
-        ) from exc
+        raise InferenceUnavailableError("Motor encerrou stream sem produzir tokens.") from exc
 
     async def _chained() -> AsyncGenerator[str, None]:
         yield first_chunk
@@ -541,7 +551,11 @@ async def deep_health_check() -> JSONResponse:
     return JSONResponse(content=payload, status_code=200 if probe.online else 503)
 
 
-@app.post("/generate", response_model=None)
+@app.post(
+    "/generate",
+    response_model=None,
+    responses={503: {"description": "Motor de inferencia indisponivel"}},
+)
 @harmonizer.ultra_fast_async
 async def generate_response(
     req: InferenceRequest,
@@ -622,7 +636,11 @@ def _apply_laya_advisory(final_messages: list[dict[str, str]]) -> None:
         logger.debug("Laya advisory indisponivel no gateway: %s", exc)
 
 
-@app.post("/v1/chat/completions", response_model=None)
+@app.post(
+    "/v1/chat/completions",
+    response_model=None,
+    responses={503: {"description": "Motor de inferencia indisponivel"}},
+)
 @harmonizer.ultra_fast_async
 async def openai_chat_completions(
     req: OpenAICompletionRequest,

@@ -1149,6 +1149,188 @@ async def _node_crux(
     return aprova, motivo
 
 
+def _resultado_lock_ocupado(
+    contract: TargetLock,
+    contract_dict: dict[str, Any],
+    timeline: list[dict[str, Any]],
+    nodes_called: list[str],
+    clock: Callable[[], float],
+    start: float,
+    exc: PulseBusyError,
+) -> PulseResult:
+    return _resultado_pulso(
+        verdict=VERDICT_FRAGIL,
+        contract_dict=contract_dict,
+        devolutorio=_base_devolutorio(VERDICT_FRAGIL, [], None, rolled_back=False, note=str(exc)),
+        cinza_fertil=_default_cinza(VERDICT_FRAGIL, str(exc)),
+        timeline=timeline,
+        changed_files=[],
+        rolled_back=False,
+        duration_ms=round((clock() - start) * 1000.0, 1),
+        budget_s=contract.budget_s,
+        nodes_called=nodes_called,
+        error=str(exc),
+    )
+
+
+async def _executar_cauter_com_reparo(
+    client: Any,
+    contract: TargetLock,
+    *,
+    invariante: str,
+    diagnosis: dict[str, Any],
+    foco: list[dict[str, Any]],
+    originals: dict[str, str],
+    normalized: dict[str, str],
+    newlines: dict[str, str],
+    touched: list[str],
+    deadline: float,
+    clock: Callable[[], float],
+    timeline: list[dict[str, Any]],
+    nodes_called: list[str],
+    start: float,
+) -> tuple[dict[str, str], list[str], dict[str, Any] | None, float, PulseResult | None]:
+    working = dict(normalized)
+    falha_prova: dict[str, Any] | None = None
+    changed_files: list[str] = []
+    rolled_back = False
+    started = clock()
+    proof: dict[str, Any] | None = None
+
+    for reparo in range(MAX_REPAROS_CAUTER + 1):
+        started = clock()
+        resp_cauter, edits = await _node_cauter(
+            client,
+            contract,
+            invariante,
+            diagnosis,
+            foco,
+            normalized,
+            conteudo=working if reparo else None,
+            falha_prova=falha_prova,
+            deadline=deadline,
+            clock=clock,
+            nodes_called=nodes_called,
+        )
+        if not edits:
+            note = "cauter nao propos incisao (lista de edits vazia); pulso sem mudanca"
+            timeline.append(_trace("cauter", started, clock, response=resp_cauter, resumo=note))
+            if reparo:
+                note = f"reparo sem edits apos prova vermelha ({_proof_summary(falha_prova)})"
+                rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+                early = await _encerra_cinis(
+                    client,
+                    contract,
+                    verdict=VERDICT_FALHOU,
+                    changed_files=[],
+                    proof=falha_prova,
+                    diagnosis=diagnosis,
+                    rolled_back=rolled_back,
+                    note=note,
+                    clock=clock,
+                    timeline=timeline,
+                    nodes_called=nodes_called,
+                    start=start,
+                    error=note,
+                )
+                return working, changed_files, proof, started, early
+            early = await _encerra_cinis(
+                client,
+                contract,
+                verdict=VERDICT_FRAGIL,
+                changed_files=[],
+                proof=None,
+                diagnosis=diagnosis,
+                rolled_back=False,
+                note=note,
+                clock=clock,
+                timeline=timeline,
+                nodes_called=nodes_called,
+                start=start,
+            )
+            return working, changed_files, proof, started, early
+
+        _aplica_edits(edits, working)
+        changed_files = [rel for rel in contract.files if working[rel] != normalized[rel]]
+        _grava_edits(contract, normalized, working, newlines, touched, changed_files)
+        timeline.append(
+            _trace(
+                "cauter",
+                started,
+                clock,
+                response=resp_cauter,
+                resumo=f"{len(changed_files)} arquivo(s): {', '.join(changed_files)}"
+                + (f" (reparo {reparo})" if reparo else ""),
+            )
+        )
+        if not changed_files:
+            if reparo:
+                note = _proof_summary(falha_prova)
+                rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+                early = await _encerra_cinis(
+                    client,
+                    contract,
+                    verdict=VERDICT_FALHOU,
+                    changed_files=[],
+                    proof=falha_prova,
+                    diagnosis=diagnosis,
+                    rolled_back=rolled_back,
+                    note=note,
+                    clock=clock,
+                    timeline=timeline,
+                    nodes_called=nodes_called,
+                    start=start,
+                    error=note,
+                )
+                return working, changed_files, proof, started, early
+            note = "edits de cauter nao mudaram nenhum arquivo; pulso sem incisao efetiva"
+            early = await _encerra_cinis(
+                client,
+                contract,
+                verdict=VERDICT_FRAGIL,
+                changed_files=[],
+                proof=None,
+                diagnosis=diagnosis,
+                rolled_back=False,
+                note=note,
+                clock=clock,
+                timeline=timeline,
+                nodes_called=nodes_called,
+                start=start,
+            )
+            return working, changed_files, proof, started, early
+
+        started = clock()
+        remaining = max(1.0, deadline - clock())
+        proof = await _run_proof(contract.proof_argv, contract.repo_root, min(remaining, 60.0))
+        if _prova_ok(proof):
+            break
+        if reparo >= MAX_REPAROS_CAUTER or deadline - clock() < 10.0:
+            tentado = _diff_text(changed_files, normalized, working)
+            note = f"{_proof_summary(proof)}; diff tentado: {tentado[:400]}"
+            timeline.append(_trace("crux", started, clock, resumo=f"prova vermelha: {_proof_summary(proof)}"))
+            rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
+            early = await _encerra_cinis(
+                client,
+                contract,
+                verdict=VERDICT_FALHOU,
+                changed_files=[],
+                proof=proof,
+                diagnosis=diagnosis,
+                rolled_back=rolled_back,
+                note=note,
+                clock=clock,
+                timeline=timeline,
+                nodes_called=nodes_called,
+                start=start,
+                error=note,
+            )
+            return working, changed_files, proof, started, early
+        falha_prova = proof
+
+    return working, changed_files, proof, started, None
+
+
 async def _run_pulse_legacy(
     contract: TargetLock,
     client: Any,
@@ -1166,19 +1348,8 @@ async def _run_pulse_legacy(
         lock_ctx: Any = _pulse_lock(contract.repo_root)
         lock_ctx.__enter__()
     except PulseBusyError as exc:
-        return _resultado_pulso(
-            verdict=VERDICT_FRAGIL,
-            contract_dict=contract_dict,
-            devolutorio=_base_devolutorio(VERDICT_FRAGIL, [], None, rolled_back=False, note=str(exc)),
-            cinza_fertil=_default_cinza(VERDICT_FRAGIL, str(exc)),
-            timeline=[{"node": "phlegma", "ms": 0.0, "resumo": "pulso recusado: lock ocupado"}],
-            changed_files=[],
-            rolled_back=False,
-            duration_ms=round((clock() - start) * 1000.0, 1),
-            budget_s=contract.budget_s,
-            nodes_called=[],
-            error=str(exc),
-        )
+        timeline.append({"node": "phlegma", "ms": 0.0, "resumo": "pulso recusado: lock ocupado"})
+        return _resultado_lock_ocupado(contract, contract_dict, timeline, [], clock, start, exc)
 
     originals: dict[str, str] = {}
     normalized: dict[str, str] = {}
@@ -1241,144 +1412,27 @@ async def _run_pulse_legacy(
                 start=start,
             )
 
-        # 4. CAUTER -- incisao: menor diff SEARCH/REPLACE, apenas no Target Lock.
-        # Prova vermelha devolve o erro ao Cauter (com o arquivo ja editado) antes
-        # do rollback; o rollback continua sendo o piso de seguranca.
-        working = dict(normalized)
-        falha_prova: dict[str, Any] | None = None
-        started = clock()
-        for reparo in range(MAX_REPAROS_CAUTER + 1):
-            started = clock()
-            resp_cauter, edits = await _node_cauter(
-                client,
-                contract,
-                invariante,
-                diagnosis,
-                foco,
-                normalized,
-                conteudo=working if reparo else None,
-                falha_prova=falha_prova,
-                deadline=deadline,
-                clock=clock,
-                nodes_called=nodes_called,
-            )
-            if not edits:
-                note = "cauter nao propos incisao (lista de edits vazia); pulso sem mudanca"
-                timeline.append(_trace("cauter", started, clock, response=resp_cauter, resumo=note))
-                if reparo:
-                    # A tentativa anterior segue no disco sem prova verde: reverte.
-                    note = f"reparo sem edits apos prova vermelha ({_proof_summary(falha_prova)})"
-                    rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
-                    return await _encerra_cinis(
-                        client,
-                        contract,
-                        verdict=VERDICT_FALHOU,
-                        changed_files=[],
-                        proof=falha_prova,
-                        diagnosis=diagnosis,
-                        rolled_back=rolled_back,
-                        note=note,
-                        clock=clock,
-                        timeline=timeline,
-                        nodes_called=nodes_called,
-                        start=start,
-                        error=note,
-                    )
-                return await _encerra_cinis(
-                    client,
-                    contract,
-                    verdict=VERDICT_FRAGIL,
-                    changed_files=[],
-                    proof=None,
-                    diagnosis=diagnosis,
-                    rolled_back=False,
-                    note=note,
-                    clock=clock,
-                    timeline=timeline,
-                    nodes_called=nodes_called,
-                    start=start,
-                )
-            _aplica_edits(edits, working)
-            changed_files = [rel for rel in contract.files if working[rel] != normalized[rel]]
-            _grava_edits(contract, normalized, working, newlines, touched, changed_files)
-            timeline.append(
-                _trace(
-                    "cauter",
-                    started,
-                    clock,
-                    response=resp_cauter,
-                    resumo=f"{len(changed_files)} arquivo(s): {', '.join(changed_files)}"
-                    + (f" (reparo {reparo})" if reparo else ""),
-                )
-            )
-            if not changed_files:
-                if reparo:
-                    # O reparo anulou a incisao anterior, que continua no disco sem
-                    # prova verde: rollback e veredito vermelho, nunca FRAGIL limpo.
-                    note = _proof_summary(falha_prova)
-                    rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
-                    return await _encerra_cinis(
-                        client,
-                        contract,
-                        verdict=VERDICT_FALHOU,
-                        changed_files=[],
-                        proof=falha_prova,
-                        diagnosis=diagnosis,
-                        rolled_back=rolled_back,
-                        note=note,
-                        clock=clock,
-                        timeline=timeline,
-                        nodes_called=nodes_called,
-                        start=start,
-                        error=note,
-                    )
-                note = "edits de cauter nao mudaram nenhum arquivo; pulso sem incisao efetiva"
-                return await _encerra_cinis(
-                    client,
-                    contract,
-                    verdict=VERDICT_FRAGIL,
-                    changed_files=[],
-                    proof=None,
-                    diagnosis=diagnosis,
-                    rolled_back=False,
-                    note=note,
-                    clock=clock,
-                    timeline=timeline,
-                    nodes_called=nodes_called,
-                    start=start,
-                )
-
-            # 5. CRUX -- prova independente (quem corta nao pontua).
-            started = clock()
-            remaining = max(1.0, deadline - clock())
-            proof = await _run_proof(contract.proof_argv, contract.repo_root, min(remaining, 60.0))
-            if _prova_ok(proof):
-                break
-            if reparo >= MAX_REPAROS_CAUTER or deadline - clock() < 10.0:
-                # O diff tentado entra no erro: rollback sem rastro do que se tentou
-                # deixa o diagnostico impossivel (medido em 2026-12-22).
-                tentado = _diff_text(changed_files, normalized, working)
-                note = f"{_proof_summary(proof)}; diff tentado: {tentado[:400]}"
-                timeline.append(_trace("crux", started, clock, resumo=f"prova vermelha: {_proof_summary(proof)}"))
-                rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
-                return await _encerra_cinis(
-                    client,
-                    contract,
-                    verdict=VERDICT_FALHOU,
-                    changed_files=[],
-                    proof=proof,
-                    diagnosis=diagnosis,
-                    rolled_back=rolled_back,
-                    note=note,
-                    clock=clock,
-                    timeline=timeline,
-                    nodes_called=nodes_called,
-                    start=start,
-                    error=note,
-                )
-            falha_prova = proof
-
-        assert proof is not None  # o laco so sai por break (prova verde) ou return
+        # 4-5. Cauter com reparo + prova deterministica.
+        working, changed_files, proof, started, early = await _executar_cauter_com_reparo(
+            client,
+            contract,
+            invariante=invariante,
+            diagnosis=diagnosis,
+            foco=foco,
+            originals=originals,
+            normalized=normalized,
+            newlines=newlines,
+            touched=touched,
+            deadline=deadline,
+            clock=clock,
+            timeline=timeline,
+            nodes_called=nodes_called,
+            start=start,
+        )
+        if early is not None:
+            return early
+        if proof is None:
+            raise PulseError("crux", "prova ausente apos laco de reparo")
         diff_text = _diff_text(changed_files, normalized, working)
 
         aprova, motivo = await _node_crux(
@@ -1722,6 +1776,252 @@ async def _chamada_fluida(
         raise PulseBudgetExceeded(role, f"timeout de {timeout:.1f}s na chamada fluida") from exc
 
 
+def _validar_sistole_ida(
+    data_ida: dict[str, Any],
+    invariante: str,
+    criterio: str,
+    foco: list[Any],
+    antevisao: float,
+    edits: list[Any],
+    contract: TargetLock,
+) -> str | None:
+    faltando = [
+        nome
+        for nome in ("v1_phlegma", "v2_scintilla", "v3_acies", "v4_cauter", "v6_cinis_candidata")
+        if not _campo_dict(data_ida, nome)
+    ]
+    if faltando:
+        return f"sistole omitiu bloco(s) obrigatorio(s): {', '.join(faltando)}"
+    if not invariante or not criterio:
+        return "sistole sem invariante ou criterio de sucesso"
+    for item in foco:
+        if (
+            isinstance(item, dict)
+            and item.get("arquivo")
+            and str(item["arquivo"]).replace("\\", "/") not in contract.files
+        ):
+            return f"foco fora do Target Lock: {item['arquivo']}"
+    if not 0.0 <= antevisao <= 1.0:
+        return f"antevisao invalida na sistole: {antevisao}"
+    if antevisao < contract.anticipation_min:
+        return f"antevisao {antevisao:.2f} abaixo do limiar {contract.anticipation_min:.2f}; pulso sem incisao"
+    if not edits:
+        return "sistole sem edits; pulso sem incisao"
+    return None
+
+
+async def _executar_reparos_fluidos(
+    client: Any,
+    contract: TargetLock,
+    *,
+    prompt_ida: str,
+    resp_ida: Any,
+    p0: str,
+    invariante: str,
+    normalized: dict[str, str],
+    working: dict[str, str],
+    newlines: dict[str, str],
+    touched: list[str],
+    changed_files: list[str],
+    proof: dict[str, Any],
+    deadline: float,
+    clock: Callable[[], float],
+    thinking_level: str,
+    sticky: str | None,
+    timeline: list[dict[str, Any]],
+) -> tuple[dict[str, Any], list[str], int]:
+    reparos = 0
+    while not _prova_ok(proof) and reparos < MAX_REPAROS_CAUTER:
+        reparos += 1
+        prompt_reparo = (
+            "FASE=REPARO\n"
+            "A prova deterministica FALHOU depois da incisao. O conteudo abaixo e o estado "
+            "ATUAL em disco (pos-incisao): emita SEARCH/REPLACE sobre ELE, sem reverter a "
+            "tentativa anterior, salvo se o search nao existir.\n"
+            "Preencha SOMENTE o bloco v4_cauter e omita os demais campos do schema.\n"
+            f"Objetivo: {contract.objective}\n"
+            f"Invariante: {invariante}\n"
+            f"{_proof_summary(proof)}\n"
+            f"stdout (cauda): {str(proof.get('stdout_tail') or '')[-1200:]}\n"
+            f"stderr (cauda): {str(proof.get('stderr_tail') or '')[-600:]}\n\n"
+            f"{_files_block({rel: working[rel] for rel in contract.files})}"
+        )
+        contents: list[dict[str, Any]] | None = None
+        if resp_ida.tier == "gemini" and resp_ida.raw_parts:
+            contents = [
+                {"role": "user", "parts": [{"text": prompt_ida}]},
+                {"role": "model", "parts": resp_ida.raw_parts},
+                {"role": "user", "parts": [{"text": prompt_reparo}]},
+            ]
+        started = clock()
+        resp_reparo = await _chamada_fluida(
+            client,
+            "phlegma",
+            prompt_reparo,
+            system=p0,
+            deadline=deadline,
+            clock=clock,
+            max_tokens=FLUID_REPARO_MAX_TOKENS,
+            schema=SCHEMA_PHLEGMA_UNIFICADO,
+            thinking_level=thinking_level,
+            sticky_key=sticky,
+            contents=contents,
+        )
+        data_reparo = _extract_json(resp_reparo.text, "phlegma")
+        v4r = _campo_dict(data_reparo, "v4_cauter")
+        raw_edits_r = v4r.get("edits")
+        edits_r: list[Any] = raw_edits_r if isinstance(raw_edits_r, list) else []
+        entrada_rep = _trace(
+            "phlegma:reparo",
+            started,
+            clock,
+            response=resp_reparo,
+            resumo=f"{len(edits_r)} edit(s); multi_turn={bool(contents)}",
+        )
+        entrada_rep["http_calls"] = 1
+        timeline.append(entrada_rep)
+        if not edits_r:
+            break
+        _aplica_edits(edits_r, working)
+        changed_files = [rel for rel in contract.files if working[rel] != normalized[rel]]
+        _assert_no_test_weakening(changed_files, normalized, working, contract.objective)
+        _grava_edits(contract, normalized, working, newlines, touched, changed_files)
+        started = clock()
+        restante = max(1.0, deadline - clock())
+        proof = await _run_proof(contract.proof_argv, contract.repo_root, min(restante, 60.0))
+        timeline.append(
+            {
+                "node": "crux:prova_reparo",
+                "ms": round((clock() - started) * 1000.0, 1),
+                "resumo": _proof_summary(proof),
+                "http_calls": 0,
+            }
+        )
+    return proof, changed_files, reparos
+
+
+def _eh_via_seca(crux_mode: CruxMode, reparos: int, changed_files: list[str], diff_text: str) -> bool:
+    if crux_mode == "deterministic":
+        return True
+    teste_tocado = any(_is_test_file(rel) for rel in changed_files)
+    return (
+        crux_mode == "auto"
+        and reparos == 0
+        and not teste_tocado
+        and len(changed_files) == 1
+        and _net_changed_lines(diff_text) <= MICRO_PATCH_MAX_LINHAS
+    )
+
+
+async def _executar_diastole_fluida(
+    client: Any,
+    contract: TargetLock,
+    *,
+    p0: str,
+    invariante: str,
+    criterio: str,
+    v6_candidata: dict[str, Any],
+    originals: dict[str, str],
+    touched: list[str],
+    changed_files: list[str],
+    diff_text: str,
+    proof: dict[str, Any],
+    reparos: int,
+    deadline: float,
+    clock: Callable[[], float],
+    crux_mode: CruxMode,
+    thinking_level: str,
+    sticky: str | None,
+    timeline: list[dict[str, Any]],
+    nodes_called: list[str],
+    fecha: Callable[..., PulseResult],
+) -> tuple[PulseResult, bool]:
+    if _eh_via_seca(crux_mode, reparos, changed_files, diff_text):
+        timeline.append(
+            {
+                "node": "crux:via_seca",
+                "ms": 0.0,
+                "resumo": "micro-patch limpo; 0 chamada extra",
+                "http_calls": 0,
+                "crux_mode": crux_mode,
+            }
+        )
+        cinza = _cinza_da_resposta({"cinza_fertil": v6_candidata}, VERDICT_SUCESSO, "")
+        return fecha(VERDICT_SUCESSO, note="via seca (deterministica)", cinza=cinza, prova=proof), False
+
+    prompt_volta = (
+        "FASE=VOLTA\n"
+        f"Objetivo: {contract.objective}\n"
+        f"Invariante: {invariante}\n"
+        f"Criterio: {criterio}\n"
+        f"{_proof_summary(proof)}\n"
+        f"stdout (cauda): {str(proof.get('stdout_tail') or '')[-1200:]}\n"
+        f"stderr (cauda): {str(proof.get('stderr_tail') or '')[-600:]}\n"
+        "Preencha SOMENTE os blocos v5_crux e v6_cinis e omita os demais campos do schema.\n\n"
+        f"DIFF:\n{diff_text}"
+    )
+    started = clock()
+    resp_volta = await _chamada_fluida(
+        client,
+        "crux",
+        prompt_volta,
+        system=p0,
+        deadline=deadline,
+        clock=clock,
+        max_tokens=FLUID_VOLTA_MAX_TOKENS,
+        schema=SCHEMA_PHLEGMA_UNIFICADO,
+        thinking_level=thinking_level,
+        sticky_key=sticky,
+    )
+    nodes_called.append("crux")
+    entrada_volta = _trace(
+        "phlegma:volta",
+        started,
+        clock,
+        response=resp_volta,
+        resumo="bifurcacao limpa a partir de P0 (sem historico de Cauter)",
+    )
+    entrada_volta.update({"http_calls": 1, "crux_mode": crux_mode})
+    timeline.append(entrada_volta)
+    data_volta = _extract_json(resp_volta.text, "crux")
+    v5 = _campo_dict(data_volta, "v5_crux")
+    v6 = _campo_dict(data_volta, "v6_cinis")
+    if not v5 or not v6:
+        note = "diastole omitiu v5_crux ou v6_cinis"
+        rolled_back = _reverte(originals, contract.repo_root, touched, False)
+        return (
+            fecha(
+                VERDICT_FRAGIL,
+                note=note,
+                cinza=_default_cinza(VERDICT_FRAGIL, note),
+                prova=proof,
+                rolled_back_override=rolled_back,
+            ),
+            rolled_back,
+        )
+    if not bool(v5.get("aprova")):
+        motivo = str(v5.get("motivo", ""))[:600] or "sem motivo declarado"
+        note = f"crux vetou o diff: {motivo}"
+        rolled_back = _reverte(originals, contract.repo_root, touched, False)
+        return (
+            fecha(
+                VERDICT_FRAGIL,
+                note=note,
+                cinza=_default_cinza(VERDICT_FRAGIL, note),
+                prova=proof,
+                rolled_back_override=rolled_back,
+            ),
+            rolled_back,
+        )
+    raw_dev = v6.get("devolutorio")
+    dev_raw: dict[str, Any] = raw_dev if isinstance(raw_dev, dict) else {}
+    devolutorio = _merge_devolutorio(
+        _base_devolutorio(VERDICT_SUCESSO, changed_files, proof, rolled_back=False), dev_raw
+    )
+    cinza = _cinza_da_resposta(v6, VERDICT_SUCESSO, "")
+    return fecha(VERDICT_SUCESSO, note="volta aprovada", cinza=cinza, devolutorio=devolutorio, prova=proof), False
+
+
 async def _run_pulse_fluid(
     contract: TargetLock,
     client: Any,
@@ -1744,7 +2044,6 @@ async def _run_pulse_fluid(
     changed_files: list[str] = []
     rolled_back = False
     proof: dict[str, Any] | None = None
-    http_calls = 0
 
     def _fecha(
         verdict: str,
@@ -1754,16 +2053,18 @@ async def _run_pulse_fluid(
         devolutorio: dict[str, list[str]] | None = None,
         erro: str | None = None,
         prova: dict[str, Any] | None = None,
+        rolled_back_override: bool | None = None,
     ) -> PulseResult:
+        efetivo_rb = rolled_back if rolled_back_override is None else rolled_back_override
         timeline.append({"node": "cinis:deterministico", "ms": 0.0, "resumo": note or verdict, "http_calls": 0})
         return _resultado_pulso(
             verdict=verdict,
             contract_dict=contract_dict,
-            devolutorio=devolutorio or _base_devolutorio(verdict, [], prova, rolled_back=rolled_back, note=note),
+            devolutorio=devolutorio or _base_devolutorio(verdict, [], prova, rolled_back=efetivo_rb, note=note),
             cinza_fertil=cinza or _default_cinza(verdict, note),
             timeline=timeline,
             changed_files=_entregues(verdict, changed_files),
-            rolled_back=rolled_back,
+            rolled_back=efetivo_rb,
             duration_ms=round((clock() - start) * 1000.0, 1),
             budget_s=contract.budget_s,
             nodes_called=nodes_called,
@@ -1775,25 +2076,12 @@ async def _run_pulse_fluid(
         lock_ctx.__enter__()
     except PulseBusyError as exc:
         timeline.append({"node": "phlegma", "ms": 0.0, "resumo": "pulso recusado: lock ocupado"})
-        return _resultado_pulso(
-            verdict=VERDICT_FRAGIL,
-            contract_dict=contract_dict,
-            devolutorio=_base_devolutorio(VERDICT_FRAGIL, [], None, rolled_back=False, note=str(exc)),
-            cinza_fertil=_default_cinza(VERDICT_FRAGIL, str(exc)),
-            timeline=timeline,
-            changed_files=[],
-            rolled_back=False,
-            duration_ms=round((clock() - start) * 1000.0, 1),
-            budget_s=contract.budget_s,
-            nodes_called=nodes_called,
-            error=str(exc),
-        )
+        return _resultado_lock_ocupado(contract, contract_dict, timeline, nodes_called, clock, start, exc)
 
     try:
         _carrega_originais(contract, originals, normalized, newlines)
         working = dict(normalized)
         p0 = _build_p0_anchor(contract, normalized)
-        sticky: str | None = None
 
         # --- SISTOLE: uma chamada HTTP com V1 -> V2 -> V3 -> V4 + V6 candidata ---
         prompt_ida = (
@@ -1817,9 +2105,8 @@ async def _run_pulse_fluid(
             schema=SCHEMA_PHLEGMA_UNIFICADO,
             thinking_level=thinking_level,
         )
-        http_calls += 1
         nodes_called.append("phlegma")
-        sticky = resp_ida.key_sha8 or None
+        sticky: str | None = resp_ida.key_sha8 or None
         data_ida = _extract_json(resp_ida.text, "phlegma")
         v1 = _campo_dict(data_ida, "v1_phlegma")
         v2 = _campo_dict(data_ida, "v2_scintilla")
@@ -1828,48 +2115,28 @@ async def _run_pulse_fluid(
         v6_candidata = _campo_dict(data_ida, "v6_cinis_candidata")
         invariante = str(v1.get("invariante", "")).strip()
         criterio = str(v1.get("criterio_de_sucesso", "")).strip()
-        foco = v2.get("foco") if isinstance(v2.get("foco"), list) else []
+        raw_foco = v2.get("foco")
+        foco: list[Any] = raw_foco if isinstance(raw_foco, list) else []
+        raw_edits = v4.get("edits")
+        edits: list[Any] = raw_edits if isinstance(raw_edits, list) else []
+        raw_antevisao = v3.get("antevisao")
         try:
-            antevisao = float(v3.get("antevisao"))
-        except (TypeError, ValueError):
+            antevisao = float(raw_antevisao) if isinstance(raw_antevisao, (int, float, str)) else -1.0
+        except ValueError:
             antevisao = -1.0
         entrada_ida = _trace(
             "phlegma:ida",
             started,
             clock,
             response=resp_ida,
-            resumo=f"A={antevisao:.2f}; {len(foco)} coordenada(s); {len(v4.get('edits') or [])} edit(s)",
+            resumo=f"A={antevisao:.2f}; {len(foco)} coordenada(s); {len(edits)} edit(s)",
         )
         entrada_ida.update({"http_calls": 1, "lentes": ["V1", "V2", "V3", "V4", "V6"]})
         timeline.append(entrada_ida)
 
-        faltando = [
-            nome
-            for nome in ("v1_phlegma", "v2_scintilla", "v3_acies", "v4_cauter", "v6_cinis_candidata")
-            if not _campo_dict(data_ida, nome)
-        ]
-        if faltando:
-            return _fecha(VERDICT_FRAGIL, note=f"sistole omitiu bloco(s) obrigatorio(s): {', '.join(faltando)}")
-
-        if not invariante or not criterio:
-            return _fecha(VERDICT_FRAGIL, note="sistole sem invariante ou criterio de sucesso")
-        for item in foco:
-            if (
-                isinstance(item, dict)
-                and item.get("arquivo")
-                and str(item["arquivo"]).replace("\\", "/") not in contract.files
-            ):
-                return _fecha(VERDICT_FRAGIL, note=f"foco fora do Target Lock: {item['arquivo']}")
-        if not 0.0 <= antevisao <= 1.0:
-            return _fecha(VERDICT_FRAGIL, note=f"antevisao invalida na sistole: {antevisao}")
-        if antevisao < contract.anticipation_min:
-            return _fecha(
-                VERDICT_FRAGIL,
-                note=f"antevisao {antevisao:.2f} abaixo do limiar {contract.anticipation_min:.2f}; pulso sem incisao",
-            )
-        edits = v4.get("edits") if isinstance(v4.get("edits"), list) else []
-        if not edits:
-            return _fecha(VERDICT_FRAGIL, note="sistole sem edits; pulso sem incisao")
+        erro_ida = _validar_sistole_ida(data_ida, invariante, criterio, foco, antevisao, edits, contract)
+        if erro_ida:
+            return _fecha(VERDICT_FRAGIL, note=erro_ida)
 
         # --- BARREIRA FISICA LOCAL (zero LLM) ---
         _aplica_edits(edits, working)
@@ -1891,157 +2158,57 @@ async def _run_pulse_fluid(
             }
         )
 
-        # --- RAMO REPARO: continua a MESMA sessao Gemini (thoughtSignature) ---
-        reparos = 0
-        while not _prova_ok(proof) and reparos < MAX_REPAROS_CAUTER:
-            reparos += 1
-            prompt_reparo = (
-                "FASE=REPARO\n"
-                "A prova deterministica FALHOU depois da incisao. O conteudo abaixo e o estado "
-                "ATUAL em disco (pos-incisao): emita SEARCH/REPLACE sobre ELE, sem reverter a "
-                "tentativa anterior, salvo se o search nao existir.\n"
-                "Preencha SOMENTE o bloco v4_cauter e omita os demais campos do schema.\n"
-                f"Objetivo: {contract.objective}\n"
-                f"Invariante: {invariante}\n"
-                f"{_proof_summary(proof)}\n"
-                f"stdout (cauda): {str(proof.get('stdout_tail') or '')[-1200:]}\n"
-                f"stderr (cauda): {str(proof.get('stderr_tail') or '')[-600:]}\n\n"
-                f"{_files_block({rel: working[rel] for rel in contract.files})}"
-            )
-            contents: list[dict[str, Any]] | None = None
-            if resp_ida.tier == "gemini" and resp_ida.raw_parts:
-                contents = [
-                    {"role": "user", "parts": [{"text": prompt_ida}]},
-                    {"role": "model", "parts": resp_ida.raw_parts},
-                    {"role": "user", "parts": [{"text": prompt_reparo}]},
-                ]
-            started = clock()
-            resp_reparo = await _chamada_fluida(
-                client,
-                "phlegma",
-                prompt_reparo,
-                system=p0,
-                deadline=deadline,
-                clock=clock,
-                max_tokens=FLUID_REPARO_MAX_TOKENS,
-                schema=SCHEMA_PHLEGMA_UNIFICADO,
-                thinking_level=thinking_level,
-                sticky_key=sticky,
-                contents=contents,
-            )
-            http_calls += 1
-            data_reparo = _extract_json(resp_reparo.text, "phlegma")
-            v4r = _campo_dict(data_reparo, "v4_cauter")
-            edits_r = v4r.get("edits") if isinstance(v4r.get("edits"), list) else []
-            entrada_rep = _trace(
-                "phlegma:reparo",
-                started,
-                clock,
-                response=resp_reparo,
-                resumo=f"{len(edits_r)} edit(s); multi_turn={bool(contents)}",
-            )
-            entrada_rep["http_calls"] = 1
-            timeline.append(entrada_rep)
-            if not edits_r:
-                break
-            _aplica_edits(edits_r, working)
-            changed_files = [rel for rel in contract.files if working[rel] != normalized[rel]]
-            _assert_no_test_weakening(changed_files, normalized, working, contract.objective)
-            _grava_edits(contract, normalized, working, newlines, touched, changed_files)
-            started = clock()
-            restante = max(1.0, deadline - clock())
-            proof = await _run_proof(contract.proof_argv, contract.repo_root, min(restante, 60.0))
-            timeline.append(
-                {
-                    "node": "crux:prova_reparo",
-                    "ms": round((clock() - started) * 1000.0, 1),
-                    "resumo": _proof_summary(proof),
-                    "http_calls": 0,
-                }
-            )
-
-        if proof is None or not _prova_ok(proof):
+        # --- RAMO REPARO ---
+        proof, changed_files, reparos = await _executar_reparos_fluidos(
+            client,
+            contract,
+            prompt_ida=prompt_ida,
+            resp_ida=resp_ida,
+            p0=p0,
+            invariante=invariante,
+            normalized=normalized,
+            working=working,
+            newlines=newlines,
+            touched=touched,
+            changed_files=changed_files,
+            proof=proof,
+            deadline=deadline,
+            clock=clock,
+            thinking_level=thinking_level,
+            sticky=sticky,
+            timeline=timeline,
+        )
+        if not _prova_ok(proof):
             tentado = _diff_text(changed_files, normalized, working)
             note = f"{_proof_summary(proof)}; diff tentado: {tentado[:400]}"
             rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
             return _fecha(VERDICT_FALHOU, note=note, erro=note, prova=proof)
 
-        # --- DIASTOLE: via seca (0 chamadas) ou bifurcacao limpa a partir de P0 ---
+        # --- DIASTOLE ---
         diff_text = _diff_text(changed_files, normalized, working)
-        teste_tocado = any(_is_test_file(rel) for rel in changed_files)
-        via_seca = crux_mode == "deterministic" or (
-            crux_mode == "auto"
-            and reparos == 0
-            and not teste_tocado
-            and len(changed_files) == 1
-            and _net_changed_lines(diff_text) <= MICRO_PATCH_MAX_LINHAS
-        )
-        if via_seca:
-            timeline.append(
-                {
-                    "node": "crux:via_seca",
-                    "ms": 0.0,
-                    "resumo": "micro-patch limpo; 0 chamada extra",
-                    "http_calls": 0,
-                    "crux_mode": crux_mode,
-                }
-            )
-            cinza = _cinza_da_resposta({"cinza_fertil": v6_candidata}, VERDICT_SUCESSO, "")
-            return _fecha(VERDICT_SUCESSO, note="via seca (deterministica)", cinza=cinza, prova=proof)
-
-        prompt_volta = (
-            "FASE=VOLTA\n"
-            f"Objetivo: {contract.objective}\n"
-            f"Invariante: {invariante}\n"
-            f"Criterio: {criterio}\n"
-            f"{_proof_summary(proof)}\n"
-            f"stdout (cauda): {str(proof.get('stdout_tail') or '')[-1200:]}\n"
-            f"stderr (cauda): {str(proof.get('stderr_tail') or '')[-600:]}\n"
-            "Preencha SOMENTE os blocos v5_crux e v6_cinis e omita os demais campos do schema.\n\n"
-            f"DIFF:\n{diff_text}"
-        )
-        started = clock()
-        resp_volta = await _chamada_fluida(
+        resultado, rolled_back = await _executar_diastole_fluida(
             client,
-            "crux",
-            prompt_volta,
-            system=p0,
+            contract,
+            p0=p0,
+            invariante=invariante,
+            criterio=criterio,
+            v6_candidata=v6_candidata,
+            originals=originals,
+            touched=touched,
+            changed_files=changed_files,
+            diff_text=diff_text,
+            proof=proof,
+            reparos=reparos,
             deadline=deadline,
             clock=clock,
-            max_tokens=FLUID_VOLTA_MAX_TOKENS,
-            schema=SCHEMA_PHLEGMA_UNIFICADO,
+            crux_mode=crux_mode,
             thinking_level=thinking_level,
-            sticky_key=sticky,
+            sticky=sticky,
+            timeline=timeline,
+            nodes_called=nodes_called,
+            fecha=_fecha,
         )
-        http_calls += 1
-        nodes_called.append("crux")
-        entrada_volta = _trace(
-            "phlegma:volta",
-            started,
-            clock,
-            response=resp_volta,
-            resumo="bifurcacao limpa a partir de P0 (sem historico de Cauter)",
-        )
-        entrada_volta.update({"http_calls": 1, "crux_mode": crux_mode})
-        timeline.append(entrada_volta)
-        data_volta = _extract_json(resp_volta.text, "crux")
-        v5 = _campo_dict(data_volta, "v5_crux")
-        v6 = _campo_dict(data_volta, "v6_cinis")
-        if not v5 or not v6:
-            note = "diastole omitiu v5_crux ou v6_cinis"
-            rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
-            return _fecha(VERDICT_FRAGIL, note=note, cinza=_default_cinza(VERDICT_FRAGIL, note), prova=proof)
-        if not bool(v5.get("aprova")):
-            motivo = str(v5.get("motivo", ""))[:600] or "sem motivo declarado"
-            note = f"crux vetou o diff: {motivo}"
-            rolled_back = _reverte(originals, contract.repo_root, touched, rolled_back)
-            return _fecha(VERDICT_FRAGIL, note=note, cinza=_default_cinza(VERDICT_FRAGIL, note), prova=proof)
-        dev_raw = v6.get("devolutorio") if isinstance(v6.get("devolutorio"), dict) else {}
-        devolutorio = _merge_devolutorio(
-            _base_devolutorio(VERDICT_SUCESSO, changed_files, proof, rolled_back=False), dev_raw
-        )
-        cinza = _cinza_da_resposta(v6, VERDICT_SUCESSO, "")
-        return _fecha(VERDICT_SUCESSO, note="volta aprovada", cinza=cinza, devolutorio=devolutorio, prova=proof)
+        return resultado
 
     except PulseError as exc:
         timeline.append({"node": exc.node, "ms": 0.0, "erro": exc.message[:400]})

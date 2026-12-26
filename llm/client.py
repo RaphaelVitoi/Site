@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 import os
 import re
 import time
-from typing import Any, Literal
+from typing import Any, Literal, TypedDict, Unpack
 
 import aiohttp
 
@@ -23,6 +23,16 @@ from llm.session import get_global_http_session, make_client_timeout
 TierName = Literal["local", "gemini", "openrouter"]
 TransportResult = tuple[str, dict[str, Any]] | tuple[str, dict[str, Any], dict[str, Any]]
 TransportFn = Callable[..., Awaitable[TransportResult]]
+
+
+class GeminiCallOptions(TypedDict, total=False):
+    """Opcoes especificas de chamada Gemini/cache aceitas por ``complete``."""
+
+    contents: list[dict[str, Any]] | None
+    response_schema: dict[str, Any] | None
+    thinking_level: str | None
+    sticky_key: str | None
+
 
 DEFAULT_LOCAL_OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_LOCAL_MODEL = "qwen3.5:4b"
@@ -258,21 +268,19 @@ class FleumaLLMClient:
             "completion_tokens": int(data.get("eval_count", 0) or 0),
         }
 
-    async def _call_gemini_http(
-        self,
+    @staticmethod
+    def _build_gemini_payload(
         *,
-        key: str,
         model: str,
         prompt: str,
         system: str,
         max_tokens: int,
         temperature: float,
         require_json: bool,
-        timeout_s: float,
-        contents: list[dict[str, Any]] | None = None,
-        response_schema: dict[str, Any] | None = None,
-        thinking_level: str | None = None,
-    ) -> TransportResult:
+        contents: list[dict[str, Any]] | None,
+        response_schema: dict[str, Any] | None,
+        thinking_level: str | None,
+    ) -> dict[str, Any]:
         gen_cfg: dict[str, Any] = {"temperature": temperature, "maxOutputTokens": max_tokens}
         if thinking_level is not None:
             # Nivel fixo pelo pulso inteiro: mudar thinkingLevel invalida o prefixo no token 0.
@@ -291,28 +299,10 @@ class FleumaLLMClient:
         }
         if system:
             payload["systemInstruction"] = {"parts": [{"text": system}]}
-        headers = {"Content-Type": JSON_CONTENT_TYPE, "x-goog-api-key": key}
-        timeout = make_client_timeout(total=timeout_s, connect=8.0, sock_read=timeout_s)
-        try:
-            async with self._session_factory().post(
-                f"{GEMINI_API_BASE}/{model}:generateContent", json=payload, headers=headers, timeout=timeout
-            ) as resp:
-                if resp.status != 200:
-                    body = await resp.text()
-                    lowered = body.lower()
-                    is_proj = resp.status == 429 and any(m in lowered for m in _PROJECT_QUOTA_MARKERS)
-                    is_invalid = resp.status == 400 and any(m in lowered for m in _INVALID_KEY_MARKERS)
-                    raise ProviderCallError(
-                        "gemini",
-                        resp.status,
-                        body[:200],
-                        retry_after_s=_parse_retry_after(resp.headers.get("Retry-After"), body),
-                        project_exhausted=is_proj,
-                        invalid_key=is_invalid,
-                    )
-                data = await resp.json(content_type=None)
-        except (TimeoutError, aiohttp.ClientError) as exc:
-            raise ProviderCallError("gemini", 503, f"network error: {type(exc).__name__}") from exc
+        return payload
+
+    @staticmethod
+    def _parse_gemini_response(data: Any) -> TransportResult:
         cands = data.get("candidates", []) if isinstance(data, dict) else []
         parts = cands[0].get("content", {}).get("parts", []) if cands else []
         finish_reason = str(cands[0].get("finishReason", "")) if cands else ""
@@ -337,6 +327,54 @@ class FleumaLLMClient:
             (data.get("usageMetadata", {}) if isinstance(data, dict) else {}),
             {"raw_parts": parts, "finish_reason": finish_reason},
         )
+
+    async def _call_gemini_http(
+        self,
+        *,
+        key: str,
+        model: str,
+        prompt: str,
+        system: str,
+        max_tokens: int,
+        temperature: float,
+        require_json: bool,
+        timeout_s: float,
+        contents: list[dict[str, Any]] | None = None,
+        response_schema: dict[str, Any] | None = None,
+        thinking_level: str | None = None,
+    ) -> TransportResult:
+        payload = self._build_gemini_payload(
+            model=model,
+            prompt=prompt,
+            system=system,
+            max_tokens=max_tokens,
+            temperature=temperature,
+            require_json=require_json,
+            contents=contents,
+            response_schema=response_schema,
+            thinking_level=thinking_level,
+        )
+        headers = {"Content-Type": JSON_CONTENT_TYPE, "x-goog-api-key": key}
+        timeout = make_client_timeout(total=timeout_s, connect=8.0, sock_read=timeout_s)
+        try:
+            async with self._session_factory().post(
+                f"{GEMINI_API_BASE}/{model}:generateContent", json=payload, headers=headers, timeout=timeout
+            ) as resp:
+                if resp.status != 200:
+                    body = await resp.text()
+                    lowered = body.lower()
+                    raise ProviderCallError(
+                        "gemini",
+                        resp.status,
+                        body[:200],
+                        retry_after_s=_parse_retry_after(resp.headers.get("Retry-After"), body),
+                        project_exhausted=resp.status == 429 and any(m in lowered for m in _PROJECT_QUOTA_MARKERS),
+                        invalid_key=resp.status == 400 and any(m in lowered for m in _INVALID_KEY_MARKERS),
+                    )
+                data = await resp.json(content_type=None)
+        except (TimeoutError, aiohttp.ClientError) as exc:
+            raise ProviderCallError("gemini", 503, f"network error: {type(exc).__name__}") from exc
+        return self._parse_gemini_response(data)
 
     async def _call_openrouter_http(
         self,
@@ -409,7 +447,8 @@ class FleumaLLMClient:
                 **call_kwargs,
                 "timeout_s": min(float(call_kwargs.get("timeout_s", 45.0)), LOCAL_TIER_MAX_S),
             }
-            text, usage = await transport(model=model, **kwargs)
+            resultado = await transport(model=model, **kwargs)
+            text, usage = resultado[0], resultado[1]
         except ProviderCallError as exc:
             return None, [str(exc)]
         elapsed_ms = round((time.monotonic() - t0) * 1000.0, 1)
@@ -436,6 +475,45 @@ class FleumaLLMClient:
             return spillover.get(openrouter_tier, [])
         return []
 
+    @staticmethod
+    def _build_llm_response(
+        tier: TierName,
+        model: str,
+        rec: Any,
+        resultado: TransportResult,
+        elapsed_ms: float,
+        attempt: int,
+    ) -> LLMResponse:
+        text, usage = resultado[0], resultado[1]
+        meta = resultado[2] if len(resultado) > 2 else {}
+        return LLMResponse(
+            text,
+            tier,
+            model,
+            tier,
+            elapsed_ms,
+            key_sha8=rec.sha8,
+            usage=usage,
+            attempts=attempt,
+            raw_parts=list(meta.get("raw_parts") or []),
+            finish_reason=str(meta.get("finish_reason") or ""),
+            cached_tokens=_usage_cached_tokens(usage),
+            thought_tokens=int((usage or {}).get("thoughtsTokenCount") or 0),
+        )
+
+    def _handle_keyed_failure(self, tier: TierName, model: str, rec: Any, exc: ProviderCallError) -> bool:
+        if not exc.truncated:
+            # Truncamento e do orcamento do modelo, nao da chave: nao penaliza o pool.
+            self.pool.mark_failure(
+                rec.key,
+                status_code=exc.status_code,
+                retry_after_s=exc.retry_after_s,
+                model=model,
+                project_scope=(tier == "gemini" and exc.project_exhausted) or _openrouter_account_scope(tier, exc),
+                invalid_key=exc.invalid_key,
+            )
+        return exc.truncated or (tier == "openrouter" and exc.status_code == 404)
+
     async def _attempt_keyed_tier(
         self,
         tier: TierName,
@@ -449,7 +527,6 @@ class FleumaLLMClient:
         sticky_key: str | None = None,
     ) -> tuple[LLMResponse | None, list[str]]:
         errs: list[str] = []
-        is_gem = tier == "gemini"
         for attempt in range(1, max_key_tries + 1):
             rec = self.pool.acquire(group, model=model, fallback_groups=tuple(fallback_groups), prefer_key=sticky_key)
             if rec is None:
@@ -458,40 +535,12 @@ class FleumaLLMClient:
             t0 = time.monotonic()
             try:
                 resultado = await transport(key=rec.key, model=model, **call_kwargs)
-                text, usage = resultado[0], resultado[1]
-                meta = resultado[2] if len(resultado) > 2 else {}
                 elapsed_ms = round((time.monotonic() - t0) * 1000.0, 1)
                 self.pool.mark_success(rec.key, latency_ms=elapsed_ms, model=model)
-                return (
-                    LLMResponse(
-                        text,
-                        tier,
-                        model,
-                        tier,
-                        elapsed_ms,
-                        key_sha8=rec.sha8,
-                        usage=usage,
-                        attempts=attempt,
-                        raw_parts=list(meta.get("raw_parts") or []),
-                        finish_reason=str(meta.get("finish_reason") or ""),
-                        cached_tokens=_usage_cached_tokens(usage),
-                        thought_tokens=int((usage or {}).get("thoughtsTokenCount") or 0),
-                    ),
-                    errs,
-                )
+                return self._build_llm_response(tier, model, rec, resultado, elapsed_ms, attempt), errs
             except ProviderCallError as exc:
-                if not exc.truncated:
-                    # Truncamento e do orcamento do modelo, nao da chave: nao penaliza o pool.
-                    self.pool.mark_failure(
-                        rec.key,
-                        status_code=exc.status_code,
-                        retry_after_s=exc.retry_after_s,
-                        model=model,
-                        project_scope=(is_gem and exc.project_exhausted) or _openrouter_account_scope(tier, exc),
-                        invalid_key=exc.invalid_key,
-                    )
                 errs.append(str(exc))
-                if exc.truncated or (tier == "openrouter" and exc.status_code == 404):
+                if self._handle_keyed_failure(tier, model, rec, exc):
                     return None, errs
         return None, errs
 
@@ -540,11 +589,12 @@ class FleumaLLMClient:
         require_json: bool = False,
         timeout_s: float = 45.0,
         max_key_tries: int = 2,
-        contents: list[dict[str, Any]] | None = None,
-        response_schema: dict[str, Any] | None = None,
-        thinking_level: str | None = None,
-        sticky_key: str | None = None,
+        **gemini_opts: Unpack[GeminiCallOptions],
     ) -> LLMResponse:
+        contents = gemini_opts.get("contents")
+        response_schema = gemini_opts.get("response_schema")
+        thinking_level = gemini_opts.get("thinking_level")
+        sticky_key = gemini_opts.get("sticky_key")
         overrides = model_overrides or {}
         defaults: dict[TierName, str] = {
             "local": self.local_model,

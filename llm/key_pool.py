@@ -410,6 +410,44 @@ class _KeyHealthOverlay:
             self._sig = None
             self._snapshot = _EMPTY_KEY_HEALTH
 
+    @staticmethod
+    def _parse_health_overrides(raw: dict[str, Any]) -> tuple[frozenset[str], frozenset[str], dict[str, float]]:
+        ov_raw = raw.get("overrides")
+        ov: dict[str, Any] = ov_raw if isinstance(ov_raw, dict) else {}
+        promoted = frozenset(str(x) for x in (ov.get("promoted") or ()) if isinstance(x, str))
+        demoted = frozenset(str(x) for x in (ov.get("demoted") or ()) if isinstance(x, str))
+        q_raw = ov.get("quarantine")
+        raw_q: dict[str, Any] = q_raw if isinstance(q_raw, dict) else {}
+        quarantine = {str(k): float(v) for k, v in raw_q.items() if isinstance(v, (int, float))}
+        return promoted, demoted, quarantine
+
+    @staticmethod
+    def _parse_health_windows(raw: dict[str, Any]) -> dict[tuple[str, str], float]:
+        w_raw = raw.get("windows")
+        raw_w: dict[str, Any] = w_raw if isinstance(w_raw, dict) else {}
+        windows: dict[tuple[str, str], float] = {}
+        for composite, until in raw_w.items():
+            if not isinstance(composite, str) or not isinstance(until, (int, float)):
+                continue
+            fp, sep, model_name = composite.partition(":")
+            norm_model = normalize_model_key(model_name)
+            if sep and fp and norm_model:
+                windows[(fp, norm_model)] = max(windows.get((fp, norm_model), 0.0), float(until))
+        return windows
+
+    @staticmethod
+    def _parse_health_revoked(raw: dict[str, Any]) -> frozenset[str]:
+        m_raw = raw.get("metrics")
+        raw_m: dict[str, Any] = m_raw if isinstance(m_raw, dict) else {}
+        revoked_fps: set[str] = set()
+        for fp, entry in raw_m.items():
+            if not isinstance(entry, dict):
+                continue
+            err = str(entry.get("lastError") or "").lower()
+            if any(marker in err for marker in _KEY_HEALTH_REVOKED_MARKERS):
+                revoked_fps.add(str(fp))
+        return frozenset(revoked_fps)
+
     def snapshot(self) -> _KeyHealthSnapshot:
         if self._path is None:
             return _EMPTY_KEY_HEALTH
@@ -433,38 +471,14 @@ class _KeyHealthOverlay:
             self._snapshot = _EMPTY_KEY_HEALTH
             return _EMPTY_KEY_HEALTH
 
-        ov = raw.get("overrides") if isinstance(raw.get("overrides"), dict) else {}
-        promoted = frozenset(str(x) for x in (ov.get("promoted") or ()) if isinstance(x, str))
-        demoted = frozenset(str(x) for x in (ov.get("demoted") or ()) if isinstance(x, str))
-        raw_q = ov.get("quarantine") if isinstance(ov.get("quarantine"), dict) else {}
-        quarantine = {str(k): float(v) for k, v in raw_q.items() if isinstance(v, (int, float))}
-
-        windows: dict[tuple[str, str], float] = {}
-        raw_w = raw.get("windows") if isinstance(raw.get("windows"), dict) else {}
-        for composite, until in raw_w.items():
-            if not isinstance(composite, str) or not isinstance(until, (int, float)):
-                continue
-            fp, sep, model_name = composite.partition(":")
-            norm_model = normalize_model_key(model_name)
-            if sep and fp and norm_model:
-                windows[(fp, norm_model)] = max(windows.get((fp, norm_model), 0.0), float(until))
-
-        revoked_fps: set[str] = set()
-        raw_m = raw.get("metrics") if isinstance(raw.get("metrics"), dict) else {}
-        for fp, entry in raw_m.items():
-            if not isinstance(entry, dict):
-                continue
-            err = str(entry.get("lastError") or "").lower()
-            if any(marker in err for marker in _KEY_HEALTH_REVOKED_MARKERS):
-                revoked_fps.add(str(fp))
-
+        promoted, demoted, quarantine = self._parse_health_overrides(raw)
         self._sig = sig
         self._snapshot = _KeyHealthSnapshot(
             promoted=promoted,
             demoted=demoted,
             quarantine=quarantine,
-            windows=windows,
-            revoked=frozenset(revoked_fps),
+            windows=self._parse_health_windows(raw),
+            revoked=self._parse_health_revoked(raw),
         )
         return self._snapshot
 
@@ -539,6 +553,25 @@ class UnifiedKeyPool:
         ]
         return groups
 
+    def _resolve_key_health_path(
+        self,
+        *,
+        read_registry: bool,
+        env_override: dict[str, str] | None,
+        env_map: dict[str, str],
+        key_health_path: str | Path | None,
+    ) -> Path | None:
+        if key_health_path is not None:
+            self._explicit_key_health_path = Path(key_health_path)
+            return self._explicit_key_health_path
+        if self._explicit_key_health_path is not None:
+            return self._explicit_key_health_path
+        if env_override is not None:
+            return default_key_health_path(env_override) if KEY_HEALTH_PATH_ENV in env_override else None
+        if read_registry:
+            return default_key_health_path(env_map)
+        return None
+
     def reload(
         self,
         *,
@@ -561,18 +594,12 @@ class UnifiedKeyPool:
             or DEFAULT_GCP_PROJECT_NAME
         )
         new_groups = self._build_groups(env_map, gcp_id, include_auxiliary=read_registry and env_override is None)
-
-        if key_health_path is not None:
-            self._explicit_key_health_path = Path(key_health_path)
-            resolved_kh: Path | None = self._explicit_key_health_path
-        elif self._explicit_key_health_path is not None:
-            resolved_kh = self._explicit_key_health_path
-        elif env_override is not None:
-            resolved_kh = default_key_health_path(env_override) if KEY_HEALTH_PATH_ENV in env_override else None
-        elif read_registry:
-            resolved_kh = default_key_health_path(env_map)
-        else:
-            resolved_kh = None
+        resolved_kh = self._resolve_key_health_path(
+            read_registry=read_registry,
+            env_override=env_override,
+            env_map=env_map,
+            key_health_path=key_health_path,
+        )
 
         by_sha8: dict[str, list[KeyRecord]] = {}
         for recs in new_groups.values():
@@ -659,6 +686,41 @@ class UnifiedKeyPool:
                 1 for r in self._groups.get(group, ()) if self._is_record_available(r, now, wall_now, model, snap)
             )
 
+    def _select_from_available(
+        self,
+        g: str,
+        avail: list[KeyRecord],
+        recs: list[KeyRecord] | tuple[()],
+        *,
+        now: float,
+        wall_now: float,
+        model: str | None,
+        snap: _KeyHealthSnapshot,
+        adaptive: bool,
+        prefer_key: str | None,
+        prefer_sha: str,
+    ) -> KeyRecord:
+        if prefer_key:
+            # Chave fixa do pulso (KV cache): aceita sha8 mascarado ou chave crua,
+            # sem girar o cursor e sem expor segredo.
+            for rec in avail:
+                if rec.sha8 == prefer_key or rec.sha8 == prefer_sha:
+                    return rec
+        cur = self._cursors.get(g, 0) % len(avail)
+        if adaptive:
+            rotated = sorted(
+                ((i, avail[(cur + i) % len(avail)]) for i in range(len(avail))),
+                key=lambda it: (
+                    -round(self._effective_health_score(it[1], now, wall_now, model, snap), 3),
+                    it[0],
+                ),
+            )
+            chosen = rotated[0][1]
+        else:
+            chosen = avail[cur]
+        self._cursors[g] = (cur + 1) % max(1, len(recs))
+        return chosen
+
     def acquire(
         self,
         group: str,
@@ -677,26 +739,18 @@ class UnifiedKeyPool:
                 avail = [r for r in recs if self._is_record_available(r, now, wall_now, model, snap)]
                 if not avail:
                     continue
-                if prefer_key:
-                    # Chave fixa do pulso (KV cache): aceita sha8 mascarado ou chave crua,
-                    # sem girar o cursor e sem expor segredo.
-                    for rec in avail:
-                        if rec.sha8 == prefer_key or rec.sha8 == prefer_sha:
-                            return rec
-                cur = self._cursors.get(g, 0) % len(avail)
-                if adaptive:
-                    rotated = sorted(
-                        ((i, avail[(cur + i) % len(avail)]) for i in range(len(avail))),
-                        key=lambda it: (
-                            -round(self._effective_health_score(it[1], now, wall_now, model, snap), 3),
-                            it[0],
-                        ),
-                    )
-                    chosen = rotated[0][1]
-                else:
-                    chosen = avail[cur]
-                self._cursors[g] = (cur + 1) % max(1, len(recs))
-                return chosen
+                return self._select_from_available(
+                    g,
+                    avail,
+                    recs,
+                    now=now,
+                    wall_now=wall_now,
+                    model=model,
+                    snap=snap,
+                    adaptive=adaptive,
+                    prefer_key=prefer_key,
+                    prefer_sha=prefer_sha,
+                )
         return None
 
     def mark_success(self, key: str, *, latency_ms: float | None = None, model: str | None = None) -> None:
@@ -733,11 +787,12 @@ class UnifiedKeyPool:
                 if project_scope and rec.project_id and status_code in (402, 429):
                     affected.add(rec.project_id)
         for pid in affected:
-            cooldown = (
-                DEFAULT_COOLDOWN_402_S
-                if status_code == 402
-                else (retry_after_s if retry_after_s > 0 else DEFAULT_COOLDOWN_429_S)
-            )
+            if status_code == 402:
+                cooldown = DEFAULT_COOLDOWN_402_S
+            elif retry_after_s > 0:
+                cooldown = retry_after_s
+            else:
+                cooldown = DEFAULT_COOLDOWN_429_S
             self.mark_project_cooldown(pid, cooldown_s=cooldown, model=model)
 
     def telemetry(self, group: str | None = None, *, model: str | None = None) -> list[dict[str, Any]]:

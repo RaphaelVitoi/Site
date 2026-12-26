@@ -634,6 +634,49 @@ def _try_ollama_local(
         return None
 
 
+def _invoke_edge_proxy_http(
+    model: str,
+    prompt: str,
+    system: str,
+    json_mode: bool,
+    timeout: float,
+    auth_token: str,
+    meta_base: dict[str, Any],
+) -> tuple[str, dict[str, Any]] | None:
+    payload: dict[str, Any] = {
+        "prompt": prompt,
+        "system_prompt": system,
+        "model": model,
+        "max_tokens": 2048,
+    }
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
+    inicio = time.perf_counter()
+    try:
+        status, raw = _loopback_http(
+            "POST",
+            f"{_gemma_proxy_base()}/generate",
+            body=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": _CONTENT_TYPE_JSON, "X-Vitoi-Auth": auth_token},
+            timeout=timeout,
+        )
+        if status != 200:
+            raise RuntimeError(f"HTTP {status} do proxy :17043")
+        text = raw.decode("utf-8")
+        if text.strip():
+            meta = {
+                **meta_base,
+                "engine": "gemma-edge-proxy",
+                "model": model,
+                "latency_ms": round((time.perf_counter() - inicio) * 1000.0, 1),
+                "fallback_used": False,
+            }
+            return text, meta
+    except Exception as e:  # pylint: disable=broad-except
+        logger.warning("[system2] edge proxy :17043 falhou para %s: %s", model, e)
+    return None
+
+
 def _try_edge_proxy_local(
     model: str,
     prompt: str,
@@ -645,37 +688,9 @@ def _try_edge_proxy_local(
     """Caminho tier ``edge``: Gemma Edge Proxy (:17043) -> Ollama local."""
     auth_token = os.environ.get("API_SECRET_TOKEN") or os.environ.get("VITOI_AUTH_TOKEN")
     if auth_token and _ollama_model_fits_ram(model) and edge_proxy_online():
-        payload: dict[str, Any] = {
-            "prompt": prompt,
-            "system_prompt": system,
-            "model": model,
-            "max_tokens": 2048,
-        }
-        if json_mode:
-            payload["response_format"] = {"type": "json_object"}
-        inicio = time.perf_counter()
-        try:
-            status, raw = _loopback_http(
-                "POST",
-                f"{_gemma_proxy_base()}/generate",
-                body=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": _CONTENT_TYPE_JSON, "X-Vitoi-Auth": auth_token},
-                timeout=timeout,
-            )
-            text = raw.decode("utf-8") if status == 200 else ""
-            if status != 200:
-                raise RuntimeError(f"HTTP {status} do proxy :17043")
-            if text.strip():
-                meta = {
-                    **meta_base,
-                    "engine": "gemma-edge-proxy",
-                    "model": model,
-                    "latency_ms": round((time.perf_counter() - inicio) * 1000.0, 1),
-                    "fallback_used": False,
-                }
-                return text, meta
-        except Exception as e:  # pylint: disable=broad-except
-            logger.warning("[system2] edge proxy :17043 falhou para %s: %s", model, e)
+        proxied = _invoke_edge_proxy_http(model, prompt, system, json_mode, timeout, auth_token, meta_base)
+        if proxied is not None:
+            return proxied
     direct = _try_ollama_local(model, prompt, system, json_mode, timeout, meta_base)
     if direct is not None:
         return direct

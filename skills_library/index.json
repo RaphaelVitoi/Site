@@ -242,7 +242,7 @@
       "cookbooks": [
         "pmev-model-verification"
       ],
-      "token_estimate": 760
+      "token_estimate": 735
     },
     "poker-pmev-knowledge-engine": {
       "domain": "pmev-and-quant",
@@ -263,7 +263,7 @@
       "cookbooks": [
         "pmev-model-verification"
       ],
-      "token_estimate": 958
+      "token_estimate": 953
     },
     "timesfm-forecasting": {
       "domain": "pmev-and-quant",
@@ -284,7 +284,7 @@
       "cookbooks": [
         "data-timeseries-forecast"
       ],
-      "token_estimate": 2259
+      "token_estimate": 333
     },
     "montecarlo-integrado": {
       "domain": "data-and-knowledge",
@@ -307,7 +307,7 @@
       "cookbooks": [
         "data-timeseries-forecast"
       ],
-      "token_estimate": 2214
+      "token_estimate": 563
     },
     "key-pool-audit": {
       "domain": "runtime-and-credentials",
@@ -338,7 +338,7 @@
       "cookbooks": [
         "credential-pool-harmonization"
       ],
-      "token_estimate": 590
+      "token_estimate": 576
     },
     "sota-server-lifecycle-warmup": {
       "domain": "runtime-and-credentials",
@@ -362,7 +362,7 @@
       "cookbooks": [
         "credential-pool-harmonization"
       ],
-      "token_estimate": 489
+      "token_estimate": 655
     },
     "sota-engineering-lifecycle": {
       "domain": "engineering-and-quality",
@@ -385,7 +385,7 @@
       "cookbooks": [
         "sota-release-quality-gate"
       ],
-      "token_estimate": 1630
+      "token_estimate": 404
     },
     "chrome-devtools-agent-sota": {
       "domain": "browser-and-ui-design",
@@ -409,7 +409,7 @@
       "cookbooks": [
         "ui-design-to-cwv-verification"
       ],
-      "token_estimate": 3058
+      "token_estimate": 970
     },
     "computer-use-local": {
       "domain": "browser-and-ui-design",
@@ -430,7 +430,7 @@
       "cookbooks": [
         "ui-design-to-cwv-verification"
       ],
-      "token_estimate": 1094
+      "token_estimate": 577
     },
     "google-stitch-design": {
       "domain": "browser-and-ui-design",
@@ -453,7 +453,7 @@
       "cookbooks": [
         "ui-design-to-cwv-verification"
       ],
-      "token_estimate": 2644
+      "token_estimate": 1100
     },
     "data-analyst-sota": {
       "domain": "data-and-knowledge",
@@ -471,22 +471,7 @@
         "tabela": 4,
         "query": 4,
         "metricas": 4,
-        "pandas": 4
-      },
-      "explicit_aliases": [
-        "data-analyst-sota"
-      ],
-      "cookbooks": [
-        "data-timeseries-forecast"
-      ],
-      "token_estimate": 1148
-    },
-    "mcp-toolbox-database": {
-      "domain": "data-and-knowledge",
-      "scope": "local",
-      "source_path": ".agents/skills/mcp-toolbox-database/SKILL.md",
-      "summary": "Configure tools.yaml and run SQLite/Postgres/BigQuery queries via Google Cloud MCP Toolbox for Databases.",
-      "keywords": {
+        "pandas": 4,
         "mcp toolbox": 5,
         "toolbox": 4,
         "tools.yaml": 5,
@@ -498,12 +483,13 @@
         "discovery_tree": 5
       },
       "explicit_aliases": [
+        "data-analyst-sota",
         "mcp-toolbox-database"
       ],
       "cookbooks": [
         "data-timeseries-forecast"
       ],
-      "token_estimate": 1107
+      "token_estimate": 770
     },
     "exa-search-engine": {
       "domain": "data-and-knowledge",
@@ -523,7 +509,7 @@
       "cookbooks": [
         "data-timeseries-forecast"
       ],
-      "token_estimate": 1716
+      "token_estimate": 646
     },
     "sota-delegation": {
       "domain": "governance-and-handoff",
@@ -550,7 +536,7 @@
       "cookbooks": [
         "session-closure-handoff"
       ],
-      "token_estimate": 6865
+      "token_estimate": 1543
     },
     "sota-session-closure": {
       "domain": "governance-and-handoff",
@@ -575,7 +561,7 @@
       "cookbooks": [
         "session-closure-handoff"
       ],
-      "token_estimate": 4500
+      "token_estimate": 1180
     }
   },
   "harness_skills": {
@@ -635,7 +621,7 @@
         "ruff",
         "pyright"
       ],
-      "token_estimate": 604
+      "token_estimate": 607
     },
     "credential-pool-harmonization": {
       "domain": "runtime-and-credentials",
@@ -685,7 +671,6 @@
       "summary": "Read-only SQL data extraction and TimesFM 2.5 zero-shot forecasting.",
       "skills": [
         "data-analyst-sota",
-        "mcp-toolbox-database",
         "timesfm-forecasting"
       ],
       "keywords": [
@@ -698,7 +683,7 @@
         "forecast",
         "analytics"
       ],
-      "token_estimate": 596
+      "token_estimate": 590
     },
     "session-closure-handoff": {
       "domain": "governance-and-handoff",
@@ -715,14 +700,14 @@
         "closure",
         "encerramento"
       ],
-      "token_estimate": 561
+      "token_estimate": 553
     }
   },
   "stats": {
-    "local_skill_count": 15,
+    "local_skill_count": 14,
     "harness_skill_count": 3,
     "domain_count": 6,
     "cookbook_count": 6,
-    "full_library_tokens": 36255
+    "full_library_tokens": 16157
   }
 }
