@@ -110,9 +110,14 @@ def test_cooldown_evita_respawn_em_loop():
 
 
 def test_get_health_tenta_autostart_e_retenta(monkeypatch: pytest.MonkeyPatch):
-    """OFFLINE na 1ª sonda → ensure sobe o serviço → 2ª sonda ONLINE."""
+    """OFFLINE na 1ª sonda → ensure sobe o serviço → 2ª sonda ONLINE.
+
+    Fluxo com token: sem token o get_health sonda so /v1/health (ver
+    test_chrysalis_bridge); com token, /v1/apps e o caminho de contagem real.
+    """
     from engine.chrysalis_bridge import ChrysalisApp, ChrysalisClient
 
+    monkeypatch.setenv("CHRYSALIS_API_TOKEN", "token-de-teste")
     calls = {"ensure": 0}
 
     def fake_ensure(base_url: str) -> dict:

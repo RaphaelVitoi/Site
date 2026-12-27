@@ -22,7 +22,7 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from scripts.ops import record_gate as rg  # noqa: E402
-from scripts.ops.orca_rl import _locked_append  # noqa: E402
+from scripts.ops.orca_rl import locked_append  # noqa: E402
 from scripts.ops.record_index import resolvedores_de_ambiente  # noqa: E402
 
 MAX_SHARD_BYTES = 3_500_000
@@ -157,7 +157,7 @@ def compactar(*, aplicar: bool = False) -> dict[str, int]:
     if aplicar and alteracoes:
         payload = "".join(linhas_ledger)
         ledger_path = _resolve_target_shard(RAIZ, len(payload.encode("utf-8")))
-        _locked_append(ledger_path, payload)
+        locked_append(ledger_path, payload)
         for path, novo_txt in alteracoes:
             path.write_text(novo_txt, encoding="utf-8", newline="")
 

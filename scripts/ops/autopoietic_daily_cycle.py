@@ -28,6 +28,12 @@ ORCA_RL_MIN_VALID_N: Final[int] = 10
 # Lavra manual (`stamp_unavailable`) fica fora do denominador: sem selo de
 # despacho nunca houve duracao a medir, e conta-la como nula travaria a promocao
 # por eventos que jamais poderiam ser medidos.
+# Legado pre-B2 (actual nulo SEM motivo declarado, anterior a primeira linha
+# que declara `actual_unknown_reason`) tambem fica fora pelo mesmo principio:
+# o campo nem existia quando essas linhas foram lavradas, e o recorder atual
+# rejeita linha sem actual_s nem motivo. Linha pos-B2 sem motivo segue no
+# denominador como falha. O legado sai da janela mas continua visivel no
+# relatorio (`legado_sem_motivo`), nunca apagado.
 ORCA_RL_JANELA_RECENTE: Final[int] = 20
 _TCB_INJECTION_RE: Final[re.Pattern[str]] = re.compile(
     r"(?i)(ignore\s+(all\s+)?previous\s+instructions|--no-verify|SKIP_CWV_GATE=1"
@@ -140,6 +146,32 @@ def _is_lavra_manual(rec: dict[str, Any]) -> bool:
     return rec.get("actual_s") is None and rec.get("actual_unknown_reason") == "stamp_unavailable"
 
 
+def _first_b2_sequence(registros: list[dict[str, Any]]) -> int | None:
+    """Sequence da primeira linha que ja declarava `actual_unknown_reason` (era B2)."""
+    seqs = [
+        rec["sequence"]
+        for rec in registros
+        if rec.get("actual_unknown_reason") and isinstance(rec.get("sequence"), int)
+    ]
+    return min(seqs) if seqs else None
+
+
+def _is_legado_sem_motivo(rec: dict[str, Any], first_b2_seq: int | None) -> bool:
+    """Legado pre-B2: actual nulo sem motivo, anterior a era em que declarar era possivel.
+
+    Sem `sequence` numerica nao ha como datar a linha na era pre-B2: ela segue
+    no denominador (conservador) -- linha sintetica ou importada sem era
+    declarada nao ganha exclusao de graca.
+    """
+    return (
+        first_b2_seq is not None
+        and rec.get("actual_s") is None
+        and rec.get("actual_unknown_reason") is None
+        and isinstance(rec.get("sequence"), int)
+        and rec["sequence"] < first_b2_seq
+    )
+
+
 def _evaluate_orca_rl_ledger(root: Path, reasons: list[str]) -> dict[str, Any]:
     ledger_path = root / "data" / "orca_rl_ledger.jsonl"
     rl_stats: dict[str, Any] = {
@@ -159,10 +191,14 @@ def _evaluate_orca_rl_ledger(root: Path, reasons: list[str]) -> dict[str, Any]:
     registros = [rec for rec in (_rl_record(line) for line in linhas) if rec is not None]
     # A janela conta DESPACHOS, nao eventos: uma rajada de lavras manuais nao
     # pode empurrar para fora os despachos que o portao precisa julgar.
-    janela = [rec for rec in registros if not _is_lavra_manual(rec)][-ORCA_RL_JANELA_RECENTE:]
+    first_b2_seq = _first_b2_sequence(registros)
+    janela = [rec for rec in registros if not _is_lavra_manual(rec) and not _is_legado_sem_motivo(rec, first_b2_seq)][
+        -ORCA_RL_JANELA_RECENTE:
+    ]
     medidos = len(janela)
     valid = sum(1 for rec in janela if rec.get("actual_s") is not None)
     lavra_manual = sum(1 for rec in registros[-ORCA_RL_JANELA_RECENTE:] if _is_lavra_manual(rec))
+    legado_sem_motivo = sum(1 for rec in registros if _is_legado_sem_motivo(rec, first_b2_seq))
     null_rate = round((medidos - valid) / medidos, 4) if medidos > 0 else None
     # Um bot sem evento ha dias nao aparece na janela global: o recorte por bot
     # nomeia quem alimenta e quem nao alimenta o sinal de calibracao.
@@ -182,6 +218,8 @@ def _evaluate_orca_rl_ledger(root: Path, reasons: list[str]) -> dict[str, Any]:
             "null_rate": null_rate,
             "medidos": medidos,
             "lavra_manual": lavra_manual,
+            "legado_sem_motivo": legado_sem_motivo,
+            "pre_b2_ate_seq": first_b2_seq,
             "por_bot": dict(sorted(por_bot.items())),
             "ledger_total": len(linhas),
             "ledger_valid": _count_valid_rl_records(linhas),

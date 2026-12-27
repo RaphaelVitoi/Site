@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
+import logging
 from unittest.mock import MagicMock, patch
 import urllib.error
+
+import pytest
 
 from engine.chrysalis_bridge import (
     AgentMode,
@@ -219,6 +223,77 @@ def test_sem_token_nao_envia_authorization(monkeypatch) -> None:
     with patch("engine.chrysalis_bridge.urllib.request.urlopen", side_effect=fake_urlopen):
         client.list_apps()
     assert "Authorization" not in captured
+
+
+def test_get_health_sem_token_nao_chama_apps_e_vai_direto_ao_health(monkeypatch, caplog) -> None:
+    """Sem token, /v1/apps e 401 certo: o poll nao paga chamadas condenadas nem tracebacks."""
+    monkeypatch.delenv("CHRYSALIS_API_TOKEN", raising=False)
+    client = ChrysalisClient(base_url="http://127.0.0.1:8788")
+    client._api_token = ""
+    urls: list[str] = []
+
+    def fake_urlopen(req, timeout=None):
+        urls.append(req.full_url)
+        if req.full_url.endswith("/v1/apps"):
+            raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", {}, io.BytesIO(b'{"error":"unauthorized"}'))
+        return _resp(json.dumps({"ok": True}).encode())
+
+    with (
+        patch("engine.chrysalis_bridge.urllib.request.urlopen", side_effect=fake_urlopen),
+        caplog.at_level(logging.WARNING, logger="engine.chrysalis_bridge"),
+    ):
+        health = client.get_health()
+    assert urls == ["http://127.0.0.1:8788/v1/health"]
+    assert health.status == "ONLINE"
+    assert health.apps_count == 0
+    assert health.fallback_used is True
+    assert "requer autenticacao" in health.reason
+    assert [r for r in caplog.records if r.levelno >= logging.ERROR] == []
+
+
+def test_get_health_sem_token_fora_do_ar_tenta_ensure_uma_vez(monkeypatch) -> None:
+    """Servico fora do ar sem token: sonda publica, um ensure, nova sonda -- sem /v1/apps."""
+    monkeypatch.delenv("CHRYSALIS_API_TOKEN", raising=False)
+    ensure_calls: list[str] = []
+    monkeypatch.setattr(
+        "engine.chrysalis_lifecycle.ensure_chrysalis_service",
+        lambda base_url: ensure_calls.append(base_url) or {"status": "ONLINE", "reason": "started"},
+    )
+    client = ChrysalisClient(base_url="http://127.0.0.1:8788")
+    client._api_token = ""
+    urls: list[str] = []
+
+    def fake_urlopen(req, timeout=None):
+        urls.append(req.full_url)
+        if len(urls) == 1:
+            raise urllib.error.URLError("refused")
+        return _resp(json.dumps({"ok": True}).encode())
+
+    with patch("engine.chrysalis_bridge.urllib.request.urlopen", side_effect=fake_urlopen):
+        health = client.get_health()
+    assert health.status == "ONLINE"
+    assert ensure_calls == ["http://127.0.0.1:8788"]
+    assert urls == ["http://127.0.0.1:8788/v1/health"] * 2
+
+
+def test_401_com_token_loga_warning_sem_traceback(monkeypatch, caplog) -> None:
+    """401 segue levantando RuntimeError, mas como warning -- nao exception com traceback."""
+    monkeypatch.setenv("CHRYSALIS_API_TOKEN", "segredo-de-teste")
+    client = ChrysalisClient(base_url="http://127.0.0.1:8788")
+
+    def fake_urlopen(req, timeout=None):
+        raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", {}, io.BytesIO(b'{"error":"unauthorized"}'))
+
+    with (
+        patch("engine.chrysalis_bridge.urllib.request.urlopen", side_effect=fake_urlopen),
+        caplog.at_level(logging.WARNING, logger="engine.chrysalis_bridge"),
+        pytest.raises(RuntimeError, match="401"),
+    ):
+        client.list_apps()
+    erros_401 = [r for r in caplog.records if "401" in r.getMessage()]
+    assert len(erros_401) == 1
+    assert erros_401[0].levelno == logging.WARNING
+    assert erros_401[0].exc_info is None
 
 
 def test_delegate_readonly_returns_plan_enforced() -> None:

@@ -698,7 +698,13 @@ def _lavrar_rl_do_despacho(
     Falha de telemetria nunca derruba o despacho.
     """
     try:
-        if any(evento.get("request_id") == request_id for evento in orca_rl.load_rl_events(ledger_path)):
+        # Guarda por (bot, request_id), a mesma da lavra: o mesmo request_id
+        # despachado a bots diferentes e hop legitimo e nao pode ser suprimido.
+        canonical = orca_rl.normalize_bot_name(recipient)
+        if any(
+            evento.get("request_id") == request_id and evento.get("bot") == canonical
+            for evento in orca_rl.load_rl_events(ledger_path)
+        ):
             return None
         contrato = parsed_response or {}
         verdict = str(contrato.get("verdict") or "") if not validation_errors else ""
@@ -1571,6 +1577,11 @@ def chat_send_to_bot(
 ) -> dict[str, Any]:
     """Envia despacho estruturado diretamente para o chat do bot (zero-PTY, `orca agent send/wait/read`)."""
     req = request or DispatchRequest()
+    # Mesma recusa antecipada do dispatch_to_bot: eta invalido nao pode chegar ao selo.
+    erro_eta = _eta_invalido(req.eta_s)
+    if erro_eta:
+        raise ValueError(erro_eta)
+    t0 = time.monotonic()
     wt_resolved = Path(req.worktree_path or REPO_ROOT).resolve()
     resolved_owner = req.write_owner or f"{req.origin_conductor}:{recipient}"
     envelope = build_dispatch_envelope(
@@ -1610,6 +1621,7 @@ def chat_send_to_bot(
             "lease_check": lock,
             "body": body,
         }
+    lease_acquired = False
     if not envelope["read_only"]:
         acquire_worktree_lease(
             wt_resolved,
@@ -1617,6 +1629,12 @@ def chat_send_to_bot(
             request_id=envelope["request_id"],
             leases_path=req.leases_path,
         )
+        lease_acquired = True
+
+    # Selo de telemetria como no dispatch_to_bot: sem ele o fechamento manual
+    # so tinha `stamp_unavailable` e o actual_s nunca era medido neste caminho.
+    with contextlib.suppress(OSError):
+        orca_rl.register_dispatch_stamp(envelope["request_id"], eta_s=req.eta_s)
 
     send_args = ["agent", "send", resolved_sid, body]
     if req.steer_now:
@@ -1626,22 +1644,45 @@ def chat_send_to_bot(
     if req.retry_request_id:
         send_args.extend(["--retry-request", req.retry_request_id])
     send_args.append("--json")
-    send_res = _run_orca(send_args)
-    send_result = send_res.get("result", {})
-    send_request_id = send_result.get("requestId") or send_res.get("id")
+    try:
+        send_res = _run_orca(send_args)
+        send_result = send_res.get("result", {})
+        send_request_id = send_result.get("requestId") or send_res.get("id")
 
-    wait_result: dict[str, Any] | None = None
-    reply_text: str | None = None
-    parsed_response: dict[str, Any] | None = None
-    validation_errors: list[str] = []
-    if req.wait_seconds > 0 and send_request_id:
-        wait_result, reply_text, parsed_response, validation_errors = _wait_and_read_chat(
-            resolved_sid,
-            str(send_request_id),
-            envelope["request_id"],
-            int(req.wait_seconds),
-            read_limit=5,
-        )
+        wait_result: dict[str, Any] | None = None
+        reply_text: str | None = None
+        parsed_response: dict[str, Any] | None = None
+        validation_errors: list[str] = []
+        if req.wait_seconds > 0 and send_request_id:
+            wait_result, reply_text, parsed_response, validation_errors = _wait_and_read_chat(
+                resolved_sid,
+                str(send_request_id),
+                envelope["request_id"],
+                int(req.wait_seconds),
+                read_limit=5,
+            )
+        if reply_text is not None:
+            # Hop medido no fecho, como no dispatch_to_bot; sem reply, o selo fica
+            # para o rl-record posterior derivar o actual_s do despacho.
+            _lavrar_rl_do_despacho(
+                recipient=recipient,
+                request_id=envelope["request_id"],
+                tier=tier,
+                origin_conductor=req.origin_conductor,
+                eta_s=req.eta_s,
+                actual_s=round(time.monotonic() - t0, 2),
+                parsed_response=parsed_response,
+                validation_errors=validation_errors,
+            )
+    except Exception:
+        # Falha de transporte/espera nao pode deixar a worktree bloqueada ate o TTL.
+        if lease_acquired:
+            _release_dispatch_lease(wt_resolved, resolved_owner, envelope["request_id"], req.leases_path)
+        raise
+    if lease_acquired and req.wait_seconds > 0:
+        # Fecho sincrono devolve o lease como no dispatch_to_bot; com wait=0
+        # (fire-and-forget) o lease fica com quem aguarda/fechara (fanout).
+        _release_dispatch_lease(wt_resolved, resolved_owner, envelope["request_id"], req.leases_path)
 
     return {
         "ok": bool(send_request_id) and (reply_text is None or not validation_errors),
@@ -1689,6 +1730,7 @@ def chat_fanout(
                     constraints=item.get("constraints"),
                     session_id=item.get("session_id"),
                     leases_path=leases_path,
+                    eta_s=item.get("eta_s"),
                 ),
             )
             in_flight.append((item, t_start, sent))
@@ -1711,6 +1753,27 @@ def chat_fanout(
                     rem,
                     read_limit=6,
                 )
+            if reply_text is not None:
+                # O fanout e o fecho deste caminho: lavra com a duracao ja medida
+                # do envio, em vez de deixar o hop para uma lavra manual sem selo.
+                _lavrar_rl_do_despacho(
+                    recipient=item["recipient"],
+                    request_id=req_id,
+                    tier=item["tier"],
+                    origin_conductor=item.get("origin_conductor", "antigravity"),
+                    eta_s=item.get("eta_s"),
+                    actual_s=round(time.monotonic() - t_start, 2),
+                    parsed_response=parsed_response,
+                    validation_errors=validation_errors,
+                )
+            # O chat_send com wait=0 deixou o lease com o fanout; o fecho aqui
+            # o devolve (no-op seguro quando o hop nao adquiriu lease).
+            _release_dispatch_lease(
+                Path(item.get("worktree_path") or REPO_ROOT),
+                item.get("write_owner") or f"{item.get('origin_conductor', 'antigravity')}:{item['recipient']}",
+                req_id,
+                leases_path,
+            )
             results.append(
                 {
                     "ok": bool(send_req_id) and (reply_text is not None) and not validation_errors,
@@ -1927,7 +1990,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_disp.add_argument("--subject", required=True)
     p_disp.add_argument("--task", required=True)
     p_disp.add_argument("--worktree", type=Path, default=REPO_ROOT)
-    p_disp.add_argument("--origin", default="antigravity", choices=sorted(VALID_CONDUCTORS))
+    p_disp.add_argument("--origin", default="opencode", choices=sorted(VALID_CONDUCTORS))
     p_disp.add_argument("--type", dest="msg_type", choices=["question", "handoff"])
     p_disp.add_argument("--wait", type=float, default=0.0, help="Segundos aguardando reply")
     p_disp.add_argument(
@@ -1945,7 +2008,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_mb.add_argument("--tier", required=True, choices=sorted(VALID_TIERS))
     p_mb.add_argument("--subject", required=True)
     p_mb.add_argument("--task", required=True)
-    p_mb.add_argument("--origin", default="antigravity", choices=sorted(VALID_CONDUCTORS))
+    p_mb.add_argument("--origin", default="opencode", choices=sorted(VALID_CONDUCTORS))
     p_mb.add_argument("--hop", type=int, default=0)
     p_mb.add_argument("--max-hops", type=int)
     p_mb.add_argument("--worktree", type=Path, default=REPO_ROOT)
@@ -2006,7 +2069,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_cs.add_argument("--tier", required=True, choices=sorted(VALID_TIERS))
     p_cs.add_argument("--subject", required=True)
     p_cs.add_argument("--task", required=True)
-    p_cs.add_argument("--origin", default="antigravity", choices=sorted(VALID_CONDUCTORS))
+    p_cs.add_argument("--origin", default="opencode", choices=sorted(VALID_CONDUCTORS))
     p_cs.add_argument("--hop", type=int, default=0)
     p_cs.add_argument("--max-hops", type=int)
     p_cs.add_argument("--worktree", type=Path, default=REPO_ROOT)
@@ -2047,7 +2110,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_rl_rec.add_argument("--request-id", required=True)
     p_rl_rec.add_argument("--tier", required=True, choices=sorted(VALID_TIERS))
     p_rl_rec.add_argument("--verdict", required=True, choices=sorted(VALID_VERDICTS))
-    p_rl_rec.add_argument("--origin", default="antigravity")
+    p_rl_rec.add_argument("--origin", default="opencode")
     p_rl_rec.add_argument("--eta-s", type=float, default=None)
     p_rl_rec.add_argument(
         "--eta-source",
@@ -2065,7 +2128,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Usado quando nao ha actual_s medido; gravado no registro.",
     )
     p_rl_rec.add_argument("--evidence-count", type=int, default=1)
-    p_rl_rec.add_argument("--not-verified-declared", action="store_true", default=True)
+    p_rl_rec.add_argument("--not-verified-declared", action=argparse.BooleanOptionalAction, default=True)
     p_rl_rec.add_argument("--contract-valid", action=argparse.BooleanOptionalAction, default=True)
     p_rl_rec.add_argument("--devolutorio-present", action="store_true")
     p_rl_rec.add_argument("--deviation", default="")

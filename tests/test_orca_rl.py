@@ -468,3 +468,322 @@ def test_selo_rotaciona_mantendo_os_recentes(tmp_path: Path, monkeypatch: pytest
     assert len(linhas) <= orca_rl.DISPATCH_STAMPS_MAX_LINES + 1
     assert "req_4" in linhas[-1]
     assert "req_0" not in "\n".join(linhas)
+
+
+def test_load_tolera_linha_corrompida_e_quarentena_sem_reescrever(tmp_path: Path) -> None:
+    """Linha rasgada nao derruba os leitores; strict denuncia e a quarentena extrai o bruto."""
+    ledger = tmp_path / "rl.jsonl"
+    row = {"bot": "Argus", "request_id": "req_ok", "sequence": 0, "reward": 0.5}
+    ledger.write_text(
+        json.dumps(row)
+        + "\n"
+        + '{"quebrado": '
+        + "\n"
+        + json.dumps({**row, "request_id": "req_ok2", "sequence": 1})
+        + "\n",
+        encoding="utf-8",
+    )
+    events = orca_rl.load_rl_events(ledger)
+    assert [ev["request_id"] for ev in events] == ["req_ok", "req_ok2"]
+    with pytest.raises(ValueError, match="corrompida"):
+        orca_rl.load_rl_events(ledger, strict=True)
+
+    antes = ledger.read_text(encoding="utf-8")
+    quarentena = orca_rl.quarantine_corrupt_lines(ledger)
+    assert quarentena["corrupt_count"] == 1
+    assert quarentena["lines"] == [2]
+    bruto = Path(quarentena["quarantine_path"]).read_text(encoding="utf-8")
+    assert json.loads(bruto.splitlines()[0])["raw"] == '{"quebrado": '
+    assert ledger.read_text(encoding="utf-8") == antes  # append-only: ledger nunca reescrito
+
+    summary = orca_rl.summarize_rl_profiles(ledger)
+    assert summary["total_events"] == 2
+    assert summary["corrupt_lines"] == 1
+
+
+def test_record_idempotente_por_bot_e_request_com_recorded_at(tmp_path: Path) -> None:
+    """Repetir o fechamento nao duplica; mesmo request em outro bot e hop legitimo."""
+    ledger = tmp_path / "rl.jsonl"
+
+    def _sig(bot: str) -> orca_rl.RLSignalInput:
+        return orca_rl.RLSignalInput(
+            bot=bot,
+            request_id="req_dup0000001",
+            tier="L1",
+            verdict="pass",
+            actual_s=10.0,
+            timestamp="2026-12-27T00:00:00+00:00",
+        )
+
+    first = orca_rl.record_rl_event(_sig("Argus"), ledger_path=ledger)
+    assert first["sequence"] == 0
+    assert first["recorded_at"]  # instante do append, nao o timestamp do chamador
+
+    again = orca_rl.record_rl_event(_sig("Argus"), ledger_path=ledger)
+    assert again["duplicate"] is True
+    assert again["sequence"] == 0
+
+    other_bot = orca_rl.record_rl_event(_sig("Virtus"), ledger_path=ledger)
+    assert "duplicate" not in other_bot
+    assert other_bot["sequence"] == 1
+
+    persisted = orca_rl.load_rl_events(ledger)
+    assert len(persisted) == 2
+    assert all("duplicate" not in row for row in persisted)
+
+
+def test_record_concorrente_atribui_sequences_unicas(tmp_path: Path) -> None:
+    """Sequence dentro do lock: N fechamentos concorrentes, N sequences distintas."""
+    from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+
+    ledger = tmp_path / "rl.jsonl"
+
+    def _record(indice: int) -> dict[str, object]:
+        return orca_rl.record_rl_event(
+            orca_rl.RLSignalInput(
+                bot="Argus",
+                request_id=f"req_conc{indice:08x}",
+                tier="L1",
+                verdict="pass",
+                actual_s=1.0,
+            ),
+            ledger_path=ledger,
+        )
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        recorded = list(pool.map(_record, range(16)))
+    assert sorted(row["sequence"] for row in recorded) == list(range(16))
+    assert len(orca_rl.load_rl_events(ledger)) == 16
+
+
+def test_cli_origin_default_opencode_e_flag_not_verified_bipolar() -> None:
+    parser = orca_bridge._build_parser()
+    base = ["rl-record", "--bot", "Fio", "--request-id", "req_cli0000001", "--tier", "L1", "--verdict", "pass"]
+    assert parser.parse_args(base).origin == "opencode"
+    assert parser.parse_args(base).not_verified_declared is True
+    assert parser.parse_args([*base, "--no-not-verified-declared"]).not_verified_declared is False
+    dispatch = parser.parse_args(
+        ["dispatch", "--to", "bot:Fio", "--tier", "L1", "--subject", "s", "--task", "tarefa de teste"]
+    )
+    assert dispatch.origin == "opencode"
+
+
+def test_cli_rl_record_sem_declarar_not_verified_nao_ganha_bonus(tmp_path: Path) -> None:
+    """`--no-not-verified-declared` rebaixa evidence_rigor: o bonus deixa de ser incondicional."""
+    ledger = tmp_path / "cli_rl.jsonl"
+    script = SITE_ROOT / "scripts" / "ops" / "orca_bridge.py"
+
+    def _run(extra: list[str]) -> dict[str, object]:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "rl-record",
+                "--bot",
+                "Fio",
+                "--request-id",
+                "req_cli0000002",
+                "--tier",
+                "L1",
+                "--verdict",
+                "pass",
+                "--evidence-count",
+                "2",
+                "--actual-s",
+                "10",
+                "--ledger",
+                str(ledger),
+                "--json",
+                *extra,
+            ],
+            cwd=str(SITE_ROOT),
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+        return json.loads(ledger.read_text(encoding="utf-8").splitlines()[-1])
+
+    sem_bonus = _run(["--no-not-verified-declared"])
+    assert sem_bonus["not_verified_declared"] is False
+    assert sem_bonus["dimensions"]["evidence_rigor"] == pytest.approx(0.4)  # 0.7 base - 0.3 sem declaracao
+
+
+def test_lavra_respeita_request_repetido_apenas_no_mesmo_bot(tmp_path: Path) -> None:
+    """Guarda da lavra por (bot, request_id): outro bot com o mesmo id nao e suprimido."""
+    ledger = tmp_path / "rl.jsonl"
+    parsed = {"verdict": "pass", "evidence": ["a"], "devolutorio": {"aprendizado": "x"}}
+
+    def _lavrar(recipient: str) -> dict[str, object] | None:
+        return orca_bridge._lavrar_rl_do_despacho(
+            recipient=recipient,
+            request_id="req_hop0000001",
+            tier="L1",
+            origin_conductor="opencode",
+            eta_s=None,
+            actual_s=5.0,
+            parsed_response=parsed,
+            validation_errors=[],
+            ledger_path=ledger,
+        )
+
+    assert _lavrar("bot:Virtus") is not None
+    assert _lavrar("bot:Argus") is not None  # mesmo request_id, hop de outro bot
+    assert _lavrar("bot:Virtus") is None  # repeticao no mesmo bot: idempotente
+    assert len(orca_rl.load_rl_events(ledger)) == 2
+
+
+def test_chat_send_sela_e_lavra_o_hop_com_actual_medido(monkeypatch: pytest.MonkeyPatch) -> None:
+    """O caminho de chat era o celeiro de `stamp_unavailable`: agora sela e lavra como o dispatch."""
+    selos: list[tuple[object, ...]] = []
+    lavras: list[dict[str, object]] = []
+    monkeypatch.setattr(orca_bridge, "check_worktree_write_lock", lambda *_a, **_k: {"allowed": True, "reason": ""})
+    monkeypatch.setattr(orca_rl, "register_dispatch_stamp", lambda *a, **k: selos.append((*a, *k.items())))
+    monkeypatch.setattr(orca_bridge, "_run_orca", lambda *_a, **_k: {"result": {"requestId": "send_1"}})
+    monkeypatch.setattr(
+        orca_bridge,
+        "_wait_and_read_chat",
+        lambda *_a, **_k: ({}, "reply", {"verdict": "pass", "evidence": ["a", "b"]}, []),
+    )
+
+    def _lavrar(**kwargs: object) -> dict[str, object]:
+        lavras.append(kwargs)
+        return {}
+
+    monkeypatch.setattr(orca_bridge, "_lavrar_rl_do_despacho", _lavrar)
+
+    result = orca_bridge.chat_send_to_bot(
+        "bot:Fio",
+        "L1",
+        "assunto de teste",
+        "tarefa de teste do despacho",
+        orca_bridge.DispatchRequest(
+            origin_conductor="opencode",
+            eta_s=60.0,
+            wait_seconds=5,
+            session_id="orca_session_id:test",
+        ),
+    )
+    assert result["ok"] is True
+    assert len(selos) == 1
+    assert lavras
+    assert lavras[0]["eta_s"] == 60.0
+    assert lavras[0]["origin_conductor"] == "opencode"
+    assert isinstance(lavras[0]["actual_s"], float)
+    assert lavras[0]["actual_s"] >= 0.0
+
+
+def test_chat_send_recusa_eta_invalido_antes_da_trava(monkeypatch: pytest.MonkeyPatch) -> None:
+    def _proibido(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("trava executada antes da validacao de eta_s")
+
+    monkeypatch.setattr(orca_bridge, "check_worktree_write_lock", _proibido)
+    with pytest.raises(ValueError, match="eta-s"):
+        orca_bridge.chat_send_to_bot(
+            "bot:Fio",
+            "L1",
+            "assunto de teste",
+            "tarefa de teste do despacho",
+            orca_bridge.DispatchRequest(eta_s=float("nan")),
+        )
+
+
+def _mock_chat_send(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[object]]:
+    captured: dict[str, list[object]] = {"release": [], "acquire": []}
+    monkeypatch.setattr(orca_bridge, "check_worktree_write_lock", lambda *_a, **_k: {"allowed": True, "reason": ""})
+    monkeypatch.setattr(orca_rl, "register_dispatch_stamp", lambda *a, **k: None)
+    monkeypatch.setattr(orca_bridge, "_run_orca", lambda *_a, **_k: {"result": {"requestId": "send_1"}})
+    monkeypatch.setattr(
+        orca_bridge,
+        "_wait_and_read_chat",
+        lambda *_a, **_k: ({}, "reply", {"verdict": "pass", "evidence": ["a"]}, []),
+    )
+    monkeypatch.setattr(orca_bridge, "_lavrar_rl_do_despacho", lambda **_k: {})
+    monkeypatch.setattr(
+        orca_bridge,
+        "acquire_worktree_lease",
+        lambda *a, **k: captured["acquire"].append((a, k)),
+    )
+    monkeypatch.setattr(
+        orca_bridge,
+        "_release_dispatch_lease",
+        lambda *a, **k: captured["release"].append((a, k)),
+    )
+    return captured
+
+
+def test_chat_send_devolve_lease_no_fecho_sincrono(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hop de escrita com wait devolve o lease adquirido pelo proprio request_id."""
+    captured = _mock_chat_send(monkeypatch)
+    result = orca_bridge.chat_send_to_bot(
+        "bot:Fio",
+        "L2",
+        "assunto de teste",
+        "tarefa de teste do despacho",
+        orca_bridge.DispatchRequest(
+            origin_conductor="opencode",
+            wait_seconds=5,
+            session_id="orca_session_id:test",
+        ),
+    )
+    assert result["ok"] is True
+    assert len(captured["acquire"]) == 1
+    assert len(captured["release"]) == 1
+    release_args, _release_kwargs = captured["release"][0]  # type: ignore[misc]
+    assert result["request_id"] in release_args
+
+
+def test_chat_send_wait_zero_mantem_lease_para_o_fanout(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fire-and-forget nao devolve: quem fecha (fanout) e o dono do lease."""
+    captured = _mock_chat_send(monkeypatch)
+    result = orca_bridge.chat_send_to_bot(
+        "bot:Fio",
+        "L2",
+        "assunto de teste",
+        "tarefa de teste do despacho",
+        orca_bridge.DispatchRequest(
+            origin_conductor="opencode",
+            wait_seconds=0,
+            session_id="orca_session_id:test",
+        ),
+    )
+    assert len(captured["acquire"]) == 1
+    assert captured["release"] == []
+    assert result["request_id"]
+
+
+def test_chat_fanout_devolve_o_lease_no_fecho(monkeypatch: pytest.MonkeyPatch) -> None:
+    """O fanout fecha o hop iniciado pelo chat_send wait=0 e devolve o lease."""
+    releases: list[tuple[object, ...]] = []
+    monkeypatch.setattr(
+        orca_bridge,
+        "chat_send_to_bot",
+        lambda *_a, **_k: {
+            "session_id": "orca_session_id:test",
+            "send_request_id": "send_1",
+            "request_id": "req_fanout000001",
+        },
+    )
+    monkeypatch.setattr(
+        orca_bridge,
+        "_wait_and_read_chat",
+        lambda *_a, **_k: ({}, "reply", {"verdict": "pass", "evidence": ["a"]}, []),
+    )
+    monkeypatch.setattr(orca_bridge, "_lavrar_rl_do_despacho", lambda **_k: {})
+    monkeypatch.setattr(orca_bridge, "_release_dispatch_lease", lambda *a, **_k: releases.append(a))
+
+    results = orca_bridge.chat_fanout(
+        [
+            {
+                "recipient": "bot:Fio",
+                "tier": "L2",
+                "subject": "assunto de teste",
+                "task": "tarefa de teste do despacho",
+                "origin_conductor": "opencode",
+            }
+        ],
+        wait_seconds=5,
+    )
+    assert results[0]["ok"] is True
+    assert len(releases) == 1
+    assert "req_fanout000001" in releases[0]

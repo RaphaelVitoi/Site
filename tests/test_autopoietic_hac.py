@@ -12,6 +12,8 @@ from collections.abc import Mapping, Sequence
 import json
 from pathlib import Path
 
+import pytest
+
 from scripts.ops import autopoietic_daily_cycle as ciclo
 
 
@@ -127,3 +129,38 @@ def test_teste_vermelho_bloqueia(tmp_path: Path) -> None:
     _ledger(tmp_path, [{"actual_s": 12.0}] * ciclo.ORCA_RL_JANELA_RECENTE)
     rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=False)
     assert "homeostasis_tests_failed" in rel["reasons"]
+
+
+def test_legado_pre_b2_sem_motivo_sai_da_janela_mas_fica_visivel(tmp_path: Path) -> None:
+    """Antes da era B2 nao existia motivo a declarar: legado nulo nao trava o sinal atual.
+
+    O legado continua contado no relatorio (`legado_sem_motivo`); o despacho
+    pos-B2 sem medicao (`pending_close`) segue no denominador.
+    """
+    eventos: list[Mapping[str, object]] = [{"sequence": i, "actual_s": None} for i in range(15)]
+    eventos.append({"sequence": 15, "actual_s": None, "actual_unknown_reason": "stamp_unavailable"})
+    eventos += [{"sequence": 16 + i, "actual_s": 10.0} for i in range(10)]
+    eventos.append({"sequence": 26, "actual_s": None, "actual_unknown_reason": "pending_close"})
+    _ledger(tmp_path, eventos)
+    rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True)
+    assert rel["passed"], rel["reasons"]
+    stats = rel["orca_rl_ledger"]
+    assert stats["legado_sem_motivo"] == 15
+    assert stats["pre_b2_ate_seq"] == 15
+    assert stats["medidos"] == 11
+    assert stats["valid"] == 10
+    assert stats["null_rate"] == pytest.approx(0.0909)
+
+
+def test_nulo_sem_motivo_pos_b2_continua_bloqueando(tmp_path: Path) -> None:
+    """Pos-B2, linha sem actual_s nem motivo e falha conservada no denominador."""
+    eventos: list[Mapping[str, object]] = [
+        {"sequence": 0, "actual_s": None, "actual_unknown_reason": "stamp_unavailable"}
+    ]
+    eventos += [{"sequence": 1 + i, "actual_s": 10.0} for i in range(5)]
+    eventos += [{"sequence": 6 + i, "actual_s": None} for i in range(10)]
+    _ledger(tmp_path, eventos)
+    rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True)
+    assert not rel["passed"]
+    assert any(r.startswith("orca_rl_incomplete") for r in rel["reasons"]), rel["reasons"]
+    assert rel["orca_rl_ledger"]["legado_sem_motivo"] == 0

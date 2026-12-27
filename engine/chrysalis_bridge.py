@@ -329,7 +329,13 @@ class ChrysalisClient:
                 return parsed if isinstance(parsed, dict) else {"raw_text": body}
         except urllib.error.HTTPError as e:
             err_msg = e.read().decode("utf-8", errors="replace")
-            logger.exception("[CHRYSALIS] Erro HTTP %d em %s %s: %s", e.code, method, path, err_msg)
+            if e.code == 401:
+                # 401 sem token configurado e o caminho degradado esperado
+                # (ver get_health), nao uma excecao: warning sem traceback.
+                # Com token presente segue sendo o sinal de auth invalida.
+                logger.warning("[CHRYSALIS] Erro HTTP %d em %s %s: %s", e.code, method, path, err_msg)
+            else:
+                logger.exception("[CHRYSALIS] Erro HTTP %d em %s %s: %s", e.code, method, path, err_msg)
             raise RuntimeError(f"Erro do servico Chrysalis ({e.code}) em {method} {path}: {err_msg}") from e
 
     def list_apps(self) -> list[ChrysalisApp]:
@@ -344,6 +350,37 @@ class ChrysalisClient:
                 return [ChrysalisApp.from_dict(a) for a in items if isinstance(a, dict)]
         return []
 
+    def _probe_public_health(self) -> ChrysalisHealth | None:
+        """Sonda ``GET /v1/health`` (publica): ONLINE degradado ou None, nunca excecao."""
+        try:
+            probe = self.api_request("GET", "/v1/health")
+        except Exception:
+            logger.debug("chrysalis: sonda /v1/health indisponível", exc_info=True)
+            return None
+        if probe.get("ok") is True:
+            return ChrysalisHealth(
+                status="ONLINE",
+                apps_count=0,
+                base_url=self._base_url,
+                reason=(
+                    "online via /v1/health; /v1/apps requer autenticacao — "
+                    "configure CHRYSALIS_API_TOKEN para a contagem de apps"
+                ),
+                fallback_used=True,
+            )
+        return None
+
+    def _try_ensure_service(self) -> str:
+        """Uma tentativa de subir o servico externo; devolve o reason declarado."""
+        try:
+            from engine.chrysalis_lifecycle import ensure_chrysalis_service  # noqa: PLC0415 - ciclo bridge<->lifecycle resolvido no ponto de uso
+
+            ensured = ensure_chrysalis_service(self._base_url)
+            return str(ensured.get("reason", "unknown"))
+        except Exception:
+            logger.debug("chrysalis: ensure indisponível nesta chamada", exc_info=True)
+            return "unknown"
+
     def get_health(self) -> ChrysalisHealth:
         """Sonda ``GET /v1/apps``; indisponivel vira OFFLINE, nunca excecao.
 
@@ -351,6 +388,25 @@ class ChrysalisClient:
         serviço externo (loopback, idempotente, com cooldown) e a sonda é
         refeita uma vez — o painel deixa de depender de start manual.
         """
+        if not self._api_token:
+            # Sem token, /v1/apps e 401 certo: cada poll pagava duas chamadas
+            # condenadas (antes/depois do ensure) e dois tracebacks no log
+            # (1716x "Erro HTTP 401" medidos em logs/dev-backend.log).
+            # A sonda publica sustenta o ONLINE degradado direto; servico fora
+            # do ar ganha uma tentativa de ensure e nova sonda, sem /v1/apps.
+            degraded = self._probe_public_health()
+            if degraded is not None:
+                return degraded
+            ensured_reason = self._try_ensure_service()
+            degraded = self._probe_public_health()
+            if degraded is not None:
+                return degraded
+            return ChrysalisHealth(
+                status="OFFLINE",
+                apps_count=0,
+                base_url=self._base_url,
+                reason=f"health indisponivel | autostart: {ensured_reason}",
+            )
         try:
             apps = self.list_apps()
             return ChrysalisHealth(status="ONLINE", apps_count=len(apps), base_url=self._base_url, fallback_used=False)
@@ -376,21 +432,9 @@ class ChrysalisClient:
             # Camada 2 (medida ao vivo 2026-12-09, binário 1.0.6): /v1/health é
             # público ({"ok":true,...}); /v1/apps exige conta. Serviço vivo com
             # apps não enumerável é ONLINE degradado declarado — nunca OFFLINE.
-            try:
-                probe = self.api_request("GET", "/v1/health")
-                if probe.get("ok") is True:
-                    return ChrysalisHealth(
-                        status="ONLINE",
-                        apps_count=0,
-                        base_url=self._base_url,
-                        reason=(
-                            "online via /v1/health; /v1/apps requer autenticacao — "
-                            "configure CHRYSALIS_API_TOKEN para a contagem de apps"
-                        ),
-                        fallback_used=True,
-                    )
-            except Exception:
-                logger.debug("chrysalis: sonda /v1/health indisponível", exc_info=True)
+            degraded = self._probe_public_health()
+            if degraded is not None:
+                return degraded
             return ChrysalisHealth(
                 status="OFFLINE",
                 apps_count=0,

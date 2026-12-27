@@ -106,3 +106,12 @@ preservando todas as 18 licoes permanentes.
 - 'Nada aconteceu' e 'aconteceu e ninguem viu' sao o mesmo objeto epistemico,
   nao o mesmo estado; sem rastro decide-se sobre o identico. Ausencia de
   evidencia nao e aprovacao.
+- 2026-12-27 ALERTA dead-man: heartbeat 449f875b runs 155-159 e supervisor
+  1a44462c runs 8-12 dispatch_failed (model not found:
+  opencode/subq-savant-1.4-free; antes, EEXIST mkdir retryable); recuperado
+  2026-12-27 via bot Fio -> opencode/muse-ember-1.1-free, runs 160 (heartbeat) e
+  13 (supervisor) completed.
+- 2026-12-27 Residuais encerrados: HAC verde (janela B2 valid=19/20 null=0.05,
+  legado pre-B2=49 visivel em legado_sem_motivo, sem backfill); frota optimized
+  8/8 sincronizada e modelo pinado por automacao (heartbeat grace 120);
+  Chrysalis sem token sonda /v1/health direto (1716x 401 no log -> warning).

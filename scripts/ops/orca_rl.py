@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 import json
@@ -16,28 +18,55 @@ else:
     import fcntl
 
 
-def _locked_append(path: Path, line: str) -> None:
-    """Anexa uma linha com lock exclusivo de arquivo (Windows/POSIX)."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a+b") as handle:
+@contextmanager
+def _exclusive_lock(handle: Any) -> Iterator[None]:
+    """Lock exclusivo do arquivo inteiro via byte 0 (Windows) ou flock (POSIX)."""
+    if sys.platform == "win32":
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+    else:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+    try:
+        yield
+    finally:
         try:
             if sys.platform == "win32":
                 handle.seek(0)
-                msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
             else:
-                fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-            handle.seek(0, 2)
-            handle.write(line.encode("utf-8"))
-            handle.flush()
-        finally:
-            try:
-                if sys.platform == "win32":
-                    handle.seek(0)
-                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-                else:
-                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-            except OSError:
-                pass
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        except OSError:
+            pass
+
+
+def _ensure_trailing_newline(handle: Any) -> None:
+    """Se um append anterior rasgou a ultima linha, fecha a linha antes de anexar.
+
+    Sem isto a linha nova cola no fragmento rasgado e ambas viram lixo JSONL.
+    Pressupoe o lock ja adquirido e deixa o cursor no fim.
+    """
+    handle.seek(0, 2)
+    size = handle.tell()
+    if size == 0:
+        return
+    handle.seek(size - 1)
+    last = handle.read(1)
+    handle.seek(0, 2)
+    if last != b"\n":
+        handle.write(b"\n")
+
+
+def _locked_append(path: Path, line: str) -> None:
+    """Anexa uma linha com lock exclusivo de arquivo (Windows/POSIX)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as handle, _exclusive_lock(handle):
+        _ensure_trailing_newline(handle)
+        handle.write(line.encode("utf-8"))
+        handle.flush()
+
+
+# Nome publico: importado por compactar_revisoes_historicas.py e record_gate.py.
+locked_append = _locked_append
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -218,19 +247,54 @@ def compute_rl_reward(signal: RLSignalInput) -> dict[str, Any]:
     }
 
 
-def _rotate_dispatch_stamps(path: Path) -> None:
-    """Mantem o arquivo de selos pequeno, preservando os N mais recentes.
+def _rotate_stamps_locked(handle: Any) -> None:
+    """Rotacao in-place sob lock: trunca e regrava os N mais recentes no mesmo handle.
 
-    Escrita por arquivo temporario + replace (atomica). Corrida com outro
-    despacho concorrente pode perder o selo daquele instante: o volume e baixo
-    e o selo e telemetria, nao fonte de verdade do ledger RL.
+    Nunca usa replace: trocar o arquivo enquanto outro processo o mantem aberto
+    para append viola compartilhamento no Windows. Pressupoe lock adquirido.
     """
-    if not path.is_file() or path.stat().st_size <= DISPATCH_STAMPS_MAX_BYTES:
+    handle.seek(0, 2)
+    if handle.tell() <= DISPATCH_STAMPS_MAX_BYTES:
         return
-    linhas = path.read_text(encoding="utf-8").splitlines()[-DISPATCH_STAMPS_MAX_LINES:]
-    temporario = path.with_suffix(path.suffix + ".tmp")
-    temporario.write_text("\n".join(linhas) + "\n", encoding="utf-8", newline="\n")
-    temporario.replace(path)
+    handle.seek(0)
+    linhas = handle.read().decode("utf-8", errors="replace").splitlines()[-DISPATCH_STAMPS_MAX_LINES:]
+    handle.seek(0)
+    handle.truncate()
+    handle.write(("\n".join(linhas) + ("\n" if linhas else "")).encode("utf-8"))
+    handle.flush()
+    handle.seek(0, 2)
+
+
+def _rotate_dispatch_stamps(path: Path) -> None:
+    """Mantem o arquivo de selos pequeno, preservando os N mais recentes (sob lock)."""
+    if not path.is_file():
+        return
+    with path.open("a+b") as handle, _exclusive_lock(handle):
+        _rotate_stamps_locked(handle)
+
+
+def parse_jsonl_text(text: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Separa registros JSON validos (dicts) de linhas corrompidas, sem lancar.
+
+    Contrato unico de leitura JSONL: o ciclo diario ja tolerava linha ruim e
+    `load_rl_events` nao; uma linha rasgada nao pode derrubar rl-record/status/sync.
+    """
+    records: list[dict[str, Any]] = []
+    corrupt: list[dict[str, Any]] = []
+    for line_no, raw_line in enumerate(text.splitlines(), start=1):
+        line = raw_line.strip()
+        if not line:
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            corrupt.append({"line": line_no, "raw": raw_line})
+            continue
+        if isinstance(row, dict):
+            records.append(row)
+        else:
+            corrupt.append({"line": line_no, "raw": raw_line})
+    return records, corrupt
 
 
 def register_dispatch_stamp(
@@ -240,13 +304,20 @@ def register_dispatch_stamp(
     now: float | None = None,
     eta_s: float | None = None,
 ) -> None:
-    """Grava o selo (epoch) do despacho; fonte de `actual_s` e do `eta_s` declarado no fechamento."""
+    """Grava o selo (epoch) do despacho; fonte de `actual_s` e do `eta_s` declarado no fechamento.
+
+    Rotacao e append na mesma secao critica: nenhum selo se perde para a
+    rotacao de um processo concorrente, e nenhum replace disputa handle aberto.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
-    _rotate_dispatch_stamps(path)
     selo: dict[str, object] = {"request_id": request_id, "t": time.time() if now is None else now}
     if eta_s is not None:
         selo["eta_s"] = eta_s
-    _locked_append(path, json.dumps(selo) + "\n")
+    with path.open("a+b") as handle, _exclusive_lock(handle):
+        _rotate_stamps_locked(handle)
+        _ensure_trailing_newline(handle)
+        handle.write((json.dumps(selo) + "\n").encode("utf-8"))
+        handle.flush()
 
 
 def eta_at_dispatch(
@@ -257,13 +328,14 @@ def eta_at_dispatch(
     """`eta_s` declarado no PRIMEIRO selo do `request_id`; `None` se nao houver selo ou estimate."""
     if not path.is_file():
         return None
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
-        if not raw_line.strip():
-            continue
-        row = json.loads(raw_line)
+    records, _corrupt = parse_jsonl_text(path.read_text(encoding="utf-8", errors="replace"))
+    for row in records:
         if row.get("request_id") == request_id:
             eta = row.get("eta_s")
-            return float(eta) if eta is not None else None
+            try:
+                return float(eta) if eta is not None else None
+            except (TypeError, ValueError):
+                return None
     return None
 
 
@@ -276,27 +348,55 @@ def elapsed_since_dispatch(
     """Segundos desde o PRIMEIRO selo do `request_id`; `None` se nao houver selo."""
     if not path.is_file():
         return None
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
-        if not raw_line.strip():
+    records, _corrupt = parse_jsonl_text(path.read_text(encoding="utf-8", errors="replace"))
+    for row in records:
+        if row.get("request_id") != request_id:
             continue
-        row = json.loads(raw_line)
-        if row.get("request_id") == request_id:
-            # max(0.0): salto negativo de relogio nunca vira actual_s negativo.
-            return round(max(0.0, (time.time() if now is None else now) - float(row["t"])), 2)
+        try:
+            t_stamp = float(row["t"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        # max(0.0): salto negativo de relogio nunca vira actual_s negativo.
+        return round(max(0.0, (time.time() if now is None else now) - t_stamp), 2)
     return None
 
 
-def load_rl_events(ledger_path: Path = DEFAULT_RL_LEDGER) -> list[dict[str, Any]]:
-    """Carrega eventos append-only do ledger RL."""
+def load_rl_events(ledger_path: Path = DEFAULT_RL_LEDGER, *, strict: bool = False) -> list[dict[str, Any]]:
+    """Carrega eventos append-only do ledger RL, pulando linhas corrompidas.
+
+    Uma linha rasgada (append interrompido) nao derruba mais rl-record,
+    rl-status e rl-sync: o default tolerante e o mesmo contrato que o ciclo
+    diario ja usava. `strict=True` restaura o erro para diagnostico.
+    Linhas puladas sao extraiveis com `quarantine_corrupt_lines`.
+    """
     if not ledger_path.is_file():
         return []
-    events: list[dict[str, Any]] = []
-    for raw_line in ledger_path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line:
-            continue
-        events.append(json.loads(line))
-    return events
+    records, corrupt = parse_jsonl_text(ledger_path.read_text(encoding="utf-8", errors="replace"))
+    if strict and corrupt:
+        first = corrupt[0]
+        raise ValueError(f"linha {first['line']} corrompida no ledger RL: {first['raw']!r}")
+    return records
+
+
+def quarantine_corrupt_lines(ledger_path: Path = DEFAULT_RL_LEDGER) -> dict[str, Any]:
+    """Extrai linhas corrompidas para `<ledger>.corrupt.jsonl` (append-only), sem reescrever o ledger."""
+    quarantine_path = ledger_path.parent / (ledger_path.name + ".corrupt.jsonl")
+    if not ledger_path.is_file():
+        return {"corrupt_count": 0, "quarantine_path": str(quarantine_path), "lines": []}
+    _records, corrupt = parse_jsonl_text(ledger_path.read_text(encoding="utf-8", errors="replace"))
+    for entry in corrupt:
+        payload = {
+            "ledger": str(ledger_path),
+            "line": entry["line"],
+            "raw": entry["raw"],
+            "quarantined_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        }
+        locked_append(quarantine_path, json.dumps(payload, ensure_ascii=False) + "\n")
+    return {
+        "corrupt_count": len(corrupt),
+        "quarantine_path": str(quarantine_path),
+        "lines": [entry["line"] for entry in corrupt],
+    }
 
 
 def record_rl_event(
@@ -308,6 +408,8 @@ def record_rl_event(
 
     B2: exige actual_s OU actual_unknown_reason; sem ambos levanta ValueError ANTES de escrever.
     Ledger antigo (sem esses campos) e tolerado na leitura (load_rl_events).
+    Idempotente por (bot, request_id): repeticao devolve a linha existente com
+    `duplicate=True` no retorno (nao persistido) e nao anexa outra.
     """
     if signal.eta_s is not None and not signal.eta_source:
         raise ValueError("record_rl_event exige eta_source {aeris_cell, executor_declared} quando eta_s presente")
@@ -326,20 +428,39 @@ def record_rl_event(
         raise ValueError(f"actual_unknown_reason invalido: {signal.actual_unknown_reason!r}")
     bot = normalize_bot_name(signal.bot)
     reward = compute_rl_reward(signal)
-    existing = load_rl_events(ledger_path)
     ts = signal.timestamp.strip() or datetime.now(UTC).isoformat(timespec="seconds")
 
     payload = asdict(signal)
     payload["bot"] = bot
     payload["role_folder"] = BOT_DIR_MAP[bot]
     payload["timestamp"] = ts
-    payload["sequence"] = len(existing)
     payload["reward"] = reward["total"]
     payload["dimensions"] = reward["dimensions"]
     payload["weights"] = reward["weights"]
     payload["eta_ratio"] = reward["eta_ratio"]
 
-    _locked_append(ledger_path, json.dumps(payload, ensure_ascii=False) + "\n")
+    # Sequencia, idempotencia e append na MESMA secao critica: dois fechamentos
+    # concorrentes nao recebem a mesma sequence, e reexecutar o fechamento do
+    # mesmo (bot, request_id) devolve a linha existente sem duplicar contagens.
+    # O mesmo request_id em bots diferentes e hop legitimo e segue permitido.
+    # `recorded_at` e o instante do append: `timestamp` e do chamador e pode
+    # vir identico em lote (medido em seq 120-125).
+    ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    with ledger_path.open("a+b") as handle, _exclusive_lock(handle):
+        handle.seek(0)
+        existing, _corrupt = parse_jsonl_text(handle.read().decode("utf-8", errors="replace"))
+        for ev in existing:
+            if ev.get("bot") == bot and ev.get("request_id") == signal.request_id:
+                return {**ev, "duplicate": True}
+        max_seq = max(
+            (int(ev["sequence"]) for ev in existing if isinstance(ev.get("sequence"), int)),
+            default=-1,
+        )
+        payload["sequence"] = max_seq + 1
+        payload["recorded_at"] = datetime.now(UTC).isoformat(timespec="seconds")
+        _ensure_trailing_newline(handle)
+        handle.write((json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8"))
+        handle.flush()
     return payload
 
 
@@ -439,7 +560,10 @@ def summarize_rl_profiles(
     """Consolida perfis RL personalizados para os 8 membros da Equipe Orca."""
     if not (0.0 < alpha <= 1.0):
         raise ValueError(f"alpha EMA deve estar em (0, 1]; recebido {alpha}")
-    all_events = load_rl_events(ledger_path)
+    if ledger_path.is_file():
+        all_events, corrupt_lines = parse_jsonl_text(ledger_path.read_text(encoding="utf-8", errors="replace"))
+    else:
+        all_events, corrupt_lines = [], []
     grouped: dict[str, list[dict[str, Any]]] = {bot: [] for bot in BOT_DIR_MAP}
     for ev in all_events:
         canonical = normalize_bot_name(str(ev["bot"]))
@@ -450,6 +574,7 @@ def summarize_rl_profiles(
         "schema_version": "1.0",
         "ledger_path": str(ledger_path),
         "total_events": len(all_events),
+        "corrupt_lines": len(corrupt_lines),
         "alpha": alpha,
         "bots": bots_summary,
     }
