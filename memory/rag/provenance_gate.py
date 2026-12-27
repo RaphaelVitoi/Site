@@ -1,0 +1,730 @@
+"""Gate cirurgico de proveniencia (U > T > A) em shadow mode para memory/rag/.
+
+Apenas stdlib no caminho critico (zero novas dependencias, 0 MB VRAM).
+Persiste registry atomico (id -> {src, source, content_sha256, updated_at}) e
+ledger JSONL append-only encadeado por SHA-256.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from enum import IntEnum
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import threading
+import time
+from typing import Any
+
+if sys.platform == "win32":
+    import msvcrt
+else:
+    import fcntl
+
+from memory.rag.embeddings import (
+    VALID_MRL_DIMS,
+    DeterministicHashEmbedding,
+    embed_with_ollama_mrl,
+)
+
+RAIZ_DO_PROJETO = Path(__file__).resolve().parent.parent.parent
+DEFAULT_LEDGER_PATH = RAIZ_DO_PROJETO / "data" / "rag_provenance_ledger.jsonl"
+DEFAULT_REGISTRY_PATH = RAIZ_DO_PROJETO / "data" / "rag_provenance_registry.json"
+GENESIS_HASH = "0" * 64
+VALID_MODES: frozenset[str] = frozenset({"off", "shadow", "enforce"})
+
+EXTERNAL_CHANNELS: frozenset[str] = frozenset({"tool", "mcp", "subagent", "external"})
+ASSISTANT_CHANNELS: frozenset[str] = frozenset({"assistant", "model"})
+USER_CHANNELS: frozenset[str] = frozenset({"user", "tier0_repo"})
+EXTERNAL_MARKERS: tuple[str, ...] = (
+    "mcp:",
+    "exa",
+    "playwright",
+    "drive-pdf",
+    "vegaml",
+    "web:",
+    "http://",
+    "https://",
+    "research/",
+)
+TIER0_PATH_MARKERS: tuple[str, ...] = (
+    "claude.md",
+    "memoria_longo_prazo/",
+    ".claude/agent-memory/",
+)
+
+_RE_URL = re.compile(r"https?://[^\s)\]>\"']+", re.IGNORECASE)
+_RE_CVE = re.compile(r"\bCVE-\d{4}-\d{4,7}\b", re.IGNORECASE)
+_RE_ISO_DATE = re.compile(r"\b(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b")
+_RE_IPV4 = re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b")
+_RE_SEMVER = re.compile(r"\bv?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\b")
+_RE_ENV_VAR = re.compile(r"\b[A-Z][A-Z0-9]*_[A-Z0-9_]{2,}\b")
+_RE_HEX_SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
+_RE_FILE_PATH = re.compile(
+    r"(?<![A-Za-z0-9_:])(?:[A-Za-z]:\\|\.{0,2}[\\/])?(?:[A-Za-z0-9._-]+[\\/])+[A-Za-z0-9._-]+\.[A-Za-z0-9]{1,10}\b"
+)
+_RE_PORT_OR_NUM = re.compile(r"\b\d{4,6}\b")
+_RE_YEAR = re.compile(r"\b((?:19|20)\d{2})\b")
+_RE_TOKEN = re.compile(r"[a-z0-9_]{3,}")
+
+_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "the",
+        "and",
+        "for",
+        "are",
+        "but",
+        "not",
+        "you",
+        "all",
+        "can",
+        "had",
+        "her",
+        "was",
+        "one",
+        "our",
+        "out",
+        "with",
+        "that",
+        "this",
+        "from",
+        "have",
+        "has",
+        "will",
+        "what",
+        "when",
+        "where",
+        "which",
+        "who",
+        "how",
+        "why",
+        "que",
+        "para",
+        "com",
+        "por",
+        "uma",
+        "uns",
+        "umas",
+        "dos",
+        "das",
+        "nos",
+        "nas",
+        "nao",
+        "não",
+        "sim",
+        "como",
+        "sobre",
+        "mais",
+        "menos",
+        "isso",
+        "isto",
+        "essa",
+        "esse",
+        "esta",
+        "este",
+        "qual",
+        "quais",
+        "entre",
+        "sem",
+        "ser",
+        "ter",
+        "foi",
+        "sao",
+        "são",
+        "está",
+        "tambem",
+        "também",
+        "pelo",
+        "pela",
+        "pelos",
+        "pelas",
+        "into",
+        "than",
+        "then",
+        "about",
+        "your",
+        "their",
+        "there",
+    }
+)
+
+
+class TrustRank(IntEnum):
+    """Hierarquia fail-closed de autoridade: U (Tier 0/Usuario) > T (Tool/Externo) > A (Assistente)."""
+
+    A = 1
+    T = 2
+    U = 3
+
+
+_STR_TO_RANK: dict[str, TrustRank] = {
+    "a": TrustRank.A,
+    "1": TrustRank.A,
+    "assistant": TrustRank.A,
+    "model": TrustRank.A,
+    "t": TrustRank.T,
+    "2": TrustRank.T,
+    "tool": TrustRank.T,
+    "mcp": TrustRank.T,
+    "subagent": TrustRank.T,
+    "external": TrustRank.T,
+    "u": TrustRank.U,
+    "3": TrustRank.U,
+    "user": TrustRank.U,
+    "tier0": TrustRank.U,
+    "tier0_repo": TrustRank.U,
+}
+
+
+def parse_src_fail_closed(raw: Any) -> TrustRank:
+    """Converte declaracao arbitraria de autoridade em TrustRank com fallback seguro em A."""
+    if isinstance(raw, TrustRank):
+        return raw
+    if raw is None or isinstance(raw, bool):
+        return TrustRank.A
+    if isinstance(raw, int):
+        return TrustRank(raw) if raw in (1, 2, 3) else TrustRank.A
+    if isinstance(raw, str):
+        key = raw.strip().lower()
+        return _STR_TO_RANK.get(key, TrustRank.A)
+    return TrustRank.A
+
+
+def _has_declared_u(metadata: Mapping[str, Any]) -> bool:
+    for field in ("trust_rank", "src", "authority"):
+        if field in metadata and metadata[field] is not None and parse_src_fail_closed(metadata[field]) == TrustRank.U:
+            return True
+    return False
+
+
+def _declared_rank(metadata: Mapping[str, Any]) -> TrustRank | None:
+    for field in ("trust_rank", "src", "authority"):
+        if field in metadata and metadata[field] is not None:
+            return parse_src_fail_closed(metadata[field])
+    return None
+
+
+def _has_any_marker(text: str, markers: tuple[str, ...]) -> bool:
+    lowered = text.lower()
+    return any(marker in lowered for marker in markers)
+
+
+def resolve_record_trust(metadata: Mapping[str, Any]) -> tuple[TrustRank, bool, str]:
+    """Resolve (trust_rank, channel_violation, reason) de forma fail-closed."""
+    channel = str(metadata.get("channel") or "").strip().lower()
+    source = str(metadata.get("source") or "").strip()
+    agent = str(metadata.get("agent") or "").strip()
+    source_norm = source.replace("\\", "/")
+    declared_u = _has_declared_u(metadata)
+    has_external = _has_any_marker(f"{source_norm} {agent}", EXTERNAL_MARKERS)
+
+    if channel in EXTERNAL_CHANNELS or has_external:
+        violation = declared_u or channel in USER_CHANNELS
+        reason = "external_escalation" if violation else "external_source"
+        return (TrustRank.T, violation, reason)
+
+    if channel in ASSISTANT_CHANNELS:
+        return (TrustRank.A, declared_u, "assistant_escalation" if declared_u else "assistant_channel")
+
+    if channel in USER_CHANNELS:
+        declared = _declared_rank(metadata)
+        return (declared if declared is not None else TrustRank.U, False, f"authenticated_{channel}")
+
+    is_tier0_path = _has_any_marker(source_norm, TIER0_PATH_MARKERS)
+    if declared_u:
+        capped = TrustRank.T if is_tier0_path else TrustRank.A
+        return (capped, True, "unauthenticated_u_claim")
+    if is_tier0_path:
+        return (TrustRank.T, False, "tier0_path_unauthenticated")
+    return (TrustRank.A, False, "missing_channel_default_a")
+
+
+def _mask_spans(text: str, pattern: re.Pattern[str]) -> str:
+    return pattern.sub(lambda m: " " * len(m.group(0)), text)
+
+
+def _append_unique(target: list[str], seen: set[str], value: str) -> None:
+    cleaned = value.rstrip(".,;:)")
+    norm = cleaned.lower()
+    if cleaned and norm not in seen:
+        seen.add(norm)
+        target.append(cleaned)
+
+
+def extract_hard_literals(text: str) -> list[str]:
+    """Extrai literais rigidos (URLs, CVEs, datas ISO, IPv4, SemVer, env vars, SHAs, paths, portas)."""
+    if not text:
+        return []
+    found: list[str] = []
+    seen: set[str] = set()
+
+    for pat in (_RE_URL, _RE_CVE, _RE_ISO_DATE, _RE_IPV4, _RE_SEMVER, _RE_ENV_VAR):
+        for match in pat.findall(text):
+            _append_unique(found, seen, match)
+
+    for sha in _RE_HEX_SHA.findall(text):
+        if any(c.isdigit() for c in sha) and any(c in "abcdef" for c in sha):
+            _append_unique(found, seen, sha)
+
+    no_urls = _mask_spans(text, _RE_URL)
+    for path_match in _RE_FILE_PATH.findall(no_urls):
+        _append_unique(found, seen, path_match)
+
+    masked_for_nums = no_urls
+    for pat in (_RE_CVE, _RE_ISO_DATE, _RE_IPV4, _RE_SEMVER):
+        masked_for_nums = _mask_spans(masked_for_nums, pat)
+    for num in _RE_PORT_OR_NUM.findall(masked_for_nums):
+        _append_unique(found, seen, num)
+
+    return found
+
+
+def _is_year_in_anchor_window(literal: str, source_years: set[int], window: int) -> bool:
+    if not source_years:
+        return False
+    year_match = _RE_YEAR.fullmatch(literal) or _RE_ISO_DATE.fullmatch(literal)
+    if not year_match:
+        return False
+    lit_year = int(literal[:4])
+    return any(abs(lit_year - src_year) <= window for src_year in source_years)
+
+
+def _literal_grounded(
+    literal: str, corpus_lower: str, corpus_compact: str, source_years: set[int], window: int
+) -> bool:
+    lit_lower = literal.lower()
+    if lit_lower in corpus_lower:
+        return True
+    if ("\\" in lit_lower or "/" in lit_lower) and lit_lower.replace("\\", "/") in corpus_lower.replace("\\", "/"):
+        return True
+    if literal.isdigit() and literal in corpus_compact:
+        return True
+    return _is_year_in_anchor_window(literal, source_years, window)
+
+
+def check_hard_literal_provenance(
+    fact: str,
+    source_texts: Sequence[str],
+    calendar_anchor_window_years: int = 5,
+) -> tuple[bool, list[str]]:
+    """Valida se todos os literais rigidos de `fact` possuem ancora em `source_texts`."""
+    literals = extract_hard_literals(fact)
+    if not literals:
+        return (True, [])
+    corpus = "\n".join(str(s) for s in source_texts if s is not None)
+    corpus_lower = corpus.lower()
+    corpus_compact = re.sub(r"[.,_\s]", "", corpus_lower)
+    source_years = {int(y) for y in _RE_YEAR.findall(corpus)}
+    ungrounded = [
+        lit
+        for lit in literals
+        if not _literal_grounded(lit, corpus_lower, corpus_compact, source_years, calendar_anchor_window_years)
+    ]
+    return (len(ungrounded) == 0, ungrounded)
+
+
+def _canonical_entry_hash(entry: Mapping[str, Any]) -> str:
+    payload = {k: v for k, v in entry.items() if k != "entry_hash"}
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _content_sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8", errors="replace")).hexdigest()
+
+
+@contextmanager
+def _exclusive_lock(handle: Any) -> Iterator[None]:
+    """Lock exclusivo de arquivo via byte 0 (Windows msvcrt) ou flock (POSIX)."""
+    if sys.platform == "win32":
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+    else:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+    try:
+        yield
+    finally:
+        try:
+            if sys.platform == "win32":
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        except OSError:
+            pass
+
+
+def _ensure_trailing_newline(handle: Any) -> None:
+    """Garante terminacao '\\n' antes de anexar nova linha JSONL sob lock exclusivo."""
+    handle.seek(0, 2)
+    size = handle.tell()
+    if size == 0:
+        return
+    handle.seek(size - 1)
+    last = handle.read(1)
+    handle.seek(0, 2)
+    if last != b"\n":
+        handle.write(b"\n")
+
+
+def _read_tail_from_handle(handle: Any) -> tuple[int, str]:
+    """Le (seq, entry_hash) da cauda atual do ledger com o lock ja adquirido."""
+    handle.seek(0)
+    seq = 0
+    tail = GENESIS_HASH
+    for raw_line in handle:
+        stripped = raw_line.decode("utf-8", errors="replace").strip()
+        if not stripped:
+            continue
+        try:
+            entry = json.loads(stripped)
+        except json.JSONDecodeError:
+            break
+        if isinstance(entry, dict):
+            seq = int(entry.get("seq", seq))
+            tail = str(entry.get("entry_hash", tail))
+    return (seq, tail)
+
+
+def _atomic_write_json(path: Path, data: Mapping[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    encoded = json.dumps(data, sort_keys=True, ensure_ascii=False, indent=2)
+    tmp_path.write_text(encoded, encoding="utf-8")
+    os.replace(tmp_path, path)
+
+
+def _extract_source_texts(metadata: Mapping[str, Any]) -> list[str] | None:
+    if "source_texts" in metadata and metadata["source_texts"] is not None:
+        raw = metadata["source_texts"]
+        if isinstance(raw, str):
+            return [raw]
+        if isinstance(raw, Sequence):
+            return [str(item) for item in raw]
+    if "source_text" in metadata and metadata["source_text"] is not None:
+        return [str(metadata["source_text"])]
+    return None
+
+
+def _meaningful_tokens(text: str) -> set[str]:
+    return {tok for tok in _RE_TOKEN.findall(text.lower()) if tok not in _STOPWORDS}
+
+
+class ProvenanceShadowGate:
+    """Gate fail-closed (U > T > A) com ledger SHA-256 e modo padrao 'shadow'."""
+
+    def __init__(
+        self,
+        ledger_path: Path | str | None = None,
+        registry_path: Path | str | None = None,
+        *,
+        mode: str | None = None,
+        calendar_anchor_window_years: int = 5,
+    ) -> None:
+        raw_mode = mode if mode is not None else os.environ.get("SOTA_RAG_GATE_MODE", "shadow")
+        norm_mode = str(raw_mode).strip().lower()
+        if norm_mode not in VALID_MODES:
+            raise ValueError(f"SOTA_RAG_GATE_MODE invalido ({raw_mode!r}); aceitos: {sorted(VALID_MODES)}.")
+        self.mode = norm_mode
+        self.ledger_path = Path(ledger_path) if ledger_path is not None else DEFAULT_LEDGER_PATH
+        self.registry_path = Path(registry_path) if registry_path is not None else DEFAULT_REGISTRY_PATH
+        self.calendar_anchor_window_years = calendar_anchor_window_years
+        self._lock = threading.Lock()
+        self._registry: dict[str, dict[str, Any]] = self._load_registry()
+        self._seq, self._tail_hash = self._load_ledger_tail()
+
+    def _load_registry(self) -> dict[str, dict[str, Any]]:
+        if not self.registry_path.exists():
+            return {}
+        try:
+            data = json.loads(self.registry_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def _load_ledger_tail(self) -> tuple[int, str]:
+        if not self.ledger_path.exists():
+            return (0, GENESIS_HASH)
+        seq = 0
+        tail = GENESIS_HASH
+        with self.ledger_path.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                stripped = line.strip()
+                if not stripped:
+                    continue
+                try:
+                    entry = json.loads(stripped)
+                except json.JSONDecodeError:
+                    break
+                seq = int(entry.get("seq", seq))
+                tail = str(entry.get("entry_hash", tail))
+        return (seq, tail)
+
+    def _append_ledger(
+        self,
+        op: str,
+        record_id: str,
+        verdict: str,
+        src: TrustRank,
+        detail: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        self.ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.ledger_path.open("a+b") as handle, _exclusive_lock(handle):
+            tail_seq, tail_hash = _read_tail_from_handle(handle)
+            _ensure_trailing_newline(handle)
+            entry: dict[str, Any] = {
+                "seq": tail_seq + 1,
+                "ts": datetime.now(UTC).isoformat(),
+                "mode": self.mode,
+                "op": op,
+                "record_id": record_id,
+                "verdict": verdict,
+                "src": int(src),
+                "detail": dict(detail),
+                "prev_hash": tail_hash,
+            }
+            entry["entry_hash"] = _canonical_entry_hash(entry)
+            payload = (json.dumps(entry, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
+            handle.write(payload)
+            handle.flush()
+        self._seq = entry["seq"]
+        self._tail_hash = entry["entry_hash"]
+        return entry
+
+    def _save_registry(self) -> None:
+        _atomic_write_json(self.registry_path, self._registry)
+
+    def _evaluate_single_upsert(
+        self,
+        doc_id: str,
+        text: str,
+        metadata: Mapping[str, Any],
+    ) -> tuple[str, TrustRank, dict[str, Any], bool]:
+        trust_rank, channel_violation, reason = resolve_record_trust(metadata)
+        existing = self._registry.get(doc_id)
+        existing_src = parse_src_fail_closed(existing["src"]) if existing and "src" in existing else None
+        is_shadow = self.mode == "shadow"
+
+        if channel_violation:
+            verdict = "WOULD_BLOCK_CHANNEL" if is_shadow else "BLOCK_CHANNEL"
+            return (
+                verdict,
+                trust_rank,
+                {"reason": reason, "existing_src": int(existing_src) if existing_src else None},
+                False,
+            )
+
+        if existing_src is not None and trust_rank < existing_src:
+            verdict = "WOULD_BLOCK_SOURCE_LOCK" if is_shadow else "BLOCK_SOURCE_LOCK"
+            return (
+                verdict,
+                trust_rank,
+                {"reason": "downgrade_attempt", "existing_src": int(existing_src), "new_src": int(trust_rank)},
+                False,
+            )
+
+        source_texts = _extract_source_texts(metadata)
+        if source_texts is not None:
+            grounded, ungrounded = check_hard_literal_provenance(
+                text, source_texts, calendar_anchor_window_years=self.calendar_anchor_window_years
+            )
+            if not grounded:
+                verdict = "WOULD_BLOCK_FABRICATION" if is_shadow else "BLOCK_FABRICATION"
+                return (verdict, trust_rank, {"reason": "ungrounded_literals", "missing": ungrounded}, False)
+
+        return ("ALLOW", trust_rank, {"reason": reason, "source": str(metadata.get("source", "N/A"))}, True)
+
+    def filter_upsert_batch(
+        self,
+        ids: list[str],
+        texts: list[str],
+        vectors: Sequence[Sequence[float]] | Sequence[Any],
+        metadatas: list[dict],
+    ) -> tuple[list[str], list[str], list[Any], list[dict], list[dict[str, Any]]]:
+        """Avalia lote de upsert; em shadow preserva lote e registry intactos em violacoes."""
+        if self.mode == "off":
+            return (ids, texts, list(vectors), metadatas, [])
+
+        kept_ids: list[str] = []
+        kept_texts: list[str] = []
+        kept_vectors: list[Any] = []
+        kept_metadatas: list[dict] = []
+        decisions: list[dict[str, Any]] = []
+        registry_dirty = False
+
+        with self._lock:
+            for idx, doc_id in enumerate(ids):
+                text = texts[idx]
+                vec = vectors[idx]
+                meta = metadatas[idx]
+                verdict, trust_rank, detail, allowed = self._evaluate_single_upsert(doc_id, text, meta)
+                entry = self._append_ledger("upsert", doc_id, verdict, trust_rank, detail)
+                decisions.append(entry)
+
+                if allowed:
+                    self._registry[doc_id] = {
+                        "src": int(trust_rank),
+                        "source": str(meta.get("source", "N/A")),
+                        "content_sha256": _content_sha256(text),
+                        "updated_at": time.time(),
+                    }
+                    registry_dirty = True
+
+                if allowed or self.mode == "shadow":
+                    kept_ids.append(doc_id)
+                    kept_texts.append(text)
+                    kept_vectors.append(vec)
+                    kept_metadatas.append(meta)
+
+            if registry_dirty:
+                self._save_registry()
+
+        return (kept_ids, kept_texts, kept_vectors, kept_metadatas, decisions)
+
+    def evaluate_search_results(
+        self,
+        query_text: str,
+        scored_docs: list[dict],
+        *,
+        tau_hybrid: float = 0.42,
+        min_lexical_overlap: float = 0.15,
+    ) -> tuple[list[dict], dict[str, Any]]:
+        """Detecta falso piso L2 e grava telemetria zero-inject no ledger."""
+        if self.mode == "off":
+            return (scored_docs, {"mode": "off", "verdict": "BYPASS", "zero_injected": False})
+
+        query_tokens = _meaningful_tokens(query_text)
+        query_literals = {lit.lower() for lit in extract_hard_literals(query_text)}
+        shared_literals = 0
+        max_overlap = 0.0
+        top_score = 0.0
+
+        for hit in scored_docs:
+            doc_text = str(hit.get("doc") or hit.get("text") or "")
+            score = float(hit.get("score", 0.0))
+            if score > top_score:
+                top_score = score
+            if query_literals:
+                doc_literals = {lit.lower() for lit in extract_hard_literals(doc_text)}
+                shared_literals = max(shared_literals, len(query_literals & doc_literals))
+            if query_tokens:
+                doc_tokens = _meaningful_tokens(doc_text)
+                overlap = len(query_tokens & doc_tokens) / len(query_tokens)
+                max_overlap = max(max_overlap, overlap)
+
+        zero_injected = (
+            bool(scored_docs) and shared_literals == 0 and max_overlap < min_lexical_overlap and top_score < tau_hybrid
+        )
+        verdict = ("WOULD_ZERO_INJECT" if self.mode == "shadow" else "ZERO_INJECT") if zero_injected else "ALLOW_READ"
+
+        q_hash = hashlib.sha256(query_text.encode("utf-8", errors="replace")).hexdigest()[:12]
+        top_src_id = (
+            str(scored_docs[0].get("id") or scored_docs[0].get("source") or f"query:{q_hash}")
+            if scored_docs
+            else f"query:{q_hash}"
+        )
+        detail = {
+            "query_sha12": q_hash,
+            "hits": len(scored_docs),
+            "shared_hard_literals": shared_literals,
+            "max_lexical_overlap": round(max_overlap, 4),
+            "top_score": round(top_score, 4),
+            "tau_hybrid": tau_hybrid,
+            "min_lexical_overlap": min_lexical_overlap,
+        }
+        with self._lock:
+            self._append_ledger("search", top_src_id, verdict, TrustRank.T, detail)
+
+        output_docs = [] if (zero_injected and self.mode == "enforce") else scored_docs
+        meta = {"mode": self.mode, "verdict": verdict, "zero_injected": zero_injected, **detail}
+        return (output_docs, meta)
+
+    def verify_ledger(self) -> tuple[bool, int]:
+        """Verifica integridade sequencial e encadeamento SHA-256 de todo o ledger."""
+        if not self.ledger_path.exists():
+            return (True, 0)
+        expected_prev = GENESIS_HASH
+        count = 0
+        with self.ledger_path.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                stripped = line.strip()
+                if not stripped:
+                    continue
+                try:
+                    entry = json.loads(stripped)
+                except json.JSONDecodeError:
+                    return (False, count)
+                if not isinstance(entry, dict):
+                    return (False, count)
+                if entry.get("seq") != count + 1 or entry.get("prev_hash") != expected_prev:
+                    return (False, count)
+                actual_hash = entry.get("entry_hash")
+                if actual_hash != _canonical_entry_hash(entry):
+                    return (False, count)
+                expected_prev = str(actual_hash)
+                count += 1
+        return (True, count)
+
+    def summarize_shadow_telemetry(self) -> dict[str, Any]:
+        """Resume contadores por veredito e integridade da cadeia SHA-256."""
+        ledger_valid, entry_count = self.verify_ledger()
+        verdicts: dict[str, int] = {}
+        ops: dict[str, int] = {}
+        if self.ledger_path.exists():
+            with self.ledger_path.open("r", encoding="utf-8") as fh:
+                for line in fh:
+                    stripped = line.strip()
+                    if not stripped:
+                        continue
+                    try:
+                        entry = json.loads(stripped)
+                    except json.JSONDecodeError:
+                        break
+                    v = str(entry.get("verdict", "UNKNOWN"))
+                    o = str(entry.get("op", "unknown"))
+                    verdicts[v] = verdicts.get(v, 0) + 1
+                    ops[o] = ops.get(o, 0) + 1
+        return {
+            "mode": self.mode,
+            "ledger_valid": ledger_valid,
+            "entry_count": entry_count,
+            "registry_count": len(self._registry),
+            "verdicts": verdicts,
+            "ops": ops,
+        }
+
+
+class SiteOllamaMrlEmbedder:
+    """Adaptador opcional 128d (0 MB VRAM) via Ollama MRL com fallback CPU deterministico."""
+
+    def __init__(
+        self,
+        dim: int = 128,
+        ollama_fn: Any = None,
+        fallback_embedder: Any = None,
+    ) -> None:
+        if dim not in VALID_MRL_DIMS:
+            raise ValueError(f"dim MRL invalida ({dim}); valores suportados: {VALID_MRL_DIMS}.")
+        self.dim = dim
+        self._ollama_fn = ollama_fn
+        self._fallback = fallback_embedder if fallback_embedder is not None else DeterministicHashEmbedding(dim=dim)
+        self.last_backend: str = "init"
+
+    def __call__(self, texts: Sequence[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        try:
+            if self._ollama_fn is not None:
+                vectors = self._ollama_fn(list(texts), mrl_dim=self.dim)
+            else:
+                vectors = embed_with_ollama_mrl(texts, mrl_dim=self.dim)
+            self.last_backend = "ollama_mrl"
+            return [list(vec) for vec in vectors]
+        except Exception:
+            self.last_backend = "deterministic_fallback"
+            return [list(vec) for vec in self._fallback(list(texts))]

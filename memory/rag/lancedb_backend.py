@@ -31,6 +31,7 @@ class LanceDBBackend:
         *,
         vector_dim: int = 384,
         table_name: str = LANCEDB_TABLE_NAME,
+        provenance_gate: Any = None,
     ):
         import lancedb  # noqa: PLC0415
 
@@ -42,6 +43,7 @@ class LanceDBBackend:
         self.emb_fn = emb_fn
         self.vector_dim = vector_dim
         self.table_name = table_name
+        self.provenance_gate = provenance_gate
         self.table = self._get_or_create_table()
 
     def _get_or_create_table(self):
@@ -84,6 +86,8 @@ class LanceDBBackend:
         vectors: Sequence[Sequence[float]] | Sequence[Any],
         metadatas: list[dict],
     ):
+        if self.provenance_gate is not None:
+            ids, texts, vectors, metadatas, _ = self.provenance_gate.filter_upsert_batch(ids, texts, vectors, metadatas)
         now = time.time()
         records = []
         for i, doc_id in enumerate(ids):
@@ -142,7 +146,10 @@ class LanceDBBackend:
                 }
             )
         scored_docs.sort(key=lambda x: x["score"], reverse=True)
-        return scored_docs[:limit]
+        top_hits = scored_docs[:limit]
+        if self.provenance_gate is not None:
+            top_hits, _ = self.provenance_gate.evaluate_search_results(query_text, top_hits)
+        return top_hits
 
     def compact_and_cleanup(self, older_than_hours: int = 24) -> dict[str, Any]:
         """Compacta fragmentos e remove versoes antigas do LanceDB."""

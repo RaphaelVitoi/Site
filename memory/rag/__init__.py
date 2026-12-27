@@ -20,6 +20,14 @@ from memory.rag.lancedb_backend import (
     LANCEDB_TABLE_NAME,
     LanceDBBackend,
 )
+from memory.rag.provenance_gate import (
+    ProvenanceShadowGate,
+    SiteOllamaMrlEmbedder,
+    TrustRank,
+    check_hard_literal_provenance,
+    parse_src_fail_closed,
+    resolve_record_trust,
+)
 
 __all__ = [
     "DEFAULT_MRL_DIM",
@@ -33,7 +41,13 @@ __all__ = [
     "VALID_MRL_DIMS",
     "DeterministicHashEmbedding",
     "LanceDBBackend",
+    "ProvenanceShadowGate",
+    "SiteOllamaMrlEmbedder",
+    "TrustRank",
     "_post_ollama_embed",
+    "check_hard_literal_provenance",
     "embed_with_ollama_mrl",
+    "parse_src_fail_closed",
+    "resolve_record_trust",
     "truncate_and_l2_normalize",
 ]
