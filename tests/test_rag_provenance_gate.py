@@ -389,3 +389,76 @@ def test_memory_rag_wires_provenance_gate_by_default() -> None:
     assert rag.lance_backend is not None
     assert isinstance(rag.lance_backend.provenance_gate, ProvenanceShadowGate)
     assert rag.lance_backend.provenance_gate.mode == "shadow"
+
+
+@pytest.mark.unit
+def test_o1_tail_read_and_batched_ledger_on_large_history(tmp_path: Path) -> None:
+    gate = _gate(tmp_path, "shadow")
+    emb = DeterministicHashEmbedding(dim=16)
+
+    # Seed >250 records exceeding 32 KiB plus one large (>10 KiB) source metadata line
+    seed_ids = [f"s{i}" for i in range(250)]
+    seed_texts = [f"Registro base numero {i} com conteudo padrao." for i in range(250)]
+    seed_vecs = emb(seed_texts)
+    seed_metas = [{"channel": "tool", "source": f"seed/{i}"} for i in range(250)]
+    gate.filter_upsert_batch(seed_ids, seed_texts, seed_vecs, seed_metas)
+
+    gate.filter_upsert_batch(
+        ["big_tail"],
+        ["Entrada com detalhe longo."],
+        emb(["Entrada com detalhe longo."]),
+        [{"channel": "tool", "source": "x" * 12000}],
+    )
+    assert gate.ledger_path.stat().st_size > 32768
+
+    # Append a 25-record batch reading tail in O(1) window fallback across >10 KiB line
+    batch_ids = [f"b{i}" for i in range(25)]
+    batch_texts = [f"Lote posterior {i}." for i in range(25)]
+    batch_metas = [{"channel": "user", "source": f"batch/{i}"} for i in range(25)]
+    gate.filter_upsert_batch(batch_ids, batch_texts, emb(batch_texts), batch_metas)
+
+    valid, count = gate.verify_ledger()
+    assert valid is True
+    assert count == 276
+
+
+@pytest.mark.unit
+def test_multiprocess_registry_no_lost_update_and_monotonic_src(tmp_path: Path) -> None:
+    ledger = tmp_path / "mp_ledger.jsonl"
+    registry = tmp_path / "mp_registry.json"
+    emb = DeterministicHashEmbedding(dim=16)
+
+    # Both instances created BEFORE any writes (simulates two long-lived processes)
+    gate_a = ProvenanceShadowGate(ledger_path=ledger, registry_path=registry, mode="enforce")
+    gate_b = ProvenanceShadowGate(ledger_path=ledger, registry_path=registry, mode="enforce")
+
+    gate_a.filter_upsert_batch(
+        ["doc_u", "doc_a_only"],
+        ["Regra Tier 0.", "Fato vindo da instancia A."],
+        emb(["Regra Tier 0.", "Fato vindo da instancia A."]),
+        [
+            {"channel": "user", "source": "tier0"},
+            {"channel": "tool", "source": "tool_a"},
+        ],
+    )
+
+    out_ids, _, _, _, decisions = gate_b.filter_upsert_batch(
+        ["doc_u", "doc_b_only"],
+        ["Tentativa de downgrade T.", "Fato vindo da instancia B."],
+        emb(["Tentativa de downgrade T.", "Fato vindo da instancia B."]),
+        [
+            {"channel": "tool", "source": "mcp:exa"},
+            {"channel": "tool", "source": "tool_b"},
+        ],
+    )
+
+    assert out_ids == ["doc_b_only"]
+    assert [d["verdict"] for d in decisions] == ["BLOCK_SOURCE_LOCK", "ALLOW"]
+
+    disk_reg = json.loads(registry.read_text(encoding="utf-8"))
+    assert disk_reg["doc_u"]["src"] == int(TrustRank.U)
+    assert "doc_a_only" in disk_reg
+    assert "doc_b_only" in disk_reg
+    valid, count = gate_a.verify_ledger()
+    assert valid is True
+    assert count == 4

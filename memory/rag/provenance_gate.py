@@ -372,23 +372,59 @@ def _ensure_trailing_newline(handle: Any) -> None:
         handle.write(b"\n")
 
 
-def _read_tail_from_handle(handle: Any) -> tuple[int, str]:
-    """Le (seq, entry_hash) da cauda atual do ledger com o lock ja adquirido."""
-    handle.seek(0)
-    seq = 0
-    tail = GENESIS_HASH
-    for raw_line in handle:
+def _parse_tail_lines(lines: list[bytes]) -> tuple[int, str] | None:
+    for raw_line in reversed(lines):
         stripped = raw_line.decode("utf-8", errors="replace").strip()
         if not stripped:
             continue
         try:
             entry = json.loads(stripped)
         except json.JSONDecodeError:
+            continue
+        if isinstance(entry, dict) and "seq" in entry and "entry_hash" in entry:
+            return (int(entry["seq"]), str(entry["entry_hash"]))
+    return None
+
+
+def _read_tail_from_handle(handle: Any) -> tuple[int, str]:
+    """Le (seq, entry_hash) da cauda do ledger em O(1) via janelas crescentes a partir do EOF."""
+    handle.seek(0, 2)
+    size = handle.tell()
+    if size == 0:
+        return (0, GENESIS_HASH)
+    for window in (8192, 65536, size):
+        start = max(0, size - window)
+        handle.seek(start)
+        chunk = handle.read(size - start)
+        lines = [ln for ln in chunk.splitlines() if ln.strip()]
+        if start > 0 and len(lines) > 1:
+            lines = lines[1:]
+        elif start > 0 and window < size:
+            continue
+        parsed = _parse_tail_lines(lines)
+        if parsed is not None:
+            return parsed
+        if start == 0:
             break
-        if isinstance(entry, dict):
-            seq = int(entry.get("seq", seq))
-            tail = str(entry.get("entry_hash", tail))
-    return (seq, tail)
+    return (0, GENESIS_HASH)
+
+
+def _merge_registry_monotonic(
+    base: Mapping[str, dict[str, Any]],
+    updates: Mapping[str, dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """Faz merge de dois registries preservando sempre o maior TrustRank por doc_id."""
+    merged: dict[str, dict[str, Any]] = dict(base)
+    for doc_id, entry in updates.items():
+        current = merged.get(doc_id)
+        if current is None:
+            merged[doc_id] = entry
+            continue
+        new_src = parse_src_fail_closed(entry.get("src"))
+        cur_src = parse_src_fail_closed(current.get("src"))
+        if new_src >= cur_src:
+            merged[doc_id] = entry
+    return merged
 
 
 def _atomic_write_json(path: Path, data: Mapping[str, Any]) -> None:
@@ -433,6 +469,7 @@ class ProvenanceShadowGate:
         self.mode = norm_mode
         self.ledger_path = Path(ledger_path) if ledger_path is not None else DEFAULT_LEDGER_PATH
         self.registry_path = Path(registry_path) if registry_path is not None else DEFAULT_REGISTRY_PATH
+        self._registry_lock_path = self.registry_path.with_name(f"{self.registry_path.name}.lock")
         self.calendar_anchor_window_years = calendar_anchor_window_years
         self._lock = threading.Lock()
         self._registry: dict[str, dict[str, Any]] = self._load_registry()
@@ -465,6 +502,42 @@ class ProvenanceShadowGate:
                 tail = str(entry.get("entry_hash", tail))
         return (seq, tail)
 
+    def _append_ledger_batch(
+        self,
+        records: Sequence[tuple[str, str, str, TrustRank, Mapping[str, Any]]],
+    ) -> list[dict[str, Any]]:
+        if not records:
+            return []
+        self.ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        entries: list[dict[str, Any]] = []
+        with self.ledger_path.open("a+b") as handle, _exclusive_lock(handle):
+            tail_seq, tail_hash = _read_tail_from_handle(handle)
+            _ensure_trailing_newline(handle)
+            lines: list[str] = []
+            ts_now = datetime.now(UTC).isoformat()
+            for op, record_id, verdict, src, detail in records:
+                tail_seq += 1
+                entry: dict[str, Any] = {
+                    "seq": tail_seq,
+                    "ts": ts_now,
+                    "mode": self.mode,
+                    "op": op,
+                    "record_id": record_id,
+                    "verdict": verdict,
+                    "src": int(src),
+                    "detail": dict(detail),
+                    "prev_hash": tail_hash,
+                }
+                entry["entry_hash"] = _canonical_entry_hash(entry)
+                tail_hash = entry["entry_hash"]
+                entries.append(entry)
+                lines.append(json.dumps(entry, sort_keys=True, ensure_ascii=False) + "\n")
+            handle.write("".join(lines).encode("utf-8"))
+            handle.flush()
+        self._seq = tail_seq
+        self._tail_hash = tail_hash
+        return entries
+
     def _append_ledger(
         self,
         op: str,
@@ -473,28 +546,7 @@ class ProvenanceShadowGate:
         src: TrustRank,
         detail: Mapping[str, Any],
     ) -> dict[str, Any]:
-        self.ledger_path.parent.mkdir(parents=True, exist_ok=True)
-        with self.ledger_path.open("a+b") as handle, _exclusive_lock(handle):
-            tail_seq, tail_hash = _read_tail_from_handle(handle)
-            _ensure_trailing_newline(handle)
-            entry: dict[str, Any] = {
-                "seq": tail_seq + 1,
-                "ts": datetime.now(UTC).isoformat(),
-                "mode": self.mode,
-                "op": op,
-                "record_id": record_id,
-                "verdict": verdict,
-                "src": int(src),
-                "detail": dict(detail),
-                "prev_hash": tail_hash,
-            }
-            entry["entry_hash"] = _canonical_entry_hash(entry)
-            payload = (json.dumps(entry, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
-            handle.write(payload)
-            handle.flush()
-        self._seq = entry["seq"]
-        self._tail_hash = entry["entry_hash"]
-        return entry
+        return self._append_ledger_batch([(op, record_id, verdict, src, detail)])[0]
 
     def _save_registry(self) -> None:
         _atomic_write_json(self.registry_path, self._registry)
@@ -554,26 +606,28 @@ class ProvenanceShadowGate:
         kept_texts: list[str] = []
         kept_vectors: list[Any] = []
         kept_metadatas: list[dict] = []
-        decisions: list[dict[str, Any]] = []
-        registry_dirty = False
+        pending_ledger: list[tuple[str, str, str, TrustRank, Mapping[str, Any]]] = []
+        registry_updates: dict[str, dict[str, Any]] = {}
 
-        with self._lock:
+        self._registry_lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with self._lock, self._registry_lock_path.open("a+b") as reg_lock, _exclusive_lock(reg_lock):
+            self._registry = self._load_registry()
             for idx, doc_id in enumerate(ids):
                 text = texts[idx]
                 vec = vectors[idx]
                 meta = metadatas[idx]
                 verdict, trust_rank, detail, allowed = self._evaluate_single_upsert(doc_id, text, meta)
-                entry = self._append_ledger("upsert", doc_id, verdict, trust_rank, detail)
-                decisions.append(entry)
+                pending_ledger.append(("upsert", doc_id, verdict, trust_rank, detail))
 
                 if allowed:
-                    self._registry[doc_id] = {
+                    update_entry = {
                         "src": int(trust_rank),
                         "source": str(meta.get("source", "N/A")),
                         "content_sha256": _content_sha256(text),
                         "updated_at": time.time(),
                     }
-                    registry_dirty = True
+                    self._registry = _merge_registry_monotonic(self._registry, {doc_id: update_entry})
+                    registry_updates = _merge_registry_monotonic(registry_updates, {doc_id: update_entry})
 
                 if allowed or self.mode == "shadow":
                     kept_ids.append(doc_id)
@@ -581,8 +635,12 @@ class ProvenanceShadowGate:
                     kept_vectors.append(vec)
                     kept_metadatas.append(meta)
 
-            if registry_dirty:
-                self._save_registry()
+            if registry_updates:
+                merged = _merge_registry_monotonic(self._load_registry(), registry_updates)
+                self._registry = merged
+                _atomic_write_json(self.registry_path, merged)
+
+            decisions = self._append_ledger_batch(pending_ledger)
 
         return (kept_ids, kept_texts, kept_vectors, kept_metadatas, decisions)
 
