@@ -36,7 +36,7 @@ google-genai>=3.12.0
 google-antigravity>=0.1.24
 httpx>=0.29.0
 mcp>=2.4.1
-laya>=0.6.0
+laya>=0.7.0
 vegaml>=0.20.8
 vl-convert-python>=1.9.0.post1
 altair>=6.4.0
@@ -53,14 +53,14 @@ Pillow>=13.0.0
 defusedxml>=0.7.1
 
 # ── MULTIMIDIA, VISAO & VOZ ──────────────────────────────────────────────────
-edge-tts>=7.4.2
+edge-tts>=7.4.3
 
 # ── NATIVE BINDINGS, AUTOMACAO & CLIPBOARD ───────────────────────────────────
 nanobind>=3.1.0
 pyperclip>=1.11.0
 
 # ── UTILITARIOS ──────────────────────────────────────────────────────────────
-regex>=2026.12.25
+regex>=2026.12.28
 requests>=2.34.2,<3.0.0
 PyYAML>=6.0.4,<7.0.0
 tqdm>=4.70.2,<5.0.0
@@ -76,7 +76,7 @@ cloudpathlib>=0.26.0,<1.0.0
 # ── INFRA & MONITORAMENTO ────────────────────────────────────────────────────
 psutil>=7.2.2,<8.0.0
 loguru>=0.8.0
-typer>=0.29.5
+typer>=0.30.1
 
 # NOTA (Fase 3, auditoria SOTA 2026-11-17): dependencias com zero imports Python
 # medidas no repositorio foram movidas para extras do pyproject.toml

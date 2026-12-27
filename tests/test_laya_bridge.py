@@ -316,10 +316,12 @@ class TestLayaMultilingualSOTA:
         reset_laya_service_circuit()
 
     def test_laya_060_version_jev_confidence_and_shortlist(self):
+        from packaging.version import Version
+
         from llm.laya_bridge import compute_jev_confidence, get_laya_version, laya_shortlist_choice
 
         ver = get_laya_version()
-        assert ver.startswith("0.6.")
+        assert Version(ver) >= Version("0.6.0")
         assert compute_jev_confidence([1.0, 0.0, 0.0]) >= 0.99
         assert compute_jev_confidence([0.33, 0.33, 0.34]) < 0.2
 

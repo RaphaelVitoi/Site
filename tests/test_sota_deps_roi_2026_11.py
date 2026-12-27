@@ -450,3 +450,33 @@ def test_sota_deps_2026_12_25_floors_and_tenacity_guard() -> None:
 
     for module_name in ("fastapi", "regex", "hypothesis", "openai", "tenacity"):
         importlib.import_module(module_name)
+
+
+@pytest.mark.unit
+def test_sota_deps_2026_12_27_floors_and_tenacity_guard() -> None:
+    """Valida pisos de 2026-12-27 e guarda o teto tenacity<9.2.0 exigido por google-genai 3.12.0."""
+    import importlib  # noqa: PLC0415
+    import importlib.metadata as metadata  # noqa: PLC0415
+
+    from packaging.version import Version  # noqa: PLC0415
+
+    floors = {
+        "regex": "2026.12.28",
+        "typer": "0.30.1",
+        "edge-tts": "7.4.3",
+        "laya": "0.7.0",
+        "types-defusedxml": "0.7.0.20261226",
+        "types-PyYAML": "6.0.12.20261226",
+        "tenacity": "9.1.4",
+    }
+    for pkg, min_ver in floors.items():
+        installed = Version(metadata.version(pkg))
+        assert installed >= Version(min_ver), f"{pkg}=={installed} abaixo do piso {min_ver}"
+
+    tenacity_ver = Version(metadata.version("tenacity"))
+    assert tenacity_ver < Version("9.2.0"), (
+        f"tenacity=={tenacity_ver} viola o teto <9.2.0 declarado por google-genai 3.12.0"
+    )
+
+    for module_name in ("regex", "typer", "edge_tts", "laya", "tenacity"):
+        importlib.import_module(module_name)

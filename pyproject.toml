@@ -50,13 +50,13 @@ dependencies = [
     # NOTA historica: moviepy foi REMOVIDO em 2026-08-21 -- exigia pillow<12.0,
     # prendo o projeto em Pillow 11.x (10 CVEs corrigidas em 12.3.0). 2.2.1 e a
     # ultima versao e nao levanta o teto. Zero imports no codigo.
-    "regex>=2026.12.25",
+    "regex>=2026.12.28",
     "requests>=2.34.2,<3.0.0",
     "PyYAML>=6.0.4,<7.0.0",
     "tqdm>=4.70.2,<5.0.0",
     "rich>=15.0.0,<16.0.0",
     "python-dateutil>=4.0.0,<5.0.0",
-    "tenacity>=9.1.4",  # teto <9.2.0 permanece upstream no google-genai 3.12.0 (Requires-Dist tenacity<9.2.0,>=8.2.3; re-medido 2026-12-25) — piso mantido de proposito: >=9.2.1 torna a resolucao insoluvel; diagnostico uv-pypi "outdated" e esperado ate o upstream afrouxar
+    "tenacity>=9.1.4",  # teto <9.2.0 permanece upstream no google-genai 3.12.0 (Requires-Dist tenacity<9.2.0,>=8.2.3; re-medido 2026-12-27) — piso mantido de proposito: >=9.2.1 torna a resolucao insoluvel; diagnostico uv-pypi "outdated" e esperado ate o upstream afrouxar
     "defusedxml>=0.7.1",
     # ── FILESYSTEM & CLOUD ────────────────────────────────────────────
     "watchdog>=7.1.1,<8.0.0",
@@ -65,8 +65,8 @@ dependencies = [
     # ── INFRA & MONITORAMENTO ─────────────────────────────────────────
     "psutil>=7.2.2,<8.0.0",
     "loguru>=0.8.0",
-    "typer>=0.29.5",
-    "edge-tts>=7.4.2",
+    "typer>=0.30.1",
+    "edge-tts>=7.4.3",
     "mcp>=2.4.1",  # 2.4.1: latest PyPI 2026-12-22
     "nanobind>=3.1.0",
     "pyperclip>=1.11.0",
@@ -76,7 +76,7 @@ dependencies = [
     # (choice/score/noul). transformers 5.x compat verified via zero-download
     # route() smoke test (en->english, hi/de->multilingual), 2026-09-20.
     # accelerate enables the cuda/multi-gpu device path via transformers.
-    "laya>=0.6.0",
+    "laya>=0.7.0",
     "vegaml>=0.20.8",
     "altair>=6.4.0",
     "vl-convert-python>=1.9.0.post1",
@@ -117,8 +117,8 @@ dev = [
     "locust>=2.48.0",
     "types-aiofiles>=25.1.0.20261220",
     "types-psutil>=7.2.2.20261223",
-    "types-defusedxml>=0.7.0.20260504",
-    "types-PyYAML>=6.0.12.20261223",
+    "types-defusedxml>=0.7.0.20261226",
+    "types-PyYAML>=6.0.12.20261226",
     "hypothesis>=6.179.0",
     "pytest-benchmark>=5.3.1",
     "schemathesis>=4.36.5",
@@ -235,8 +235,8 @@ dev = [
     "locust>=2.48.0",
     "types-aiofiles>=25.1.0.20261220",
     "types-psutil>=7.2.2.20261223",
-    "types-defusedxml>=0.7.0.20260504",
-    "types-PyYAML>=6.0.12.20261223",
+    "types-defusedxml>=0.7.0.20261226",
+    "types-PyYAML>=6.0.12.20261226",
     "hypothesis>=6.179.0",
     "pytest-benchmark>=5.3.1",
     "schemathesis>=4.36.5",
