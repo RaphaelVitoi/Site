@@ -10,7 +10,7 @@ escopo:
 ecossistema: nexus-sota
 autor: Gemini 4 Helium <noreply@google.com>
 criado_em: "2026-12-27T11:16:00-03:00"
-atualizado_em: "2026-12-27T11:16:00-03:00"
+atualizado_em: "2026-12-27T11:34:00-03:00"
 commit: HEAD
 classes:
   - interno
@@ -80,11 +80,12 @@ verificado:
   - "CI remoto GitHub Actions verde nos ultimos pushes: Site SOTA CI 52096959890
     (success) e CodeQL 52096959805 (success) em 8e4c12e9; raiz Portable
     Governance CI 52086856674 (success) em f1118d3"
+  - "Adendo Tier 0 (2026-12-27T11:34-03): opencode mcp list em
+    C:/Users/rapha/.gemini/Site confirmou 6/6 MCPs conectados, incluindo
+    supabase (connected); erro anterior de logout em C:/Windows/System32 era CWD
+    fora do workspace"
 nao_verificado:
   - "CI remoto GitHub Actions pos-push deste commit final ainda nao executado"
-  - "OAuth Supabase no OpenCode segue expirado (HTTP 404 No such refresh token
-    found); exige opencode mcp logout supabase && opencode mcp auth supabase
-    pelo usuario"
   - "pillow 13.0.0 CVE-2026-137940 permanece sem versao de correcao upstream (ja
     aceito no sota:audit)"
   - "tenacity permanece em >=9.1.4 devido ao teto upstream tenacity<9.2.0 em
@@ -223,3 +224,17 @@ nao_verificado:
   `No known vulnerabilities found, 1 ignored`.
 - `Test-AgentCalibrationLedger.ps1` →
   `{"status":"valid","records":122,"tail_hash":"accc201f9192850433c65c3e95d04de9cba071b9729afb591728ba8f81f4a24d"}`.
+
+## 5. Adendo Pos-Publicacao — Arbitragem Tier 0 (2026-12-27 11:34-03)
+
+- **Resolucao confirmada (`[Medido]`):** `opencode mcp list` executado no
+  workspace `C:/Users/rapha/.gemini/Site` retornou **6/6 MCPs `connected`**:
+  `advisor`, `agy-swarm-bridge`, `nexus-bridge`, `opencode_console`, `supabase`
+  e `taskmem`.
+- **Causa do erro transitório de CLI:** `opencode mcp logout supabase` falhou
+  com `MCP server not found: supabase` apenas por ter sido invocado em
+  `C:\Windows\System32` (fora do diretório do projeto onde o OpenCode resolve os
+  MCPs).
+- **Status atualizado:** pendencia de reconexao OAuth do `supabase` no OpenCode
+  encerrada sem reexecucao das suites (preservado selo verde documental de
+  `suite_verde.py`).
