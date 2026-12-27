@@ -85,7 +85,7 @@ class LanceDBBackend:
         texts: list[str],
         vectors: Sequence[Sequence[float]] | Sequence[Any],
         metadatas: list[dict],
-    ):
+    ) -> int:
         if self.provenance_gate is not None:
             ids, texts, vectors, metadatas, _ = self.provenance_gate.filter_upsert_batch(ids, texts, vectors, metadatas)
         now = time.time()
@@ -114,6 +114,7 @@ class LanceDBBackend:
             except Exception as e:
                 logger.debug("[LANCEDB] Falha ao expurgar lote de ids: %s", e)
             self.table.add(records)
+        return len(records)
 
     def search_hybrid(
         self,

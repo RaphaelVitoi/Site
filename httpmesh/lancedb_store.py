@@ -106,13 +106,13 @@ class GovernanceStore:
             if emb_fn is None:
                 return 0
             vectors = emb_fn(texts)
-            backend.upsert_records(
+            written = backend.upsert_records(
                 ids=ids,
                 texts=texts,
                 vectors=vectors,
                 metadatas=metadatas,
             )
-            return len(ids)
+            return len(ids) if written is None else int(written)
 
         return await asyncio.to_thread(_gravar)
 

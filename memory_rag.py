@@ -39,7 +39,7 @@ from memory.rag.lancedb_backend import (
     LANCEDB_TABLE_NAME,  # noqa: F401
     LanceDBBackend,
 )
-from memory.rag.provenance_gate import build_provenance_gate_for_db
+from memory.rag.provenance_gate import build_provenance_gate_for_db, infer_repo_channel
 
 # =================================================
 # BLINDAGEM DE I/O REDE (Hugging Face / RAG Friccao Zero)
@@ -136,7 +136,10 @@ def ingest_drive_pdfs(drive_path: str):
     _emb_fn = DeterministicHashEmbedding()
     _texts = [doc.page_content for doc in chunks]
     _ids = [f"{doc.metadata.get('source', drive_path)}#chunk{j}" for j, doc in enumerate(chunks)]
-    _metadatas = [{"agent": "drive-pdf", "source": str(doc.metadata.get("source", drive_path))} for doc in chunks]
+    _metadatas = [
+        {"agent": "drive-pdf", "source": str(doc.metadata.get("source", drive_path)), "channel": "external"}
+        for doc in chunks
+    ]
     LanceDBBackend(provenance_gate=build_provenance_gate_for_db()).upsert_records(
         ids=_ids, texts=_texts, vectors=_emb_fn(_texts), metadatas=_metadatas
     )
@@ -628,11 +631,13 @@ class MemoryRAG:
         resolved_path = await asyncio.to_thread(file_path.resolve)
         try:
             chave = resolved_path.relative_to(RAIZ_DO_PROJETO).as_posix()
+            channel = infer_repo_channel(chave)
         except ValueError:
             # Fora da raiz declarada: cai no caminho absoluto, que ainda e unico.
             chave = resolved_path.as_posix()
+            channel = "external"
         ids = [f"{chave}#chunk{i}" for i in range(len(chunks))]
-        metadatas: Any = [{"agent": source_name, "source": str(file_path)} for _ in chunks]
+        metadatas: Any = [{"agent": source_name, "source": str(file_path), "channel": channel} for _ in chunks]
 
         if chunks:
             await self._upsert_chunks_to_stores(chunks, metadatas, ids, source_name)

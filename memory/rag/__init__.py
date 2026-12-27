@@ -26,6 +26,7 @@ from memory.rag.provenance_gate import (
     TrustRank,
     build_provenance_gate_for_db,
     check_hard_literal_provenance,
+    infer_repo_channel,
     parse_src_fail_closed,
     resolve_record_trust,
 )
@@ -49,6 +50,7 @@ __all__ = [
     "build_provenance_gate_for_db",
     "check_hard_literal_provenance",
     "embed_with_ollama_mrl",
+    "infer_repo_channel",
     "parse_src_fail_closed",
     "resolve_record_trust",
     "truncate_and_l2_normalize",

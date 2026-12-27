@@ -71,6 +71,7 @@ _RE_FILE_PATH = re.compile(
 _RE_PORT_OR_NUM = re.compile(r"\b\d{4,6}\b")
 _RE_YEAR = re.compile(r"\b((?:19|20)\d{2})\b")
 _RE_TOKEN = re.compile(r"[a-z0-9_]{3,}")
+_RE_WIN_DRIVE = re.compile(r"^[A-Za-z]:")
 
 _STOPWORDS: frozenset[str] = frozenset(
     {
@@ -242,6 +243,24 @@ def resolve_record_trust(metadata: Mapping[str, Any]) -> tuple[TrustRank, bool, 
     if is_tier0_path:
         return (TrustRank.T, False, "tier0_path_unauthenticated")
     return (TrustRank.A, False, "missing_channel_default_a")
+
+
+def infer_repo_channel(rel_path: str) -> str:
+    """Infere o canal fail-closed para um caminho relativo verificado dentro do repo."""
+    norm = str(rel_path or "").replace("\\", "/").strip()
+    if not norm or norm.startswith("/") or _RE_WIN_DRIVE.match(norm):
+        return "external"
+    if ".." in norm.split("/"):
+        return "external"
+    while norm.startswith("./"):
+        norm = norm[2:]
+    if not norm:
+        return "external"
+    if _has_any_marker(norm, EXTERNAL_MARKERS):
+        return "external"
+    if _has_any_marker(norm, TIER0_PATH_MARKERS):
+        return "tier0_repo"
+    return "assistant"
 
 
 def _mask_spans(text: str, pattern: re.Pattern[str]) -> str:
@@ -487,20 +506,8 @@ class ProvenanceShadowGate:
     def _load_ledger_tail(self) -> tuple[int, str]:
         if not self.ledger_path.exists():
             return (0, GENESIS_HASH)
-        seq = 0
-        tail = GENESIS_HASH
-        with self.ledger_path.open("r", encoding="utf-8") as fh:
-            for line in fh:
-                stripped = line.strip()
-                if not stripped:
-                    continue
-                try:
-                    entry = json.loads(stripped)
-                except json.JSONDecodeError:
-                    break
-                seq = int(entry.get("seq", seq))
-                tail = str(entry.get("entry_hash", tail))
-        return (seq, tail)
+        with self.ledger_path.open("rb") as fh:
+            return _read_tail_from_handle(fh)
 
     def _append_ledger_batch(
         self,
@@ -567,7 +574,11 @@ class ProvenanceShadowGate:
             return (
                 verdict,
                 trust_rank,
-                {"reason": reason, "existing_src": int(existing_src) if existing_src else None},
+                {
+                    "reason": reason,
+                    "existing_src": int(existing_src) if existing_src else None,
+                    "source_text_checked": False,
+                },
                 False,
             )
 
@@ -576,20 +587,36 @@ class ProvenanceShadowGate:
             return (
                 verdict,
                 trust_rank,
-                {"reason": "downgrade_attempt", "existing_src": int(existing_src), "new_src": int(trust_rank)},
+                {
+                    "reason": "downgrade_attempt",
+                    "existing_src": int(existing_src),
+                    "new_src": int(trust_rank),
+                    "source_text_checked": False,
+                },
                 False,
             )
 
         source_texts = _extract_source_texts(metadata)
+        checked = source_texts is not None
         if source_texts is not None:
             grounded, ungrounded = check_hard_literal_provenance(
                 text, source_texts, calendar_anchor_window_years=self.calendar_anchor_window_years
             )
             if not grounded:
                 verdict = "WOULD_BLOCK_FABRICATION" if is_shadow else "BLOCK_FABRICATION"
-                return (verdict, trust_rank, {"reason": "ungrounded_literals", "missing": ungrounded}, False)
+                return (
+                    verdict,
+                    trust_rank,
+                    {"reason": "ungrounded_literals", "missing": ungrounded, "source_text_checked": True},
+                    False,
+                )
 
-        return ("ALLOW", trust_rank, {"reason": reason, "source": str(metadata.get("source", "N/A"))}, True)
+        return (
+            "ALLOW",
+            trust_rank,
+            {"reason": reason, "source": str(metadata.get("source", "N/A")), "source_text_checked": checked},
+            True,
+        )
 
     def filter_upsert_batch(
         self,
@@ -728,11 +755,33 @@ class ProvenanceShadowGate:
                 count += 1
         return (True, count)
 
+    def _accumulate_ledger_entry(
+        self,
+        entry: Mapping[str, Any],
+        verdicts: dict[str, int],
+        ops: dict[str, int],
+        src_counts: dict[str, int],
+    ) -> tuple[int, int]:
+        v = str(entry.get("verdict", "UNKNOWN"))
+        o = str(entry.get("op", "unknown"))
+        verdicts[v] = verdicts.get(v, 0) + 1
+        ops[o] = ops.get(o, 0) + 1
+        rank_name = parse_src_fail_closed(entry.get("src")).name
+        src_counts[rank_name] = src_counts.get(rank_name, 0) + 1
+        if o != "upsert":
+            return (0, 0)
+        detail = entry.get("detail")
+        checked = isinstance(detail, Mapping) and bool(detail.get("source_text_checked", False))
+        return (1, 0) if checked else (0, 1)
+
     def summarize_shadow_telemetry(self) -> dict[str, Any]:
-        """Resume contadores por veredito e integridade da cadeia SHA-256."""
+        """Resume contadores por veredito, autoridade, source_text e integridade SHA-256."""
         ledger_valid, entry_count = self.verify_ledger()
         verdicts: dict[str, int] = {}
         ops: dict[str, int] = {}
+        src_counts: dict[str, int] = {"U": 0, "T": 0, "A": 0}
+        checked_count = 0
+        skipped_count = 0
         if self.ledger_path.exists():
             with self.ledger_path.open("r", encoding="utf-8") as fh:
                 for line in fh:
@@ -743,17 +792,21 @@ class ProvenanceShadowGate:
                         entry = json.loads(stripped)
                     except json.JSONDecodeError:
                         break
-                    v = str(entry.get("verdict", "UNKNOWN"))
-                    o = str(entry.get("op", "unknown"))
-                    verdicts[v] = verdicts.get(v, 0) + 1
-                    ops[o] = ops.get(o, 0) + 1
+                    if not isinstance(entry, dict):
+                        continue
+                    c_inc, s_inc = self._accumulate_ledger_entry(entry, verdicts, ops, src_counts)
+                    checked_count += c_inc
+                    skipped_count += s_inc
         return {
             "mode": self.mode,
             "ledger_valid": ledger_valid,
             "entry_count": entry_count,
-            "registry_count": len(self._registry),
+            "registry_count": len(self._load_registry()),
             "verdicts": verdicts,
             "ops": ops,
+            "src_counts": src_counts,
+            "upsert_source_text_checked": checked_count,
+            "upsert_source_text_skipped": skipped_count,
         }
 
 

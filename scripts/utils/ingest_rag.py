@@ -44,7 +44,7 @@ def ingest_research_docs():
                 # id = caminho relativo (evita colisao de basename entre subdirs;
                 # o upsert por id impede duplicacao em re-execucoes apos edicao).
                 ids.append(rel)
-                metadatas.append({"agent": "research", "source": rel})
+                metadatas.append({"agent": "research", "source": rel, "channel": "external"})
                 logger.info(f"  + Quantizado: {file_path.name} ({len(content)} bytes)")
             except Exception as e:  # noqa: BLE001
                 logger.warning(f"  ! Falha ao ler {file_path.name}: {e}")

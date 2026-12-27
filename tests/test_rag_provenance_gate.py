@@ -17,10 +17,17 @@ from memory.rag import (
     TrustRank,
     build_provenance_gate_for_db,
     check_hard_literal_provenance,
+    infer_repo_channel,
     parse_src_fail_closed,
     resolve_record_trust,
 )
-from memory.rag.provenance_gate import DEFAULT_LEDGER_PATH, DEFAULT_REGISTRY_PATH, extract_hard_literals
+from memory.rag.provenance_gate import (
+    DEFAULT_LEDGER_PATH,
+    DEFAULT_REGISTRY_PATH,
+    GENESIS_HASH,
+    _canonical_entry_hash,
+    extract_hard_literals,
+)
 
 
 def _gate(tmp_path: Path, mode: str) -> ProvenanceShadowGate:
@@ -462,3 +469,176 @@ def test_multiprocess_registry_no_lost_update_and_monotonic_src(tmp_path: Path) 
     valid, count = gate_a.verify_ledger()
     assert valid is True
     assert count == 4
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("rel_path", "expected"),
+    [
+        ("CLAUDE.md", "tier0_repo"),
+        (".claude/agent-memory/chico/MEMORY.md", "tier0_repo"),
+        ("memoria_longo_prazo/doc.md", "tier0_repo"),
+        ("./CLAUDE.md", "tier0_repo"),
+        ("research/paper.md", "external"),
+        ("research/CLAUDE.md", "external"),
+        ("../CLAUDE.md", "external"),
+        ("/abs/CLAUDE.md", "external"),
+        ("C:/abs/CLAUDE.md", "external"),
+        ("", "external"),
+        ("docs/readme.md", "assistant"),
+    ],
+)
+def test_infer_repo_channel_matrix(rel_path: str, expected: str) -> None:
+    assert infer_repo_channel(rel_path) == expected
+
+
+@pytest.mark.unit
+def test_infer_repo_channel_and_tier0_source_lock_live(tmp_path: Path) -> None:
+    import memory_rag as mr  # noqa: PLC0415
+
+    emb = DeterministicHashEmbedding(dim=32)
+    rag = mr.MemoryRAG()
+
+    # Shadow mode: ingest real CLAUDE.md from repo root into isolated tmp_path LanceDB
+    shadow_gate = _gate(tmp_path, "shadow")
+    rag.lance_backend = LanceDBBackend(
+        db_path=tmp_path / "shadow_db", emb_fn=emb, vector_dim=32, provenance_gate=shadow_gate
+    )
+    tier0_ids = asyncio.run(rag._process_single_file(mr.RAIZ_DO_PROJETO / "CLAUDE.md"))
+    assert len(tier0_ids) >= 1
+    shadow_reg = json.loads((tmp_path / "registry_shadow.json").read_text(encoding="utf-8"))
+    assert shadow_reg[tier0_ids[0]]["src"] == int(TrustRank.U)
+
+    # External overwrite on the same Tier 0 doc_id must trigger WOULD_BLOCK_SOURCE_LOCK
+    _, _, _, _, decisions_s = shadow_gate.filter_upsert_batch(
+        [tier0_ids[0]],
+        ["Sobrescrita externa."],
+        emb(["Sobrescrita externa."]),
+        [{"channel": "external", "agent": "drive-pdf", "source": "research/paper.md"}],
+    )
+    assert decisions_s[0]["verdict"] == "WOULD_BLOCK_SOURCE_LOCK"
+
+    # Outside repo root: file named CLAUDE.md in tmp_path must NEVER receive U
+    outside_file = tmp_path / "CLAUDE.md"
+    outside_file.write_text("Arquivo externo imitando nome CLAUDE.md.", encoding="utf-8")
+    outside_ids = asyncio.run(rag._process_single_file(outside_file))
+    assert len(outside_ids) == 1
+    shadow_reg_after = json.loads((tmp_path / "registry_shadow.json").read_text(encoding="utf-8"))
+    assert shadow_reg_after[outside_ids[0]]["src"] == int(TrustRank.T)
+
+    # Enforce mode: external overwrite on Tier 0 must return BLOCK_SOURCE_LOCK and persist 0
+    enforce_gate = _gate(tmp_path, "enforce")
+    enforce_backend = LanceDBBackend(
+        db_path=tmp_path / "enforce_db",
+        emb_fn=emb,
+        vector_dim=32,
+        provenance_gate=enforce_gate,
+    )
+    rag.lance_backend = enforce_backend
+    e_ids = asyncio.run(rag._process_single_file(mr.RAIZ_DO_PROJETO / "CLAUDE.md"))
+    written_blocked = enforce_backend.upsert_records(
+        ids=[e_ids[0]],
+        texts=["Sobrescrita externa."],
+        vectors=emb(["Sobrescrita externa."]),
+        metadatas=[{"channel": "external", "agent": "drive-pdf", "source": "research/paper.md"}],
+    )
+    assert written_blocked == 0
+    assert enforce_gate.summarize_shadow_telemetry()["verdicts"]["BLOCK_SOURCE_LOCK"] == 1
+
+
+@pytest.mark.unit
+def test_governance_store_ingest_returns_real_persisted_count_in_enforce_and_shadow(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from httpmesh.lancedb_store import GovernanceStore  # noqa: PLC0415
+
+    ids = ["g_ok", "g_bad"]
+    texts = ["Porta 4096 ativa.", "Falha CVE-2026-99999 na porta 9876."]
+    metas = [
+        {"channel": "tool", "source": "scan", "source_text": "Servico na porta 4096."},
+        {"channel": "tool", "source": "scan", "source_text": "Tudo limpo."},
+    ]
+
+    monkeypatch.setenv("SOTA_RAG_GATE_MODE", "enforce")
+    store_enforce = GovernanceStore(db_path=tmp_path / "enforce" / "lancedb")
+    assert asyncio.run(store_enforce.ingest(ids, texts, metas)) == 1
+    assert (
+        asyncio.run(
+            store_enforce.ingest(
+                ["b1", "b2"],
+                ["CVE-2026-11111", "CVE-2026-22222"],
+                [
+                    {"channel": "tool", "source": "scan", "source_text": "nada"},
+                    {"channel": "assistant", "trust_rank": "U", "source": "chat"},
+                ],
+            )
+        )
+        == 0
+    )
+
+    monkeypatch.setenv("SOTA_RAG_GATE_MODE", "shadow")
+    store_shadow = GovernanceStore(db_path=tmp_path / "shadow" / "lancedb")
+    assert asyncio.run(store_shadow.ingest(ids, texts, metas)) == 2
+
+
+@pytest.mark.unit
+def test_init_load_ledger_tail_o1_over_100kb(tmp_path: Path) -> None:
+    gate1 = _gate(tmp_path, "shadow")
+    emb = DeterministicHashEmbedding(dim=16)
+
+    batch_ids = [f"k{i}" for i in range(420)]
+    batch_texts = [f"Registro longo numero {i} para ultrapassar 100 KB no ledger." for i in range(420)]
+    batch_metas = [{"channel": "tool", "source": f"bulk/{'a' * 120}/{i}"} for i in range(420)]
+    gate1.filter_upsert_batch(batch_ids, batch_texts, emb(batch_texts), batch_metas)
+    assert gate1.ledger_path.stat().st_size > 100_000
+
+    # Re-open with brand new instance using O(1) _load_ledger_tail()
+    gate2 = _gate(tmp_path, "shadow")
+    assert gate2._seq == gate1._seq
+    assert gate2._tail_hash == gate1._tail_hash
+
+    gate2.filter_upsert_batch(["k_last"], ["ultimo"], emb(["ultimo"]), [{"channel": "user", "source": "tier0"}])
+    valid, count = gate2.verify_ledger()
+    assert valid is True
+    assert count == 421
+
+
+@pytest.mark.unit
+def test_shadow_telemetry_anti_false_zero_with_legacy_entries(tmp_path: Path) -> None:
+    ledger = tmp_path / "ledger_shadow.jsonl"
+    registry = tmp_path / "registry_shadow.json"
+    legacy_entry: dict[str, Any] = {
+        "seq": 1,
+        "ts": "2026-12-27T00:00:00+00:00",
+        "mode": "shadow",
+        "op": "upsert",
+        "record_id": "legacy_doc",
+        "verdict": "ALLOW",
+        "src": int(TrustRank.T),
+        "detail": {"reason": "external_source", "source": "legacy"},
+        "prev_hash": GENESIS_HASH,
+    }
+    legacy_entry["entry_hash"] = _canonical_entry_hash(legacy_entry)
+    ledger.write_text(json.dumps(legacy_entry, sort_keys=True) + "\n", encoding="utf-8")
+
+    gate = ProvenanceShadowGate(ledger_path=ledger, registry_path=registry, mode="shadow")
+    emb = DeterministicHashEmbedding(dim=16)
+    gate.filter_upsert_batch(
+        ["u1", "t1", "a1"],
+        ["Regra Tier 0.", "Porta 4096 ativa.", "Nota assistente."],
+        emb(["u1", "t1", "a1"]),
+        [
+            {"channel": "user", "source": "tier0"},
+            {"channel": "tool", "source": "scan", "source_text": "Porta 4096 ativa."},
+            {"channel": "assistant", "source": "chat"},
+        ],
+    )
+    gate.evaluate_search_results("Regra Tier 0", [{"doc": "Regra Tier 0.", "score": 0.8, "source": "u1"}])
+
+    summary = gate.summarize_shadow_telemetry()
+    assert summary["ledger_valid"] is True
+    assert summary["entry_count"] == 5
+    assert summary["src_counts"] == {"U": 1, "T": 3, "A": 1}
+    assert summary["upsert_source_text_checked"] == 1
+    assert summary["upsert_source_text_skipped"] == 3
