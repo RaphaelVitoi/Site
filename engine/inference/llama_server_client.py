@@ -105,6 +105,46 @@ def _parse_openai_sse_chunk(raw_line: str) -> str:
     return content if isinstance(content, str) else ""
 
 
+def _invalidar_probe(health_probe: LlamaServerHealthProbe | None) -> None:
+    if health_probe is not None:
+        health_probe.invalidate_probe()
+
+
+async def _garantir_llama_online(
+    session: aiohttp.ClientSession,
+    base_url: str,
+    health_probe: LlamaServerHealthProbe | None,
+) -> None:
+    if health_probe is None:
+        return
+    probe = await health_probe.check(session, base_url)
+    if not probe.online:
+        raise ProviderStreamError("llama-server", 503, probe.error or "offline")
+
+
+async def _validar_resposta_http(
+    resp: aiohttp.ClientResponse,
+    health_probe: LlamaServerHealthProbe | None,
+) -> None:
+    if resp.status == 200:
+        return
+    detail = (await resp.text())[:300]
+    _invalidar_probe(health_probe)
+    raise ProviderStreamError("llama-server", resp.status, detail)
+
+
+async def _iterar_chunks_sse(
+    resp: aiohttp.ClientResponse,
+    request: Request | None,
+) -> AsyncGenerator[str, None]:
+    async for raw in resp.content:
+        if request is not None and await request.is_disconnected():
+            return
+        text = _parse_openai_sse_chunk(raw.decode("utf-8", errors="replace"))
+        if text:
+            yield text
+
+
 async def stream_llama_server(
     session: aiohttp.ClientSession,
     messages: list[dict[str, str]],
@@ -118,10 +158,7 @@ async def stream_llama_server(
     request: Request | None = None,
 ) -> AsyncGenerator[str, None]:
     """Executa streaming SSE `/v1/chat/completions` no llama-server local (:9931)."""
-    if health_probe is not None:
-        probe = await health_probe.check(session, base_url)
-        if not probe.online:
-            raise ProviderStreamError("llama-server", 503, probe.error or "offline")
+    await _garantir_llama_online(session, base_url, health_probe)
 
     model_id = resolve_llama_server_model(model_alias, model_map)
     url = f"{base_url.rstrip('/')}/v1/chat/completions"
@@ -135,23 +172,14 @@ async def stream_llama_server(
     emitted = False
     try:
         async with session.post(url, json=payload, timeout=_STREAM_TIMEOUT) as resp:
-            if resp.status != 200:
-                detail = (await resp.text())[:300]
-                if health_probe is not None:
-                    health_probe.invalidate_probe()
-                raise ProviderStreamError("llama-server", resp.status, detail)
-            async for raw in resp.content:
-                if request is not None and await request.is_disconnected():
-                    return
-                text = _parse_openai_sse_chunk(raw.decode("utf-8", errors="replace"))
-                if text:
-                    emitted = True
-                    yield text
+            await _validar_resposta_http(resp, health_probe)
+            async for text in _iterar_chunks_sse(resp, request):
+                emitted = True
+                yield text
     except ProviderStreamError:
         raise
     except Exception as exc:  # noqa: BLE001
-        if health_probe is not None:
-            health_probe.invalidate_probe()
+        _invalidar_probe(health_probe)
         if not emitted:
             raise ProviderStreamError("llama-server", 503, str(exc)) from exc
         logger.warning("[LLAMA-SERVER] Stream interrompido apos 1o token: %s", exc)

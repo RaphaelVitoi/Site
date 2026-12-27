@@ -211,6 +211,36 @@ interface ProbeServiceNodesInput {
   chrysalisPort: number | string;
 }
 
+interface SimpleProbeNodeConfig {
+  id: string;
+  name: string;
+  role: string;
+  port: number | string;
+  protocol: string;
+  category: EcosystemNode['category'];
+  ping: PingResult;
+  operational?: boolean;
+  offlineStatus: 'OFFLINE' | 'STANDBY';
+  okDetails: string;
+  offlineDetails: string;
+}
+
+function buildSimpleProbeNode(cfg: SimpleProbeNodeConfig): EcosystemNode {
+  const isUp = cfg.operational ?? cfg.ping.ok;
+  return {
+    id: cfg.id,
+    name: cfg.name,
+    role: cfg.role,
+    port: cfg.port,
+    protocol: cfg.protocol,
+    status: isUp ? 'ACTIVE' : cfg.offlineStatus,
+    latencyMs: cfg.ping.latencyMs,
+    details: isUp ? cfg.okDetails : cfg.offlineDetails,
+    category: cfg.category,
+    actionAvailable: false,
+  };
+}
+
 function buildProbeServiceNodes(input: ProbeServiceNodesInput): {
   ollamaNode: EcosystemNode;
   trailingNodes: EcosystemNode[];
@@ -231,9 +261,6 @@ function buildProbeServiceNodes(input: ProbeServiceNodesInput): {
   } = input;
   const mcpData = mcpGateway.data as { server_instances?: Record<string, string> } | null;
   const configuredServers = mcpData?.server_instances ? Object.keys(mcpData.server_instances).length : 0;
-  const isMcpOperational = mcpGateway.ok || mcpGateway.status === 200;
-  const isPlaywrightOperational = playwrightMcp.ok || playwrightMcp.status === 200 || playwrightMcp.status === 400;
-  const isChrysalisOperational = chrysalis.ok || chrysalis.status === 401 || chrysalis.status === 403;
 
   const ollamaNode: EcosystemNode = {
     id: 'ollama-gpu',
@@ -268,104 +295,93 @@ function buildProbeServiceNodes(input: ProbeServiceNodesInput): {
       actionLabel: 'Inspecionar Abas CDP',
       actionType: 'inspect_cdp',
     },
-    {
+    buildSimpleProbeNode({
       id: 'backend-aiohttp',
       name: 'Backend de Calculo Aiohttp',
       role: 'Motor de jogos, teoria de perspectiva, hand histories e filas',
       port: 17042,
       protocol: 'HTTP REST',
-      status: backend.ok ? 'ACTIVE' : 'OFFLINE',
-      latencyMs: backend.latencyMs,
-      details: backend.ok
-        ? 'Python Aiohttp server respondendo ao /ping com sucesso'
-        : 'Servidor Python 17042 inativo ou em modo headless',
       category: 'backend',
-      actionAvailable: false,
-    },
-    {
+      ping: backend,
+      offlineStatus: 'OFFLINE',
+      okDetails: 'Python Aiohttp server respondendo ao /ping com sucesso',
+      offlineDetails: 'Servidor Python 17042 inativo ou em modo headless',
+    }),
+    buildSimpleProbeNode({
       id: 'gemma-local-server',
       name: 'Gemma Local Inference Server',
       role: 'Roteamento modular Ollama/cloud failover para agentes locais',
       port: 17043,
       protocol: 'HTTP REST',
-      status: gemmaServer.ok ? 'ACTIVE' : 'OFFLINE',
-      latencyMs: gemmaServer.latencyMs,
-      details: gemmaServer.ok
-        ? 'gemma_server.py ativo e respondendo ao /health'
-        : 'Servidor local 17043 inativo ou em standby',
       category: 'llm',
-      actionAvailable: false,
-    },
-    {
+      ping: gemmaServer,
+      offlineStatus: 'OFFLINE',
+      okDetails: 'gemma_server.py ativo e respondendo ao /health',
+      offlineDetails: 'Servidor local 17043 inativo ou em standby',
+    }),
+    buildSimpleProbeNode({
       id: 'llama-server-9931',
       name: 'llama-server Local (9931)',
       role: 'Backend nativo GGUF/llama.cpp de baixa latencia',
       port: 9931,
       protocol: 'HTTP REST',
-      status: llamaServer.ok ? 'ACTIVE' : 'STANDBY',
-      latencyMs: llamaServer.latencyMs,
-      details: llamaServer.ok
-        ? 'llama-server respondendo ao /health na porta 9931'
-        : 'llama-server 9931 em standby (nao inicializado)',
       category: 'llm',
-      actionAvailable: false,
-    },
-    {
+      ping: llamaServer,
+      offlineStatus: 'STANDBY',
+      okDetails: 'llama-server respondendo ao /health na porta 9931',
+      offlineDetails: 'llama-server 9931 em standby (nao inicializado)',
+    }),
+    buildSimpleProbeNode({
       id: 'sota-chrome-cockpit',
       name: 'SOTA Chrome Cockpit Bridge',
       role: 'Observabilidade do pool de chaves, telemetria e extensao Chrome',
       port: 9333,
       protocol: 'HTTP REST',
-      status: cockpitBridge.ok ? 'ACTIVE' : 'STANDBY',
-      latencyMs: cockpitBridge.latencyMs,
-      details: cockpitBridge.ok
-        ? 'Cockpit Bridge ativo respondendo ao /health na porta 9333'
-        : 'Cockpit Bridge 9333 em standby',
       category: 'browser',
-      actionAvailable: false,
-    },
-    {
+      ping: cockpitBridge,
+      offlineStatus: 'STANDBY',
+      okDetails: 'Cockpit Bridge ativo respondendo ao /health na porta 9333',
+      offlineDetails: 'Cockpit Bridge 9333 em standby',
+    }),
+    buildSimpleProbeNode({
       id: 'shared-mcp',
       name: 'Shared MCP Gateway',
       role: 'Hub central de ferramentas MCP unificado na porta 8933',
       port: 8933,
       protocol: 'HTTP SSE',
-      status: isMcpOperational ? 'ACTIVE' : 'OFFLINE',
-      latencyMs: mcpGateway.latencyMs,
-      details: isMcpOperational
-        ? `mcp-proxy operacional (${configuredServers} servidores MCP unificados em HTTP SSE)`
-        : 'Servidor indisponivel (inicie via scripts/ops/Repair-SharedMcpGateway.ps1)',
       category: 'mcp',
-      actionAvailable: false,
-    },
-    {
+      ping: mcpGateway,
+      operational: mcpGateway.ok || mcpGateway.status === 200,
+      offlineStatus: 'OFFLINE',
+      okDetails: `mcp-proxy operacional (${configuredServers} servidores MCP unificados em HTTP SSE)`,
+      offlineDetails: 'Servidor indisponivel (inicie via scripts/ops/Repair-SharedMcpGateway.ps1)',
+    }),
+    buildSimpleProbeNode({
       id: 'playwright-mcp',
       name: 'Playwright MCP Gateway',
       role: 'Automacao de navegadores headless sob protocolo MCP',
       port: 8931,
       protocol: 'HTTP SSE',
-      status: isPlaywrightOperational ? 'ACTIVE' : 'OFFLINE',
-      latencyMs: playwrightMcp.latencyMs,
-      details: isPlaywrightOperational
-        ? 'playwright-mcp ativo para automacao headless e E2E'
-        : 'Servico em standby ou tarefa agendada inativa',
       category: 'mcp',
-      actionAvailable: false,
-    },
-    {
+      ping: playwrightMcp,
+      operational: playwrightMcp.ok || playwrightMcp.status === 200 || playwrightMcp.status === 400,
+      offlineStatus: 'OFFLINE',
+      okDetails: 'playwright-mcp ativo para automacao headless e E2E',
+      offlineDetails: 'Servico em standby ou tarefa agendada inativa',
+    }),
+    buildSimpleProbeNode({
       id: 'chrysalis-live-engine',
       name: 'Chrysalis Live Engine (Adapter)',
       role: 'Servico externo AGPL de frontend adaptativo e edicao live',
       port: chrysalisPort,
       protocol: 'HTTP REST',
-      status: isChrysalisOperational ? 'ACTIVE' : 'OFFLINE',
-      latencyMs: chrysalis.latencyMs,
-      details: isChrysalisOperational
-        ? 'Chrysalis Live Engine operacional (servico externo AGPL)'
-        : `Chrysalis Live Engine indisponivel em ${chrysalisBase}`,
       category: 'backend',
-      actionAvailable: false,
-    },
+      ping: chrysalis,
+      operational: chrysalis.ok || chrysalis.status === 401 || chrysalis.status === 403,
+      offlineStatus: 'OFFLINE',
+      okDetails: 'Chrysalis Live Engine operacional (servico externo AGPL)',
+      offlineDetails: `Chrysalis Live Engine indisponivel em ${chrysalisBase}`,
+    }),
   ];
 
   return { ollamaNode, trailingNodes };

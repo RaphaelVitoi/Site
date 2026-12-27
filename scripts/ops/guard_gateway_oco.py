@@ -288,6 +288,53 @@ def _tentar_reparo(
     return resultado, relatorio, resumo
 
 
+def _carregar_quarentenados() -> set[str]:
+    nucleo = json.loads(NUCLEO.read_text(encoding="utf-8-sig"))
+    overlays = json.loads((NUCLEO.parent / "overlays.json").read_text(encoding="utf-8-sig"))
+    return set(overlays.get("quarentena") or {}) | set(nucleo["mcp"].get("quarentenados") or {})
+
+
+def _registrar_e_exibir_erro_gateway(host: str, porta: int, erro: OSError, as_json: bool) -> int:
+    saida = {"gateway": f"{host}:{porta}", "resumo": None, "erro": f"gateway inacessivel: {erro}"}
+    registrar_execucao({"evento": "execucao", "gateway": saida["gateway"], "erro": saida["erro"], "exit": 1})
+    print(json.dumps(saida, ensure_ascii=False, indent=2) if as_json else saida["erro"])
+    return 1
+
+
+def _registrar_execucao_ok(saida: dict[str, Any]) -> None:
+    resumo = saida["resumo"]
+    reparo = saida["reparo"]
+    resultado = reparo["executado"]
+    registrar_execucao(
+        {
+            "evento": "execucao",
+            "gateway": saida["gateway"],
+            "servidores": resumo["servidores"],
+            "tools": resumo["todas_as_tools"],
+            "ocos": resumo["ocos"],
+            "inacessiveis": resumo["inacessiveis"],
+            "reparo_decidido": reparo["decidido"],
+            "reparo_motivo": reparo["motivo"],
+            "reparo_ok": None if resultado is None else resultado["ok"],
+            "exit": saida["exit"],
+        }
+    )
+
+
+def _emitir_relatorio_saida(saida: dict[str, Any], host: str, porta: int, as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(saida, ensure_ascii=False, indent=2))
+        return
+    resumo = saida["resumo"]
+    reparo = saida["reparo"]
+    resultado = reparo["executado"]
+    sufixo_reparo = f" -> {resultado}" if resultado else ""
+    print(f"gateway {host}:{porta} | servidores={resumo['servidores']} tools={resumo['todas_as_tools']}")
+    print(f"  ocos: {resumo['ocos'] or 'nenhum'} | inacessiveis: {resumo['inacessiveis'] or 'nenhum'}")
+    print(f"  reparo: {'sim' if reparo['decidido'] else 'nao'} ({reparo['motivo']}){sufixo_reparo}")
+    print(f"  rastro: {LOG}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Guard da instancia oca do gateway MCP compartilhado")
     parser.add_argument("--reparar", action="store_true", help="Reinicia a tarefa do gateway se houver servidor oco")
@@ -295,17 +342,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     host, porta = _gateway()
-    nucleo = json.loads(NUCLEO.read_text(encoding="utf-8-sig"))
-    overlays = json.loads((NUCLEO.parent / "overlays.json").read_text(encoding="utf-8-sig"))
-    quarentenados = set(overlays.get("quarentena") or {}) | set(nucleo["mcp"].get("quarentenados") or {})
+    quarentenados = _carregar_quarentenados()
 
     try:
         servidores = servidores_do_gateway(host, porta)
     except OSError as erro:
-        saida = {"gateway": f"{host}:{porta}", "resumo": None, "erro": f"gateway inacessivel: {erro}"}
-        registrar_execucao({"evento": "execucao", "gateway": saida["gateway"], "erro": saida["erro"], "exit": 1})
-        print(json.dumps(saida, ensure_ascii=False, indent=2) if args.json else saida["erro"])
-        return 1
+        return _registrar_e_exibir_erro_gateway(host, porta, erro, args.json)
 
     relatorio = _sondar_todos(host, porta, servidores)
     resumo = classificar(relatorio, quarentenados)
@@ -329,27 +371,8 @@ def main(argv: list[str] | None = None) -> int:
         "por_servidor": relatorio,
         "exit": fim,
     }
-    registrar_execucao(
-        {
-            "evento": "execucao",
-            "gateway": saida["gateway"],
-            "servidores": resumo["servidores"],
-            "tools": resumo["todas_as_tools"],
-            "ocos": resumo["ocos"],
-            "inacessiveis": resumo["inacessiveis"],
-            "reparo_decidido": reparar_agora,
-            "reparo_motivo": motivo,
-            "reparo_ok": None if resultado is None else resultado["ok"],
-            "exit": fim,
-        }
-    )
-    if args.json:
-        print(json.dumps(saida, ensure_ascii=False, indent=2))
-    else:
-        print(f"gateway {host}:{porta} | servidores={resumo['servidores']} tools={resumo['todas_as_tools']}")
-        print(f"  ocos: {resumo['ocos'] or 'nenhum'} | inacessiveis: {resumo['inacessiveis'] or 'nenhum'}")
-        print(f"  reparo: {'sim' if reparar_agora else 'nao'} ({motivo})" + (f" -> {resultado}" if resultado else ""))
-        print(f"  rastro: {LOG}")
+    _registrar_execucao_ok(saida)
+    _emitir_relatorio_saida(saida, host, porta, args.json)
     return fim
 
 

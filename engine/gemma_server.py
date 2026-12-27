@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 import hmac
 import json
@@ -423,6 +423,123 @@ async def _get_rag_context_async(prompt: str, local_only: bool = False) -> str:
     return ""
 
 
+type _StreamCandidate = tuple[str, Callable[[], AsyncGenerator[str, None]], str]
+
+
+def _build_local_targets(target_model: str, local_failover_alias: str | None, local_only: bool) -> list[str]:
+    if target_model == "31b_cloud":
+        return []
+    targets = [target_model]
+    if local_failover_alias and not local_only and local_failover_alias != target_model:
+        targets.append(local_failover_alias)
+    return targets
+
+
+def _iter_local_candidates(
+    req: InferenceRequest,
+    request: Request,
+    session: aiohttp.ClientSession,
+    messages: list[dict[str, str]],
+    local_targets: list[str],
+    local_only: bool,
+) -> list[_StreamCandidate]:
+    candidates: list[_StreamCandidate] = []
+    for alias in local_targets:
+        if PREFER_LLAMA_SERVER and not local_only:
+            candidates.append(
+                (
+                    f"llama-server:{alias}",
+                    lambda a=alias: stream_llama_server(
+                        session,
+                        messages,
+                        a,
+                        base_url=LLAMA_SERVER_BASE,
+                        model_map=LLAMA_SERVER_MODEL_MAP,
+                        health_probe=LLAMA_SERVER_HEALTH_PROBE,
+                        request=request,
+                    ),
+                    f"[HIBRIDO] llama-server {alias} falhou antes do 1o token: %s",
+                )
+            )
+        candidates.append(
+            (
+                f"ollama:{alias}",
+                lambda a=alias: stream_local_ollama(
+                    req,
+                    request,
+                    messages,
+                    a,
+                    session=session,
+                    health_probe=OLLAMA_HEALTH_PROBE,
+                    model_map=OLLAMA_MODEL_MAP,
+                ),
+                f"[HIBRIDO] Local {alias} falhou antes do 1o token: %s",
+            )
+        )
+    return candidates
+
+
+def _iter_cloud_candidates(
+    req: InferenceRequest,
+    request: Request,
+    session: aiohttp.ClientSession,
+    messages: list[dict[str, str]],
+    *,
+    effective_cloud: str,
+    local_failover_alias: str | None,
+    target_model: str,
+    gemini_key: str | None,
+    openrouter_key: str | None,
+) -> list[_StreamCandidate]:
+    candidates: list[_StreamCandidate] = []
+    if ENABLE_LLAMA_SERVER and not PREFER_LLAMA_SERVER:
+        llama_alias = local_failover_alias or target_model
+        candidates.append(
+            (
+                f"llama-server:{llama_alias}",
+                lambda a=llama_alias: stream_llama_server(
+                    session,
+                    messages,
+                    a,
+                    base_url=LLAMA_SERVER_BASE,
+                    model_map=LLAMA_SERVER_MODEL_MAP,
+                    health_probe=LLAMA_SERVER_HEALTH_PROBE,
+                    request=request,
+                ),
+                f"[HIBRIDO] llama-server {llama_alias} falhou antes do 1o token: %s",
+            )
+        )
+    candidates.append(
+        (
+            f"gemini:{effective_cloud}",
+            lambda: stream_gemini_with_pool(
+                req,
+                request,
+                session,
+                messages,
+                effective_cloud,
+                explicit_key=gemini_key,
+            ),
+            "[HIBRIDO] Gemini falhou (%s); escalando para OpenRouter.",
+        )
+    )
+    candidates.append(
+        (
+            f"openrouter:{effective_cloud}",
+            lambda: stream_openrouter_with_pool(
+                req,
+                request,
+                session,
+                messages,
+                effective_cloud,
+                explicit_key=openrouter_key,
+            ),
+            "[HIBRIDO] OpenRouter falhou (%s); cascata exaurida.",
+        )
+    )
+    return candidates
+
+
 async def _orchestrate_streams(
     req: InferenceRequest,
     request: Request,
@@ -438,46 +555,16 @@ async def _orchestrate_streams(
     session = HTTPSessionManager.get_session()
     attempted: list[str] = []
     effective_cloud = cloud_model or CLOUD_MODEL_MAP.get(target_model, "gemma-4-31b-it")
+    local_targets = _build_local_targets(target_model, local_failover_alias, local_only)
 
-    local_targets: list[str] = []
-    if target_model != "31b_cloud":
-        local_targets.append(target_model)
-        if local_failover_alias and not local_only and local_failover_alias != target_model:
-            local_targets.append(local_failover_alias)
-
-    for alias in local_targets:
-        if PREFER_LLAMA_SERVER and not local_only:
-            attempted.append(f"llama-server:{alias}")
-            try:
-                async for chunk in stream_llama_server(
-                    session,
-                    messages,
-                    alias,
-                    base_url=LLAMA_SERVER_BASE,
-                    model_map=LLAMA_SERVER_MODEL_MAP,
-                    health_probe=LLAMA_SERVER_HEALTH_PROBE,
-                    request=request,
-                ):
-                    yield chunk
-                return
-            except ProviderStreamError as exc:
-                logger.warning("[HIBRIDO] llama-server %s falhou antes do 1o token: %s", alias, exc)
-
-        attempted.append(f"ollama:{alias}")
+    for label, factory, warn_fmt in _iter_local_candidates(req, request, session, messages, local_targets, local_only):
+        attempted.append(label)
         try:
-            async for chunk in stream_local_ollama(
-                req,
-                request,
-                messages,
-                alias,
-                session=session,
-                health_probe=OLLAMA_HEALTH_PROBE,
-                model_map=OLLAMA_MODEL_MAP,
-            ):
+            async for chunk in factory():
                 yield chunk
             return
         except ProviderStreamError as exc:
-            logger.warning("[HIBRIDO] Local %s falhou antes do 1o token: %s", alias, exc)
+            logger.warning(warn_fmt, exc)
 
     if local_only:
         raise InferenceUnavailableError(
@@ -485,57 +572,32 @@ async def _orchestrate_streams(
             attempted_providers=tuple(attempted),
         )
 
-    if ENABLE_LLAMA_SERVER and not PREFER_LLAMA_SERVER:
-        llama_alias = local_failover_alias or target_model
-        attempted.append(f"llama-server:{llama_alias}")
+    last_exc: ProviderStreamError | None = None
+    for label, factory, warn_fmt in _iter_cloud_candidates(
+        req,
+        request,
+        session,
+        messages,
+        effective_cloud=effective_cloud,
+        local_failover_alias=local_failover_alias,
+        target_model=target_model,
+        gemini_key=gemini_key,
+        openrouter_key=openrouter_key,
+    ):
+        attempted.append(label)
         try:
-            async for chunk in stream_llama_server(
-                session,
-                messages,
-                llama_alias,
-                base_url=LLAMA_SERVER_BASE,
-                model_map=LLAMA_SERVER_MODEL_MAP,
-                health_probe=LLAMA_SERVER_HEALTH_PROBE,
-                request=request,
-            ):
+            async for chunk in factory():
                 yield chunk
             return
         except ProviderStreamError as exc:
-            logger.warning("[HIBRIDO] llama-server %s falhou antes do 1o token: %s", llama_alias, exc)
+            logger.warning(warn_fmt, exc)
+            last_exc = exc
 
-    attempted.append(f"gemini:{effective_cloud}")
-    try:
-        async for chunk in stream_gemini_with_pool(
-            req,
-            request,
-            session,
-            messages,
-            effective_cloud,
-            explicit_key=gemini_key,
-        ):
-            yield chunk
-        return
-    except ProviderStreamError as exc:
-        logger.warning("[HIBRIDO] Gemini falhou (%s); escalando para OpenRouter.", exc)
-
-    attempted.append(f"openrouter:{effective_cloud}")
-    try:
-        async for chunk in stream_openrouter_with_pool(
-            req,
-            request,
-            session,
-            messages,
-            effective_cloud,
-            explicit_key=openrouter_key,
-        ):
-            yield chunk
-        return
-    except ProviderStreamError as exc:
-        logger.warning("[HIBRIDO] OpenRouter falhou (%s); cascata exaurida.", exc)
-        raise InferenceUnavailableError(
-            f"Nenhum motor disponivel apos cascata ({', '.join(attempted)}): {exc.detail}",
-            attempted_providers=tuple(attempted),
-        ) from exc
+    detail = last_exc.detail if last_exc is not None else "sem provedor disponivel"
+    raise InferenceUnavailableError(
+        f"Nenhum motor disponivel apos cascata ({', '.join(attempted)}): {detail}",
+        attempted_providers=tuple(attempted),
+    ) from last_exc
 
 
 @app.exception_handler(InferenceUnavailableError)
