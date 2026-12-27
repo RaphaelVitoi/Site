@@ -377,6 +377,7 @@ def test_sota_deps_runtime_floors_and_tenacity_guard() -> None:
         "schemathesis": "4.34.3",
         "httpx": "0.29.0",
         "tenacity": "9.1.4",
+        "cmake": "4.5.2",
     }
     for pkg, min_ver in floors.items():
         installed = Version(metadata.version(pkg))
