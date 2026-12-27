@@ -39,6 +39,7 @@ from memory.rag.lancedb_backend import (
     LANCEDB_TABLE_NAME,  # noqa: F401
     LanceDBBackend,
 )
+from memory.rag.provenance_gate import build_provenance_gate_for_db
 
 # =================================================
 # BLINDAGEM DE I/O REDE (Hugging Face / RAG Friccao Zero)
@@ -136,7 +137,9 @@ def ingest_drive_pdfs(drive_path: str):
     _texts = [doc.page_content for doc in chunks]
     _ids = [f"{doc.metadata.get('source', drive_path)}#chunk{j}" for j, doc in enumerate(chunks)]
     _metadatas = [{"agent": "drive-pdf", "source": str(doc.metadata.get("source", drive_path))} for doc in chunks]
-    LanceDBBackend().upsert_records(ids=_ids, texts=_texts, vectors=_emb_fn(_texts), metadatas=_metadatas)
+    LanceDBBackend(provenance_gate=build_provenance_gate_for_db()).upsert_records(
+        ids=_ids, texts=_texts, vectors=_emb_fn(_texts), metadatas=_metadatas
+    )
     logger.info("[SOTA RAG] Ingestao concluida e indexada. A Mente Coletiva foi hidratada.")
 
 
@@ -154,7 +157,10 @@ class MemoryRAG:
         # SOTA: Inicializacao do LanceDB Backend (Alta Complexidade & Deep Research)
         self.lance_backend: LanceDBBackend | None = None
         try:
-            self.lance_backend = LanceDBBackend(emb_fn=self.emb_fn)
+            self.lance_backend = LanceDBBackend(
+                emb_fn=self.emb_fn,
+                provenance_gate=build_provenance_gate_for_db(),
+            )
         except Exception as e:
             logger.warning("[RAG] LanceDB nao inicializado (fallback ativo para Chroma): %s", e)
 

@@ -728,3 +728,19 @@ class SiteOllamaMrlEmbedder:
         except Exception:
             self.last_backend = "deterministic_fallback"
             return [list(vec) for vec in self._fallback(list(texts))]
+
+
+def build_provenance_gate_for_db(
+    db_path: Path | str | None = None,
+    *,
+    mode: str | None = None,
+) -> ProvenanceShadowGate:
+    """Constroi ProvenanceShadowGate co-localizado ao db_path (isolando tmp_path em testes)."""
+    if db_path is None:
+        return ProvenanceShadowGate(mode=mode)
+    base_dir = Path(db_path).parent
+    return ProvenanceShadowGate(
+        ledger_path=base_dir / DEFAULT_LEDGER_PATH.name,
+        registry_path=base_dir / DEFAULT_REGISTRY_PATH.name,
+        mode=mode,
+    )

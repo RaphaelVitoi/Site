@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -14,11 +15,12 @@ from memory.rag import (
     ProvenanceShadowGate,
     SiteOllamaMrlEmbedder,
     TrustRank,
+    build_provenance_gate_for_db,
     check_hard_literal_provenance,
     parse_src_fail_closed,
     resolve_record_trust,
 )
-from memory.rag.provenance_gate import extract_hard_literals
+from memory.rag.provenance_gate import DEFAULT_LEDGER_PATH, DEFAULT_REGISTRY_PATH, extract_hard_literals
 
 
 def _gate(tmp_path: Path, mode: str) -> ProvenanceShadowGate:
@@ -340,3 +342,50 @@ def test_multiprocess_style_two_gate_instances_preserve_sha256_chain(tmp_path: P
     assert [e["seq"] for e in entries] == [1, 2, 3]
     assert entries[1]["prev_hash"] == entries[0]["entry_hash"]
     assert entries[2]["prev_hash"] == entries[1]["entry_hash"]
+
+
+@pytest.mark.unit
+def test_build_provenance_gate_for_db_colocates_paths(tmp_path: Path) -> None:
+    default_gate = build_provenance_gate_for_db()
+    assert default_gate.ledger_path == DEFAULT_LEDGER_PATH
+    assert default_gate.registry_path == DEFAULT_REGISTRY_PATH
+
+    db_dir = tmp_path / "lancedb"
+    colocated_gate = build_provenance_gate_for_db(db_dir)
+    assert colocated_gate.ledger_path == tmp_path / "rag_provenance_ledger.jsonl"
+    assert colocated_gate.registry_path == tmp_path / "rag_provenance_registry.json"
+
+
+@pytest.mark.unit
+def test_governance_store_wires_provenance_gate_in_shadow_mode(tmp_path: Path) -> None:
+    from httpmesh.lancedb_store import GovernanceStore  # noqa: PLC0415
+
+    store = GovernanceStore(db_path=tmp_path / "lancedb")
+    ingested = asyncio.run(
+        store.ingest(
+            ["gov1"],
+            ["Politica de governanca PMev para operacao local."],
+            [{"agent": "chico", "source": "CLAUDE.md"}],
+        )
+    )
+    assert ingested == 1
+    hits = asyncio.run(store.query("governanca PMev", n_results=2))
+    assert len(hits) == 1
+
+    gate = store._backend.provenance_gate
+    assert isinstance(gate, ProvenanceShadowGate)
+    assert gate.mode == "shadow"
+    assert gate.ledger_path == tmp_path / "rag_provenance_ledger.jsonl"
+    valid, count = gate.verify_ledger()
+    assert valid is True
+    assert count == 2
+
+
+@pytest.mark.unit
+def test_memory_rag_wires_provenance_gate_by_default() -> None:
+    from memory_rag import MemoryRAG  # noqa: PLC0415
+
+    rag = MemoryRAG()
+    assert rag.lance_backend is not None
+    assert isinstance(rag.lance_backend.provenance_gate, ProvenanceShadowGate)
+    assert rag.lance_backend.provenance_gate.mode == "shadow"

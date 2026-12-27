@@ -16,7 +16,7 @@ def ingest_research_docs():
     a colecao `research_docs` vive agora no LanceDB unico da base
     (data/lancedb), com embedding deterministico 384d de memory.rag.
     """
-    from memory.rag import DeterministicHashEmbedding, LanceDBBackend
+    from memory.rag import DeterministicHashEmbedding, LanceDBBackend, build_provenance_gate_for_db
 
     base_dir = Path(__file__).parent.parent.parent.resolve()
     research_dir = base_dir / "research"
@@ -52,7 +52,10 @@ def ingest_research_docs():
     if documents:
         logger.info(f"Gravando {len(documents)} vetores na tabela 'research_docs'...")
         vectors = DeterministicHashEmbedding()(documents)
-        backend = LanceDBBackend(table_name="research_docs")
+        backend = LanceDBBackend(
+            table_name="research_docs",
+            provenance_gate=build_provenance_gate_for_db(),
+        )
         backend.upsert_records(ids=ids, texts=documents, vectors=vectors, metadatas=metadatas)
         logger.info("=== INGESTAO CONCLUIDA COM FRICCAO ZERO ===")
     else:
