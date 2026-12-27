@@ -37,6 +37,7 @@ class TestHttpMeshSSRFGuard:
 
         from httpmesh import bridge as httpmesh_bridge
 
+        monkeypatch.delenv("HTTPMESH_ALLOW_LOOPBACK", raising=False)
         monkeypatch.delenv("K_SERVICE", raising=False)
         monkeypatch.delenv("CLOUD_RUN_JOB", raising=False)
         monkeypatch.setattr(httpmesh_bridge, "_resolve_host_ips", lambda _h: [ipaddress.ip_address("93.184.216.34")])
@@ -56,6 +57,7 @@ class TestHttpMeshSSRFGuard:
         with pytest.raises(ValueError, match="bloqueado"):
             _validate_outbound_url("http://[::ffff:169.254.169.254]/computeMetadata/v1/")
 
+        monkeypatch.delenv("HTTPMESH_ALLOW_LOOPBACK", raising=False)
         monkeypatch.setenv("K_SERVICE", "vitoi-nexus-api")
         with pytest.raises(ValueError, match="loopback bloqueado"):
             _validate_outbound_url("http://127.0.0.1:17042/health")

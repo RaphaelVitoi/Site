@@ -369,7 +369,7 @@ def test_sota_deps_runtime_floors_and_tenacity_guard() -> None:
         "edge-tts": "7.4.3",
         "types-defusedxml": "0.7.0.20261226",
         "types-PyYAML": "6.0.12.20261226",
-        "fastapi": "0.168.5",
+        "fastapi": "0.169.0",
         "hypothesis": "6.179.0",
         "openai": "3.76.1",
         "anthropic": "2.24.0",

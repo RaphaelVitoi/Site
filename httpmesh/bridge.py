@@ -81,7 +81,7 @@ def _assert_safe_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address, host: str
 
 
 def _validate_outbound_url(raw_url: str) -> str:
-    """Valida URL de saida contra SSRF/metadata GCP/DNS rebinding antes de qualquer requisicao."""
+    """Valida URL de saida (esquema, host e IPs resolvidos pre-voo) contra SSRF/metadata GCP; nao fixa o IP no transporte contra DNS rebinding pos-validacao."""
     url = str(raw_url).strip()
     parsed = urlparse(url)
     if parsed.scheme not in {"http", "https"}:

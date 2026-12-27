@@ -6,20 +6,25 @@ owner: site-governance
 updated_at: 2026-12-27
 ---
 
-// [VITOI-AUDIT] Level: FULL | Derived_From: PARTIAL | Trigger:
-Proactive_Optimization
+<!-- prettier-ignore -->
+// [VITOI-AUDIT] Level: FULL | Derived_From: PARTIAL | Trigger: Proactive_Optimization
 
 # Memoria Coletiva e Acumulada - @chico (SOTA v8.0 GOLD)
 
 ## Marcos Consolidados
 
-- **2026-12-27:** Elevacao deps Python/npm (`regex>=2026.12.28`,
-  `typer>=0.30.1`, `edge-tts>=7.4.3`, `laya>=0.7.0`,
+- **2026-12-27:** Elevacao deps Python/npm (`fastapi>=0.169.0`,
+  `regex>=2026.12.28`, `typer>=0.30.1`, `edge-tts>=7.4.3`, `laya>=0.7.0`,
   `types-defusedxml/PyYAML 20261226`, `vega@^6.4.5`, `vega-embed@^8.0.1`;
-  `tenacity>=9.1.4` mantido por `google-genai 3.12.0 <9.2.0`); 9 achados
-  SonarLint (`S3776`/`S107`) refatorados em 5 modulos (`1543755e`); guard
-  simetrico `ENABLE_LLAMA_SERVER` + consolidacao de pisos em
-  `test_sota_deps_runtime_floors_and_tenacity_guard` (`a2a2e14c`).
+  `tenacity>=9.1.4` mantido por `google-genai 3.12.0 <9.2.0`); 9 SonarLint
+  (`S3776`/`S107`, `1543755e`); guard `ENABLE_LLAMA_SERVER` + consolidacao pisos
+  (`a2a2e14c`); destilacao 4 memorias (`-57.5% B`, `8e4c12e9`); revisoes
+  `httpmesh/bridge.py`, `autopoietic_daily_cycle.py`,
+  `test_sprint1_security_and_pmev.py` e `Invoke-AnthropicTest.ps1` (stdin UTF-8
+  `--data-binary '@-'` + `--fail-with-body`); OpenCode `:4096` + `orcarouter` +
+  `Ensure-OpenCodeServer.ps1` + `Set-MissingApiKeys.ps1`; calibracao Tier 0
+  `seq 121` (`9.8/10`, foco: refinar `TTL`, indexacao de marcos e debounce de
+  lembretes da Trilogia Tier 1).
 - **2026-11-22:** Higgsfield Seedance 2.5 + MCP `higgsfield` (OAuth PKCE,
   `c073003`), bumps
   `types-psutil`/`types-PyYAML`/`markdownlint-cli`/`@tanstack/react-virtual`,

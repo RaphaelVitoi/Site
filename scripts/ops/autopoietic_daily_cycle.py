@@ -341,7 +341,7 @@ def execute_autopoietic_cycle(promote: bool = False) -> dict[str, Any]:
         "control_plane": cp_summary,
         "roi_metrics": {
             "local_compute_savings": (
-                f"100% cloud offloaded (Jules VMs) em {round(elapsed, 2)}s" if jules_ok else "nao_medido"
+                f"100% cloud offloaded (Jules VMs) em {round(elapsed, 2)}s" if jules_status == "OK" else "nao_medido"
             ),
             "design_velocity": f"{round(elapsed, 2)}s ciclo autopoietico" if elapsed > 0 else "nao_medido",
             "governance_integrity": "zero-erro verde" if tests_ok and stitch_ok else "falhas detectadas",
