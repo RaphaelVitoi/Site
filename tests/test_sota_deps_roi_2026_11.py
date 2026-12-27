@@ -355,128 +355,45 @@ def test_npm_cve_acceptances_unique_ids_and_schema() -> None:
 
 
 @pytest.mark.unit
-def test_sota_deps_2026_11_26_runtime_contracts() -> None:
-    """Valida versoes e contratos minimos pos-elevacao (laya, regex, typer, openai)."""
+def test_sota_deps_runtime_floors_and_tenacity_guard() -> None:
+    """Valida pisos vigentes consolidados e guarda o teto tenacity<9.2.0 exigido por google-genai 3.12.0."""
     import importlib  # noqa: PLC0415
     import importlib.metadata as metadata  # noqa: PLC0415
 
     from packaging.version import Version  # noqa: PLC0415
 
     floors = {
-        "laya": "0.5.5",
-        "regex": "2026.11.25",
-        "typer": "0.29.3",
-        "openai": "3.60.0",
-    }
-    for pkg, min_ver in floors.items():
-        installed = Version(metadata.version(pkg))
-        assert installed >= Version(min_ver), f"{pkg}=={installed} abaixo do piso {min_ver}"
-
-    typer_mod = importlib.import_module("typer")
-    app = typer_mod.Typer()
-    assert app is not None
-    importlib.import_module("laya")
-    importlib.import_module("openai")
-
-
-@pytest.mark.unit
-def test_sota_deps_2026_11_27_pypdf_schemathesis_httpx_floors() -> None:
-    """Valida pisos de 2026-11-27 para pypdf, schemathesis e httpx em runtime."""
-    import importlib  # noqa: PLC0415
-    import importlib.metadata as metadata  # noqa: PLC0415
-
-    from packaging.version import Version  # noqa: PLC0415
-
-    floors = {
-        "pypdf": "7.2.0",
+        "laya": "0.7.0",
+        "regex": "2026.12.28",
+        "typer": "0.30.1",
+        "edge-tts": "7.4.3",
+        "types-defusedxml": "0.7.0.20261226",
+        "types-PyYAML": "6.0.12.20261226",
+        "fastapi": "0.168.5",
+        "hypothesis": "6.179.0",
+        "openai": "3.76.1",
+        "anthropic": "2.24.0",
+        "pypdf": "7.4.2",
         "schemathesis": "4.34.3",
         "httpx": "0.29.0",
+        "tenacity": "9.1.4",
     }
     for pkg, min_ver in floors.items():
         installed = Version(metadata.version(pkg))
         assert installed >= Version(min_ver), f"{pkg}=={installed} abaixo do piso {min_ver}"
 
-    pypdf_mod = importlib.import_module("pypdf")
-    assert hasattr(pypdf_mod, "PdfReader")
+    tenacity_ver = Version(metadata.version("tenacity"))
+    assert tenacity_ver < Version("9.2.0"), (
+        f"tenacity=={tenacity_ver} viola o teto <9.2.0 declarado por google-genai 3.12.0"
+    )
 
-
-@pytest.mark.unit
-def test_sota_deps_2026_12_22_pypdf_anthropic_floors() -> None:
-    """Valida pisos de 2026-12-22 para pypdf e anthropic em runtime."""
-    import importlib  # noqa: PLC0415
-    import importlib.metadata as metadata  # noqa: PLC0415
-
-    from packaging.version import Version  # noqa: PLC0415
-
-    floors = {
-        "pypdf": "7.4.2",
-        "anthropic": "2.24.0",
-    }
-    for pkg, min_ver in floors.items():
-        installed = Version(metadata.version(pkg))
-        assert installed >= Version(min_ver), f"{pkg}=={installed} abaixo do piso {min_ver}"
-
+    typer_mod = importlib.import_module("typer")
+    assert typer_mod.Typer() is not None
     pypdf_mod = importlib.import_module("pypdf")
     assert hasattr(pypdf_mod, "PdfReader")
     assert hasattr(pypdf_mod, "PdfWriter")
     anthropic_mod = importlib.import_module("anthropic")
     assert hasattr(anthropic_mod, "Anthropic")
     assert hasattr(anthropic_mod, "AsyncAnthropic")
-
-
-@pytest.mark.unit
-def test_sota_deps_2026_12_25_floors_and_tenacity_guard() -> None:
-    """Valida pisos de 2026-12-25 e guarda o teto tenacity<9.2.0 exigido por google-genai 3.12.0."""
-    import importlib  # noqa: PLC0415
-    import importlib.metadata as metadata  # noqa: PLC0415
-
-    from packaging.version import Version  # noqa: PLC0415
-
-    floors = {
-        "fastapi": "0.168.5",
-        "regex": "2026.12.23",
-        "hypothesis": "6.179.0",
-        "openai": "3.76.1",
-        "tenacity": "9.1.4",
-    }
-    for pkg, min_ver in floors.items():
-        installed = Version(metadata.version(pkg))
-        assert installed >= Version(min_ver), f"{pkg}=={installed} abaixo do piso {min_ver}"
-
-    tenacity_ver = Version(metadata.version("tenacity"))
-    assert tenacity_ver < Version("9.2.0"), (
-        f"tenacity=={tenacity_ver} viola o teto <9.2.0 declarado por google-genai 3.12.0"
-    )
-
-    for module_name in ("fastapi", "regex", "hypothesis", "openai", "tenacity"):
-        importlib.import_module(module_name)
-
-
-@pytest.mark.unit
-def test_sota_deps_2026_12_27_floors_and_tenacity_guard() -> None:
-    """Valida pisos de 2026-12-27 e guarda o teto tenacity<9.2.0 exigido por google-genai 3.12.0."""
-    import importlib  # noqa: PLC0415
-    import importlib.metadata as metadata  # noqa: PLC0415
-
-    from packaging.version import Version  # noqa: PLC0415
-
-    floors = {
-        "regex": "2026.12.28",
-        "typer": "0.30.1",
-        "edge-tts": "7.4.3",
-        "laya": "0.7.0",
-        "types-defusedxml": "0.7.0.20261226",
-        "types-PyYAML": "6.0.12.20261226",
-        "tenacity": "9.1.4",
-    }
-    for pkg, min_ver in floors.items():
-        installed = Version(metadata.version(pkg))
-        assert installed >= Version(min_ver), f"{pkg}=={installed} abaixo do piso {min_ver}"
-
-    tenacity_ver = Version(metadata.version("tenacity"))
-    assert tenacity_ver < Version("9.2.0"), (
-        f"tenacity=={tenacity_ver} viola o teto <9.2.0 declarado por google-genai 3.12.0"
-    )
-
-    for module_name in ("regex", "typer", "edge_tts", "laya", "tenacity"):
+    for module_name in ("fastapi", "regex", "hypothesis", "openai", "edge_tts", "laya", "tenacity"):
         importlib.import_module(module_name)

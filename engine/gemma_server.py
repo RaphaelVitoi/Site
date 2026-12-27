@@ -445,7 +445,7 @@ def _iter_local_candidates(
 ) -> list[_StreamCandidate]:
     candidates: list[_StreamCandidate] = []
     for alias in local_targets:
-        if PREFER_LLAMA_SERVER and not local_only:
+        if ENABLE_LLAMA_SERVER and PREFER_LLAMA_SERVER and not local_only:
             candidates.append(
                 (
                     f"llama-server:{alias}",

@@ -101,3 +101,50 @@ async def test_llama_server_stream_sse_tokens_e_erro_pre_token() -> None:
             pass
     assert exc_info.value.provider == "llama-server"
     assert exc_info.value.status_code == 503
+
+
+def test_iter_candidates_respeita_enable_e_prefer_llama_server(monkeypatch: pytest.MonkeyPatch) -> None:
+    from engine import gemma_server  # noqa: PLC0415
+
+    def _labels(enable: bool, prefer: bool) -> tuple[list[str], list[str]]:
+        monkeypatch.setattr(gemma_server, "ENABLE_LLAMA_SERVER", enable)
+        monkeypatch.setattr(gemma_server, "PREFER_LLAMA_SERVER", prefer)
+        local = [
+            lbl
+            for lbl, _f, _w in gemma_server._iter_local_candidates(  # noqa: SLF001
+                None,  # type: ignore[arg-type]
+                None,  # type: ignore[arg-type]
+                None,  # type: ignore[arg-type]
+                [{"role": "user", "content": "oi"}],
+                ["e4b"],
+                False,
+            )
+        ]
+        cloud = [
+            lbl
+            for lbl, _f, _w in gemma_server._iter_cloud_candidates(  # noqa: SLF001
+                None,  # type: ignore[arg-type]
+                None,  # type: ignore[arg-type]
+                None,  # type: ignore[arg-type]
+                [{"role": "user", "content": "oi"}],
+                effective_cloud="gemma-4-e4b-it",
+                local_failover_alias="e4b",
+                target_model="e4b",
+                gemini_key=None,
+                openrouter_key=None,
+            )
+        ]
+        return local, cloud
+
+    local, cloud = _labels(enable=False, prefer=True)
+    assert not any(lbl.startswith("llama-server:") for lbl in local)
+    assert not any(lbl.startswith("llama-server:") for lbl in cloud)
+
+    local, cloud = _labels(enable=True, prefer=True)
+    assert local == ["llama-server:e4b", "ollama:e4b"]
+    assert not any(lbl.startswith("llama-server:") for lbl in cloud)
+
+    local, cloud = _labels(enable=True, prefer=False)
+    assert local == ["ollama:e4b"]
+    assert cloud[0] == "llama-server:e4b"
+    assert cloud[1] == "gemini:gemma-4-e4b-it"
