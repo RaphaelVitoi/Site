@@ -69,12 +69,14 @@ def test_chipev_recusa_entrada_impossivel(entrada):
         chip_ev_dollars(*entrada)
 
 
-def test_fgs_fica_declarado_ausente_e_nao_resolve():
+def test_fgs_implementado_e_resolvivel():
     fgs = next(b for b in BASELINES if b.id == "fgs")
-    assert fgs.estado is BaselineState.NOT_IMPLEMENTED
-    assert fgs.implementacao is None
-    with pytest.raises(LookupError):
-        resolve_implementation(fgs)
+    assert fgs.estado is BaselineState.IMPLEMENTED
+    assert fgs.implementacao == "engine.pmev_fgs.calculate_fgs_equity"
+    fn = resolve_implementation(fgs)
+    assert callable(fn)
+    stacks, payouts = [14.0, 9.0, 7.0], [50.0, 30.0, 20.0]
+    assert np.allclose(fn(stacks, payouts, depth=0), calculate_malmuth_harville_icm(stacks, payouts), atol=1e-9)
 
 
 def test_toda_implementacao_declarada_existe_e_e_chamavel():

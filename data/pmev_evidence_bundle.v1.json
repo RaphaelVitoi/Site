@@ -329,7 +329,7 @@
     },
     "pyarrow": {
       "available": true,
-      "version": "26.0.1"
+      "version": "27.0.0"
     },
     "scipy-highs": {
       "available": true,
@@ -575,18 +575,83 @@
   "hypotheses": [
     {
       "id": "H1",
-      "enunciado": "Superioridade Preditiva OOS (PMev / ICM vs ChipEV; FGS nao implementado)",
+      "enunciado": "Superioridade Preditiva e Decisional OOS (PMev / FGS 1-3 / ICM vs ChipEV)",
       "estado_evidencia": "evidencia_reproduzivel",
       "verdict": "parcial_por_regime",
       "solvers": [
         "icm_matrix",
         "pmev_mfg_1d",
-        "pmev_baselines"
+        "pmev_baselines",
+        "pmev_fgs"
       ],
       "canonical_benchmark": {
         "non_wta_brier_diff_mean": -0.047287,
         "non_wta_logloss_diff_mean": -0.114026,
         "mfg_icm_spearman_mean": 1.0
+      },
+      "fgs_decisional_benchmark": {
+        "depth_unit": "hands_with_button_rotation",
+        "harness_scope": "pisco_lite_3_4p_push_fold_fgs3_continuation",
+        "n_spots": 6,
+        "n_decisions": 48,
+        "reference_note": "piSCO-lite usa continuacao FGS(depth=3) como referencia deterministica; fgs_3 coincide com a referencia por construcao, enquanto chip_ev, icm_ev, fgs_1, fgs_2 e pmev_mfg sao avaliados de forma independente.",
+        "by_model": {
+          "chip_ev": {
+            "brier_equity_share": 0.00115557,
+            "logloss_equity_share": 0.589885,
+            "mean_policy_ev_t_dollars": 28.048118,
+            "mean_regret_t_dollars": 0.100673,
+            "policy_agreement_rate": 0.8542
+          },
+          "icm_ev": {
+            "brier_equity_share": 8.8e-07,
+            "logloss_equity_share": 0.586758,
+            "mean_policy_ev_t_dollars": 28.147881,
+            "mean_regret_t_dollars": 0.00091,
+            "policy_agreement_rate": 0.9792
+          },
+          "fgs_1": {
+            "brier_equity_share": 9.3e-07,
+            "logloss_equity_share": 0.586758,
+            "mean_policy_ev_t_dollars": 28.147881,
+            "mean_regret_t_dollars": 0.00091,
+            "policy_agreement_rate": 0.9792
+          },
+          "fgs_2": {
+            "brier_equity_share": 2.49e-06,
+            "logloss_equity_share": 0.586762,
+            "mean_policy_ev_t_dollars": 28.148791,
+            "mean_regret_t_dollars": 0.0,
+            "policy_agreement_rate": 1.0
+          },
+          "fgs_3": {
+            "brier_equity_share": 0.0,
+            "logloss_equity_share": 0.586756,
+            "mean_policy_ev_t_dollars": 28.148791,
+            "mean_regret_t_dollars": 0.0,
+            "policy_agreement_rate": 1.0
+          },
+          "pmev_mfg": {
+            "brier_equity_share": 6.235e-05,
+            "logloss_equity_share": 0.58692,
+            "mean_policy_ev_t_dollars": 28.135634,
+            "mean_regret_t_dollars": 0.013158,
+            "policy_agreement_rate": 0.9375
+          }
+        },
+        "comparisons": {
+          "pmev_beats_chipev_decisional": true,
+          "pmev_beats_icm_decisional": false,
+          "pmev_beats_fgs3_decisional": false,
+          "fgs3_beats_icm_decisional": true,
+          "fgs3_beats_chipev_decisional": true
+        },
+        "wta_negative_control": {
+          "spot_id": "spin_wta_3p_control",
+          "max_equity_diff_vs_chipev": 0.0,
+          "max_regret_diff_t_dollars": 0.0,
+          "wta_control_passed": true
+        }
       },
       "negative_control_spin_wta": {
         "canonical_prize_ev_diff": 0.0,
@@ -599,6 +664,8 @@
           "ci95_high": 0.0,
           "n_clusters": 24
         },
+        "fgs_wta_max_equity_diff": 0.0,
+        "fgs_wta_control_passed": true,
         "control_passed": true
       },
       "hm2_cells_summary": {
@@ -828,7 +895,7 @@
         }
       },
       "limitations": [
-        "Baseline FGS (Future Game Simulation) segue ausente; confronto mede ICM/PMev-MFG vs ChipEV.",
+        "Harness decisional piSCO-lite avalia push/fold 3-4 jogadores usando continuacao FGS(depth=3) como referencia (fgs_3 coincide com a referencia por construcao; sem pos-flop nem ranges completos).",
         "Split temporal 70/30 e atribuido por celula 3-way (speed|format|field) mantendo disjunção estrita de tournament_id e agregado em 2-way (speed|format) no relatorio.",
         "HM2 turneydata registra finish/ITM do heroi por torneio (bounty excluido do alvo PKO via finish_position_top15_bounty_free), complementando os 15.459 estados completos do canonical benchmark."
       ]
@@ -1650,7 +1717,7 @@
       "chip_sum_conserved": true,
       "entrant_t_dollars": 20.3937,
       "sum_delta_incumbents_t_dollars": -11.3937,
-      "conservation_error_t_dollars": 1.0,
+      "conservation_error_t_dollars": 11.3937,
       "entrant_bonus_t_dollars": 11.3937
     },
     {
@@ -1893,7 +1960,7 @@
       "expansion_admissible": true
     }
   ],
-  "bundle_sha256": "6263de9ff533e41c66618c10c6e0f305736a0b7f5ecb8a6b63a213e8a6477479",
-  "generated_at": "2026-12-15T21:44:06+00:00",
-  "runtime_seconds": 67.1
+  "bundle_sha256": "71feb61ab4725ddbe21f32b3f44202613965d982dbb12b9d3de17051d8c8ef00",
+  "generated_at": "2026-12-27T18:42:51+00:00",
+  "runtime_seconds": 65.64
 }

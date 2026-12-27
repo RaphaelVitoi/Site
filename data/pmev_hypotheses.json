@@ -12,9 +12,10 @@
         "engine/pmev_pipeline.py",
         "engine/pmev_empirical_feeder.py",
         "engine/pmev_hypothesis_solver_bridge.py",
-        "engine/pmev_mfg_1d.py"
+        "engine/pmev_mfg_1d.py",
+        "engine/pmev_fgs.py"
       ],
-      "nota": "Confronto OOS reproduzivel (`verdict=parcial_por_regime`): canonical non-WTA delta Brier=-0.047287, Spearman MFG-ICM=1.0; HM2 MLE: 1 corroborada, 1 falsificada, 16 inconclusivas em 18 celulas (suporte principal via canal canonico non-WTA); controle negativo spin_wta passed=True (canonical prize_ev_diff=0.0, brier_lugar_diff=0.020482, hm2_spin_control_mode=structural_collapse_wta). FGS segue ausente (limitation declarada em pmev_evidence_bundle.v1.json). Superioridade apenas preditiva ate existir benchmark decisional FGS/piSCO (piSCO como baseline prospectivo, nao implementado) — qualidade de controle prevalece sobre acuracia pontual (revisao sistematica 2026-12-15, secao 4.2)."
+      "nota": "Confronto OOS em dois niveis (`verdict=parcial_por_regime`): canonical non-WTA delta Brier=-0.047287, Spearman MFG-ICM=1.0; HM2 MLE: 1 corroborada, 1 falsificada, 16 inconclusivas em 18 celulas; FGS 1-3 + piSCO-lite (48 decisoes 3-4p, ref FGS3): regret T$ ChipEV=0.100673, ICM=0.00091, FGS1=0.00091, FGS2=0.0, FGS3=0.0, PMev-MFG=0.013158 (Brier eq_share: ChipEV=0.00115557, ICM=8.8e-07, PMev-MFG=6.235e-05). Controle negativo spin_wta passed=True (canonical prize_ev_diff=0.0, brier_lugar_diff=0.020482, fgs_wta_max_diff=0.0, hm2_spin_control_mode=structural_collapse_wta). Veredito emerge mecanicamente dos dois niveis (Brier + EV decisional em T$) e do controle negativo spin_wta."
     },
     {
       "id": "H2",
@@ -125,7 +126,7 @@
         "engine/pmev_late_registration.py",
         "engine/pmev_hypothesis_solver_bridge.py"
       ],
-      "nota": "Prova formal Z3 (`unsat=True`) + ICM conservacao fichas (True) e nao-conservacao em T$ (erro=1.0, `verdict=corroborada`)."
+      "nota": "Prova formal Z3 (`unsat=True`) + ICM conservacao fichas (True) e nao-conservacao em T$ (erro=11.3937, `verdict=corroborada`)."
     },
     {
       "id": "H10",

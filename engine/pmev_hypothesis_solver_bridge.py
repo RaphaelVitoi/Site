@@ -41,6 +41,7 @@ from engine.pmev_falsification import (
     evaluate_river_defense_mdf,
     evaluate_spr_optionality,
 )
+from engine.pmev_fgs import evaluate_fgs_decisional_benchmark
 from engine.pmev_h8_drift import TOLERANCIA_LIMIAR_POR_RESOLUCAO, measure_h8
 from engine.pmev_kkt_implicit import (
     OfflineEquilibriumObservation,
@@ -394,15 +395,31 @@ def _h1_overall_verdict(
     fals_cells: list[str],
     cell_results: dict[str, Any],
     non_wta_brier_diffs: list[float],
+    fgs_bench: dict[str, Any] | None = None,
 ) -> str:
-    """Veredito global H1 a partir das celulas e do controle negativo."""
+    """Veredito global H1 mecanico em dois niveis (Brier + EV decisional + WTA)."""
     if not neg_ok:
         return "alerta_controle_negativo"
-    if corr_cells and not fals_cells and len(corr_cells) >= 2:
-        return "parcial_por_regime" if len(corr_cells) < len(cell_results) else "corroborada"
-    if corr_cells or (non_wta_brier_diffs and fmean(non_wta_brier_diffs) < 0.0):
+    cmp_d = (fgs_bench or {}).get("comparisons", {})
+    pmev_dec_full = (
+        bool(cmp_d.get("pmev_beats_chipev_decisional"))
+        and bool(cmp_d.get("pmev_beats_icm_decisional"))
+        and bool(cmp_d.get("pmev_beats_fgs3_decisional"))
+    )
+    any_dec_gain = bool(cmp_d.get("pmev_beats_chipev_decisional")) or bool(cmp_d.get("fgs3_beats_chipev_decisional"))
+    canon_brier_ok = bool(non_wta_brier_diffs and fmean(non_wta_brier_diffs) < 0.0)
+    if (
+        corr_cells
+        and not fals_cells
+        and len(corr_cells) >= 2
+        and len(corr_cells) == len(cell_results)
+        and canon_brier_ok
+        and pmev_dec_full
+    ):
+        return "corroborada"
+    if corr_cells or canon_brier_ok or any_dec_gain:
         return "parcial_por_regime"
-    if fals_cells and not corr_cells:
+    if fals_cells and not corr_cells and not any_dec_gain:
         return "falsificada"
     return "inconclusiva"
 
@@ -573,37 +590,44 @@ def _evaluate_h1_and_h12(
             "verdict": c_verdict,
         }
 
-    # Controle negativo WTA (canonico + HM2)
-    neg_boot, spin_canon_prize_diff, spin_canon_brier_diff, neg_ok = _negative_control_result(
+    # 3. Harness decisional FGS 1-3 vs piSCO-lite (dominios 3-4 jogadores + controle WTA)
+    fgs_bench = evaluate_fgs_decisional_benchmark()
+
+    # Controle negativo WTA (canonico + HM2 + FGS 1-3)
+    neg_boot, spin_canon_prize_diff, spin_canon_brier_diff, neg_ok_base = _negative_control_result(
         wta_prize_diffs, wta_brier_diffs, neg_control_diffs, neg_control_n
     )
+    neg_ok = neg_ok_base and bool(fgs_bench["wta_negative_control"]["wta_control_passed"])
 
     corr_cells = [k for k, v in cell_results.items() if v["verdict"] == "corroborada"]
     fals_cells = [k for k, v in cell_results.items() if v["verdict"] == "falsificada"]
-    h1_verdict = _h1_overall_verdict(neg_ok, corr_cells, fals_cells, cell_results, non_wta_brier_diffs)
+    h1_verdict = _h1_overall_verdict(neg_ok, corr_cells, fals_cells, cell_results, non_wta_brier_diffs, fgs_bench)
 
     h1_out = {
         "id": "H1",
-        "enunciado": "Superioridade Preditiva OOS (PMev / ICM vs ChipEV; FGS nao implementado)",
+        "enunciado": "Superioridade Preditiva e Decisional OOS (PMev / FGS 1-3 / ICM vs ChipEV)",
         "estado_evidencia": "evidencia_reproduzivel",
         "verdict": h1_verdict,
-        "solvers": ["icm_matrix", "pmev_mfg_1d", "pmev_baselines"],
+        "solvers": ["icm_matrix", "pmev_mfg_1d", "pmev_baselines", "pmev_fgs"],
         "canonical_benchmark": {
             "non_wta_brier_diff_mean": round(fmean(non_wta_brier_diffs), 6) if non_wta_brier_diffs else None,
             "non_wta_logloss_diff_mean": round(fmean(non_wta_logloss_diffs), 6) if non_wta_logloss_diffs else None,
             "mfg_icm_spearman_mean": round(fmean(sample_mfg_deltas), 4) if sample_mfg_deltas else None,
         },
+        "fgs_decisional_benchmark": fgs_bench,
         "negative_control_spin_wta": {
             "canonical_prize_ev_diff": spin_canon_prize_diff,
             "canonical_brier_diff": spin_canon_brier_diff,
             "hm2_spin_control_mode": "structural_collapse_wta",
             "hm2_spin_n_test": neg_control_n,
             "hm2_spin_delta_brier": asdict(neg_boot),
+            "fgs_wta_max_equity_diff": fgs_bench["wta_negative_control"]["max_equity_diff_vs_chipev"],
+            "fgs_wta_control_passed": fgs_bench["wta_negative_control"]["wta_control_passed"],
             "control_passed": neg_ok,
         },
         "hm2_cells_summary": cell_results,
         "limitations": [
-            "Baseline FGS (Future Game Simulation) segue ausente; confronto mede ICM/PMev-MFG vs ChipEV.",
+            "Harness decisional piSCO-lite avalia push/fold 3-4 jogadores usando continuacao FGS(depth=3) como referencia (fgs_3 coincide com a referencia por construcao; sem pos-flop nem ranges completos).",
             "Split temporal 70/30 e atribuido por celula 3-way (speed|format|field) mantendo disjunção estrita de tournament_id e agregado em 2-way (speed|format) no relatorio.",
             "HM2 turneydata registra finish/ITM do heroi por torneio (bounty excluido do alvo PKO via finish_position_top15_bounty_free), complementando os 15.459 estados completos do canonical benchmark.",
         ],

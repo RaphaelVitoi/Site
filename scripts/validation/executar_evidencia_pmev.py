@@ -45,6 +45,7 @@ _BRIDGE_IMPLS: dict[str, list[str]] = {
         "engine/pmev_empirical_feeder.py",
         "engine/pmev_hypothesis_solver_bridge.py",
         "engine/pmev_mfg_1d.py",
+        "engine/pmev_fgs.py",
     ],
     "H3": ["engine/pmev_spec.py", "engine/pmev_empirical_feeder.py", "engine/pmev_mfg_1d.py"],
     "H4": [
@@ -85,19 +86,35 @@ def _format_hypothesis_note(h_out: dict[str, Any], prev_note: str) -> str:
     if hid == "H1":
         nc = h_out["negative_control_spin_wta"]
         cb = h_out["canonical_benchmark"]
+        fgs_b = h_out.get("fgs_decisional_benchmark", {})
+        bm = fgs_b.get("by_model", {})
         cells = h_out.get("hm2_cells_summary", {})
         n_tot = len(cells)
         n_corr = sum(1 for c in cells.values() if c.get("verdict") == "corroborada")
         n_fals = sum(1 for c in cells.values() if c.get("verdict") == "falsificada")
         n_inc = sum(1 for c in cells.values() if c.get("verdict") == "inconclusiva")
+        fgs_summary = (
+            f"FGS 1-3 + piSCO-lite ({fgs_b.get('n_decisions', 0)} decisoes 3-4p, ref FGS3): "
+            f"regret T$ ChipEV={bm.get('chip_ev', {}).get('mean_regret_t_dollars')}, "
+            f"ICM={bm.get('icm_ev', {}).get('mean_regret_t_dollars')}, "
+            f"FGS1={bm.get('fgs_1', {}).get('mean_regret_t_dollars')}, "
+            f"FGS2={bm.get('fgs_2', {}).get('mean_regret_t_dollars')}, "
+            f"FGS3={bm.get('fgs_3', {}).get('mean_regret_t_dollars')}, "
+            f"PMev-MFG={bm.get('pmev_mfg', {}).get('mean_regret_t_dollars')} "
+            f"(Brier eq_share: ChipEV={bm.get('chip_ev', {}).get('brier_equity_share')}, "
+            f"ICM={bm.get('icm_ev', {}).get('brier_equity_share')}, "
+            f"PMev-MFG={bm.get('pmev_mfg', {}).get('brier_equity_share')})."
+            if bm
+            else "FGS decisional indisponivel."
+        )
         return (
-            f"Confronto OOS reproduzivel (`verdict={verdict}`): canonical non-WTA delta Brier={cb.get('non_wta_brier_diff_mean')}, "
+            f"Confronto OOS em dois niveis (`verdict={verdict}`): canonical non-WTA delta Brier={cb.get('non_wta_brier_diff_mean')}, "
             f"Spearman MFG-ICM={cb.get('mfg_icm_spearman_mean')}; HM2 MLE: {n_corr} corroborada, {n_fals} falsificada, "
-            f"{n_inc} inconclusivas em {n_tot} celulas (suporte principal via canal canonico non-WTA); "
-            f"controle negativo spin_wta passed={nc['control_passed']} "
+            f"{n_inc} inconclusivas em {n_tot} celulas; {fgs_summary} "
+            f"Controle negativo spin_wta passed={nc['control_passed']} "
             f"(canonical prize_ev_diff={nc['canonical_prize_ev_diff']}, brier_lugar_diff={nc['canonical_brier_diff']}, "
-            f"hm2_spin_control_mode={nc.get('hm2_spin_control_mode')}). FGS segue ausente (limitation declarada em pmev_evidence_bundle.v1.json). "
-            "Superioridade apenas preditiva ate existir benchmark decisional FGS/piSCO (piSCO como baseline prospectivo, nao implementado) — qualidade de controle prevalece sobre acuracia pontual (revisao sistematica 2026-12-15, secao 4.2)."
+            f"fgs_wta_max_diff={nc.get('fgs_wta_max_equity_diff')}, hm2_spin_control_mode={nc.get('hm2_spin_control_mode')}). "
+            "Veredito emerge mecanicamente dos dois niveis (Brier + EV decisional em T$) e do controle negativo spin_wta."
         )
     if hid == "H3":
         spd = h_out["by_speed_bucket"]

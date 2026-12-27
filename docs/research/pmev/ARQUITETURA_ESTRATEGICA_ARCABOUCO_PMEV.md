@@ -3,7 +3,7 @@ title: "Arquitetura Estratégica Unificada do Arcabouço Poker & PMev"
 type: theoretical
 status: active
 owner: site-governance
-updated_at: 2026-12-15
+updated_at: 2026-12-27
 id: arquitetura-estrategica-arcabouco-pmev
 tipo: research
 escopo: pmev

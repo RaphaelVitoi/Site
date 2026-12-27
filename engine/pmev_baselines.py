@@ -11,8 +11,9 @@ exatamente, mas f3 desviava de 5,06 a 21,72 T$: o prior Dirichlet estava fixo em
 nao havia elemento neutro. `OperatorF3Behavioral` ganhou `dirichlet_alpha`; o default
 continua 1,0, e so `NEUTRAL_CHAIN` o zera.
 
-FGS NAO EXISTE neste repositorio. `fgs_health` em `engine/math_sota.py` e um escalar de
-entrada, nao simulacao de jogo futuro. Esta ausencia fica declarada, nao preenchida.
+FGS esta implementado em `engine/pmev_fgs.py` (simulacao deterministica 1-3 maos
+com rotacao de button em dominios 3-4 jogadores). `fgs_health` em `engine/math_sota.py`
+permanece um escalar de entrada distinto da simulacao de jogo futuro.
 """
 
 from __future__ import annotations
@@ -89,10 +90,10 @@ BASELINES: Final[tuple[Baseline, ...]] = (
     ),
     Baseline(
         id="fgs",
-        descricao="Future Game Simulation",
-        estado=BaselineState.NOT_IMPLEMENTED,
-        implementacao=None,
-        limite="nenhuma implementacao no repositorio; fgs_health em math_sota e escalar de entrada",
+        descricao="Future Game Simulation deterministico (1-3 maos com rotacao de button)",
+        estado=BaselineState.IMPLEMENTED,
+        implementacao="engine.pmev_fgs.calculate_fgs_equity",
+        limite="simulacao deterministica 1-3 maos em dominios 3-4 jogadores (sem pos-flop nem ranges completos)",
     ),
     Baseline(
         id="aditivo_v7",

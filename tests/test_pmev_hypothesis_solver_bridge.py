@@ -70,7 +70,12 @@ def test_evaluate_all_hypotheses_integra_solvers_e_respeita_sem_evidencia(tmp_pa
     assert by_id["H9"]["z3_non_conservation_unsat_proven"] is True
     assert by_id["H9"]["chip_sum_conserved"] is True
 
-    # H1 executa controle negativo WTA e MFG 1D por velocidade
+    # H1 executa FGS 1-3 decisional, controle negativo WTA e MFG 1D por velocidade
+    assert "pmev_fgs" in by_id["H1"]["solvers"]
+    assert "fgs_decisional_benchmark" in by_id["H1"]
+    fgs_bench = by_id["H1"]["fgs_decisional_benchmark"]
+    assert fgs_bench["wta_negative_control"]["wta_control_passed"] is True
+    assert set(fgs_bench["by_model"]) == {"chip_ev", "icm_ev", "fgs_1", "fgs_2", "fgs_3", "pmev_mfg"}
     assert by_id["H1"]["negative_control_spin_wta"]["control_passed"] is True
     assert all(bundle["mfg_1d_by_speed_bucket"][sb]["converged"] for sb in ("vanilla_regular", "turbo", "hyper_turbo"))
 
