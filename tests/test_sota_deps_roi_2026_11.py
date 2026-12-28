@@ -364,12 +364,12 @@ def test_sota_deps_runtime_floors_and_tenacity_guard() -> None:
 
     floors = {
         "laya": "0.7.0",
-        "regex": "2026.12.28",
+        "regex": "2026.12.31",
         "typer": "0.30.1",
         "edge-tts": "7.4.3",
         "types-defusedxml": "0.7.0.20261226",
         "types-PyYAML": "6.0.12.20261226",
-        "fastapi": "0.169.0",
+        "fastapi": "0.169.1",
         "hypothesis": "6.179.0",
         "openai": "3.76.1",
         "anthropic": "2.24.0",

@@ -293,3 +293,6 @@ frontend/.claude/
 # Residuos de write-probe criados por testes de sandbox (code_mode). Sao estado
 # descartavel de execucao, nao artefato de produto; nunca entram no commit.
 /tmp_test_*/
+
+# Workspaces e traces efemeros do laboratorio offline Dream-RSI (nunca versionar).
+labs/dream_rsi/workspaces/

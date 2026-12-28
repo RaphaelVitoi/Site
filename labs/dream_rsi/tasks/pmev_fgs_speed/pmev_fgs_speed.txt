@@ -1,0 +1,47 @@
+Optimize `calculate_fgs_equity` for speed while preserving exact mathematical equivalence with the baseline Future Game Simulation (FGS) solver for 3- and 4-player tournaments.
+
+## Interface (must remain identical)
+
+```python
+def calculate_fgs_equity(
+    stacks: Sequence[float],
+    payouts: Sequence[float],
+    *,
+    depth: int = 1,
+    sb: float = 0.5,
+    bb: float = 1.0,
+    ante: float = 0.0,
+    button_idx: int = 0,
+    p_bvb_clash: float = 0.35,
+    p_bb_defend: float = 0.25,
+) -> list[float]:
+```
+
+Edit **only** the code between `# EVOLVE-BLOCK-START` and `# EVOLVE-BLOCK-END` in `init_program.py`.
+
+## Constraints
+
+- Allowed libraries: Python standard library and `numpy` only. Zero new dependencies.
+- Zero network access, zero filesystem I/O, zero subprocesses.
+- Zero cross-call global caching: do not use module-level `@lru_cache`, global dicts, or memoization persisted across separate calls to `calculate_fgs_equity`. Within-call local memoization, preallocated buffers, algebraic simplification, loop fusion, and vectorization are allowed.
+- Keep the code deterministic and pure.
+- Evaluator timeout: 60 seconds per candidate program.
+
+## Required mathematical invariants
+
+1. `depth == 0` reduces exactly to Malmuth-Harville ICM (`max_abs_err < 1e-9`).
+2. Exact prize pool conservation: `abs(sum(eq) - sum(payouts[:n])) < 1e-9` across all valid scenarios.
+3. Exact winner-take-all (WTA, single payout) collapse: `max_abs_err <= 1e-6` vs ChipEV and ICMev for `depth in {1, 2, 3}`.
+4. Positional asymmetry in non-WTA games with blinds > 0: `FGS[BB] < ICM[BB]` and `FGS[BTN] > ICM[BTN]`.
+5. Strict numerical parity (`max_abs_err <= 1e-8`) against the reference FGS model on 3- and 4-player configurations across `depth in {1, 2, 3}`, with and without ante, symmetric/short/asymmetric stacks, and non-default `p_bvb_clash` / `p_bb_defend`.
+6. Input validation must raise `ValueError` for:
+   - `depth` outside `{0, 1, 2, 3}`;
+   - non-finite or negative values in `stacks`, `payouts`, `sb`, `bb`, `ante`, `p_bvb_clash`, `p_bb_defend`;
+   - `p_bvb_clash + p_bb_defend > 1.0 + 1e-12`.
+7. Empty inputs (`n == 0`, empty `payouts`, or `sum(stacks) <= 0.0`) return `[0.0] * n`.
+
+## Scoring
+
+- Any failed invariant, invalid return type/shape, non-finite value, runtime error, or timeout returns `combined_score = 0.0`.
+- Valid candidates are timed over cold calls with distinct stack perturbations across 1 warmup pass (discarded) and 3 timed passes.
+- `combined_score = 1000.0 / geomean_ms` (higher is better).

@@ -132,7 +132,7 @@
   "dependencies": {
     "@higgsfield/client": "^0.2.6",
     "dotenv": "^18.0.10",
-    "vega": "^6.4.5",
+    "vega": "^6.4.6",
     "vega-embed": "^8.0.1",
     "vega-lite": "^6.5.0"
   }

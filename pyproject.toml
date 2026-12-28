@@ -15,7 +15,7 @@ dependencies = [
     "aiofiles>=25.1.0",
     "aiohttp>=3.14.5",
     "aiosqlite>=0.22.1",
-    "fastapi>=0.169.0",
+    "fastapi>=0.169.1",
     "multidict>=7.3.0",
     "uvicorn[standard]>=0.58.0",
     "winloop>=0.8.4; sys_platform == 'win32'",
@@ -50,7 +50,7 @@ dependencies = [
     # NOTA historica: moviepy foi REMOVIDO em 2026-08-21 -- exigia pillow<12.0,
     # prendo o projeto em Pillow 11.x (10 CVEs corrigidas em 12.3.0). 2.2.1 e a
     # ultima versao e nao levanta o teto. Zero imports no codigo.
-    "regex>=2026.12.28",
+    "regex>=2026.12.31",
     "requests>=2.34.2,<3.0.0",
     "PyYAML>=6.0.4,<7.0.0",
     "tqdm>=4.70.2,<5.0.0",
@@ -545,6 +545,8 @@ ignore = [
 "scripts/ops/devin_session_insights.py" = ["S310"]
 "engine/vitoi_perspective_engine.py" = ["S110"]
 "tools/hybrid_router/plot_benchmark.py" = ["S404"]
+"labs/dream_rsi/run_pilot.py" = ["S404"]
+"tests/test_dream_rsi_lab_evaluator.py" = ["S404"]
 "memory_rag.py" = ["N806"]  # convencao vetorial
 "skills/**" = ["N999"]
 "**/.hermes-plugin/**" = ["N999"]
