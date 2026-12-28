@@ -32,12 +32,13 @@ from typing import Any, Final
 import numpy as np
 
 from engine.icm_matrix import calculate_malmuth_harville_icm
+from engine.pmev_fgs_fast import calculate_fgs_equity_fast
+from engine.pmev_fgs_fast_core import VALID_FGS_DEPTHS
 from engine.pmev_mfg_1d import Mfg1DConfig, solve_pmev_mfg_1d
 from engine.pmev_pipeline import PMevCompositionalPipeline
 from engine.pmev_spec import TournamentState
 
 FGS_DEPTH_UNIT: Final[str] = "hands_with_button_rotation"
-VALID_FGS_DEPTHS: Final[frozenset[int]] = frozenset({0, 1, 2, 3})
 HARNESS_SCOPE: Final[str] = "pisco_lite_3_4p_push_fold_fgs3_continuation"
 DEFAULT_EQUITY_GRID: Final[tuple[float, ...]] = (0.28, 0.34, 0.40, 0.46, 0.52, 0.58, 0.64, 0.72)
 
@@ -301,6 +302,38 @@ def _fgs_recursive(
     return tuple(ev)
 
 
+def _calculate_fgs_equity_reference(
+    stacks: Sequence[float],
+    payouts: Sequence[float],
+    *,
+    depth: int = 1,
+    sb: float = 0.5,
+    bb: float = 1.0,
+    ante: float = 0.0,
+    button_idx: int = 0,
+    p_bvb_clash: float = 0.35,
+    p_bb_defend: float = 0.25,
+) -> list[float]:
+    """Oraculo FGS recursivo de referencia (nao acelerado) para paridade e benchmark."""
+    _validate_fgs_inputs(stacks, payouts, depth, sb, bb, ante, p_bvb_clash, p_bb_defend)
+    n = len(stacks)
+    if n == 0 or len(payouts) == 0 or sum(stacks) <= 0.0:
+        return [0.0] * n
+    return list(
+        _fgs_recursive(
+            tuple(float(s) for s in stacks),
+            tuple(float(p) for p in payouts),
+            depth,
+            button_idx % n,
+            float(sb),
+            float(bb),
+            float(ante),
+            float(p_bvb_clash),
+            float(p_bb_defend),
+        )
+    )
+
+
 def calculate_fgs_equity(
     stacks: Sequence[float],
     payouts: Sequence[float],
@@ -314,26 +347,16 @@ def calculate_fgs_equity(
     p_bb_defend: float = 0.25,
 ) -> list[float]:
     """Calcula equidade FGS deterministica em T$ (profundidade em maos com rotacao de button)."""
-    _validate_fgs_inputs(stacks, payouts, depth, sb, bb, ante, p_bvb_clash, p_bb_defend)
-    n = len(stacks)
-    if n == 0 or not payouts or sum(stacks) <= 0.0:
-        return [0.0] * n
-    stacks_t = tuple(float(s) for s in stacks)
-    payouts_t = tuple(float(p) for p in payouts)
-    if depth == 0:
-        return calculate_malmuth_harville_icm(list(stacks_t), list(payouts_t))
-    return list(
-        _fgs_recursive(
-            stacks_t,
-            payouts_t,
-            depth,
-            button_idx % n,
-            float(sb),
-            float(bb),
-            float(ante),
-            float(p_bvb_clash),
-            float(p_bb_defend),
-        )
+    return calculate_fgs_equity_fast(
+        stacks,
+        payouts,
+        depth=depth,
+        sb=sb,
+        bb=bb,
+        ante=ante,
+        button_idx=button_idx,
+        p_bvb_clash=p_bvb_clash,
+        p_bb_defend=p_bb_defend,
     )
 
 

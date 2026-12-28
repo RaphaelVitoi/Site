@@ -44,7 +44,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from engine.icm_matrix import calculate_malmuth_harville_icm  # noqa: E402
-from engine.pmev_fgs import _fgs_recursive, calculate_fgs_equity  # noqa: E402
+from engine.pmev_fgs import _calculate_fgs_equity_reference, _fgs_recursive  # noqa: E402
 
 _DEFAULT_TIMEOUT_SEC = 60.0
 _REQUIRED_PARAMS = ("stacks", "payouts")
@@ -364,7 +364,7 @@ def _gate1_correctness(fn: Callable[..., Any], deadline: float) -> tuple[float, 
         fail = _check_conservation(eq, payouts, len(stacks))
         if fail is not None:
             return max_err, fail
-        ref = calculate_fgs_equity(
+        ref = _calculate_fgs_equity_reference(
             stacks,
             payouts,
             depth=depth,
@@ -434,7 +434,7 @@ def _time_ref_call(scenario: Scenario) -> float:
     stacks, payouts, depth, sb, bb, ante, btn, p_bvb, p_def = scenario
     _fgs_recursive.cache_clear()
     r0 = time.perf_counter_ns()
-    calculate_fgs_equity(
+    _calculate_fgs_equity_reference(
         stacks,
         payouts,
         depth=depth,
