@@ -9,7 +9,7 @@
 | Em si → Em equipe      | **Cinza residual fria** em si → **pulso vermelho** rápido e objetivo em equipe           | **Preto e branco** em si (contraste binário) → **Azul** oceânico profundo em equipe             |
 | Regime de complexidade | **Linear / modular efêmero** ($\Theta(T)$ em pulsos; $O(1)$ calls no Pulso Fluido)       | **Subquadrático transversal de profundidade** ($o(n^2)$; pirâmide + compressão + 23:30)         |
 | Duração                | 10–90 s (pulso único)                                                                    | ≥ 5 min, multi-turno                                                                            |
-| Arquivos               | 1–4, in-place, Target Lock rígido                                                        | multi-módulo, worktree                                                                          |
+| Arquivos               | 1–4, in-place, Target Lock rígido (**exige incisão real**; 0 edições → Orca L1)         | multi-módulo, worktree (L1: read-only puro, 0 escrita)                                          |
 | Estado                 | zero daemon, zero MEMORY persistente (retorna a $\varnothing$)                           | memória por bot + RL ledger (destilada às 23:30 para não degenerar a $\Theta(T^2)$)             |
 | Autopoiese             | **só cinza fértil (Cinis)**: teste/contrato/emenda                                       | memória longitudinal + backtest (`Aeris` passado / `Kunstwollen` futuro)                        |
 | Complementaridade      | Preenche o *gap* agudo/modular da Orca (**yin-yang: simétricas por serem assimétricas**) | Preenche o *gap* profundo/diacrônico da Fleuma (**yin-yang: simétricas por serem assimétricas**) |
@@ -61,5 +61,8 @@ pulso e recebe o devolutório -- não vira daemon nem guarda memória.
   allowlist (`pytest`, `python -m pytest`, `ruff check`, `python -m ruff check`,
   sem shell); commit/push proibidos; sem memória persistente.
 - **Uso:** `fleuma_status` → `fleuma_contract` → `fleuma_pulse` **uma vez**;
-  `FRÁGIL`/`FALHOU` → relatar `error` e escalar. Bot `Phlegma` no Nod é
+  `FRÁGIL`/`FALHOU` → relatar `error` e escalar. **Auditoria read-only pura
+  (0 edições):** NÃO disparar `fleuma_pulse` (exige incisão para acionar a prova
+  V5 e retorna `FRÁGIL`/`"pulso sem incisao"`); despachar direto **Orca Azul
+  L1** (subagentes read-only frescos `@acies` + `@crux`). Bot `Phlegma` no Nod é
   interface opcional; os 6 nós não viram 6 bots.

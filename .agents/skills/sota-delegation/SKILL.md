@@ -26,8 +26,8 @@ Escolha o regime pelo risco; não reexecute cerimônia.
 
 | Regime | Quando | Duração | Escrita |
 | :--- | :--- | :--- | :--- |
-| **Orca Azul** (padrão) | missão multi-turno, decisão, gate, sprint ($o(n^2)$ transversal) | ≥ 5 min | worktree isolado, fatias disjuntas |
-| **Fleuma Vermelho** | micro-patch, hotfix, contrato pontual (pulso $\Theta(T)$) | 10–90 s | in-place, 1–4 arquivos, Target Lock rígido |
+| **Orca Azul** (padrão) | missão multi-turno, decisão, gate, sprint ($o(n^2)$ transversal); **L1** p/ auditoria read-only pura (0 edições) | ≥ 5 min (L1: minutos) | worktree isolado, fatias disjuntas (L1: 0 escrita) |
+| **Fleuma Vermelho** | micro-patch, hotfix, contrato pontual com **incisão real** (pulso $\Theta(T)$); não usar em read-only puro | 10–90 s | in-place, 1–4 arquivos, Target Lock rígido |
 | **Marionetista** (overlay) | sprint longa com stall medido ou ordem do Tier 0 | horas | igual ao Azul, com destrave ativo |
 | **Scout** (modo) | incógnitas antes do plano (onde está X, quem consome Y) | minutos | read-only |
 
@@ -61,6 +61,7 @@ Em dúvida → Azul. Fleuma é exceção cirúrgica; Marionetista é exceção d
 - **Ponte MCP `fleuma-bridge`:** `http://127.0.0.1:8933/servers/fleuma-bridge/mcp`.
 - **Sequência obrigatória (1×):** `fleuma_status` → `fleuma_contract` (Target Lock 1–4 arquivos + prova na allowlist: `pytest`, `python -m pytest`, `ruff check`, `python -m ruff check`; sem shell) → `fleuma_pulse` (aguardar até 90 s).
 - **Retorno e escalonamento:** sempre devolver `verdict` (`SUCESSO`/`FRÁGIL`/`FALHOU`), mudou, verificado, não-verificado, resta, `cinza_fertil` e `rolled_back`. Se `FRÁGIL`/`FALHOU`, `> 4` arquivos ou `> 90 s` → relatar `error` e escalar para Orca/Tier 1 (nunca disparar 2º pulso sem ordem; nunca commit/push).
+- **Auditoria read-only pura (0 edições):** NÃO disparar `fleuma_pulse` (exige incisão para acionar a prova V5 e retorna `FRÁGIL`/`"pulso sem incisao"`); despachar direto **Orca Azul L1** (subagentes read-only frescos `@acies` + `@crux`).
 
 ## 4. Marionetista & Scout — Resumo Executivo
 
