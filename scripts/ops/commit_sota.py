@@ -32,15 +32,55 @@ def _repo_root() -> Path:
 
 
 def _garantir_pwsh_no_path(env: dict[str, str]) -> dict[str, str]:
+    candidatos: list[Path] = []
     local_app_data = env.get("LOCALAPPDATA") or os.environ.get("LOCALAPPDATA")
-    if not local_app_data:
+    if local_app_data:
+        candidatos.append(Path(local_app_data) / "Programs" / "PowerShell" / "7")
+    for var_pf in ("PROGRAMFILES", "PROGRAMW6432"):
+        pf = env.get(var_pf) or os.environ.get(var_pf)
+        if pf:
+            candidatos.append(Path(pf) / "PowerShell" / "7")
+
+    cur_path = env.get("PATH", "")
+    cur_lower = {p.lower() for p in cur_path.split(os.pathsep) if p}
+    prefixos: list[str] = []
+    for pwsh_dir in candidatos:
+        dir_str = str(pwsh_dir)
+        if pwsh_dir.is_dir() and dir_str.lower() not in cur_lower:
+            prefixos.append(dir_str)
+            cur_lower.add(dir_str.lower())
+    if not prefixos:
         return env
-    pwsh_dir = Path(local_app_data) / "Programs" / "PowerShell" / "7"
-    if pwsh_dir.is_dir():
-        cur_path = env.get("PATH", "")
-        if str(pwsh_dir).lower() not in cur_path.lower():
-            env = {**env, "PATH": f"{pwsh_dir}{os.pathsep}{cur_path}" if cur_path else str(pwsh_dir)}
-    return env
+    novo_path = os.pathsep.join((*prefixos, cur_path)) if cur_path else os.pathsep.join(prefixos)
+    return {**env, "PATH": novo_path}
+
+
+def _env_git_autor(base_env: dict[str, str], *, autor_nome: str, autor_email: str) -> dict[str, str]:
+    env = {
+        **base_env,
+        "GIT_AUTHOR_NAME": autor_nome,
+        "GIT_AUTHOR_EMAIL": autor_email,
+        "GIT_COMMITTER_NAME": autor_nome,
+        "GIT_COMMITTER_EMAIL": autor_email,
+    }
+    return _garantir_pwsh_no_path(env)
+
+
+def _tem_mudancas_staged(repo_root: Path) -> bool:
+    res = subprocess.run(
+        ["git", "diff", "--cached", "--quiet"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    if res.returncode == 0:
+        return False
+    if res.returncode == 1:
+        return True
+    detalhe = (res.stderr or res.stdout).strip() or f"exit {res.returncode}"
+    raise RuntimeError(f"Falha ao verificar stage (git diff --cached --quiet): {detalhe}")
 
 
 def localizar_sh() -> str | None:
@@ -72,17 +112,27 @@ def carregar_identidade(
     alvo = nome_ou_modelo.strip().lower()
     if not alvo:
         raise ValueError("Identidade vazia; informe nome ou modelo canonico.")
-    for item in dados.get("canonicas", []):
+    canonicas = dados.get("canonicas", [])
+    matches_modelo: list[dict[str, str]] = []
+    for item in canonicas:
         nome = str(item.get("nome", ""))
         modelo = str(item.get("modelo", ""))
-        if nome.lower() == alvo or modelo.lower() == alvo:
-            return {
-                "nome": nome,
-                "email": str(item.get("email", "")),
-                "veiculo": str(item.get("veiculo", "")),
-                "modelo": modelo,
-                "tier": str(item.get("tier", "")),
-            }
+        registro = {
+            "nome": nome,
+            "email": str(item.get("email", "")),
+            "veiculo": str(item.get("veiculo", "")),
+            "modelo": modelo,
+            "tier": str(item.get("tier", "")),
+        }
+        if nome.lower() == alvo:
+            return registro
+        if modelo.lower() == alvo:
+            matches_modelo.append(registro)
+    if len(matches_modelo) > 1:
+        nomes = ", ".join(m["nome"] for m in matches_modelo)
+        raise ValueError(f"Modelo '{nome_ou_modelo}' e ambiguo ({nomes}); informe o nome canonico.")
+    if len(matches_modelo) == 1:
+        return matches_modelo[0]
     raise ValueError(f"Identidade '{nome_ou_modelo}' nao encontrada em {path}.")
 
 
@@ -139,28 +189,26 @@ def validar_com_hook_commit_msg(
     autor_nome: str,
     autor_email: str,
     repo_root: Path | None = None,
-) -> tuple[bool, str]:
-    """Executa o ``.husky/commit-msg`` real via ``sh`` em arquivo UTF-8 sem BOM."""
+) -> tuple[bool, str, str]:
+    """Executa o ``.husky/commit-msg`` real via ``sh`` em arquivo UTF-8 sem BOM.
+
+    Retorna ``(ok, saida, msg_final)`` preservando eventual ``ts=`` injetado pelo hook.
+    """
     raiz = repo_root if repo_root is not None else _repo_root()
     hook = raiz / ".husky" / "commit-msg"
     sh = localizar_sh()
     if sh is None:
-        return False, "Interpretador POSIX sh/bash nao encontrado."
+        return False, "Interpretador POSIX sh/bash nao encontrado.", msg_texto
     if not hook.is_file():
-        return False, f"Hook nao encontrado: {hook}"
+        return False, f"Hook nao encontrado: {hook}", msg_texto
 
     tmp_path: Path | None = None
+    msg_final = msg_texto
     try:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
             tmp.write(msg_texto)
             tmp_path = Path(tmp.name)
-        env = {
-            **os.environ,
-            "GIT_AUTHOR_NAME": autor_nome,
-            "GIT_AUTHOR_EMAIL": autor_email,
-            "GIT_COMMITTER_NAME": autor_nome,
-            "GIT_COMMITTER_EMAIL": autor_email,
-        }
+        env = _env_git_autor(dict(os.environ), autor_nome=autor_nome, autor_email=autor_email)
         res = subprocess.run(
             [sh, str(hook), str(tmp_path)],
             cwd=raiz,
@@ -170,8 +218,9 @@ def validar_com_hook_commit_msg(
             encoding="utf-8",
             check=False,
         )
+        msg_final = tmp_path.read_text(encoding="utf-8")
         saida = (res.stdout + res.stderr).strip()
-        return res.returncode == 0, saida
+        return res.returncode == 0, saida, msg_final
     finally:
         if tmp_path is not None:
             tmp_path.unlink(missing_ok=True)
@@ -182,6 +231,11 @@ def _construir_parser() -> argparse.ArgumentParser:
         description="Monta e valida mensagem de commit via .husky/commit-msg antes do git commit."
     )
     parser.add_argument("--agente", required=True, help="Nome ou modelo canonico do autor (agent_identities.json).")
+    parser.add_argument(
+        "--modelo",
+        default=None,
+        help="Sobrescreve o campo modelo= da Assinatura (ex.: para VirtusOrca).",
+    )
     parser.add_argument("--coautor", default=None, help="Nome ou modelo canonico opcional para Co-authored-by.")
     parser.add_argument("--sessao", required=True, help="Identificador da sessao.")
     parser.add_argument(
@@ -217,10 +271,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"[COMMIT-SOTA ERRO] {exc}", file=sys.stderr)
         return 1
 
-    if args.msg_arquivo is not None:
-        if args.corpo is not None or args.corpo_arquivo is not None:
+    if args.modelo is not None and args.modelo.strip():
+        identidade = {**identidade, "modelo": args.modelo.strip()}
+
+    if args.executar:
+        try:
+            tem_staged = _tem_mudancas_staged(raiz)
+        except RuntimeError as exc:
+            print(f"[COMMIT-SOTA ERRO] {exc}", file=sys.stderr)
+            return 1
+        if not tem_staged:
             print(
-                "[COMMIT-SOTA ERRO] --msg-arquivo nao pode ser combinado com --corpo/--corpo-arquivo.", file=sys.stderr
+                "[COMMIT-SOTA ERRO] Nenhuma mudanca em stage; execute 'git add' antes de --executar.",
+                file=sys.stderr,
+            )
+            return 1
+
+    if args.msg_arquivo is not None:
+        if args.corpo is not None or args.corpo_arquivo is not None or args.coautor is not None:
+            print(
+                "[COMMIT-SOTA ERRO] --msg-arquivo nao pode ser combinado com --corpo/--corpo-arquivo/--coautor.",
+                file=sys.stderr,
             )
             return 1
         msg_texto = args.msg_arquivo.read_text(encoding="utf-8")
@@ -243,7 +314,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             coautor=coautor,
         )
 
-    ok, saida = validar_com_hook_commit_msg(
+    ok, saida, msg_final = validar_com_hook_commit_msg(
         msg_texto,
         autor_nome=identidade["nome"],
         autor_email=identidade["email"],
@@ -257,15 +328,15 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if not args.executar:
         print("[COMMIT-SOTA OK] Dry-run aprovado pelo .husky/commit-msg.")
-        print(msg_texto, end="")
+        print(msg_final, end="")
         return 0
 
     tmp_path: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
-            tmp.write(msg_texto)
+            tmp.write(msg_final)
             tmp_path = Path(tmp.name)
-        env = _garantir_pwsh_no_path(dict(os.environ))
+        env = _env_git_autor(dict(os.environ), autor_nome=identidade["nome"], autor_email=identidade["email"])
         res = subprocess.run(
             [
                 "git",
