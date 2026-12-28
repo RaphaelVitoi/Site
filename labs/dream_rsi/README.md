@@ -20,16 +20,30 @@ uv pip install --python .venv\Scripts\python.exe --no-deps "git+https://github.c
 
 - **`labs/dream_rsi/`**: laboratorio offline. Traces e workspaces efemeros ficam em
   `labs/dream_rsi/workspaces/` (ignorado no `.gitignore`).
-- **Runtime do `Site` (imutavel nesta fase):** `engine/pmev_fgs.py`,
-  `conductor/dream_gate.py`, `control_plane/cascade.py`, `api/v1/handlers.py` e
-  `engine/pmev_dream_bridge.py` permanecem intocados e atuam apenas como oraculo de
-  referencia (`engine/pmev_fgs.py` e `engine/icm_matrix.py`).
+- **Runtime do `Site` e oraculo imutavel:** `engine/pmev_fgs.py` recebeu o fast-path
+  auditado promovido em `0bca32d4` (`18.35x`, `max_abs_err = 1.421e-14`), mantendo
+  `_fgs_recursive` e `_calculate_fgs_equity_reference` imutaveis como oraculo do
+  `evaluator.py`. `conductor/dream_gate.py`, `control_plane/cascade.py`,
+  `api/v1/handlers.py` e `engine/pmev_dream_bridge.py` permanecem intocados.
 - **Zero LLM dentro de `evaluator.py`:** arbitro deterministico em duas portas
   (Porta 1 = correcao/invariantes/anti-reward-hacking; Porta 2 = velocidade relativa
   em chamadas frias com ordenacao intercalada `cand`/`ref`, GC desabilitado durante
   a janela cronometrada e lock interprocessos `FileLock`).
-- **Equipe Fleuma:** atua apenas na auditoria pre-`E0` e na alfandega de promocao
-  para producao (quando `speedup_vs_ref >= 1.25x` e `max_abs_err <= 1e-8`).
+- **Alfandega de promocao:** auditoria read-only pura (0 edicoes) roteia direto para
+  **Orca Azul L1** (`@acies` + `@crux`); **Equipe Fleuma** (`fleuma_pulse`) fica
+  reservada para micro-patches com incisao real (1–4 arquivos, `10–90 s`).
+
+## Portao de Promocao Evolutiva (3 checagens obrigatorias antes de promover para `engine/`)
+
+1. **Auditoria matematica/algoritmica (`@acies`):** regimes extremos e assintoticos
+   (cancelamento catastrofico `T - s_i` / `sq - q_i`, razoes `<= 1e-12`, subnormais
+   e bordas de dominio).
+2. **Auditoria de producao e fronteiras (`@crux`):** tipos publicos (`np.ndarray`,
+   sequencias vazias/degeneradas, contratos de retorno `list[float]` e validacao
+   sem duplicacao no hot path).
+3. **Prova de nao-contaminacao do oraculo no `evaluator.py`:** o benchmark de
+   referencia deve continuar chamando o oraculo imutavel (nunca o fast-path
+   promovido), confirmado por reexecucao de `init_program.py ≈ 1.0x`.
 
 ## Calibragem anti-ruido da Porta 2
 
@@ -80,9 +94,15 @@ uv pip install --python .venv\Scripts\python.exe --no-deps "git+https://github.c
 - `labs/dream_rsi/cli_bridge.py` registra `"agy"` em memoria (`AGENTS`,
   `evolve.AGENTS`, `load_agent`, `discover.preflight` e `kill_proc_group` seguro
   no Windows), sem alterar o pacote upstream instalado na `.venv`.
-- **Governanca ToS:** remove `GEMINI_API_KEY` / `GEMINI_API_KEYS` / `GOOGLE_API_KEY`
-  do ambiente do subprocesso, nunca faz rotacao multi-conta e falha rapido sem
-  retries em erro de cota (`exit 3`) ou autenticacao.
+- **Governanca ToS e teto de episodio:** remove `GEMINI_API_KEY` / `GEMINI_API_KEYS` /
+  `GOOGLE_API_KEY` do ambiente do subprocesso, nunca faz rotacao multi-conta e falha
+  rapido sem retries em erro de cota (`exit 3`, exceto `finished_reason="print_timeout"`,
+  tratado como timeout explicito) ou autenticacao. Use `AGY_MAX_STEPS` (turnos LLM
+  `agent_response:DONE`) e `AGY_MAX_INPUT_TOKENS` (tokens de entrada acumulados;
+  ambos `0` = ilimitado por padrao) para limitar o orcamento por episodio via leitura
+  incremental do `stream-json`; em `stage != "learning"`, se `artifact/program.py` ja
+  tiver sido editado no disco antes do corte/timeout, o candidato parcial e preservado
+  para avaliacao no `evaluator.py`.
 - **Guardrail de paralelismo:** `--agent agy` limita `--max-workers` para `1` por
   padrao (pois `agy.exe -p` nao possui `--no-plugins` e multiplica processos
   MCP/Node por worker). Use `--allow-parallel-agy` apenas se quiser sobrescrever.

@@ -15,9 +15,12 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import queue
 import shlex
 import shutil
 import subprocess
+import threading
+import time
 from typing import Any
 
 from dream_rsi.agents.base import (
@@ -185,15 +188,119 @@ def _parse_agy_stream(raw: str) -> tuple[str, str]:
     return final, "\n".join(errors)
 
 
-def _is_quota_or_auth_error(returncode: int, stderr: str, error_text: str) -> bool:
-    if returncode == 3:
-        return True
+def _extract_step_progress(line: str, seen_step_indices: set[int]) -> tuple[int, int]:
+    """Return ``(delta_steps, delta_input_tokens)`` from one NDJSON stream line."""
+    s = line.strip()
+    if not s.startswith("{"):
+        return 0, 0
+    try:
+        ev = json.loads(s)
+    except json.JSONDecodeError:
+        return 0, 0
+    if not isinstance(ev, dict):
+        return 0, 0
+
+    if ev.get("event") == "step_update":
+        su = ev.get("step_update")
+        if (
+            isinstance(su, dict)
+            and su.get("step_type") == "agent_response"
+            and str(su.get("state", "")).upper() == "DONE"
+        ):
+            idx = su.get("step_index")
+            if isinstance(idx, int):
+                if idx in seen_step_indices:
+                    return 0, 0
+                seen_step_indices.add(idx)
+            usage = su.get("usage")
+            in_tok = 0
+            if isinstance(usage, dict):
+                raw_in = usage.get("input_tokens")
+                if isinstance(raw_in, (int, float)) and raw_in > 0:
+                    in_tok = int(raw_in)
+            return 1, in_tok
+        return 0, 0
+
+    kind = str(ev.get("type", "")).lower()
+    if (kind == "assistant") or (kind == "message" and ev.get("role") == "assistant" and not ev.get("delta")):
+        usage = ev.get("usage")
+        in_tok = 0
+        if isinstance(usage, dict):
+            raw_in = usage.get("input_tokens")
+            if isinstance(raw_in, (int, float)) and raw_in > 0:
+                in_tok = int(raw_in)
+        return 1, in_tok
+    return 0, 0
+
+
+def _is_print_timeout(returncode: int, stderr: str, error_text: str, raw_out: str = "") -> bool:
+    """Detect ``agy --print-timeout`` (which may exit with code 3 and ``finished_reason='print_timeout'``)."""
+    for blob in (raw_out, error_text):
+        for line in blob.splitlines():
+            s = line.strip()
+            if not s.startswith("{"):
+                continue
+            try:
+                ev = json.loads(s)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(ev, dict):
+                continue
+            res = ev.get("result") if isinstance(ev.get("result"), dict) else ev
+            if not isinstance(res, dict):
+                continue
+            reason = str(res.get("finished_reason") or res.get("finish_reason") or "").strip().lower()
+            status = str(res.get("status") or "").strip().upper()
+            if reason == "print_timeout" or status == "TIMEOUT":
+                return True
+
+    combined = f"{stderr}\n{error_text}".lower()
+    if any(pattern in combined for pattern in _QUOTA_AUTH_PATTERNS):
+        return False
+    return returncode == 3 and ("print_timeout" in combined or "timed out" in combined)
+
+
+def _is_quota_or_auth_error(returncode: int, stderr: str, error_text: str, raw_out: str = "") -> bool:
+    if _is_print_timeout(returncode, stderr, error_text, raw_out):
+        return False
     blob = f"{stderr}\n{error_text}".lower()
-    return any(pattern in blob for pattern in _QUOTA_AUTH_PATTERNS)
+    if any(pattern in blob for pattern in _QUOTA_AUTH_PATTERNS):
+        return True
+    return returncode == 3
 
 
 def _parse_bool_env(name: str) -> bool:
     return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _parse_int_env(name: str, default: int = 0) -> int:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    return max(0, int(raw))
+
+
+def _try_salvage_edited_candidate(node_dir: Path, pre_program_bytes: bytes | None, reason: str) -> bool:
+    """Allow upstream evaluator to score an edited candidate when stopped by budget cap/timeout."""
+    program_path = node_dir / "artifact" / "program.py"
+    if not program_path.is_file():
+        return False
+    try:
+        post_bytes = program_path.read_bytes()
+    except OSError:
+        return False
+    if not post_bytes.strip() or post_bytes == pre_program_bytes:
+        return False
+    proposal_path = node_dir / "proposal.md"
+    try:
+        if not proposal_path.is_file() or not proposal_path.read_text(encoding="utf-8", errors="replace").strip():
+            proposal_path.write_text(
+                f"# Partial candidate salvaged\n\nStopped by {reason}; edited `artifact/program.py` preserved for evaluation.\n",
+                encoding="utf-8",
+            )
+    except OSError:
+        return False
+    return True
 
 
 def _redact_command(cmd: list[str]) -> list[str]:
@@ -215,6 +322,8 @@ class AgyAgent:
         effort: str | None = None,
         agent: str | None = None,
         timeout_sec: float = 600.0,
+        max_steps: int = 0,
+        max_input_tokens: int = 0,
         sandbox: bool = False,
         no_server: bool = False,
         explore_shell: bool = False,
@@ -225,6 +334,8 @@ class AgyAgent:
         self.effort = effort
         self.agent = agent
         self.timeout_sec = timeout_sec
+        self.max_steps = max(0, int(max_steps))
+        self.max_input_tokens = max(0, int(max_input_tokens))
         self.sandbox = sandbox
         self.no_server = no_server
         self.explore_shell = explore_shell
@@ -274,12 +385,103 @@ class AgyAgent:
             env.pop(key, None)
         return env
 
+    def _spawn_streaming(
+        self,
+        proc: subprocess.Popen[str],
+    ) -> tuple[int, str, str, bool, str | None]:
+        """Read NDJSON ``stdout`` incrementally while draining ``stderr`` to enforce budget caps safely."""
+        stdout_q: queue.Queue[str | None] = queue.Queue()
+        stderr_chunks: list[str] = []
+
+        def _read_stdout() -> None:
+            try:
+                if proc.stdout is not None:
+                    for line in proc.stdout:
+                        stdout_q.put(line)
+            except (OSError, ValueError):
+                pass
+            finally:
+                stdout_q.put(None)
+
+        def _read_stderr() -> None:
+            try:
+                if proc.stderr is not None:
+                    data = proc.stderr.read()
+                    if data:
+                        stderr_chunks.append(data)
+            except (OSError, ValueError):
+                pass
+
+        t_out = threading.Thread(target=_read_stdout, daemon=True)
+        t_err = threading.Thread(target=_read_stderr, daemon=True)
+        t_out.start()
+        t_err.start()
+
+        raw_lines: list[str] = []
+        seen_step_indices: set[int] = set()
+        steps_count = 0
+        input_tokens_total = 0
+        timed_out = False
+        budget_reason: str | None = None
+        deadline = time.monotonic() + self.timeout_sec if self.timeout_sec > 0 else None
+
+        while True:
+            if SHUTDOWN.is_set():
+                _terminate_proc(proc)
+                budget_reason = "interrupted"
+                break
+            wait_sec = 0.25
+            if deadline is not None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0.0:
+                    timed_out = True
+                    _terminate_proc(proc)
+                    break
+                wait_sec = min(wait_sec, remaining)
+            try:
+                item = stdout_q.get(timeout=max(0.01, wait_sec))
+            except queue.Empty:
+                if proc.poll() is not None and not t_out.is_alive():
+                    break
+                continue
+            if item is None:
+                break
+            raw_lines.append(item)
+            d_steps, d_in = _extract_step_progress(item, seen_step_indices)
+            steps_count += d_steps
+            input_tokens_total += d_in
+            if self.max_steps > 0 and steps_count >= self.max_steps:
+                budget_reason = f"budget_cap: steps={steps_count}/{self.max_steps}"
+                _terminate_proc(proc)
+                break
+            if self.max_input_tokens > 0 and input_tokens_total >= self.max_input_tokens:
+                budget_reason = f"budget_cap: input_tokens={input_tokens_total}/{self.max_input_tokens}"
+                _terminate_proc(proc)
+                break
+
+        if proc.poll() is None:
+            try:
+                proc.wait(timeout=5.0)
+            except subprocess.TimeoutExpired:
+                _terminate_proc(proc)
+        t_out.join(timeout=2.0)
+        t_err.join(timeout=2.0)
+        while True:
+            try:
+                extra = stdout_q.get_nowait()
+            except queue.Empty:
+                break
+            if extra is not None:
+                raw_lines.append(extra)
+        rc = proc.returncode if proc.returncode is not None else -1
+        return rc, "".join(raw_lines), "".join(stderr_chunks), timed_out, budget_reason
+
     def _spawn(
         self,
         cmd: list[str],
         env: dict[str, str],
         cwd: Path,
-    ) -> tuple[int, str, str, bool]:
+    ) -> tuple[int, str, str, bool, str | None]:
         popen_kwargs: dict[str, Any] = {
             "stdin": subprocess.DEVNULL,
             "stdout": subprocess.PIPE,
@@ -295,13 +497,15 @@ class AgyAgent:
         proc = subprocess.Popen(cmd, **popen_kwargs)
         register_proc(proc)
         try:
+            if self.max_steps > 0 or self.max_input_tokens > 0:
+                return self._spawn_streaming(proc)
             try:
                 out, err = proc.communicate(timeout=self.timeout_sec)
-                return proc.returncode or 0, out or "", err or "", False
+                return proc.returncode or 0, out or "", err or "", False, None
             except subprocess.TimeoutExpired:
                 _terminate_proc(proc)
                 out, err = proc.communicate()
-                return proc.returncode or -1, out or "", err or "", True
+                return proc.returncode or -1, out or "", err or "", True, None
             except BaseException:
                 _terminate_proc(proc)
                 proc.wait()
@@ -320,7 +524,7 @@ class AgyAgent:
         run_cwd: Path | None = None,
         stage: str | None = None,
     ) -> AgentResult:
-        del node_dir, guide
+        del guide
         prompt_file = save_prompt(log_dir, prompt)
 
         if SHUTDOWN.is_set():
@@ -333,13 +537,23 @@ class AgyAgent:
                 message=f"agy CLI not found ({self.agy_bin!r}). Install Antigravity CLI and run `agy login`.",
             )
 
+        normalized_stage = (stage or "explore").strip().lower()
+        pre_program_bytes: bytes | None = None
+        if normalized_stage != "learning":
+            program_path = node_dir / "artifact" / "program.py"
+            if program_path.is_file():
+                try:
+                    pre_program_bytes = program_path.read_bytes()
+                except OSError:
+                    pre_program_bytes = None
+
         cwd = run_cwd or workspace
         cmd = self._build_command(bin_path, prompt, stage=stage, prompt_file=prompt_file)
         redacted_cmd = _redact_command(cmd)
         env = self._build_env()
 
         try:
-            returncode, raw_out, stderr, timed_out = self._spawn(cmd, env, cwd)
+            returncode, raw_out, stderr, timed_out, budget_reason = self._spawn(cmd, env, cwd)
         except OSError as exc:
             save_run_logs(log_dir, stdout="", stderr=str(exc), command=redacted_cmd)
             return AgentResult(status="failed", message=f"failed to launch agy: {exc}")
@@ -349,19 +563,33 @@ class AgyAgent:
         (log_dir / "events.jsonl").write_text(raw_out, encoding="utf-8")
         save_run_logs(log_dir, stdout=final_text, stderr=stderr, command=redacted_cmd)
 
-        if timed_out:
-            return AgentResult(status="failed", message=f"agy timeout after {self.timeout_sec}s")
+        if budget_reason == "interrupted":
+            return AgentResult(status="failed", message="interrupted")
+
+        if budget_reason is not None:
+            if normalized_stage != "learning" and _try_salvage_edited_candidate(
+                node_dir, pre_program_bytes, budget_reason
+            ):
+                return AgentResult(status="ok", message=f"agy {budget_reason} (salvaged edited candidate)")
+            return AgentResult(status="failed", message=f"agy {budget_reason}")
+
+        print_timeout = _is_print_timeout(returncode, stderr, error_text, raw_out)
+        if timed_out or print_timeout:
+            reason = f"timeout after {self.timeout_sec}s" if timed_out else f"print_timeout (exit {returncode})"
+            if normalized_stage != "learning" and _try_salvage_edited_candidate(node_dir, pre_program_bytes, reason):
+                return AgentResult(status="ok", message=f"agy {reason} (salvaged edited candidate)")
+            return AgentResult(status="failed", message=f"agy {reason}")
 
         if returncode != 0:
             tail = (error_text or stderr or final_text)[:500]
-            if _is_quota_or_auth_error(returncode, stderr, error_text):
+            if _is_quota_or_auth_error(returncode, stderr, error_text, raw_out):
                 return AgentResult(
                     status="failed",
                     message=f"agy quota/auth error (exit {returncode}, no retry): {tail}",
                 )
             return AgentResult(status="failed", message=f"agy exit {returncode}: {tail}")
 
-        if error_text and _is_quota_or_auth_error(0, "", error_text):
+        if error_text and _is_quota_or_auth_error(0, "", error_text, raw_out):
             return AgentResult(
                 status="failed",
                 message=f"agy quota/auth error (stream, no retry): {error_text[:500]}",
@@ -392,6 +620,8 @@ def from_env() -> AgyAgent:
         effort=os.environ.get("AGY_EFFORT", "").strip() or None,
         agent=_resolve_default_agent(),
         timeout_sec=timeout_sec,
+        max_steps=_parse_int_env("AGY_MAX_STEPS", 0),
+        max_input_tokens=_parse_int_env("AGY_MAX_INPUT_TOKENS", 0),
         sandbox=_parse_bool_env("AGY_SANDBOX"),
         no_server=_parse_bool_env("AGY_NO_SERVER"),
         explore_shell=_parse_bool_env("AGY_EXPLORE_SHELL"),

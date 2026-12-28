@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -441,3 +442,180 @@ def test_cli_bridge_patched_codex_run_uses_devnull_and_kills_on_timeout(
     assert "timeout" in to_res.message
     assert captured["killed"] is True
     assert captured["waited"] is True
+
+
+class _FakeStreamingProc:
+    def __init__(self, lines: list[str], *, stderr: str = "", returncode: int = 0) -> None:
+        self.stdout = io.StringIO("".join(lines))
+        self.stderr = io.StringIO(stderr)
+        self.returncode: int | None = None
+        self._final_rc = returncode
+        self.terminated = False
+        self.killed = False
+
+    def poll(self) -> int | None:
+        return self.returncode
+
+    def terminate(self) -> None:
+        self.terminated = True
+        self.returncode = -15
+
+    def kill(self) -> None:
+        self.killed = True
+        self.returncode = -9
+
+    def wait(self, timeout: float | None = None) -> int:
+        del timeout
+        if self.returncode is None:
+            self.returncode = self._final_rc
+        return self.returncode
+
+
+def _make_step_done(step_index: int, input_tokens: int) -> str:
+    return (
+        json.dumps(
+            {
+                "event": "step_update",
+                "step_update": {
+                    "step_index": step_index,
+                    "step_type": "agent_response",
+                    "state": "DONE",
+                    "usage": {"input_tokens": input_tokens, "output_tokens": 100, "total_tokens": input_tokens + 100},
+                },
+            }
+        )
+        + "\n"
+    )
+
+
+@pytest.mark.unit
+@pytest.mark.pmev
+def test_agy_max_steps_terminates_cleanly_and_salvages_edited_explore_candidate(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_bin = tmp_path / "agy.exe"
+    fake_bin.write_text("", encoding="utf-8")
+    lines = [_make_step_done(2, 5_000), _make_step_done(4, 6_000), _make_step_done(6, 7_000)]
+
+    # Case 1: no candidate edited -> fails cleanly at step 2/2
+    proc1 = _FakeStreamingProc(lines)
+    monkeypatch.setattr("labs.dream_rsi.agy_agent.subprocess.Popen", lambda *_a, **_kw: proc1)
+    node_empty = tmp_path / "node_empty"
+    node_empty.mkdir()
+    res1 = AgyAgent(agy_bin=str(fake_bin), max_steps=2, timeout_sec=30.0).run(
+        prompt="optimize",
+        workspace=tmp_path,
+        node_dir=node_empty,
+        log_dir=node_empty / "logs",
+        guide={},
+        stage="explore",
+    )
+    assert res1.status == "failed"
+    assert "budget_cap: steps=2/2" in res1.message
+    assert proc1.terminated is True
+    assert (node_empty / "logs" / "events.jsonl").is_file()
+
+    # Case 2: candidate edited on disk during run -> salvaged as status="ok" with synthetic proposal.md
+    node_edited = tmp_path / "node_edited"
+    (node_edited / "artifact").mkdir(parents=True)
+    (node_edited / "artifact" / "program.py").write_text("# baseline\n", encoding="utf-8")
+
+    def _popen_and_edit(*_a: Any, **_kw: Any) -> _FakeStreamingProc:
+        (node_edited / "artifact" / "program.py").write_text("# optimized candidate\n", encoding="utf-8")
+        return _FakeStreamingProc(lines)
+
+    monkeypatch.setattr("labs.dream_rsi.agy_agent.subprocess.Popen", _popen_and_edit)
+    res2 = AgyAgent(agy_bin=str(fake_bin), max_steps=2, timeout_sec=30.0).run(
+        prompt="optimize",
+        workspace=tmp_path,
+        node_dir=node_edited,
+        log_dir=node_edited / "logs",
+        guide={},
+        stage="explore",
+    )
+    assert res2.status == "ok"
+    assert "salvaged edited candidate" in res2.message
+    assert (node_edited / "proposal.md").is_file()
+    assert "budget_cap: steps=2/2" in (node_edited / "proposal.md").read_text(encoding="utf-8")
+
+    # Case 3: learning stage never salvages on budget cap
+    monkeypatch.setattr("labs.dream_rsi.agy_agent.subprocess.Popen", _popen_and_edit)
+    res3 = AgyAgent(agy_bin=str(fake_bin), max_steps=2, timeout_sec=30.0).run(
+        prompt="learn",
+        workspace=tmp_path,
+        node_dir=node_edited,
+        log_dir=node_edited / "logs_learn",
+        guide={},
+        stage="learning",
+    )
+    assert res3.status == "failed"
+    assert "budget_cap: steps=2/2" in res3.message
+
+
+@pytest.mark.unit
+@pytest.mark.pmev
+def test_agy_max_input_tokens_stops_cleanly(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_bin = tmp_path / "agy.exe"
+    fake_bin.write_text("", encoding="utf-8")
+    lines = [_make_step_done(2, 40_000), _make_step_done(4, 45_000), _make_step_done(6, 50_000)]
+    proc = _FakeStreamingProc(lines)
+    monkeypatch.setattr("labs.dream_rsi.agy_agent.subprocess.Popen", lambda *_a, **_kw: proc)
+
+    res = AgyAgent(agy_bin=str(fake_bin), max_input_tokens=80_000, timeout_sec=30.0).run(
+        prompt="optimize",
+        workspace=tmp_path,
+        node_dir=tmp_path,
+        log_dir=tmp_path / "logs_tok",
+        guide={},
+        stage="explore",
+    )
+    assert res.status == "failed"
+    assert "budget_cap: input_tokens=85000/80000" in res.message
+    assert proc.terminated is True
+
+
+@pytest.mark.unit
+@pytest.mark.pmev
+def test_exit3_print_timeout_not_classified_as_quota_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_bin = tmp_path / "agy.exe"
+    fake_bin.write_text("", encoding="utf-8")
+    timeout_stream = json.dumps(
+        {
+            "event": "result",
+            "result": {"status": "ERROR", "finished_reason": "print_timeout", "response": "partial"},
+        }
+    )
+    monkeypatch.setattr(
+        "labs.dream_rsi.agy_agent.subprocess.Popen",
+        lambda *_a, **_kw: _FakeProc(returncode=3, stdout=timeout_stream, stderr=""),
+    )
+    res = AgyAgent(agy_bin=str(fake_bin), timeout_sec=60.0).run(
+        prompt="slow",
+        workspace=tmp_path,
+        node_dir=tmp_path,
+        log_dir=tmp_path / "logs_pt",
+        guide={},
+        stage="explore",
+    )
+    assert res.status == "failed"
+    assert "print_timeout" in res.message
+    assert "quota/auth" not in res.message
+
+
+@pytest.mark.unit
+@pytest.mark.pmev
+def test_from_env_parses_budget_caps_and_defaults_to_unlimited(monkeypatch: pytest.MonkeyPatch) -> None:
+    from labs.dream_rsi.agy_agent import from_env  # noqa: PLC0415
+
+    monkeypatch.delenv("AGY_MAX_STEPS", raising=False)
+    monkeypatch.delenv("AGY_MAX_INPUT_TOKENS", raising=False)
+    default_agent = from_env()
+    assert default_agent.max_steps == 0
+    assert default_agent.max_input_tokens == 0
+
+    monkeypatch.setenv("AGY_MAX_STEPS", "18")
+    monkeypatch.setenv("AGY_MAX_INPUT_TOKENS", "120000")
+    capped = from_env()
+    assert capped.max_steps == 18
+    assert capped.max_input_tokens == 120_000
