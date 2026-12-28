@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -305,13 +306,14 @@ def test_garantir_pwsh_no_path_fallback_program_files(tmp_path: Path) -> None:
     pwsh_sys = pf_dir / "PowerShell" / "7"
     pwsh_sys.mkdir(parents=True)
 
+    base_bin = str(tmp_path / "sysbin")
     env = {
         "LOCALAPPDATA": str(local_dir),
         "PROGRAMFILES": str(pf_dir),
         "PROGRAMW6432": str(pf_dir),
-        "PATH": r"C:\Windows\System32",
+        "PATH": base_bin,
     }
     res = _garantir_pwsh_no_path(env)
-    partes = res["PATH"].split(";")
+    partes = res["PATH"].split(os.pathsep)
     assert str(pwsh_sys) in partes
-    assert partes.index(str(pwsh_sys)) < partes.index(r"C:\Windows\System32")
+    assert partes.index(str(pwsh_sys)) < partes.index(base_bin)
