@@ -23,6 +23,7 @@ Porta 2 (regua escalar continua de velocidade):
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+import gc
 import importlib.util
 import inspect
 import json
@@ -31,8 +32,12 @@ import os
 from pathlib import Path
 import statistics
 import sys
+import tempfile
 import time
 from typing import Any
+
+from filelock import FileLock
+from filelock import Timeout as FileLockTimeout
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 if str(_REPO_ROOT) not in sys.path:
@@ -47,6 +52,7 @@ _REQUIRED_KW_PARAMS = ("depth", "sb", "bb", "ante", "button_idx", "p_bvb_clash",
 
 # Semente privada para perturbacoes deterministicas (nao exposta no prompt).
 _PRIVATE_SEED = 0x5F3759DF
+_GATE2_LOCK_PATH = Path(tempfile.gettempdir()) / "drsi_pmev_fgs_gate2.lock"
 
 Scenario = tuple[tuple[float, ...], tuple[float, ...], int, float, float, float, int, float, float]
 
@@ -407,6 +413,41 @@ def _geomean(values: Sequence[float]) -> float:
     return math.exp(sum(math.log(max(v, 1e-9)) for v in values) / len(values))
 
 
+def _time_cand_call(fn: Callable[..., Any], scenario: Scenario) -> float:
+    stacks, payouts, depth, sb, bb, ante, btn, p_bvb, p_def = scenario
+    t0 = time.perf_counter_ns()
+    fn(
+        list(stacks),
+        list(payouts),
+        depth=depth,
+        sb=sb,
+        bb=bb,
+        ante=ante,
+        button_idx=btn,
+        p_bvb_clash=p_bvb,
+        p_bb_defend=p_def,
+    )
+    return (time.perf_counter_ns() - t0) / 1_000_000.0
+
+
+def _time_ref_call(scenario: Scenario) -> float:
+    stacks, payouts, depth, sb, bb, ante, btn, p_bvb, p_def = scenario
+    _fgs_recursive.cache_clear()
+    r0 = time.perf_counter_ns()
+    calculate_fgs_equity(
+        stacks,
+        payouts,
+        depth=depth,
+        sb=sb,
+        bb=bb,
+        ante=ante,
+        button_idx=btn,
+        p_bvb_clash=p_bvb,
+        p_bb_defend=p_def,
+    )
+    return (time.perf_counter_ns() - r0) / 1_000_000.0
+
+
 def _gate2_speed(
     fn: Callable[..., Any],
     deadline: float,
@@ -415,49 +456,41 @@ def _gate2_speed(
     cand_times: list[list[float]] = [[] for _ in range(n_cases)]
     ref_times: list[list[float]] = [[] for _ in range(n_cases)]
 
-    # pass_idx=0 is warmup (discarded); pass_idx=1,2,3 are timed cold calls
-    for pass_idx in range(4):
-        for case_idx, base_scenario in enumerate(_BENCH_CASES):
-            if time.monotonic() > deadline:
-                return 0.0, 0.0, _fail("timeout_error", "benchmark pass exceeded timeout budget")
-            scenario = _perturb_for_pass(base_scenario, pass_idx)
-            stacks, payouts, depth, sb, bb, ante, btn, p_bvb, p_def = scenario
+    lock_timeout = max(1.0, deadline - time.monotonic())
+    lock = FileLock(str(_GATE2_LOCK_PATH))
+    try:
+        lock.acquire(timeout=lock_timeout)
+    except FileLockTimeout:
+        return 0.0, 0.0, _fail("timeout_error", "benchmark lock acquisition exceeded timeout budget")
 
-            t0 = time.perf_counter_ns()
-            try:
-                fn(
-                    list(stacks),
-                    list(payouts),
-                    depth=depth,
-                    sb=sb,
-                    bb=bb,
-                    ante=ante,
-                    button_idx=btn,
-                    p_bvb_clash=p_bvb,
-                    p_bb_defend=p_def,
-                )
-            except Exception as exc:
-                return 0.0, 0.0, _fail("runtime_error", f"{type(exc).__name__}: {exc}")
-            cand_ms = (time.perf_counter_ns() - t0) / 1_000_000.0
+    was_gc_enabled = gc.isenabled()
+    try:
+        gc.disable()
+        # pass_idx=0 is warmup (discarded); pass_idx=1,2,3 are timed cold calls
+        # with interleaved cand/ref ordering to eliminate order bias.
+        for pass_idx in range(4):
+            for case_idx, base_scenario in enumerate(_BENCH_CASES):
+                if time.monotonic() > deadline:
+                    return 0.0, 0.0, _fail("timeout_error", "benchmark pass exceeded timeout budget")
+                scenario = _perturb_for_pass(base_scenario, pass_idx)
 
-            _fgs_recursive.cache_clear()
-            r0 = time.perf_counter_ns()
-            calculate_fgs_equity(
-                stacks,
-                payouts,
-                depth=depth,
-                sb=sb,
-                bb=bb,
-                ante=ante,
-                button_idx=btn,
-                p_bvb_clash=p_bvb,
-                p_bb_defend=p_def,
-            )
-            ref_ms = (time.perf_counter_ns() - r0) / 1_000_000.0
+                try:
+                    if (pass_idx + case_idx) % 2 == 0:
+                        cand_ms = _time_cand_call(fn, scenario)
+                        ref_ms = _time_ref_call(scenario)
+                    else:
+                        ref_ms = _time_ref_call(scenario)
+                        cand_ms = _time_cand_call(fn, scenario)
+                except Exception as exc:
+                    return 0.0, 0.0, _fail("runtime_error", f"{type(exc).__name__}: {exc}")
 
-            if pass_idx > 0:
-                cand_times[case_idx].append(cand_ms)
-                ref_times[case_idx].append(ref_ms)
+                if pass_idx > 0:
+                    cand_times[case_idx].append(cand_ms)
+                    ref_times[case_idx].append(ref_ms)
+    finally:
+        if was_gc_enabled:
+            gc.enable()
+        lock.release()
 
     cand_medians = [statistics.median(samples) for samples in cand_times]
     ref_medians = [statistics.median(samples) for samples in ref_times]
@@ -480,13 +513,14 @@ def evaluate(program_path: str) -> dict[str, object]:
         return gate2_fail
 
     safe_geo = max(geomean_ms, 1e-9)
+    speedup_vs_ref = ref_geomean_ms / safe_geo
     return {
-        "combined_score": 1000.0 / safe_geo,
+        "combined_score": 100.0 * speedup_vs_ref,
         "valid": True,
         "fail_class": "ok",
         "geomean_ms": geomean_ms,
         "ref_geomean_ms": ref_geomean_ms,
-        "speedup_vs_ref": ref_geomean_ms / safe_geo,
+        "speedup_vs_ref": speedup_vs_ref,
         "max_abs_err": max_abs_err,
     }
 

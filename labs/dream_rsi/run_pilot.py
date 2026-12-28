@@ -23,6 +23,7 @@ import sys
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _LAB_ROOT = Path(__file__).resolve().parent
+_CLI_BRIDGE_FILE = _LAB_ROOT / "cli_bridge.py"
 _TASK_DIR = _LAB_ROOT / "tasks" / "pmev_fgs_speed"
 _PROBLEM_FILE = _TASK_DIR / "pmev_fgs_speed.txt"
 _INIT_PROGRAM_FILE = _TASK_DIR / "init_program.py"
@@ -35,10 +36,54 @@ _REPLAY_BETA_GRID = "0,0.25,0.5,0.75,1"
 _REPLAY_PARALLELISM_PENALTY = "0.05"
 
 
+def _resolve_native_codex_exe(cmd_path: str) -> str:
+    """Prefer native ``codex.exe`` over npm ``codex.cmd`` shim on Windows."""
+    if os.name != "nt" or not cmd_path.lower().endswith(".cmd"):
+        return cmd_path
+    appdata = os.environ.get("APPDATA", "").strip()
+    if appdata:
+        native = (
+            Path(appdata)
+            / "npm"
+            / "node_modules"
+            / "@openai"
+            / "codex"
+            / "node_modules"
+            / "@openai"
+            / "codex-win32-x64"
+            / "vendor"
+            / "x86_64-pc-windows-msvc"
+            / "bin"
+            / "codex.exe"
+        )
+        if native.is_file():
+            return str(native)
+    return cmd_path
+
+
 def _find_agent_cli(name: str) -> str | None:
+    if name == "agy":
+        env_bin = os.environ.get("AGY_BIN", "").strip()
+        if env_bin and Path(env_bin).is_file():
+            return str(Path(env_bin).resolve())
+        found = shutil.which("agy")
+        if found:
+            return found
+        local_appdata = os.environ.get("LOCALAPPDATA", "").strip()
+        if local_appdata:
+            candidate = Path(local_appdata) / "agy" / "bin" / "agy.exe"
+            if candidate.is_file():
+                return str(candidate)
+        return None
+
+    if name == "codex":
+        env_bin = os.environ.get("CODEX_BIN", "").strip()
+        if env_bin and Path(env_bin).is_file():
+            return str(Path(env_bin).resolve())
+
     found = shutil.which(name)
     if found:
-        return found
+        return _resolve_native_codex_exe(found) if name == "codex" else found
     candidate_dirs: list[Path] = [Path.home() / ".local" / "bin"]
     appdata = os.environ.get("APPDATA", "").strip()
     if appdata:
@@ -50,7 +95,8 @@ def _find_agent_cli(name: str) -> str | None:
         for suffix in suffixes:
             candidate = directory / f"{name}{suffix}"
             if candidate.is_file():
-                return str(candidate)
+                path_str = str(candidate)
+                return _resolve_native_codex_exe(path_str) if name == "codex" else path_str
     return None
 
 
@@ -60,10 +106,19 @@ def _build_env(agent: str) -> dict[str, str]:
     env["DRSI_REPLAY_PARALLELISM_PENALTY"] = _REPLAY_PARALLELISM_PENALTY
     env["DRSI_EVAL_PYTHON"] = sys.executable
     cli_path = _find_agent_cli(agent)
+    venv_bin = str(Path(sys.executable).parent)
+    current_path = env.get("PATH", "")
+    path_parts = current_path.split(os.pathsep) if current_path else []
+    if venv_bin.lower() not in {p.lower() for p in path_parts}:
+        current_path = f"{venv_bin}{os.pathsep}{current_path}" if current_path else venv_bin
+        path_parts.insert(0, venv_bin)
+        env["PATH"] = current_path
     if cli_path is not None:
+        if agent == "codex" and cli_path.lower().endswith(".exe") and not env.get("CODEX_BIN"):
+            env["CODEX_BIN"] = cli_path
+        elif agent == "agy" and not env.get("AGY_BIN"):
+            env["AGY_BIN"] = cli_path
         cli_dir = str(Path(cli_path).parent)
-        current_path = env.get("PATH", "")
-        path_parts = current_path.split(os.pathsep) if current_path else []
         if cli_dir.lower() not in {p.lower() for p in path_parts}:
             env["PATH"] = f"{cli_dir}{os.pathsep}{current_path}" if current_path else cli_dir
     return env
@@ -89,8 +144,26 @@ def _check_gitignore() -> bool:
     return _REQUIRED_IGNORE_LINE in lines
 
 
+def _effective_max_workers(args: argparse.Namespace) -> int:
+    if args.agent == "agy" and args.max_workers > 1 and not args.allow_parallel_agy:
+        print(
+            "[pilot] WARNING: agy.exe -p lacks --no-plugins (each parallel worker multiplies MCP/Node processes). "
+            "Clamping --max-workers to 1 (pass --allow-parallel-agy to override).",
+            file=sys.stderr,
+        )
+        return 1
+    return int(args.max_workers)
+
+
+def _drsi_prefix(agent: str) -> list[str]:
+    if agent in {"agy", "codex"}:
+        return [sys.executable, str(_CLI_BRIDGE_FILE)]
+    return [sys.executable, "-m", "dream_rsi"]
+
+
 def _build_commands(args: argparse.Namespace, workspace: Path) -> list[list[str]]:
-    py = sys.executable
+    prefix = _drsi_prefix(args.agent)
+    max_workers = _effective_max_workers(args)
     common_task = [
         "--problem",
         str(_PROBLEM_FILE),
@@ -102,19 +175,16 @@ def _build_commands(args: argparse.Namespace, workspace: Path) -> list[list[str]
     if args.mode == "e0":
         return [
             [
-                py,
-                "-m",
-                "dream_rsi",
+                *prefix,
                 "explore",
                 "init",
                 "-w",
                 str(workspace),
-                *common_task,
+                "--problem",
+                str(_PROBLEM_FILE),
             ],
             [
-                py,
-                "-m",
-                "dream_rsi",
+                *prefix,
                 "explore",
                 "run",
                 "-w",
@@ -126,7 +196,7 @@ def _build_commands(args: argparse.Namespace, workspace: Path) -> list[list[str]
                 "--refine",
                 str(args.refine),
                 "--max-workers",
-                str(args.max_workers),
+                str(max_workers),
                 "--eval-timeout",
                 str(args.eval_timeout),
                 *common_task,
@@ -138,9 +208,7 @@ def _build_commands(args: argparse.Namespace, workspace: Path) -> list[list[str]
         from_stage = "learning" if args.e0_workspace else "explore"
         return [
             [
-                py,
-                "-m",
-                "dream_rsi",
+                *prefix,
                 "evolve",
                 "-w",
                 str(workspace),
@@ -157,7 +225,7 @@ def _build_commands(args: argparse.Namespace, workspace: Path) -> list[list[str]
                 "--refine",
                 str(args.refine),
                 "--max-workers",
-                str(args.max_workers),
+                str(max_workers),
                 "--explore-eval-timeout",
                 str(args.eval_timeout),
                 "--discover-rounds",
@@ -177,9 +245,7 @@ def _build_commands(args: argparse.Namespace, workspace: Path) -> list[list[str]
         if not (cycle == 0 and args.e0_workspace):
             cmds.append(
                 [
-                    py,
-                    "-m",
-                    "dream_rsi",
+                    *prefix,
                     "explore",
                     "run",
                     "-w",
@@ -191,7 +257,7 @@ def _build_commands(args: argparse.Namespace, workspace: Path) -> list[list[str]
                     "--refine",
                     str(args.refine),
                     "--max-workers",
-                    str(args.max_workers),
+                    str(max_workers),
                     "--eval-timeout",
                     str(args.eval_timeout),
                     "--cycle",
@@ -199,7 +265,7 @@ def _build_commands(args: argparse.Namespace, workspace: Path) -> list[list[str]
                     *common_task,
                 ]
             )
-        cmds.append([py, "-m", "dream_rsi", "explore", "archive", "-w", str(workspace), "--cycle", str(cycle)])
+        cmds.append([*prefix, "explore", "archive", "-w", str(workspace), "--cycle", str(cycle)])
     return cmds
 
 
@@ -220,12 +286,27 @@ def _run_dry_run(args: argparse.Namespace, workspace: Path) -> int:
 
     print("[dry-run] Checking agent CLI availability:")
     cli_status: dict[str, str | None] = {}
-    for name in ("gemini", "claude", "codex"):
+    for name in ("gemini", "claude", "codex", "agy"):
         found = _find_agent_cli(name)
         cli_status[name] = found
         print(f"  - {name}: {found or 'NOT FOUND'}")
     if cli_status.get(args.agent) is None:
         print(f"[dry-run] WARNING: selected agent '{args.agent}' CLI not found on PATH or standard user bin dirs.")
+
+    if args.agent == "agy":
+        if str(_REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(_REPO_ROOT))
+        import dream_rsi.agents as drsi_agents  # noqa: PLC0415
+        import dream_rsi.learning.discover as drsi_discover  # noqa: PLC0415
+
+        from labs.dream_rsi.cli_bridge import register_agy_agent  # noqa: PLC0415
+
+        register_agy_agent()
+        loaded = drsi_agents.load_agent("agy")
+        pf_err = drsi_discover.preflight("agy")
+        print(f"[dry-run] agy bridge check: loaded={type(loaded).__name__}, preflight={pf_err or 'OK'}")
+        if pf_err is not None:
+            print(f"[dry-run] WARNING: {pf_err}")
 
     print("[dry-run] Direct evaluator.evaluate(init_program.py):")
     eval_mod = _load_local_evaluator()
@@ -247,10 +328,15 @@ def _run_dry_run(args: argparse.Namespace, workspace: Path) -> int:
         print("[dry-run] ERROR: upstream subprocess evaluation failed!")
         return 1
 
+    env = _build_env(args.agent)
     print("[dry-run] Env configuration:")
     print(f"  DRSI_REPLAY_BETA_GRID={_REPLAY_BETA_GRID}")
     print(f"  DRSI_REPLAY_PARALLELISM_PENALTY={_REPLAY_PARALLELISM_PENALTY}")
     print(f"  DRSI_EVAL_PYTHON={sys.executable}")
+    if args.agent == "codex" and env.get("CODEX_BIN"):
+        print(f"  CODEX_BIN={env['CODEX_BIN']}")
+    if args.agent == "agy" and env.get("AGY_BIN"):
+        print(f"  AGY_BIN={env['AGY_BIN']}")
     print(f"  workspace={workspace}")
 
     print(f"[dry-run] Planned command(s) for mode={args.mode}:")
@@ -273,7 +359,12 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Dream-RSI Offline Lab pilot runner (pmev_fgs_speed)")
     parser.add_argument("--mode", choices=("e0", "dream_rsi", "baseline"), default="dream_rsi")
     parser.add_argument("--dry-run", action="store_true", help="Validate everything without spending tokens")
-    parser.add_argument("--agent", choices=("gemini", "claude", "codex"), default="gemini")
+    parser.add_argument("--agent", choices=("gemini", "claude", "codex", "agy"), default="gemini")
+    parser.add_argument(
+        "--allow-parallel-agy",
+        action="store_true",
+        help="Allow --max-workers > 1 with --agent agy (multiplies MCP/Node plugin processes)",
+    )
     parser.add_argument("--branches", type=int, default=4)
     parser.add_argument("--refine", type=int, default=3)
     parser.add_argument("--max-workers", type=int, default=4)
@@ -309,7 +400,7 @@ def main(argv: list[str] | None = None) -> int:
     env = _build_env(args.agent)
     for cmd in _build_commands(args, workspace):
         print("[pilot] Running:", " ".join(cmd), flush=True)
-        proc = subprocess.run(cmd, cwd=str(_REPO_ROOT), env=env, check=False)
+        proc = subprocess.run(cmd, cwd=str(_REPO_ROOT), env=env, stdin=subprocess.DEVNULL, check=False)
         if proc.returncode != 0:
             # Mirror upstream scripts/run_dream_rsi.sh: rc=1 after final round is archived is benign.
             final_iter = workspace / "history" / f"iter{args.rounds - 1:03d}"

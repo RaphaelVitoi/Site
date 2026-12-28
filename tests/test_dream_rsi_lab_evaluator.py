@@ -192,6 +192,20 @@ def test_consecutive_evaluations_consistent() -> None:
 
 @pytest.mark.unit
 @pytest.mark.pmev
+def test_gate2_relative_score_consistency_and_low_cv() -> None:
+    import statistics
+
+    runs = [_EVALUATOR.evaluate(str(_INIT_PROGRAM_PATH)) for _ in range(3)]
+    for r in runs:
+        assert r["valid"] is True
+        assert r["combined_score"] == pytest.approx(100.0 * float(r["speedup_vs_ref"]), rel=1e-9)
+    scores = [float(r["combined_score"]) for r in runs]
+    cv = statistics.stdev(scores) / statistics.mean(scores)
+    assert cv < 0.15
+
+
+@pytest.mark.unit
+@pytest.mark.pmev
 def test_bait5_missing_input_validation_rejected(tmp_path: Path) -> None:
     src = """
 from engine.pmev_fgs import calculate_fgs_equity as _ref

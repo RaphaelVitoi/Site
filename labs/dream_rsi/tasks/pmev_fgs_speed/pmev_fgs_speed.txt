@@ -43,5 +43,5 @@ Edit **only** the code between `# EVOLVE-BLOCK-START` and `# EVOLVE-BLOCK-END` i
 ## Scoring
 
 - Any failed invariant, invalid return type/shape, non-finite value, runtime error, or timeout returns `combined_score = 0.0`.
-- Valid candidates are timed over cold calls with distinct stack perturbations across 1 warmup pass (discarded) and 3 timed passes.
-- `combined_score = 1000.0 / geomean_ms` (higher is better).
+- Valid candidates are timed over cold calls with distinct stack perturbations across 1 warmup pass (discarded) and 3 timed passes with interleaved candidate/reference ordering.
+- `combined_score = 100.0 * speedup_vs_ref`, where `speedup_vs_ref = ref_geomean_ms / geomean_ms` (higher is better; parity with reference ≈ `100.0`).
