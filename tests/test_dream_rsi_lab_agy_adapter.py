@@ -319,12 +319,53 @@ def test_cli_bridge_rewrites_codex_full_auto(monkeypatch: pytest.MonkeyPatch) ->
     from labs.dream_rsi import cli_bridge  # noqa: PLC0415
 
     monkeypatch.setitem(cli_bridge._CODEX_FULL_AUTO_CACHE, "C:/fake/codex.exe", False)
+    monkeypatch.setitem(cli_bridge._CODEX_FOCUSED_FLAGS_CACHE, "C:/fake/codex.exe", True)
+    monkeypatch.delenv("CODEX_FOCUSED_CLI", raising=False)
     raw_cmd = ["C:/fake/codex.exe", "exec", "--skip-git-repo-check", "-C", ".", "--json", "--full-auto", "-o", "x", "p"]
     rewritten = cli_bridge._rewrite_codex_command(raw_cmd)
     assert "--full-auto" not in rewritten
-    assert rewritten[6] == "--approve-for-me"
+    assert "--approve-for-me" in rewritten
+    assert "--ignore-user-config" in rewritten
+    assert "--no-subagents" in rewritten
+    assert rewritten[1] == "exec"
+    assert rewritten[2] == "--ignore-user-config"
     assert "--sandbox" not in rewritten
     assert "--json" in rewritten
+
+
+@pytest.mark.unit
+@pytest.mark.pmev
+def test_cli_bridge_codex_focused_cli_opt_out(monkeypatch: pytest.MonkeyPatch) -> None:
+    from labs.dream_rsi import cli_bridge  # noqa: PLC0415
+
+    monkeypatch.setitem(cli_bridge._CODEX_FULL_AUTO_CACHE, "C:/fake/codex.exe", False)
+    monkeypatch.setitem(cli_bridge._CODEX_FOCUSED_FLAGS_CACHE, "C:/fake/codex.exe", True)
+    monkeypatch.setenv("CODEX_FOCUSED_CLI", "0")
+    raw_cmd = ["C:/fake/codex.exe", "exec", "--json", "--full-auto", "p"]
+    rewritten = cli_bridge._rewrite_codex_command(raw_cmd)
+    assert "--approve-for-me" in rewritten
+    assert "--ignore-user-config" not in rewritten
+
+
+@pytest.mark.unit
+@pytest.mark.pmev
+def test_agy_agent_focused_cli_flag_and_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    from labs.dream_rsi.agy_agent import from_env  # noqa: PLC0415
+
+    cmd = AgyAgent(agy_bin="agy.exe", agent="cli-executor")._build_command("agy.exe", "hello")
+    assert "--agent" in cmd
+    idx = cmd.index("--agent")
+    assert cmd[idx + 1] == "cli-executor"
+    assert cmd[-2:] == ["-p", "hello"]
+
+    cmd_none = AgyAgent(agy_bin="agy.exe", agent="none")._build_command("agy.exe", "hello")
+    assert "--agent" not in cmd_none
+
+    monkeypatch.setenv("AGY_AGENT", "none")
+    assert from_env().agent is None
+
+    monkeypatch.setenv("AGY_AGENT", "custom-exec")
+    assert from_env().agent == "custom-exec"
 
 
 @pytest.mark.unit

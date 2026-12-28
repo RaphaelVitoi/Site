@@ -53,6 +53,14 @@ uv pip install --python .venv\Scripts\python.exe --no-deps "git+https://github.c
   start the turn.`). Sem forkar o upstream, `cli_bridge.py` substitui
   `--full-auto` por `--approve-for-me` (que ja ativa sandbox `workspace-write`),
   passa `stdin=asyncio.subprocess.DEVNULL` e mata o subprocesso em timeout.
+- **Perfil CLI focado (padrao):** `cli_bridge.py` injeta flags headless enxutas
+  logo apos `exec` (`--ignore-user-config --ephemeral --web-search disabled
+  --no-read-memories --no-subagents --disable apps --disable browser_use
+  --disable browser_use_external --disable browser_use_full_cdp_access`),
+  eliminando MCPs/hooks/browser do Harness. Turn simples medido: `18.826 ->
+  9.727` tokens de entrada (`-48,3%`); turno read+edit+shell: `32.093 -> 28.119`
+  (`-12,4%`, zero avisos MCP). Use `CODEX_FOCUSED_CLI=0` para desativar ou
+  `codex -p cli-focused` (`~/.codex/cli-focused.config.toml`) em uso interativo.
 
 ### `agy` (Antigravity CLI — adaptador fino sem fork)
 - `labs/dream_rsi/agy_agent.py` implementa `AgyAgent` aderente ao protocolo
@@ -61,8 +69,14 @@ uv pip install --python .venv\Scripts\python.exe --no-deps "git+https://github.c
 - Contrato real verificado em `agy.exe 1.6.4`: todas as flags vao **antes** de
   `-p <prompt>` (prompts `> 24.000` chars referenciam `prompt.txt`), e o
   `--output-format stream-json` emite NDJSON com chave topo `"event"`
-  (`step_update`, `result`, `error`). Nota: uma chamada minima em `1.6.4` consome
-  ~25.5k tokens de entrada devido ao contexto/plugins carregados.
+  (`step_update`, `result`, `error`).
+- **Perfil CLI focado (padrao):** quando `~/.gemini/config/agents/cli-executor/agent.md`
+  existe (`excludeDefaultComponents: true`, allowlist de 11 tools de codigo/shell),
+  `from_env()` seleciona automaticamente `--agent cli-executor` (sobrescreva com
+  `AGY_AGENT=<nome>` ou `AGY_AGENT=none` para voltar ao Harness completo). Turn
+  simples medido: `25.519` (pre-poda) -> `23.922` (pos-poda) -> **`6.382`** tokens
+  de entrada (`-75,0%`) e latencia `5.36s -> 3.70s` (o evento `init.tools` da CLI
+  ainda lista estaticamente os 60 nomes registrados no binario).
 - `labs/dream_rsi/cli_bridge.py` registra `"agy"` em memoria (`AGENTS`,
   `evolve.AGENTS`, `load_agent`, `discover.preflight` e `kill_proc_group` seguro
   no Windows), sem alterar o pacote upstream instalado na `.venv`.

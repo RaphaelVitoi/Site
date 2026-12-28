@@ -168,8 +168,8 @@
     }
   ],
   "fora_de_escopo": {
-    "motivo": "codigo de terceiro, vendorizado; nao se corrige aqui",
-    "prefixos": [".gemini/.agents/skills/"]
+    "motivo": "codigo de terceiro, vendorizado, ou artefato efemero gerado por agente (labs/dream_rsi/workspaces/, fora do Git por .gitignore; contem copias de dream_rsi/policy/constants.py do upstream pinado @ 7d13d2ab); nao se corrige aqui. Decisao 2026-12-28: workspaces do Dream-RSI Lab fora do escopo do inventario.",
+    "prefixos": [".gemini/.agents/skills/", "labs/dream_rsi/workspaces/"]
   },
   "nao_verificado": [
     "nao foi medido se cada constante pendente ja teve leitor no passado",

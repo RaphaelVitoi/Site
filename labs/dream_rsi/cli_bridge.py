@@ -30,6 +30,23 @@ for _p in (str(_REPO_ROOT), str(_LAB_ROOT)):
 _REGISTERED = False
 _CODEX_PATCHED = False
 _CODEX_FULL_AUTO_CACHE: dict[str, bool] = {}
+_CODEX_FOCUSED_FLAGS_CACHE: dict[str, bool] = {}
+_CODEX_FOCUSED_CLI_ARGS: tuple[str, ...] = (
+    "--ignore-user-config",
+    "--ephemeral",
+    "--web-search",
+    "disabled",
+    "--no-read-memories",
+    "--no-subagents",
+    "--disable",
+    "apps",
+    "--disable",
+    "browser_use",
+    "--disable",
+    "browser_use_external",
+    "--disable",
+    "browser_use_full_cdp_access",
+)
 
 
 def _windows_safe_kill_proc_group(proc: Any) -> None:
@@ -43,10 +60,7 @@ def _windows_safe_kill_proc_group(proc: Any) -> None:
             proc.kill()
 
 
-def _codex_supports_full_auto(codex_path: str) -> bool:
-    if codex_path in _CODEX_FULL_AUTO_CACHE:
-        return _CODEX_FULL_AUTO_CACHE[codex_path]
-    supported = True
+def _codex_help_text(codex_path: str) -> str:
     try:
         cp = subprocess.run(
             [codex_path, "exec", "--help"],
@@ -57,25 +71,48 @@ def _codex_supports_full_auto(codex_path: str) -> bool:
             timeout=15,
             check=False,
         )
-        help_text = f"{cp.stdout or ''}\n{cp.stderr or ''}"
-        supported = "--full-auto" in help_text
+        return f"{cp.stdout or ''}\n{cp.stderr or ''}"
     except (OSError, subprocess.SubprocessError):
-        supported = True
+        return ""
+
+
+def _codex_supports_full_auto(codex_path: str) -> bool:
+    if codex_path in _CODEX_FULL_AUTO_CACHE:
+        return _CODEX_FULL_AUTO_CACHE[codex_path]
+    help_text = _codex_help_text(codex_path)
+    supported = True if not help_text else "--full-auto" in help_text
     _CODEX_FULL_AUTO_CACHE[codex_path] = supported
     return supported
 
 
+def _codex_supports_focused_flags(codex_path: str) -> bool:
+    if codex_path in _CODEX_FOCUSED_FLAGS_CACHE:
+        return _CODEX_FOCUSED_FLAGS_CACHE[codex_path]
+    help_text = _codex_help_text(codex_path)
+    supported = bool(help_text and "--ignore-user-config" in help_text and "--no-subagents" in help_text)
+    _CODEX_FOCUSED_FLAGS_CACHE[codex_path] = supported
+    return supported
+
+
+def _codex_focused_cli_enabled() -> bool:
+    raw = os.environ.get("CODEX_FOCUSED_CLI", "1").strip().lower()
+    return raw not in {"0", "false", "no", "off"}
+
+
 def _rewrite_codex_command(cmd: list[str]) -> list[str]:
-    if not cmd or "--full-auto" not in cmd:
+    if not cmd:
         return cmd
-    if _codex_supports_full_auto(cmd[0]):
-        return cmd
-    rewritten: list[str] = []
-    for token in cmd:
-        if token == "--full-auto":
-            rewritten.append("--approve-for-me")
-        else:
-            rewritten.append(token)
+    rewritten = list(cmd)
+    if "--full-auto" in rewritten and not _codex_supports_full_auto(rewritten[0]):
+        rewritten = ["--approve-for-me" if token == "--full-auto" else token for token in rewritten]
+    if (
+        _codex_focused_cli_enabled()
+        and len(rewritten) >= 2
+        and rewritten[1] == "exec"
+        and "--ignore-user-config" not in rewritten
+        and _codex_supports_focused_flags(rewritten[0])
+    ):
+        rewritten = [*rewritten[:2], *_CODEX_FOCUSED_CLI_ARGS, *rewritten[2:]]
     return rewritten
 
 

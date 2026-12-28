@@ -31,6 +31,8 @@ from dream_rsi.agents.base import (
 
 _STRIPPED_API_ENV_KEYS = ("GEMINI_API_KEY", "GEMINI_API_KEYS", "GOOGLE_API_KEY")
 _MAX_INLINE_PROMPT_CHARS = 24_000
+_DEFAULT_FOCUSED_AGENT_NAME = "cli-executor"
+_DISABLE_AGENT_SENTINELS = frozenset({"none", "default", "off", "harness"})
 
 _QUOTA_AUTH_PATTERNS = (
     "quota",
@@ -211,6 +213,7 @@ class AgyAgent:
         agy_bin: str = "agy",
         model: str | None = None,
         effort: str | None = None,
+        agent: str | None = None,
         timeout_sec: float = 600.0,
         sandbox: bool = False,
         no_server: bool = False,
@@ -220,6 +223,7 @@ class AgyAgent:
         self.agy_bin = agy_bin
         self.model = model
         self.effort = effort
+        self.agent = agent
         self.timeout_sec = timeout_sec
         self.sandbox = sandbox
         self.no_server = no_server
@@ -248,6 +252,8 @@ class AgyAgent:
             cmd.extend(["--model", self.model])
         if self.effort:
             cmd.extend(["--effort", self.effort])
+        if self.agent and self.agent.strip().lower() not in _DISABLE_AGENT_SENTINELS:
+            cmd.extend(["--agent", self.agent.strip()])
         if self.timeout_sec > 0:
             cmd.extend(["--print-timeout", f"{max(1, int(self.timeout_sec))}s"])
         if self.sandbox:
@@ -364,6 +370,18 @@ class AgyAgent:
         return AgentResult(status="ok", message="agy finished")
 
 
+def _resolve_default_agent() -> str | None:
+    if "AGY_AGENT" in os.environ:
+        raw = os.environ.get("AGY_AGENT", "").strip()
+        if not raw or raw.lower() in _DISABLE_AGENT_SENTINELS:
+            return None
+        return raw
+    candidate = Path.home() / ".gemini" / "config" / "agents" / _DEFAULT_FOCUSED_AGENT_NAME / "agent.md"
+    if candidate.is_file():
+        return _DEFAULT_FOCUSED_AGENT_NAME
+    return None
+
+
 def from_env() -> AgyAgent:
     raw_timeout = os.environ.get("AGY_TIMEOUT_SEC", "600").strip()
     timeout_sec = float(raw_timeout) if raw_timeout else 600.0
@@ -372,6 +390,7 @@ def from_env() -> AgyAgent:
         agy_bin=os.environ.get("AGY_BIN", "agy").strip() or "agy",
         model=os.environ.get("AGY_MODEL", "").strip() or None,
         effort=os.environ.get("AGY_EFFORT", "").strip() or None,
+        agent=_resolve_default_agent(),
         timeout_sec=timeout_sec,
         sandbox=_parse_bool_env("AGY_SANDBOX"),
         no_server=_parse_bool_env("AGY_NO_SERVER"),
