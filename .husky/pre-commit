@@ -102,7 +102,7 @@ has_non_doc=0
 while IFS= read -r staged_path; do
     [ -z "$staged_path" ] && continue
     case "$staged_path" in
-        *.md|*.txt|*.rst) ;;
+        *.md|*.txt|*.rst|reports/agent-calibration/daily/*.json|reports/agent-calibration/daily/*.jsonl|reports/cwv/*.json) ;;
         *) has_non_doc=1; break ;;
     esac
 done <<EOF

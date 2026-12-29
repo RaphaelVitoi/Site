@@ -990,7 +990,13 @@ elseif (-not $pyCveErro) {
         try {
             $pyVenv = Join-Path $RepoRoot '.venv\Scripts\python.exe'
             $pyExe = if (Test-Path -LiteralPath $pyVenv) { $pyVenv } else { 'python' }
-            $pyRaw = (& $pyExe -m pip_audit -r $pyRequirements --format json 2>&1 | Out-String).Trim()
+            $pipAuditWrapper = Join-Path $RepoRoot 'scripts\ops\run_pip_audit_ipv4.py'
+            if (Test-Path -LiteralPath $pipAuditWrapper -PathType Leaf) {
+                $pyRaw = (& $pyExe $pipAuditWrapper -r $pyRequirements --format json --timeout 30 --wall-timeout 120 --retries 1 2>&1 | Out-String).Trim()
+            }
+            else {
+                $pyRaw = (& $pyExe -m pip_audit -r $pyRequirements --format json --timeout 30 2>&1 | Out-String).Trim()
+            }
             $pyFirst = $pyRaw.IndexOf('{')
             $pyLast = $pyRaw.LastIndexOf('}')
             if ($pyFirst -lt 0 -or $pyLast -le $pyFirst) {

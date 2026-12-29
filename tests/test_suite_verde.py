@@ -668,3 +668,42 @@ def test_acao_check_head_sugere_venv_do_site(monkeypatch, capsys):
     err = capsys.readouterr().err
     assert ".venv/Scripts/python.exe scripts/ops/suite_verde.py ensure" in err
     assert "uv run --no-sync python scripts/ops/suite_verde.py ensure" not in err
+
+
+def test_calibracao_diaria_json_e_ritual_preservam_cache(monkeypatch, tmp_path):
+    marcador = tmp_path / "marca"
+    marcador.write_text(
+        json.dumps({"contrato": sv.VERSAO_DO_CONTRATO, "arvore": "aaaa", "em": "2026-12-29T15:00:00-03:00"}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sv, "MARCADOR", marcador)
+    monkeypatch.setattr(sv, "cacheavel", lambda: (True, ""))
+    monkeypatch.setattr(sv, "arvore_de_conteudo", lambda: "bbbb")
+    monkeypatch.setattr(
+        sv,
+        "arquivos_modificados_entre_arvores",
+        lambda a, b: [
+            "reports/agent-calibration/daily/2026-12-28.json",
+            "reports/agent-calibration/daily/2026-12-28.md",
+            "reports/agent-calibration/daily/ritual-2330-2026-12-28.jsonl",
+            "reports/cwv/cwv_report_20261229.json",
+        ],
+    )
+    vale, porque = sv.cache_valido()
+    assert vale is True
+    assert "preserva codigo verde" in porque
+
+    monkeypatch.setattr(
+        sv,
+        "arquivos_modificados_entre_arvores",
+        lambda a, b: ["reports/agent-calibration/daily/2026-12-28.json", "data/agent_identities.json"],
+    )
+    vale_data, _ = sv.cache_valido()
+    assert vale_data is False
+
+
+def test_pre_commit_isenta_relatorios_diarios_json_do_sota_audit():
+    pre_commit = (RAIZ / ".husky" / "pre-commit").read_text(encoding="utf-8")
+    assert "reports/agent-calibration/daily/*.json" in pre_commit
+    assert "reports/agent-calibration/daily/*.jsonl" in pre_commit
+    assert "reports/cwv/*.json" in pre_commit

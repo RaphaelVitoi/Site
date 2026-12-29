@@ -160,23 +160,32 @@ def _handle_agy_event_schema(ev: dict[str, Any], texts: list[str], deltas: list[
         _handle_result_event(ev, texts, errors)
 
 
-def _handle_generic_type_schema(ev: dict[str, Any], texts: list[str], deltas: list[str], errors: list[str]) -> None:
-    kind = str(ev.get("type", "")).lower()
-    if kind == "error":
+def _handle_generic_result_event(ev: dict[str, Any], texts: list[str], errors: list[str]) -> None:
+    resp = ev.get("response") or ev.get("result") or ev.get("text")
+    extracted = _extract_text_value(resp)
+    if extracted:
+        texts[:] = [extracted]
+    if ev.get("is_error") or ev.get("status") == "error":
         errors.append(json.dumps(ev, ensure_ascii=False))
-        return
-    if kind == "result":
-        resp = ev.get("response") or ev.get("result") or ev.get("text")
-        extracted = _extract_text_value(resp)
-        if extracted:
-            texts[:] = [extracted]
-        if ev.get("is_error") or ev.get("status") == "error":
-            errors.append(json.dumps(ev, ensure_ascii=False))
-        return
+
+
+def _append_content_block_delta(ev: dict[str, Any], deltas: list[str]) -> None:
+    delta = ev.get("delta")
+    if isinstance(delta, dict) and isinstance(delta.get("text"), str):
+        deltas.append(delta["text"])
+
+
+def _handle_generic_assistant_event(
+    kind: str,
+    ev: dict[str, Any],
+    texts: list[str],
+    deltas: list[str],
+) -> None:
     if kind == "message" and ev.get("role") == "assistant":
         extracted = _extract_text_value(ev.get("content"))
         if extracted:
-            (deltas if ev.get("delta") else texts).append(extracted)
+            target = deltas if ev.get("delta") else texts
+            target.append(extracted)
         return
     if kind == "assistant":
         msg = ev.get("message")
@@ -185,9 +194,18 @@ def _handle_generic_type_schema(ev: dict[str, Any], texts: list[str], deltas: li
             texts.append(extracted)
         return
     if kind == "content_block_delta":
-        delta = ev.get("delta")
-        if isinstance(delta, dict) and isinstance(delta.get("text"), str):
-            deltas.append(delta["text"])
+        _append_content_block_delta(ev, deltas)
+
+
+def _handle_generic_type_schema(ev: dict[str, Any], texts: list[str], deltas: list[str], errors: list[str]) -> None:
+    kind = str(ev.get("type", "")).lower()
+    if kind == "error":
+        errors.append(json.dumps(ev, ensure_ascii=False))
+        return
+    if kind == "result":
+        _handle_generic_result_event(ev, texts, errors)
+        return
+    _handle_generic_assistant_event(kind, ev, texts, deltas)
 
 
 def _parse_agy_stream(raw: str) -> tuple[str, str]:
@@ -343,8 +361,8 @@ class AgyAgent:
         self.effort = effort
         self.agent = agent
         self.timeout_sec = timeout_sec
-        self.max_steps = max(0, int(max_steps))
-        self.max_input_tokens = max(0, int(max_input_tokens))
+        self.max_steps = max(0, max_steps)
+        self.max_input_tokens = max(0, max_input_tokens)
         self.sandbox = sandbox
         self.no_server = no_server
         self.explore_shell = explore_shell
@@ -457,6 +475,32 @@ class AgyAgent:
                 raw_lines.append(extra)
         return proc.returncode if proc.returncode is not None else -1
 
+    @staticmethod
+    def _next_wait_window(deadline: float | None) -> tuple[bool, float]:
+        if deadline is None:
+            return False, 0.25
+        remaining = deadline - time.monotonic()
+        if remaining <= 0.0:
+            return True, 0.0
+        return False, min(0.25, remaining)
+
+    @staticmethod
+    def _poll_stdout_item(
+        proc: subprocess.Popen[str],
+        stdout_q: queue.Queue[str | None],
+        t_out: threading.Thread,
+        wait_sec: float,
+    ) -> tuple[str, str | None]:
+        try:
+            item = stdout_q.get(timeout=max(0.01, wait_sec))
+        except queue.Empty:
+            if proc.poll() is not None and not t_out.is_alive():
+                return "eof", None
+            return "empty", None
+        if item is None:
+            return "eof", None
+        return "line", item
+
     def _spawn_streaming(
         self,
         proc: subprocess.Popen[str],
@@ -476,22 +520,15 @@ class AgyAgent:
                 _terminate_proc(proc)
                 budget_reason = "interrupted"
                 break
-            wait_sec = 0.25
-            if deadline is not None:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0.0:
-                    timed_out = True
-                    _terminate_proc(proc)
-                    break
-                wait_sec = min(wait_sec, remaining)
-            try:
-                item = stdout_q.get(timeout=max(0.01, wait_sec))
-            except queue.Empty:
-                if proc.poll() is not None and not t_out.is_alive():
-                    break
-                continue
-            if item is None:
+            timed_out, wait_sec = self._next_wait_window(deadline)
+            if timed_out:
+                _terminate_proc(proc)
                 break
+            state, item = self._poll_stdout_item(proc, stdout_q, t_out, wait_sec)
+            if state == "eof":
+                break
+            if state == "empty" or item is None:
+                continue
             raw_lines.append(item)
             d_steps, d_in = _extract_step_progress(item, seen_step_indices)
             steps_count += d_steps

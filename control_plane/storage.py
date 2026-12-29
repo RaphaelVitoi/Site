@@ -472,7 +472,7 @@ class ControlPlaneStore:
                     now,
                 ),
             )
-            record_id = int(cur.lastrowid or 0)
+            record_id = cur.lastrowid or 0
             row = conn.execute("SELECT * FROM canonical_registry WHERE record_id = ?", (record_id,)).fetchone()
         assert row is not None
         return self._row_to_canonical(row)
@@ -607,7 +607,7 @@ class ControlPlaneStore:
                     now,
                 ),
             )
-            return int(cur.lastrowid or 0)
+            return cur.lastrowid or 0
 
     def search_semantic_chunks(
         self,
@@ -861,7 +861,7 @@ class ControlPlaneStore:
                     now,
                 ),
             )
-            return int(cur.lastrowid or 0)
+            return cur.lastrowid or 0
 
     def append_replay_episode(self, episode: ReplayEpisodeInput) -> int:
         now = utc_now_iso()
@@ -897,7 +897,7 @@ class ControlPlaneStore:
                     now,
                 ),
             )
-            return int(cur.lastrowid or 0)
+            return cur.lastrowid or 0
 
     def get_run_episodes(self, run_id: str) -> list[dict[str, Any]]:
         with self._connect() as conn:
@@ -968,7 +968,7 @@ class ControlPlaneStore:
         with self._write_tx() as conn:
             conn.executemany(
                 "UPDATE replay_buffer SET crystallized = 1 WHERE episode_id = ?",
-                [(int(ep_id),) for ep_id in episode_ids],
+                [(ep_id,) for ep_id in episode_ids],
             )
 
     def get_crc_calibration(self, bucket_id: str, action_role: str) -> CrcCalibrationRecord:
@@ -1127,7 +1127,7 @@ class ControlPlaneStore:
                     now,
                 ),
             )
-            return int(cur.lastrowid or 0)
+            return cur.lastrowid or 0
 
     def _fetch_kpi_aggregates(
         self, bucket_id: str | None

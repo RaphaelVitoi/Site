@@ -105,6 +105,8 @@ dev = [
     "ruff>=0.17.8",
     "pylint>=4.2.1",
     "pyright>=1.1.414",
+    "pyrefly>=1.5.3",
+    "complexipy>=9.0.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
@@ -223,6 +225,8 @@ dev = [
     "ruff>=0.17.8",
     "pylint>=4.2.1",
     "pyright>=1.1.414",
+    "pyrefly>=1.5.3",
+    "complexipy>=9.0.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
@@ -633,3 +637,9 @@ reportReturnType = "error"
 reportArgumentType = "error"
 reportIndexIssue = "warning"
 useLibraryCodeForTypes = true
+
+# ==============================================================================
+# COMPLEXIPY — Complexidade Cognitiva (substitui ponto cego SonarLint S3776)
+# ==============================================================================
+[tool.complexipy]
+max-complexity-allowed = 15

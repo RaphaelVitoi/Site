@@ -236,7 +236,7 @@ def register_agy_agent() -> None:
     from labs.dream_rsi import agy_agent as agy_agent_mod  # noqa: PLC0415
 
     if "agy" not in agents_mod.AGENTS:
-        agents_mod.AGENTS = (*agents_mod.AGENTS, "agy")
+        setattr(agents_mod, "AGENTS", (*agents_mod.AGENTS, "agy"))  # noqa: B010
 
     evolve_mod = sys.modules.get("dream_rsi.cli.evolve")
     if evolve_mod is not None and hasattr(evolve_mod, "AGENTS") and "agy" not in evolve_mod.AGENTS:
@@ -257,7 +257,7 @@ def main(argv: list[str] | None = None) -> int:
     patch_codex_compat()
     from dream_rsi.cli.main import main as drsi_main  # noqa: PLC0415
 
-    return int(drsi_main(argv))
+    return drsi_main(argv)
 
 
 if __name__ == "__main__":

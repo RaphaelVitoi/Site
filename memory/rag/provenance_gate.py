@@ -216,6 +216,16 @@ def _has_any_marker(text: str, markers: tuple[str, ...]) -> bool:
     return any(marker in lowered for marker in markers)
 
 
+def _resolve_unauthenticated_channel_trust(source_norm: str, declared_u: bool) -> tuple[TrustRank, bool, str]:
+    is_tier0_path = _has_any_marker(source_norm, TIER0_PATH_MARKERS)
+    if declared_u:
+        capped = TrustRank.T if is_tier0_path else TrustRank.A
+        return (capped, True, "unauthenticated_u_claim")
+    if is_tier0_path:
+        return (TrustRank.T, False, "tier0_path_unauthenticated")
+    return (TrustRank.A, False, "missing_channel_default_a")
+
+
 def resolve_record_trust(metadata: Mapping[str, Any]) -> tuple[TrustRank, bool, str]:
     """Resolve (trust_rank, channel_violation, reason) de forma fail-closed."""
     channel = str(metadata.get("channel") or "").strip().lower()
@@ -227,28 +237,18 @@ def resolve_record_trust(metadata: Mapping[str, Any]) -> tuple[TrustRank, bool, 
 
     if channel in EXTERNAL_CHANNELS or has_external:
         violation = declared_u or channel in USER_CHANNELS
-        reason = "external_escalation" if violation else "external_source"
-        return (TrustRank.T, violation, reason)
-
+        return (TrustRank.T, violation, "external_escalation" if violation else "external_source")
     if channel in ASSISTANT_CHANNELS:
         return (TrustRank.A, declared_u, "assistant_escalation" if declared_u else "assistant_channel")
-
     if channel in USER_CHANNELS:
         declared = _declared_rank(metadata)
         return (declared if declared is not None else TrustRank.U, False, f"authenticated_{channel}")
-
-    is_tier0_path = _has_any_marker(source_norm, TIER0_PATH_MARKERS)
-    if declared_u:
-        capped = TrustRank.T if is_tier0_path else TrustRank.A
-        return (capped, True, "unauthenticated_u_claim")
-    if is_tier0_path:
-        return (TrustRank.T, False, "tier0_path_unauthenticated")
-    return (TrustRank.A, False, "missing_channel_default_a")
+    return _resolve_unauthenticated_channel_trust(source_norm, declared_u)
 
 
 def infer_repo_channel(rel_path: str) -> str:
     """Infere o canal fail-closed para um caminho relativo verificado dentro do repo."""
-    norm = str(rel_path or "").replace("\\", "/").strip()
+    norm = (rel_path or "").replace("\\", "/").strip()
     if not norm or norm.startswith("/") or _RE_WIN_DRIVE.match(norm):
         return "external"
     if ".." in norm.split("/"):
@@ -354,7 +354,7 @@ def check_hard_literal_provenance(
     literals = extract_hard_literals(fact)
     if not literals:
         return (True, [])
-    corpus = "\n".join(str(s) for s in source_texts if s is not None)
+    corpus = "\n".join(s for s in source_texts if s is not None)
     corpus_lower = corpus.lower()
     corpus_compact = re.sub(r"[.,_\s]", "", corpus_lower)
     source_years = {int(y) for y in _RE_YEAR.findall(corpus)}
@@ -501,7 +501,7 @@ class ProvenanceShadowGate:
         calendar_anchor_window_years: int = 5,
     ) -> None:
         raw_mode = mode if mode is not None else os.environ.get("SOTA_RAG_GATE_MODE", "shadow")
-        norm_mode = str(raw_mode).strip().lower()
+        norm_mode = raw_mode.strip().lower()
         if norm_mode not in VALID_MODES:
             raise ValueError(f"SOTA_RAG_GATE_MODE invalido ({raw_mode!r}); aceitos: {sorted(VALID_MODES)}.")
         self.mode = norm_mode

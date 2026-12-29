@@ -183,3 +183,10 @@ def test_aceite_vincula_pacote_e_versao(gate_texto: str):
         "vinculado so ao ID sobreviveria a um upgrade que reintroduzisse o "
         "problema noutra versao."
     )
+
+
+def test_audit_python_usa_wrapper_ipv4_e_timeout(gate_texto: str):
+    """Evita stall indefinido de TCP IPv6 contra PyPI/Fastly na fase 3."""
+    assert "run_pip_audit_ipv4.py" in gate_texto
+    assert "--timeout 30" in gate_texto
+    assert "--wall-timeout" in gate_texto

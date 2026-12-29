@@ -345,11 +345,16 @@ def arquivos_modificados_entre_arvores(arvore_a: str, arvore_b: str) -> list[str
 # propria (jest fontawesomeSubset.test.ts); woff2/css/json dele nao podem
 # quebrar pytest, entao nao devem invalidar o cache da suite.
 _PREFIXOS_INERTES = ("frontend/src/styles/fontawesome/",)
+_PREFIXOS_RELATORIO_INERTES: tuple[str, ...] = (
+    "reports/agent-calibration/daily/",
+    "reports/cwv/",
+)
+_EXTENSOES_RELATORIO_INERTES: tuple[str, ...] = (".md", ".txt", ".rst", ".json", ".jsonl")
 
 
 def _apenas_documentacao_mudou(arvore_a: str, arvore_b: str) -> bool:
     """Verdadeiro se toda modificacao entre as arvores for documentacao/relatorios
-    (.md, .txt, .rst) ou artefato estatico inerte (_PREFIXOS_INERTES)."""
+    (.md, .txt, .rst), artefatos diarios em reports/ (.json/.jsonl) ou estaticos inertes."""
     try:
         modificados = arquivos_modificados_entre_arvores(arvore_a, arvore_b)
         if not modificados:
@@ -358,7 +363,10 @@ def _apenas_documentacao_mudou(arvore_a: str, arvore_b: str) -> bool:
         for c in modificados:
             p = Path(c)
             norm = c.replace("\\", "/")
-            if p.suffix.lower() in extensoes_doc or norm.startswith(_PREFIXOS_INERTES):
+            suffix = p.suffix.lower()
+            if suffix in extensoes_doc or norm.startswith(_PREFIXOS_INERTES):
+                continue
+            if norm.startswith(_PREFIXOS_RELATORIO_INERTES) and suffix in _EXTENSOES_RELATORIO_INERTES:
                 continue
             return False
         return True

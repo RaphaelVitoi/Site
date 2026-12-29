@@ -378,3 +378,20 @@ def test_sqlite_wal_multiprocess_concurrent_writes(tmp_path: Path) -> None:
         assert integrity == "ok"
     finally:
         verify_store.close()
+
+
+@pytest.mark.unit
+def test_schema_sql_is_pure_ansi_ddl_without_pragmas_or_autoincrement() -> None:
+    """Garante schema.sql sem PRAGMA nem AUTOINCREMENT executaveis (PRAGMAs vivem em storage.py)."""
+    from control_plane.storage import SCHEMA_PATH  # noqa: PLC0415
+
+    raw = SCHEMA_PATH.read_text(encoding="utf-8")
+    code_lines = [line for line in raw.splitlines() if line.strip() and not line.lstrip().startswith("--")]
+    code_upper = "\n".join(code_lines).upper()
+    assert "PRAGMA" not in code_upper, "PRAGMAs devem ser aplicados em control_plane/storage.py"
+    assert "AUTOINCREMENT" not in code_upper, "Use INTEGER PRIMARY KEY (ROWID monotonico sem sqlite_sequence)"
+
+    with sqlite3.connect(":memory:") as conn:
+        conn.executescript(raw)
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {"buckets", "canonical_registry", "semantic_chunks", "workflow_runs", "node_checkpoints"} <= tables

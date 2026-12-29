@@ -369,6 +369,8 @@ def test_sota_deps_runtime_floors_and_tenacity_guard() -> None:
         "edge-tts": "7.4.3",
         "types-defusedxml": "0.7.0.20261226",
         "types-PyYAML": "6.0.12.20261229",
+        "pyrefly": "1.5.3",
+        "complexipy": "9.0.0",
         "fastapi": "0.170.3",
         "numpy": "2.5.5",
         "hypothesis": "6.179.0",
