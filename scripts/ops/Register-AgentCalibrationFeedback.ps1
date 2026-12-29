@@ -251,8 +251,17 @@ try {
             $savedSid = ([string]$tsObj.sessao).Trim()
             $curSid = $SessionId.Trim()
             $trilogyInfo['sessao_match'] = (-not [string]::IsNullOrWhiteSpace($curSid)) -and ($savedSid -eq $curSid)
-            if (-not [string]::IsNullOrWhiteSpace([string]$tsObj.ttl_utc)) {
-                $ttlDt = [DateTimeOffset]::Parse([string]$tsObj.ttl_utc)
+            $ttlDt = $null
+            if ($tsObj.ttl_utc -is [DateTimeOffset]) {
+                $ttlDt = $tsObj.ttl_utc
+            }
+            elseif ($tsObj.ttl_utc -is [DateTime]) {
+                $ttlDt = [DateTimeOffset]::new($tsObj.ttl_utc.ToUniversalTime(), [TimeSpan]::Zero)
+            }
+            elseif (-not [string]::IsNullOrWhiteSpace([string]$tsObj.ttl_utc)) {
+                $ttlDt = [DateTimeOffset]::Parse([string]$tsObj.ttl_utc, [System.Globalization.CultureInfo]::InvariantCulture)
+            }
+            if ($null -ne $ttlDt) {
                 $trilogyInfo['ttl_ok'] = ([DateTimeOffset]::UtcNow -le $ttlDt.ToUniversalTime())
             }
         }
