@@ -1,5 +1,7 @@
 -- NEXUS-OMNIKERNEL v1.1-EVOLVED | SQLite 3.45+ (WAL, Pre-Filtered BLOB Vectors, Bi-Temporal)
 -- PRAGMAs de conexao/banco (journal_mode=WAL, foreign_keys=ON, busy_timeout) sao aplicados em control_plane/storage.py.
+-- Invariante PK: INTEGER PRIMARY KEY (ANSI limpo, sem SQLite AUTOINCREMENT) assume tabelas append-only/bitemporais;
+-- nenhum DELETE FROM e permitido em control_plane/ para evitar reuso de ROWID (guard em test_storage_bitemporal.py).
 
 -- 1. BUCKETS & OPERATIONAL PROFILE (Aligned to the 7 ICM domains + FinOps + Pareto)
 CREATE TABLE IF NOT EXISTS buckets (

@@ -68,3 +68,29 @@ def test_fails_closed_when_all_retries_timeout(
     rc = wrapper.main(["--wall-timeout", "1", "--retries", "1"])
     assert rc == 124
     assert "falhou fechado" in capsys.readouterr().err
+
+
+@pytest.mark.unit
+def test_sitecustomize_chains_existing_pythonpath_sitecustomize(tmp_path: Path) -> None:
+    patch_dir = tmp_path / "ipv4_patch"
+    downstream_dir = tmp_path / "downstream"
+    marker = tmp_path / "chained.ok"
+    patch_dir.mkdir()
+    downstream_dir.mkdir()
+
+    (patch_dir / "sitecustomize.py").write_text(wrapper._SITECUSTOMIZE_SOURCE, encoding="utf-8")
+    (downstream_dir / "sitecustomize.py").write_text(
+        f"from pathlib import Path\nPath({str(marker)!r}).write_text('chained', encoding='utf-8')\n",
+        encoding="utf-8",
+    )
+
+    env = dict(os.environ)
+    env["PYTHONPATH"] = f"{patch_dir}{os.pathsep}{downstream_dir}"
+    code = (
+        "import socket, sitecustomize; "
+        "assert hasattr(sitecustomize, '_ipv4_first_getaddrinfo'); "
+        "assert socket.getaddrinfo is sitecustomize._ipv4_first_getaddrinfo"
+    )
+    proc = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=False)
+    assert proc.returncode == 0, proc.stderr
+    assert marker.read_text(encoding="utf-8") == "chained"

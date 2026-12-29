@@ -707,3 +707,46 @@ def test_pre_commit_isenta_relatorios_diarios_json_do_sota_audit():
     assert "reports/agent-calibration/daily/*.json" in pre_commit
     assert "reports/agent-calibration/daily/*.jsonl" in pre_commit
     assert "reports/cwv/*.json" in pre_commit
+    assert "Test-AgentCalibrationLedger.ps1" in pre_commit
+
+
+def test_feedback_ledger_append_only_preserva_cache_fail_closed(monkeypatch, tmp_path):
+    marcador = tmp_path / "marca"
+    marcador.write_text(
+        json.dumps({"contrato": sv.VERSAO_DO_CONTRATO, "arvore": "aaaa", "em": "2026-12-29T16:00:00-03:00"}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sv, "MARCADOR", marcador)
+    monkeypatch.setattr(sv, "cacheavel", lambda: (True, ""))
+    monkeypatch.setattr(sv, "arvore_de_conteudo", lambda: "bbbb")
+    monkeypatch.setattr(
+        sv,
+        "arquivos_modificados_entre_arvores",
+        lambda a, b: ["reports/agent-calibration/feedback-ledger.jsonl"],
+    )
+
+    # 1. Append-only + cadeia valida -> preserva cache
+    blobs = {
+        "aaaa:reports/agent-calibration/feedback-ledger.jsonl": b'{"seq":1}\n',
+        "bbbb:reports/agent-calibration/feedback-ledger.jsonl": b'{"seq":1}\n{"seq":2}\n',
+    }
+    monkeypatch.setattr(sv, "_git_blob_bytes", lambda rp: blobs.get(rp))
+    monkeypatch.setattr(sv, "_verificar_cadeia_ledger", lambda: True)
+    vale, porque = sv.cache_valido()
+    assert vale is True
+    assert "preserva codigo verde" in porque
+
+    # 2. Linha alterada (nao append-only) -> invalida cache (fail-closed)
+    blobs_editado = {
+        "aaaa:reports/agent-calibration/feedback-ledger.jsonl": b'{"seq":1}\n',
+        "bbbb:reports/agent-calibration/feedback-ledger.jsonl": b'{"seq":9}\n{"seq":2}\n',
+    }
+    monkeypatch.setattr(sv, "_git_blob_bytes", lambda rp: blobs_editado.get(rp))
+    vale_editado, _ = sv.cache_valido()
+    assert vale_editado is False
+
+    # 3. Append-only porem cadeia SHA-256 invalida -> invalida cache (fail-closed)
+    monkeypatch.setattr(sv, "_git_blob_bytes", lambda rp: blobs.get(rp))
+    monkeypatch.setattr(sv, "_verificar_cadeia_ledger", lambda: False)
+    vale_quebrado, _ = sv.cache_valido()
+    assert vale_quebrado is False

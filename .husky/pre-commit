@@ -97,12 +97,24 @@ if [ -f "$trilogy_hook" ]; then
     fi
 fi
 
-# 3. Portao de qualidade existente (CWV, a11y, CVE, SRI) — pula em commits puramente documentais (.md/.txt/.rst).
+# 3. Portao de qualidade existente (CWV, a11y, CVE, SRI) — pula em commits puramente documentais (.md/.txt/.rst)
+#    ou feedback-ledger.jsonl estritamente append-only com cadeia SHA-256 valida (fail-closed).
 has_non_doc=0
 while IFS= read -r staged_path; do
     [ -z "$staged_path" ] && continue
     case "$staged_path" in
         *.md|*.txt|*.rst|reports/agent-calibration/daily/*.json|reports/agent-calibration/daily/*.jsonl|reports/cwv/*.json) ;;
+        reports/agent-calibration/feedback-ledger.jsonl)
+            py_bin="python"
+            [ -x ".venv/Scripts/python.exe" ] && py_bin=".venv/Scripts/python.exe"
+            [ -x ".venv/bin/python" ] && py_bin=".venv/bin/python"
+            if ! "$py_bin" -c "import subprocess, sys; a=subprocess.run(['git','cat-file','-p','HEAD:reports/agent-calibration/feedback-ledger.jsonl'],capture_output=True); b=subprocess.run(['git','cat-file','-p',':reports/agent-calibration/feedback-ledger.jsonl'],capture_output=True); sys.exit(0 if a.returncode==0 and b.returncode==0 and a.stdout and len(b.stdout)>len(a.stdout) and b.stdout.startswith(a.stdout) else 1)"; then
+                has_non_doc=1; break
+            fi
+            if ! pwsh -NoProfile -NonInteractive -File scripts/ops/Test-AgentCalibrationLedger.ps1 >/dev/null 2>&1; then
+                has_non_doc=1; break
+            fi
+            ;;
         *) has_non_doc=1; break ;;
     esac
 done <<EOF

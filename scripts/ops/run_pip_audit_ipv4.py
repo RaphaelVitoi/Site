@@ -14,7 +14,10 @@ import subprocess
 import sys
 import tempfile
 
-_SITECUSTOMIZE_SOURCE = """import socket
+_SITECUSTOMIZE_SOURCE = """import importlib.util
+import os
+import socket
+import sys
 
 _orig_getaddrinfo = socket.getaddrinfo
 
@@ -25,6 +28,22 @@ def _ipv4_first_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
 
 
 socket.getaddrinfo = _ipv4_first_getaddrinfo
+
+# Encadeia qualquer outro sitecustomize.py existente adiante no sys.path para nao sombrea-lo.
+_self_dir = os.path.normcase(os.path.realpath(os.path.dirname(__file__)))
+for _entry in sys.path:
+    if not _entry:
+        continue
+    _norm_entry = os.path.normcase(os.path.realpath(_entry))
+    if _norm_entry == _self_dir:
+        continue
+    _candidate = os.path.join(_entry, "sitecustomize.py")
+    if os.path.isfile(_candidate):
+        _spec = importlib.util.spec_from_file_location("_chained_sitecustomize", _candidate)
+        if _spec is not None and _spec.loader is not None:
+            _mod = importlib.util.module_from_spec(_spec)
+            _spec.loader.exec_module(_mod)
+        break
 """
 
 

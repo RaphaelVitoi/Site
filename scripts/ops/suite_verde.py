@@ -350,26 +350,55 @@ _PREFIXOS_RELATORIO_INERTES: tuple[str, ...] = (
     "reports/cwv/",
 )
 _EXTENSOES_RELATORIO_INERTES: tuple[str, ...] = (".md", ".txt", ".rst", ".json", ".jsonl")
+_LEDGER_APPEND_ONLY_PATH = "reports/agent-calibration/feedback-ledger.jsonl"
+
+
+def _git_blob_bytes(rev_path: str) -> bytes | None:
+    r = subprocess.run(["git", "cat-file", "-p", rev_path], cwd=RAIZ, capture_output=True, check=False)
+    return r.stdout if r.returncode == 0 else None
+
+
+def _verificar_cadeia_ledger() -> bool:
+    script = RAIZ / "scripts" / "ops" / "Test-AgentCalibrationLedger.ps1"
+    if not script.is_file():
+        return False
+    r = subprocess.run(
+        ["pwsh", "-NoProfile", "-NonInteractive", "-File", str(script)],
+        cwd=RAIZ,
+        capture_output=True,
+        check=False,
+    )
+    return r.returncode == 0
+
+
+def _ledger_estritamente_append_only(arvore_a: str, arvore_b: str) -> bool:
+    antes = _git_blob_bytes(f"{arvore_a}:{_LEDGER_APPEND_ONLY_PATH}")
+    depois = _git_blob_bytes(f"{arvore_b}:{_LEDGER_APPEND_ONLY_PATH}")
+    if not antes or not depois:
+        return False
+    if len(depois) <= len(antes) or not depois.startswith(antes):
+        return False
+    return _verificar_cadeia_ledger()
+
+
+def _caminho_inerte(norm: str, arvore_a: str, arvore_b: str) -> bool:
+    suffix = Path(norm).suffix.lower()
+    if suffix in (".md", ".txt", ".rst") or norm.startswith(_PREFIXOS_INERTES):
+        return True
+    if norm.startswith(_PREFIXOS_RELATORIO_INERTES) and suffix in _EXTENSOES_RELATORIO_INERTES:
+        return True
+    return norm == _LEDGER_APPEND_ONLY_PATH and _ledger_estritamente_append_only(arvore_a, arvore_b)
 
 
 def _apenas_documentacao_mudou(arvore_a: str, arvore_b: str) -> bool:
     """Verdadeiro se toda modificacao entre as arvores for documentacao/relatorios
-    (.md, .txt, .rst), artefatos diarios em reports/ (.json/.jsonl) ou estaticos inertes."""
+    (.md, .txt, .rst), artefatos diarios em reports/ (.json/.jsonl), estaticos inertes
+    ou feedback-ledger.jsonl estritamente append-only com cadeia SHA-256 integra."""
     try:
         modificados = arquivos_modificados_entre_arvores(arvore_a, arvore_b)
         if not modificados:
             return False
-        extensoes_doc = (".md", ".txt", ".rst")
-        for c in modificados:
-            p = Path(c)
-            norm = c.replace("\\", "/")
-            suffix = p.suffix.lower()
-            if suffix in extensoes_doc or norm.startswith(_PREFIXOS_INERTES):
-                continue
-            if norm.startswith(_PREFIXOS_RELATORIO_INERTES) and suffix in _EXTENSOES_RELATORIO_INERTES:
-                continue
-            return False
-        return True
+        return all(_caminho_inerte(c.replace("\\", "/"), arvore_a, arvore_b) for c in modificados)
     except Exception:
         return False
 

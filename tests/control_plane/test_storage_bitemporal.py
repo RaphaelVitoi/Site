@@ -395,3 +395,23 @@ def test_schema_sql_is_pure_ansi_ddl_without_pragmas_or_autoincrement() -> None:
         conn.executescript(raw)
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
     assert {"buckets", "canonical_registry", "semantic_chunks", "workflow_runs", "node_checkpoints"} <= tables
+
+
+@pytest.mark.unit
+def test_control_plane_has_no_delete_statements_on_pk_tables() -> None:
+    """Sem AUTOINCREMENT, reuso de ROWID exige zero DELETE FROM em control_plane/*.py e *.sql."""
+    import re  # noqa: PLC0415
+
+    from control_plane.storage import SCHEMA_PATH  # noqa: PLC0415
+
+    cp_dir = SCHEMA_PATH.parent
+    pattern = re.compile(r"\bDELETE\s+FROM\b", re.IGNORECASE)
+    offenders: list[str] = []
+    for path in sorted([*cp_dir.glob("*.py"), *cp_dir.glob("*.sql")]):
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            stripped = line.lstrip()
+            if stripped.startswith(("--", "#")):
+                continue
+            if pattern.search(line):
+                offenders.append(f"{path.name}:{lineno}")
+    assert offenders == [], f"Remocao de linhas detectada em control_plane (risco de reuso de PK): {offenders}"
