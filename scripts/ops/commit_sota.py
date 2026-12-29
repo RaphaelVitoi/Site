@@ -27,8 +27,15 @@ __all__ = [
 ]
 
 
+_AGENT_IDENTITIES_FILENAME = "agent_identities.json"
+
+
 def _repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
+
+
+def _identities_path(raiz: Path) -> Path:
+    return raiz / "data" / _AGENT_IDENTITIES_FILENAME
 
 
 def _garantir_pwsh_no_path(env: dict[str, str]) -> dict[str, str]:
@@ -107,7 +114,7 @@ def carregar_identidade(
     catalogo_path: Path | None = None,
 ) -> dict[str, str]:
     """Resolve identidade canonica por ``nome`` ou ``modelo`` (case-insensitive)."""
-    path = catalogo_path if catalogo_path is not None else _repo_root() / "data" / "agent_identities.json"
+    path = catalogo_path if catalogo_path is not None else _identities_path(_repo_root())
     dados = json.loads(path.read_text(encoding="utf-8"))
     alvo = nome_ou_modelo.strip().lower()
     if not alvo:
@@ -258,79 +265,43 @@ def _construir_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Ponto de entrada CLI."""
-    parser = _construir_parser()
-    args = parser.parse_args(argv)
-    raiz = _repo_root()
-
-    try:
-        identidade = carregar_identidade(args.agente, raiz / "data" / "agent_identities.json")
-        coautor = carregar_identidade(args.coautor, raiz / "data" / "agent_identities.json") if args.coautor else None
-    except ValueError as exc:
-        print(f"[COMMIT-SOTA ERRO] {exc}", file=sys.stderr)
-        return 1
-
+def _resolve_commit_identities(
+    args: argparse.Namespace,
+    raiz: Path,
+) -> tuple[dict[str, str], dict[str, str] | None]:
+    catalogo = _identities_path(raiz)
+    identidade = carregar_identidade(args.agente, catalogo)
+    coautor = carregar_identidade(args.coautor, catalogo) if args.coautor else None
     if args.modelo is not None and args.modelo.strip():
         identidade = {**identidade, "modelo": args.modelo.strip()}
+    return identidade, coautor
 
-    if args.executar:
-        try:
-            tem_staged = _tem_mudancas_staged(raiz)
-        except RuntimeError as exc:
-            print(f"[COMMIT-SOTA ERRO] {exc}", file=sys.stderr)
-            return 1
-        if not tem_staged:
-            print(
-                "[COMMIT-SOTA ERRO] Nenhuma mudanca em stage; execute 'git add' antes de --executar.",
-                file=sys.stderr,
-            )
-            return 1
 
+def _build_or_load_commit_message(
+    args: argparse.Namespace,
+    raiz: Path,
+    identidade: dict[str, str],
+    coautor: dict[str, str] | None,
+) -> str:
     if args.msg_arquivo is not None:
         if args.corpo is not None or args.corpo_arquivo is not None or args.coautor is not None:
-            print(
-                "[COMMIT-SOTA ERRO] --msg-arquivo nao pode ser combinado com --corpo/--corpo-arquivo/--coautor.",
-                file=sys.stderr,
-            )
-            return 1
-        msg_texto = args.msg_arquivo.read_text(encoding="utf-8")
-    else:
-        corpo: str | None = args.corpo
-        if args.corpo_arquivo is not None:
-            corpo = args.corpo_arquivo.read_text(encoding="utf-8")
-        try:
-            tree_sha = _obter_tree_sha(raiz)
-        except RuntimeError as exc:
-            print(f"[COMMIT-SOTA ERRO] {exc}", file=sys.stderr)
-            return 1
-        msg_texto = montar_mensagem_commit(
-            titulo=args.titulo,
-            identidade=identidade,
-            sessao=args.sessao,
-            tree_sha=tree_sha,
-            supervisao=args.supervisao,
-            corpo=corpo,
-            coautor=coautor,
-        )
+            raise ValueError("--msg-arquivo nao pode ser combinado com --corpo/--corpo-arquivo/--coautor.")
+        return args.msg_arquivo.read_text(encoding="utf-8")
 
-    ok, saida, msg_final = validar_com_hook_commit_msg(
-        msg_texto,
-        autor_nome=identidade["nome"],
-        autor_email=identidade["email"],
-        repo_root=raiz,
+    corpo: str | None = args.corpo_arquivo.read_text(encoding="utf-8") if args.corpo_arquivo is not None else args.corpo
+    tree_sha = _obter_tree_sha(raiz)
+    return montar_mensagem_commit(
+        titulo=args.titulo,
+        identidade=identidade,
+        sessao=args.sessao,
+        tree_sha=tree_sha,
+        supervisao=args.supervisao,
+        corpo=corpo,
+        coautor=coautor,
     )
-    if saida:
-        print(saida, file=sys.stdout if ok else sys.stderr)
-    if not ok:
-        print("[COMMIT-SOTA] Rejeitado pelo .husky/commit-msg (fail-fast; git commit nao executado).", file=sys.stderr)
-        return 1
 
-    if not args.executar:
-        print("[COMMIT-SOTA OK] Dry-run aprovado pelo .husky/commit-msg.")
-        print(msg_final, end="")
-        return 0
 
+def _execute_git_commit(raiz: Path, identidade: dict[str, str], msg_final: str) -> int:
     tmp_path: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
@@ -356,6 +327,57 @@ def main(argv: Sequence[str] | None = None) -> int:
     finally:
         if tmp_path is not None:
             tmp_path.unlink(missing_ok=True)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Ponto de entrada CLI."""
+    parser = _construir_parser()
+    args = parser.parse_args(argv)
+    raiz = _repo_root()
+
+    try:
+        identidade, coautor = _resolve_commit_identities(args, raiz)
+    except ValueError as exc:
+        print(f"[COMMIT-SOTA ERRO] {exc}", file=sys.stderr)
+        return 1
+
+    if args.executar:
+        try:
+            tem_staged = _tem_mudancas_staged(raiz)
+        except RuntimeError as exc:
+            print(f"[COMMIT-SOTA ERRO] {exc}", file=sys.stderr)
+            return 1
+        if not tem_staged:
+            print(
+                "[COMMIT-SOTA ERRO] Nenhuma mudanca em stage; execute 'git add' antes de --executar.",
+                file=sys.stderr,
+            )
+            return 1
+
+    try:
+        msg_texto = _build_or_load_commit_message(args, raiz, identidade, coautor)
+    except (ValueError, RuntimeError) as exc:
+        print(f"[COMMIT-SOTA ERRO] {exc}", file=sys.stderr)
+        return 1
+
+    ok, saida, msg_final = validar_com_hook_commit_msg(
+        msg_texto,
+        autor_nome=identidade["nome"],
+        autor_email=identidade["email"],
+        repo_root=raiz,
+    )
+    if saida:
+        print(saida, file=sys.stdout if ok else sys.stderr)
+    if not ok:
+        print("[COMMIT-SOTA] Rejeitado pelo .husky/commit-msg (fail-fast; git commit nao executado).", file=sys.stderr)
+        return 1
+
+    if not args.executar:
+        print("[COMMIT-SOTA OK] Dry-run aprovado pelo .husky/commit-msg.")
+        print(msg_final, end="")
+        return 0
+
+    return _execute_git_commit(raiz, identidade, msg_final)
 
 
 if __name__ == "__main__":

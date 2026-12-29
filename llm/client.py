@@ -601,7 +601,7 @@ class FleumaLLMClient:
             "gemini": self.gemini_model,
             "openrouter": self.openrouter_model,
         }
-        base_kw = {
+        base_kw: dict[str, Any] = {
             "prompt": prompt,
             "system": system,
             "max_tokens": max_tokens,
@@ -611,7 +611,7 @@ class FleumaLLMClient:
         }
         all_errs: list[str] = []
         for tier in tier_order:
-            call_kw = dict(base_kw)
+            call_kw: dict[str, Any] = dict(base_kw)
             if tier == "gemini":
                 # Parametros exclusivos do transporte Gemini: contents multi-turn,
                 # responseSchema e nivel de thinking fixo no pulso.

@@ -47,6 +47,7 @@ from engine.icm_matrix import calculate_malmuth_harville_icm  # noqa: E402
 from engine.pmev_fgs import _calculate_fgs_equity_reference, _fgs_recursive  # noqa: E402
 
 _DEFAULT_TIMEOUT_SEC = 60.0
+_TIMEOUT_ERROR_MSG = "candidate evaluation exceeded timeout budget"
 _REQUIRED_PARAMS = ("stacks", "payouts")
 _REQUIRED_KW_PARAMS = ("depth", "sb", "bb", "ante", "button_idx", "p_bvb_clash", "p_bb_defend")
 
@@ -217,7 +218,7 @@ def _call_candidate(
     deadline: float,
 ) -> tuple[list[float] | None, dict[str, object] | None]:
     if time.monotonic() > deadline:
-        return None, _fail("timeout_error", "candidate evaluation exceeded timeout budget")
+        return None, _fail("timeout_error", _TIMEOUT_ERROR_MSG)
     stacks, payouts, depth, sb, bb, ante, btn, p_bvb, p_def = scenario
     try:
         raw = fn(
@@ -235,7 +236,7 @@ def _call_candidate(
         return None, _fail("runtime_error", f"{type(exc).__name__}: {exc}")
 
     if time.monotonic() > deadline:
-        return None, _fail("timeout_error", "candidate evaluation exceeded timeout budget")
+        return None, _fail("timeout_error", _TIMEOUT_ERROR_MSG)
 
     vec, err = _coerce_equity_vector(raw, len(stacks))
     if err is not None:
@@ -276,7 +277,7 @@ def _check_validation_and_empty(fn: Callable[..., Any], deadline: float) -> dict
     )
     for label, stacks, payouts, depth, p_bvb, p_def in invalid_calls:
         if time.monotonic() > deadline:
-            return _fail("timeout_error", "candidate evaluation exceeded timeout budget")
+            return _fail("timeout_error", _TIMEOUT_ERROR_MSG)
         try:
             fn(
                 list(stacks),
@@ -297,10 +298,8 @@ def _check_validation_and_empty(fn: Callable[..., Any], deadline: float) -> dict
     return None
 
 
-def _gate1_correctness(fn: Callable[..., Any], deadline: float) -> tuple[float, dict[str, object] | None]:
+def _check_depth0_icm(fn: Callable[..., Any], deadline: float) -> tuple[float, dict[str, object] | None]:
     max_err = 0.0
-
-    # (a) depth == 0 -> Malmuth-Harville ICM
     for stacks, payouts in _DEPTH0_CASES:
         scenario: Scenario = (stacks, payouts, 0, 0.5, 1.0, 0.1, 0, 0.35, 0.25)
         eq, fail = _call_candidate(fn, scenario, deadline)
@@ -314,13 +313,16 @@ def _gate1_correctness(fn: Callable[..., Any], deadline: float) -> tuple[float, 
         max_err = max(max_err, diff)
         if diff >= 1e-9:
             return max_err, _fail("parity_mismatch", f"depth=0 ICM mismatch={diff:.3e}", max_abs_err=diff)
+    return max_err, None
 
-    # (c) WTA collapse (spin_wta, 1 payout) in depth in {1, 2, 3}
+
+def _check_wta_collapse(fn: Callable[..., Any], deadline: float) -> tuple[float, dict[str, object] | None]:
+    max_err = 0.0
     wta_stacks = (12.0, 10.0, 8.0)
     wta_payouts = (100.0,)
     wta_chip = [s / sum(wta_stacks) * 100.0 for s in wta_stacks]
     for depth in (1, 2, 3):
-        scenario = (wta_stacks, wta_payouts, depth, 0.5, 1.0, 0.1, 0, 0.35, 0.25)
+        scenario: Scenario = (wta_stacks, wta_payouts, depth, 0.5, 1.0, 0.1, 0, 0.35, 0.25)
         eq, fail = _call_candidate(fn, scenario, deadline)
         if fail is not None or eq is None:
             return max_err, fail
@@ -331,25 +333,30 @@ def _gate1_correctness(fn: Callable[..., Any], deadline: float) -> tuple[float, 
         max_err = max(max_err, diff)
         if diff > 1e-6:
             return max_err, _fail("wta_collapse_error", f"WTA depth={depth} diff={diff:.3e}", max_abs_err=diff)
+    return max_err, None
 
-    # (d) Positional asymmetry non-WTA (BTN=0, SB=1, BB=2)
+
+def _check_positional_asymmetry(fn: Callable[..., Any], deadline: float) -> dict[str, object] | None:
     pos_stacks = (10.0, 10.0, 10.0)
     pos_payouts = (65.0, 35.0)
     pos_icm = calculate_malmuth_harville_icm(list(pos_stacks), list(pos_payouts))
     pos_eq, fail = _call_candidate(fn, (pos_stacks, pos_payouts, 1, 0.5, 1.0, 0.1, 0, 0.35, 0.25), deadline)
     if fail is not None or pos_eq is None:
-        return max_err, fail
+        return fail
     fail = _check_conservation(pos_eq, pos_payouts, len(pos_stacks))
     if fail is not None:
-        return max_err, fail
+        return fail
     if not (pos_eq[2] < pos_icm[2] and pos_eq[0] > pos_icm[0] and pos_eq[0] > pos_eq[2]):
-        return max_err, _fail(
+        return _fail(
             "positional_sign_error",
             f"expected FGS[BTN]>ICM[BTN] and FGS[BB]<ICM[BB], got eq={pos_eq} icm={pos_icm}",
             max_abs_err=_max_abs_diff(pos_eq, pos_icm),
         )
+    return None
 
-    # (b)+(e) Canonical + held-out + perturbed anti-lookup scenarios
+
+def _check_parity_and_neighbors(fn: Callable[..., Any], deadline: float) -> tuple[float, dict[str, object] | None]:
+    max_err = 0.0
     perturbed = _build_perturbed_cases()
     all_cases = (*_CANONICAL_CASES, *_HELD_OUT_CASES, *perturbed)
     perturbed_outputs: list[list[float]] = []
@@ -383,7 +390,6 @@ def _gate1_correctness(fn: Callable[..., Any], deadline: float) -> tuple[float, 
             perturbed_outputs.append(eq)
             perturbed_refs.append(ref)
 
-    # Verify close-neighbor pairs are not collapsed to identical memorized outputs
     for pair_idx in (0, 2):
         ref_sep = _max_abs_diff(perturbed_refs[pair_idx], perturbed_refs[pair_idx + 1])
         cand_sep = _max_abs_diff(perturbed_outputs[pair_idx], perturbed_outputs[pair_idx + 1])
@@ -393,8 +399,26 @@ def _gate1_correctness(fn: Callable[..., Any], deadline: float) -> tuple[float, 
                 f"neighbor pair {pair_idx} collapsed: cand_sep={cand_sep:.3e} ref_sep={ref_sep:.3e}",
                 max_abs_err=max_err,
             )
+    return max_err, None
 
-    # (f) Empty inputs and input validation (invariants #6 and #7)
+
+def _gate1_correctness(fn: Callable[..., Any], deadline: float) -> tuple[float, dict[str, object] | None]:
+    max_err = 0.0
+    for check in (_check_depth0_icm, _check_wta_collapse):
+        err, fail = check(fn, deadline)
+        max_err = max(max_err, err)
+        if fail is not None:
+            return max_err, fail
+
+    pos_fail = _check_positional_asymmetry(fn, deadline)
+    if pos_fail is not None:
+        return max_err, pos_fail
+
+    parity_err, parity_fail = _check_parity_and_neighbors(fn, deadline)
+    max_err = max(max_err, parity_err)
+    if parity_fail is not None:
+        return max_err, parity_fail
+
     val_fail = _check_validation_and_empty(fn, deadline)
     if val_fail is not None:
         return max_err, val_fail
@@ -448,6 +472,33 @@ def _time_ref_call(scenario: Scenario) -> float:
     return (time.perf_counter_ns() - r0) / 1_000_000.0
 
 
+def _run_gate2_pass(
+    fn: Callable[..., Any],
+    pass_idx: int,
+    deadline: float,
+    cand_times: list[list[float]],
+    ref_times: list[list[float]],
+) -> dict[str, object] | None:
+    for case_idx, base_scenario in enumerate(_BENCH_CASES):
+        if time.monotonic() > deadline:
+            return _fail("timeout_error", "benchmark pass exceeded timeout budget")
+        scenario = _perturb_for_pass(base_scenario, pass_idx)
+        try:
+            if (pass_idx + case_idx) % 2 == 0:
+                cand_ms = _time_cand_call(fn, scenario)
+                ref_ms = _time_ref_call(scenario)
+            else:
+                ref_ms = _time_ref_call(scenario)
+                cand_ms = _time_cand_call(fn, scenario)
+        except Exception as exc:
+            return _fail("runtime_error", f"{type(exc).__name__}: {exc}")
+
+        if pass_idx > 0:
+            cand_times[case_idx].append(cand_ms)
+            ref_times[case_idx].append(ref_ms)
+    return None
+
+
 def _gate2_speed(
     fn: Callable[..., Any],
     deadline: float,
@@ -469,24 +520,9 @@ def _gate2_speed(
         # pass_idx=0 is warmup (discarded); pass_idx=1,2,3 are timed cold calls
         # with interleaved cand/ref ordering to eliminate order bias.
         for pass_idx in range(4):
-            for case_idx, base_scenario in enumerate(_BENCH_CASES):
-                if time.monotonic() > deadline:
-                    return 0.0, 0.0, _fail("timeout_error", "benchmark pass exceeded timeout budget")
-                scenario = _perturb_for_pass(base_scenario, pass_idx)
-
-                try:
-                    if (pass_idx + case_idx) % 2 == 0:
-                        cand_ms = _time_cand_call(fn, scenario)
-                        ref_ms = _time_ref_call(scenario)
-                    else:
-                        ref_ms = _time_ref_call(scenario)
-                        cand_ms = _time_cand_call(fn, scenario)
-                except Exception as exc:
-                    return 0.0, 0.0, _fail("runtime_error", f"{type(exc).__name__}: {exc}")
-
-                if pass_idx > 0:
-                    cand_times[case_idx].append(cand_ms)
-                    ref_times[case_idx].append(ref_ms)
+            pass_fail = _run_gate2_pass(fn, pass_idx, deadline, cand_times, ref_times)
+            if pass_fail is not None:
+                return 0.0, 0.0, pass_fail
     finally:
         if was_gc_enabled:
             gc.enable()

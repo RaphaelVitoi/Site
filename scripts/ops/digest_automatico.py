@@ -29,8 +29,10 @@ RECON = REPO_ROOT / "data" / "orca_recon_ledger.jsonl"
 DIGEST = REPO_ROOT / "data" / "orca_digest_ciclo.jsonl"
 RASTRO = REPO_ROOT / "data" / "hm2" / "orca_digest_auto.jsonl"
 
-sys.path.insert(0, str(REPO_ROOT / "scripts" / "ops"))
-import emit_digest  # noqa: E402
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.ops import emit_digest  # noqa: E402
 
 
 def _ciclos(caminho: pathlib.Path) -> list[str]:

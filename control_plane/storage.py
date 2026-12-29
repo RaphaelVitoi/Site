@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Generator, Sequence
 import contextlib
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -228,7 +228,7 @@ class ControlPlaneStore:
         return self._memory_conn
 
     @contextlib.contextmanager
-    def _connect(self) -> Iterator[sqlite3.Connection]:
+    def _connect(self) -> Generator[sqlite3.Connection, None, None]:
         if self._is_memory:
             with self._memory_lock:
                 yield self._ensure_memory_conn()
@@ -260,7 +260,7 @@ class ControlPlaneStore:
         return conn
 
     @contextlib.contextmanager
-    def _write_tx(self) -> Iterator[sqlite3.Connection]:
+    def _write_tx(self) -> Generator[sqlite3.Connection, None, None]:
         if self._is_memory:
             with self._memory_lock:
                 conn = self._ensure_memory_conn()
@@ -302,6 +302,8 @@ class ControlPlaneStore:
 
         def _apply() -> None:
             with self._connect() as conn:
+                if not self._is_memory:
+                    conn.execute("PRAGMA journal_mode = WAL;")
                 conn.executescript(schema_sql)
                 conn.commit()
 

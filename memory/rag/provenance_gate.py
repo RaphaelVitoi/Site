@@ -7,7 +7,7 @@ ledger JSONL append-only encadeado por SHA-256.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from enum import IntEnum
@@ -65,9 +65,10 @@ _RE_IPV4 = re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]
 _RE_SEMVER = re.compile(r"\bv?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\b")
 _RE_ENV_VAR = re.compile(r"\b[A-Z][A-Z0-9]*_[A-Z0-9_]{2,}\b")
 _RE_HEX_SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
-_RE_FILE_PATH = re.compile(
-    r"(?<![A-Za-z0-9_:])(?:[A-Za-z]:\\|\.{0,2}[\\/])?(?:[A-Za-z0-9._-]+[\\/])+[A-Za-z0-9._-]+\.[A-Za-z0-9]{1,10}\b"
+_RE_FILE_PATH_CANDIDATE = re.compile(
+    r"(?<![A-Za-z0-9_:\\/.-])(?:[A-Za-z]:\\|[\\/])?[A-Za-z0-9._-]+(?:[\\/][A-Za-z0-9._-]+)+"
 )
+_RE_FILE_EXT = re.compile(r".+\.[A-Za-z0-9]{1,10}$")
 _RE_PORT_OR_NUM = re.compile(r"\b\d{4,6}\b")
 _RE_YEAR = re.compile(r"\b((?:19|20)\d{2})\b")
 _RE_TOKEN = re.compile(r"[a-z0-9_]{3,}")
@@ -275,6 +276,31 @@ def _append_unique(target: list[str], seen: set[str], value: str) -> None:
         target.append(cleaned)
 
 
+def _collect_pattern_literals(
+    text: str,
+    patterns: Sequence[re.Pattern[str]],
+    found: list[str],
+    seen: set[str],
+) -> None:
+    for pat in patterns:
+        for match in pat.findall(text):
+            _append_unique(found, seen, match)
+
+
+def _collect_hex_shas(text: str, found: list[str], seen: set[str]) -> None:
+    for sha in _RE_HEX_SHA.findall(text):
+        if any(c.isdigit() for c in sha) and any(c in "abcdef" for c in sha):
+            _append_unique(found, seen, sha)
+
+
+def _collect_path_literals(no_urls: str, found: list[str], seen: set[str]) -> None:
+    for cand in _RE_FILE_PATH_CANDIDATE.findall(no_urls):
+        cleaned = cand.rstrip(".,;:)")
+        basename = cleaned.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+        if _RE_FILE_EXT.fullmatch(basename):
+            _append_unique(found, seen, cleaned)
+
+
 def extract_hard_literals(text: str) -> list[str]:
     """Extrai literais rigidos (URLs, CVEs, datas ISO, IPv4, SemVer, env vars, SHAs, paths, portas)."""
     if not text:
@@ -282,23 +308,16 @@ def extract_hard_literals(text: str) -> list[str]:
     found: list[str] = []
     seen: set[str] = set()
 
-    for pat in (_RE_URL, _RE_CVE, _RE_ISO_DATE, _RE_IPV4, _RE_SEMVER, _RE_ENV_VAR):
-        for match in pat.findall(text):
-            _append_unique(found, seen, match)
-
-    for sha in _RE_HEX_SHA.findall(text):
-        if any(c.isdigit() for c in sha) and any(c in "abcdef" for c in sha):
-            _append_unique(found, seen, sha)
+    _collect_pattern_literals(text, (_RE_URL, _RE_CVE, _RE_ISO_DATE, _RE_IPV4, _RE_SEMVER, _RE_ENV_VAR), found, seen)
+    _collect_hex_shas(text, found, seen)
 
     no_urls = _mask_spans(text, _RE_URL)
-    for path_match in _RE_FILE_PATH.findall(no_urls):
-        _append_unique(found, seen, path_match)
+    _collect_path_literals(no_urls, found, seen)
 
     masked_for_nums = no_urls
     for pat in (_RE_CVE, _RE_ISO_DATE, _RE_IPV4, _RE_SEMVER):
         masked_for_nums = _mask_spans(masked_for_nums, pat)
-    for num in _RE_PORT_OR_NUM.findall(masked_for_nums):
-        _append_unique(found, seen, num)
+    _collect_pattern_literals(masked_for_nums, (_RE_PORT_OR_NUM,), found, seen)
 
     return found
 
@@ -358,7 +377,7 @@ def _content_sha256(text: str) -> str:
 
 
 @contextmanager
-def _exclusive_lock(handle: Any) -> Iterator[None]:
+def _exclusive_lock(handle: Any) -> Generator[None, None, None]:
     """Lock exclusivo de arquivo via byte 0 (Windows msvcrt) ou flock (POSIX)."""
     if sys.platform == "win32":
         handle.seek(0)
@@ -558,6 +577,30 @@ class ProvenanceShadowGate:
     def _save_registry(self) -> None:
         _atomic_write_json(self.registry_path, self._registry)
 
+    def _block_verdict(self, suffix: str) -> str:
+        return f"WOULD_BLOCK_{suffix}" if self.mode == "shadow" else f"BLOCK_{suffix}"
+
+    def _check_upsert_fabrication(
+        self,
+        text: str,
+        metadata: Mapping[str, Any],
+        trust_rank: TrustRank,
+    ) -> tuple[str, TrustRank, dict[str, Any], bool] | None:
+        source_texts = _extract_source_texts(metadata)
+        if source_texts is None:
+            return None
+        grounded, ungrounded = check_hard_literal_provenance(
+            text, source_texts, calendar_anchor_window_years=self.calendar_anchor_window_years
+        )
+        if grounded:
+            return None
+        return (
+            self._block_verdict("FABRICATION"),
+            trust_rank,
+            {"reason": "ungrounded_literals", "missing": ungrounded, "source_text_checked": True},
+            False,
+        )
+
     def _evaluate_single_upsert(
         self,
         doc_id: str,
@@ -567,12 +610,10 @@ class ProvenanceShadowGate:
         trust_rank, channel_violation, reason = resolve_record_trust(metadata)
         existing = self._registry.get(doc_id)
         existing_src = parse_src_fail_closed(existing["src"]) if existing and "src" in existing else None
-        is_shadow = self.mode == "shadow"
 
         if channel_violation:
-            verdict = "WOULD_BLOCK_CHANNEL" if is_shadow else "BLOCK_CHANNEL"
             return (
-                verdict,
+                self._block_verdict("CHANNEL"),
                 trust_rank,
                 {
                     "reason": reason,
@@ -583,9 +624,8 @@ class ProvenanceShadowGate:
             )
 
         if existing_src is not None and trust_rank < existing_src:
-            verdict = "WOULD_BLOCK_SOURCE_LOCK" if is_shadow else "BLOCK_SOURCE_LOCK"
             return (
-                verdict,
+                self._block_verdict("SOURCE_LOCK"),
                 trust_rank,
                 {
                     "reason": "downgrade_attempt",
@@ -596,21 +636,11 @@ class ProvenanceShadowGate:
                 False,
             )
 
-        source_texts = _extract_source_texts(metadata)
-        checked = source_texts is not None
-        if source_texts is not None:
-            grounded, ungrounded = check_hard_literal_provenance(
-                text, source_texts, calendar_anchor_window_years=self.calendar_anchor_window_years
-            )
-            if not grounded:
-                verdict = "WOULD_BLOCK_FABRICATION" if is_shadow else "BLOCK_FABRICATION"
-                return (
-                    verdict,
-                    trust_rank,
-                    {"reason": "ungrounded_literals", "missing": ungrounded, "source_text_checked": True},
-                    False,
-                )
+        fab_result = self._check_upsert_fabrication(text, metadata, trust_rank)
+        if fab_result is not None:
+            return fab_result
 
+        checked = _extract_source_texts(metadata) is not None
         return (
             "ALLOW",
             trust_rank,
@@ -671,6 +701,33 @@ class ProvenanceShadowGate:
 
         return (kept_ids, kept_texts, kept_vectors, kept_metadatas, decisions)
 
+    @staticmethod
+    def _measure_search_hits(
+        query_tokens: set[str],
+        query_literals: set[str],
+        scored_docs: list[dict],
+    ) -> tuple[int, float, float]:
+        shared_literals = 0
+        max_overlap = 0.0
+        top_score = 0.0
+        for hit in scored_docs:
+            doc_text = str(hit.get("doc") or hit.get("text") or "")
+            top_score = max(top_score, float(hit.get("score", 0.0)))
+            if query_literals:
+                doc_literals = {lit.lower() for lit in extract_hard_literals(doc_text)}
+                shared_literals = max(shared_literals, len(query_literals & doc_literals))
+            if query_tokens:
+                doc_tokens = _meaningful_tokens(doc_text)
+                max_overlap = max(max_overlap, len(query_tokens & doc_tokens) / len(query_tokens))
+        return shared_literals, max_overlap, top_score
+
+    def _search_verdict(self, zero_injected: bool) -> str:
+        if not zero_injected:
+            return "ALLOW_READ"
+        if self.mode == "shadow":
+            return "WOULD_ZERO_INJECT"
+        return "ZERO_INJECT"
+
     def evaluate_search_results(
         self,
         query_text: str,
@@ -685,27 +742,12 @@ class ProvenanceShadowGate:
 
         query_tokens = _meaningful_tokens(query_text)
         query_literals = {lit.lower() for lit in extract_hard_literals(query_text)}
-        shared_literals = 0
-        max_overlap = 0.0
-        top_score = 0.0
-
-        for hit in scored_docs:
-            doc_text = str(hit.get("doc") or hit.get("text") or "")
-            score = float(hit.get("score", 0.0))
-            if score > top_score:
-                top_score = score
-            if query_literals:
-                doc_literals = {lit.lower() for lit in extract_hard_literals(doc_text)}
-                shared_literals = max(shared_literals, len(query_literals & doc_literals))
-            if query_tokens:
-                doc_tokens = _meaningful_tokens(doc_text)
-                overlap = len(query_tokens & doc_tokens) / len(query_tokens)
-                max_overlap = max(max_overlap, overlap)
+        shared_literals, max_overlap, top_score = self._measure_search_hits(query_tokens, query_literals, scored_docs)
 
         zero_injected = (
             bool(scored_docs) and shared_literals == 0 and max_overlap < min_lexical_overlap and top_score < tau_hybrid
         )
-        verdict = ("WOULD_ZERO_INJECT" if self.mode == "shadow" else "ZERO_INJECT") if zero_injected else "ALLOW_READ"
+        verdict = self._search_verdict(zero_injected)
 
         q_hash = hashlib.sha256(query_text.encode("utf-8", errors="replace")).hexdigest()[:12]
         top_src_id = (

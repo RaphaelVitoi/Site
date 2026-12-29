@@ -363,13 +363,14 @@ def test_sota_deps_runtime_floors_and_tenacity_guard() -> None:
     from packaging.version import Version  # noqa: PLC0415
 
     floors = {
-        "laya": "0.7.0",
+        "laya": "0.7.1",
         "regex": "2026.12.31",
-        "typer": "0.30.1",
+        "typer": "0.31.0",
         "edge-tts": "7.4.3",
         "types-defusedxml": "0.7.0.20261226",
-        "types-PyYAML": "6.0.12.20261226",
-        "fastapi": "0.169.1",
+        "types-PyYAML": "6.0.12.20261229",
+        "fastapi": "0.170.3",
+        "numpy": "2.5.5",
         "hypothesis": "6.179.0",
         "openai": "3.76.1",
         "anthropic": "2.24.0",
@@ -382,6 +383,9 @@ def test_sota_deps_runtime_floors_and_tenacity_guard() -> None:
     for pkg, min_ver in floors.items():
         installed = Version(metadata.version(pkg))
         assert installed >= Version(min_ver), f"{pkg}=={installed} abaixo do piso {min_ver}"
+
+    numpy_ver = Version(metadata.version("numpy"))
+    assert numpy_ver < Version("2.6.0"), f"numpy=={numpy_ver} viola o teto <2.6.0 declarado por numba 0.68.1"
 
     tenacity_ver = Version(metadata.version("tenacity"))
     assert tenacity_ver < Version("9.2.0"), (

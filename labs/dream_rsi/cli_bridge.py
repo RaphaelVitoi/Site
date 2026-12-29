@@ -198,6 +198,30 @@ def patch_codex_compat() -> None:
     _CODEX_PATCHED = True
 
 
+def _make_agy_load_agent(orig_load_agent: Any, agy_agent_mod: Any) -> Any:
+    def _wrapped_load_agent(name: str, *, explore_shell: bool | None = None) -> Any:
+        if name.strip().lower() == "agy":
+            agent = agy_agent_mod.from_env()
+            if explore_shell is not None:
+                agent.explore_shell = explore_shell
+            return agent
+        return orig_load_agent(name, explore_shell=explore_shell)
+
+    return _wrapped_load_agent
+
+
+def _make_agy_preflight(orig_preflight: Any, agy_agent_mod: Any) -> Any:
+    def _wrapped_preflight(agent: str) -> str | None:
+        if agent.strip().lower() == "agy":
+            agy_bin = os.environ.get("AGY_BIN", "agy").strip() or "agy"
+            if agy_agent_mod.resolve_agy_bin(agy_bin) is None:
+                return f"agy CLI not found: {agy_bin} (run `agy login` after installing)"
+            return None
+        return orig_preflight(agent)
+
+    return _wrapped_preflight
+
+
 def register_agy_agent() -> None:
     """Register the ``agy`` backend inside the installed ``dream_rsi`` package in memory."""
     global _REGISTERED
@@ -209,8 +233,7 @@ def register_agy_agent() -> None:
     import dream_rsi.agents.base as base_mod  # noqa: PLC0415
     import dream_rsi.learning.discover as discover_mod  # noqa: PLC0415
 
-    from labs.dream_rsi.agy_agent import from_env as agy_from_env  # noqa: PLC0415
-    from labs.dream_rsi.agy_agent import resolve_agy_bin  # noqa: PLC0415
+    from labs.dream_rsi import agy_agent as agy_agent_mod  # noqa: PLC0415
 
     if "agy" not in agents_mod.AGENTS:
         agents_mod.AGENTS = (*agents_mod.AGENTS, "agy")
@@ -219,29 +242,8 @@ def register_agy_agent() -> None:
     if evolve_mod is not None and hasattr(evolve_mod, "AGENTS") and "agy" not in evolve_mod.AGENTS:
         evolve_mod.AGENTS = agents_mod.AGENTS  # type: ignore[attr-defined]
 
-    orig_load_agent = agents_mod.load_agent
-
-    def _wrapped_load_agent(name: str, *, explore_shell: bool | None = None) -> Any:
-        if name.strip().lower() == "agy":
-            agent = agy_from_env()
-            if explore_shell is not None:
-                agent.explore_shell = explore_shell
-            return agent
-        return orig_load_agent(name, explore_shell=explore_shell)
-
-    agents_mod.load_agent = _wrapped_load_agent  # type: ignore[assignment]
-
-    orig_preflight = discover_mod.preflight
-
-    def _wrapped_preflight(agent: str) -> str | None:
-        if agent.strip().lower() == "agy":
-            agy_bin = os.environ.get("AGY_BIN", "agy").strip() or "agy"
-            if resolve_agy_bin(agy_bin) is None:
-                return f"agy CLI not found: {agy_bin} (run `agy login` after installing)"
-            return None
-        return orig_preflight(agent)
-
-    discover_mod.preflight = _wrapped_preflight  # type: ignore[assignment]
+    agents_mod.load_agent = _make_agy_load_agent(agents_mod.load_agent, agy_agent_mod)  # type: ignore[assignment]
+    discover_mod.preflight = _make_agy_preflight(discover_mod.preflight, agy_agent_mod)  # type: ignore[assignment]
 
     if os.name == "nt":
         base_mod.kill_proc_group = _windows_safe_kill_proc_group  # type: ignore[assignment]

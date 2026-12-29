@@ -61,33 +61,29 @@ def _resolve_native_codex_exe(cmd_path: str) -> str:
     return cmd_path
 
 
-def _find_agent_cli(name: str) -> str | None:
-    if name == "agy":
-        env_bin = os.environ.get("AGY_BIN", "").strip()
-        if env_bin and Path(env_bin).is_file():
-            return str(Path(env_bin).resolve())
-        found = shutil.which("agy")
-        if found:
-            return found
-        local_appdata = os.environ.get("LOCALAPPDATA", "").strip()
-        if local_appdata:
-            candidate = Path(local_appdata) / "agy" / "bin" / "agy.exe"
-            if candidate.is_file():
-                return str(candidate)
-        return None
+def _find_env_bin(env_var: str) -> str | None:
+    env_bin = os.environ.get(env_var, "").strip()
+    if env_bin and Path(env_bin).is_file():
+        return str(Path(env_bin).resolve())
+    return None
 
-    if name == "codex":
-        env_bin = os.environ.get("CODEX_BIN", "").strip()
-        if env_bin and Path(env_bin).is_file():
-            return str(Path(env_bin).resolve())
 
-    found = shutil.which(name)
+def _find_agy_cli() -> str | None:
+    env_path = _find_env_bin("AGY_BIN")
+    if env_path:
+        return env_path
+    found = shutil.which("agy")
     if found:
-        return _resolve_native_codex_exe(found) if name == "codex" else found
-    candidate_dirs: list[Path] = [Path.home() / ".local" / "bin"]
-    appdata = os.environ.get("APPDATA", "").strip()
-    if appdata:
-        candidate_dirs.append(Path(appdata) / "npm")
+        return found
+    local_appdata = os.environ.get("LOCALAPPDATA", "").strip()
+    if local_appdata:
+        candidate = Path(local_appdata) / "agy" / "bin" / "agy.exe"
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def _search_cli_in_dirs(name: str, candidate_dirs: list[Path]) -> str | None:
     suffixes = (".exe", ".cmd", "") if os.name == "nt" else ("",)
     for directory in candidate_dirs:
         if not directory.is_dir():
@@ -98,6 +94,26 @@ def _find_agent_cli(name: str) -> str | None:
                 path_str = str(candidate)
                 return _resolve_native_codex_exe(path_str) if name == "codex" else path_str
     return None
+
+
+def _find_agent_cli(name: str) -> str | None:
+    if name == "agy":
+        return _find_agy_cli()
+
+    if name == "codex":
+        env_path = _find_env_bin("CODEX_BIN")
+        if env_path:
+            return env_path
+
+    found = shutil.which(name)
+    if found:
+        return _resolve_native_codex_exe(found) if name == "codex" else found
+
+    candidate_dirs: list[Path] = [Path.home() / ".local" / "bin"]
+    appdata = os.environ.get("APPDATA", "").strip()
+    if appdata:
+        candidate_dirs.append(Path(appdata) / "npm")
+    return _search_cli_in_dirs(name, candidate_dirs)
 
 
 def _build_env(agent: str) -> dict[str, str]:
@@ -269,6 +285,50 @@ def _build_commands(args: argparse.Namespace, workspace: Path) -> list[list[str]
     return cmds
 
 
+def _check_dry_run_agent_clis(selected_agent: str) -> None:
+    print("[dry-run] Checking agent CLI availability:")
+    cli_status: dict[str, str | None] = {}
+    for name in ("gemini", "claude", "codex", "agy"):
+        found = _find_agent_cli(name)
+        cli_status[name] = found
+        print(f"  - {name}: {found or 'NOT FOUND'}")
+    if cli_status.get(selected_agent) is None:
+        print(f"[dry-run] WARNING: selected agent '{selected_agent}' CLI not found on PATH or standard user bin dirs.")
+
+    if selected_agent != "agy":
+        return
+    if str(_REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(_REPO_ROOT))
+    import dream_rsi.agents as drsi_agents  # noqa: PLC0415
+    import dream_rsi.learning.discover as drsi_discover  # noqa: PLC0415
+
+    from labs.dream_rsi.cli_bridge import register_agy_agent  # noqa: PLC0415
+
+    register_agy_agent()
+    loaded = drsi_agents.load_agent("agy")
+    pf_err = drsi_discover.preflight("agy")
+    print(f"[dry-run] agy bridge check: loaded={type(loaded).__name__}, preflight={pf_err or 'OK'}")
+    if pf_err is not None:
+        print(f"[dry-run] WARNING: {pf_err}")
+
+
+def _print_dry_run_env_and_plan(args: argparse.Namespace, workspace: Path) -> None:
+    env = _build_env(args.agent)
+    print("[dry-run] Env configuration:")
+    print(f"  DRSI_REPLAY_BETA_GRID={_REPLAY_BETA_GRID}")
+    print(f"  DRSI_REPLAY_PARALLELISM_PENALTY={_REPLAY_PARALLELISM_PENALTY}")
+    print(f"  DRSI_EVAL_PYTHON={sys.executable}")
+    if args.agent == "codex" and env.get("CODEX_BIN"):
+        print(f"  CODEX_BIN={env['CODEX_BIN']}")
+    if args.agent == "agy" and env.get("AGY_BIN"):
+        print(f"  AGY_BIN={env['AGY_BIN']}")
+    print(f"  workspace={workspace}")
+
+    print(f"[dry-run] Planned command(s) for mode={args.mode}:")
+    for cmd in _build_commands(args, workspace):
+        print("  " + " ".join(cmd))
+
+
 def _run_dry_run(args: argparse.Namespace, workspace: Path) -> int:
     from dream_rsi.exploration.evaluate import run_evaluator  # noqa: PLC0415
 
@@ -284,29 +344,7 @@ def _run_dry_run(args: argparse.Namespace, workspace: Path) -> int:
         print(f"[dry-run] ERROR: add {_REQUIRED_IGNORE_LINE} to {_GITIGNORE_FILE}")
         return 1
 
-    print("[dry-run] Checking agent CLI availability:")
-    cli_status: dict[str, str | None] = {}
-    for name in ("gemini", "claude", "codex", "agy"):
-        found = _find_agent_cli(name)
-        cli_status[name] = found
-        print(f"  - {name}: {found or 'NOT FOUND'}")
-    if cli_status.get(args.agent) is None:
-        print(f"[dry-run] WARNING: selected agent '{args.agent}' CLI not found on PATH or standard user bin dirs.")
-
-    if args.agent == "agy":
-        if str(_REPO_ROOT) not in sys.path:
-            sys.path.insert(0, str(_REPO_ROOT))
-        import dream_rsi.agents as drsi_agents  # noqa: PLC0415
-        import dream_rsi.learning.discover as drsi_discover  # noqa: PLC0415
-
-        from labs.dream_rsi.cli_bridge import register_agy_agent  # noqa: PLC0415
-
-        register_agy_agent()
-        loaded = drsi_agents.load_agent("agy")
-        pf_err = drsi_discover.preflight("agy")
-        print(f"[dry-run] agy bridge check: loaded={type(loaded).__name__}, preflight={pf_err or 'OK'}")
-        if pf_err is not None:
-            print(f"[dry-run] WARNING: {pf_err}")
+    _check_dry_run_agent_clis(args.agent)
 
     print("[dry-run] Direct evaluator.evaluate(init_program.py):")
     eval_mod = _load_local_evaluator()
@@ -328,20 +366,7 @@ def _run_dry_run(args: argparse.Namespace, workspace: Path) -> int:
         print("[dry-run] ERROR: upstream subprocess evaluation failed!")
         return 1
 
-    env = _build_env(args.agent)
-    print("[dry-run] Env configuration:")
-    print(f"  DRSI_REPLAY_BETA_GRID={_REPLAY_BETA_GRID}")
-    print(f"  DRSI_REPLAY_PARALLELISM_PENALTY={_REPLAY_PARALLELISM_PENALTY}")
-    print(f"  DRSI_EVAL_PYTHON={sys.executable}")
-    if args.agent == "codex" and env.get("CODEX_BIN"):
-        print(f"  CODEX_BIN={env['CODEX_BIN']}")
-    if args.agent == "agy" and env.get("AGY_BIN"):
-        print(f"  AGY_BIN={env['AGY_BIN']}")
-    print(f"  workspace={workspace}")
-
-    print(f"[dry-run] Planned command(s) for mode={args.mode}:")
-    for cmd in _build_commands(args, workspace):
-        print("  " + " ".join(cmd))
+    _print_dry_run_env_and_plan(args, workspace)
     print("[dry-run] OK (zero tokens spent).")
     return 0
 

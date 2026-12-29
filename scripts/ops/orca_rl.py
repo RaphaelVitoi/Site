@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -19,7 +19,7 @@ else:
 
 
 @contextmanager
-def _exclusive_lock(handle: Any) -> Iterator[None]:
+def _exclusive_lock(handle: Any) -> Generator[None, None, None]:
     """Lock exclusivo do arquivo inteiro via byte 0 (Windows) ou flock (POSIX)."""
     if sys.platform == "win32":
         handle.seek(0)
@@ -399,6 +399,15 @@ def quarantine_corrupt_lines(ledger_path: Path = DEFAULT_RL_LEDGER) -> dict[str,
     }
 
 
+def _max_sequence(events: list[dict[str, Any]]) -> int:
+    best = -1
+    for ev in events:
+        seq = ev.get("sequence")
+        if isinstance(seq, int) and not isinstance(seq, bool) and seq > best:
+            best = seq
+    return best
+
+
 def record_rl_event(
     signal: RLSignalInput,
     *,
@@ -452,11 +461,7 @@ def record_rl_event(
         for ev in existing:
             if ev.get("bot") == bot and ev.get("request_id") == signal.request_id:
                 return {**ev, "duplicate": True}
-        max_seq = max(
-            (int(ev["sequence"]) for ev in existing if isinstance(ev.get("sequence"), int)),
-            default=-1,
-        )
-        payload["sequence"] = max_seq + 1
+        payload["sequence"] = _max_sequence(existing) + 1
         payload["recorded_at"] = datetime.now(UTC).isoformat(timespec="seconds")
         _ensure_trailing_newline(handle)
         handle.write((json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8"))

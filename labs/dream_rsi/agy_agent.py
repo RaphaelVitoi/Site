@@ -108,6 +108,88 @@ def _extract_text_value(value: Any) -> str:
     return ""
 
 
+def _parse_json_object_line(line: str) -> dict[str, Any] | None:
+    s = line.strip()
+    if not s.startswith("{"):
+        return None
+    try:
+        ev = json.loads(s)
+    except json.JSONDecodeError:
+        return None
+    return ev if isinstance(ev, dict) else None
+
+
+def _extract_input_tokens(usage: Any) -> int:
+    if not isinstance(usage, dict):
+        return 0
+    raw_in = usage.get("input_tokens")
+    if isinstance(raw_in, (int, float)) and raw_in > 0:
+        return int(raw_in)
+    return 0
+
+
+def _handle_step_update_event(ev: dict[str, Any], deltas: list[str], errors: list[str]) -> None:
+    su = ev.get("step_update")
+    if not isinstance(su, dict):
+        return
+    if su.get("step_type") == "agent_response" and isinstance(su.get("text_delta"), str):
+        deltas.append(su["text_delta"])
+    if su.get("error") or str(su.get("state", "")).upper() == "ERROR":
+        errors.append(json.dumps(ev, ensure_ascii=False))
+
+
+def _handle_result_event(ev: dict[str, Any], texts: list[str], errors: list[str]) -> None:
+    res = ev.get("result")
+    if not isinstance(res, dict):
+        return
+    extracted = _extract_text_value(res.get("response"))
+    if extracted:
+        texts[:] = [extracted]
+    status = str(res.get("status", "")).upper()
+    if (status and status not in {"SUCCESS", "OK"}) or res.get("error"):
+        errors.append(json.dumps(ev, ensure_ascii=False))
+
+
+def _handle_agy_event_schema(ev: dict[str, Any], texts: list[str], deltas: list[str], errors: list[str]) -> None:
+    ev_kind = str(ev.get("event", "")).lower()
+    if ev_kind == "error":
+        errors.append(json.dumps(ev, ensure_ascii=False))
+    elif ev_kind == "step_update":
+        _handle_step_update_event(ev, deltas, errors)
+    elif ev_kind == "result":
+        _handle_result_event(ev, texts, errors)
+
+
+def _handle_generic_type_schema(ev: dict[str, Any], texts: list[str], deltas: list[str], errors: list[str]) -> None:
+    kind = str(ev.get("type", "")).lower()
+    if kind == "error":
+        errors.append(json.dumps(ev, ensure_ascii=False))
+        return
+    if kind == "result":
+        resp = ev.get("response") or ev.get("result") or ev.get("text")
+        extracted = _extract_text_value(resp)
+        if extracted:
+            texts[:] = [extracted]
+        if ev.get("is_error") or ev.get("status") == "error":
+            errors.append(json.dumps(ev, ensure_ascii=False))
+        return
+    if kind == "message" and ev.get("role") == "assistant":
+        extracted = _extract_text_value(ev.get("content"))
+        if extracted:
+            (deltas if ev.get("delta") else texts).append(extracted)
+        return
+    if kind == "assistant":
+        msg = ev.get("message")
+        extracted = _extract_text_value(msg.get("content") if isinstance(msg, dict) else ev.get("content"))
+        if extracted:
+            texts.append(extracted)
+        return
+    if kind == "content_block_delta":
+        delta = ev.get("delta")
+        if isinstance(delta, dict) and isinstance(delta.get("text"), str):
+            deltas.append(delta["text"])
+
+
 def _parse_agy_stream(raw: str) -> tuple[str, str]:
     """Extract ``(assistant_final_text, error_event_text)`` from ``agy`` NDJSON output.
 
@@ -121,66 +203,15 @@ def _parse_agy_stream(raw: str) -> tuple[str, str]:
     saw_event = False
 
     for line in raw.splitlines():
-        s = line.strip()
-        if not s.startswith("{"):
+        ev = _parse_json_object_line(line)
+        if ev is None:
             continue
-        try:
-            ev = json.loads(s)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(ev, dict):
-            continue
-
         if "event" in ev:
             saw_event = True
-            ev_kind = str(ev.get("event", "")).lower()
-            if ev_kind == "error":
-                errors.append(json.dumps(ev, ensure_ascii=False))
-            elif ev_kind == "step_update":
-                su = ev.get("step_update")
-                if isinstance(su, dict):
-                    if su.get("step_type") == "agent_response" and isinstance(su.get("text_delta"), str):
-                        deltas.append(su["text_delta"])
-                    if su.get("error") or str(su.get("state", "")).upper() == "ERROR":
-                        errors.append(json.dumps(ev, ensure_ascii=False))
-            elif ev_kind == "result":
-                res = ev.get("result")
-                if isinstance(res, dict):
-                    extracted = _extract_text_value(res.get("response"))
-                    if extracted:
-                        texts = [extracted]
-                    status = str(res.get("status", "")).upper()
-                    if (status and status not in {"SUCCESS", "OK"}) or res.get("error"):
-                        errors.append(json.dumps(ev, ensure_ascii=False))
-            continue
-
-        if "type" not in ev:
-            continue
-        saw_event = True
-        kind = str(ev.get("type", "")).lower()
-
-        if kind == "error":
-            errors.append(json.dumps(ev, ensure_ascii=False))
-        elif kind == "result":
-            resp = ev.get("response") or ev.get("result") or ev.get("text")
-            extracted = _extract_text_value(resp)
-            if extracted:
-                texts = [extracted]
-            if ev.get("is_error") or ev.get("status") == "error":
-                errors.append(json.dumps(ev, ensure_ascii=False))
-        elif kind == "message" and ev.get("role") == "assistant":
-            extracted = _extract_text_value(ev.get("content"))
-            if extracted:
-                (deltas if ev.get("delta") else texts).append(extracted)
-        elif kind == "assistant":
-            msg = ev.get("message")
-            extracted = _extract_text_value(msg.get("content") if isinstance(msg, dict) else ev.get("content"))
-            if extracted:
-                texts.append(extracted)
-        elif kind == "content_block_delta":
-            delta = ev.get("delta")
-            if isinstance(delta, dict) and isinstance(delta.get("text"), str):
-                deltas.append(delta["text"])
+            _handle_agy_event_schema(ev, texts, deltas, errors)
+        elif "type" in ev:
+            saw_event = True
+            _handle_generic_type_schema(ev, texts, deltas, errors)
 
     if not saw_event:
         return raw, ""
@@ -188,71 +219,49 @@ def _parse_agy_stream(raw: str) -> tuple[str, str]:
     return final, "\n".join(errors)
 
 
+def _extract_step_update_progress(su: Any, seen_step_indices: set[int]) -> tuple[int, int]:
+    if not isinstance(su, dict):
+        return 0, 0
+    if su.get("step_type") != "agent_response" or str(su.get("state", "")).upper() != "DONE":
+        return 0, 0
+    idx = su.get("step_index")
+    if isinstance(idx, int):
+        if idx in seen_step_indices:
+            return 0, 0
+        seen_step_indices.add(idx)
+    return 1, _extract_input_tokens(su.get("usage"))
+
+
 def _extract_step_progress(line: str, seen_step_indices: set[int]) -> tuple[int, int]:
     """Return ``(delta_steps, delta_input_tokens)`` from one NDJSON stream line."""
-    s = line.strip()
-    if not s.startswith("{"):
+    ev = _parse_json_object_line(line)
+    if ev is None:
         return 0, 0
-    try:
-        ev = json.loads(s)
-    except json.JSONDecodeError:
-        return 0, 0
-    if not isinstance(ev, dict):
-        return 0, 0
-
     if ev.get("event") == "step_update":
-        su = ev.get("step_update")
-        if (
-            isinstance(su, dict)
-            and su.get("step_type") == "agent_response"
-            and str(su.get("state", "")).upper() == "DONE"
-        ):
-            idx = su.get("step_index")
-            if isinstance(idx, int):
-                if idx in seen_step_indices:
-                    return 0, 0
-                seen_step_indices.add(idx)
-            usage = su.get("usage")
-            in_tok = 0
-            if isinstance(usage, dict):
-                raw_in = usage.get("input_tokens")
-                if isinstance(raw_in, (int, float)) and raw_in > 0:
-                    in_tok = int(raw_in)
-            return 1, in_tok
-        return 0, 0
-
+        return _extract_step_update_progress(ev.get("step_update"), seen_step_indices)
     kind = str(ev.get("type", "")).lower()
-    if (kind == "assistant") or (kind == "message" and ev.get("role") == "assistant" and not ev.get("delta")):
-        usage = ev.get("usage")
-        in_tok = 0
-        if isinstance(usage, dict):
-            raw_in = usage.get("input_tokens")
-            if isinstance(raw_in, (int, float)) and raw_in > 0:
-                in_tok = int(raw_in)
-        return 1, in_tok
+    if kind == "assistant" or (kind == "message" and ev.get("role") == "assistant" and not ev.get("delta")):
+        return 1, _extract_input_tokens(ev.get("usage"))
     return 0, 0
+
+
+def _line_indicates_print_timeout(line: str) -> bool:
+    ev = _parse_json_object_line(line)
+    if ev is None:
+        return False
+    res = ev.get("result") if isinstance(ev.get("result"), dict) else ev
+    if not isinstance(res, dict):
+        return False
+    reason = str(res.get("finished_reason") or res.get("finish_reason") or "").strip().lower()
+    status = str(res.get("status") or "").strip().upper()
+    return reason == "print_timeout" or status == "TIMEOUT"
 
 
 def _is_print_timeout(returncode: int, stderr: str, error_text: str, raw_out: str = "") -> bool:
     """Detect ``agy --print-timeout`` (which may exit with code 3 and ``finished_reason='print_timeout'``)."""
     for blob in (raw_out, error_text):
-        for line in blob.splitlines():
-            s = line.strip()
-            if not s.startswith("{"):
-                continue
-            try:
-                ev = json.loads(s)
-            except json.JSONDecodeError:
-                continue
-            if not isinstance(ev, dict):
-                continue
-            res = ev.get("result") if isinstance(ev.get("result"), dict) else ev
-            if not isinstance(res, dict):
-                continue
-            reason = str(res.get("finished_reason") or res.get("finish_reason") or "").strip().lower()
-            status = str(res.get("status") or "").strip().upper()
-            if reason == "print_timeout" or status == "TIMEOUT":
-                return True
+        if any(_line_indicates_print_timeout(line) for line in blob.splitlines()):
+            return True
 
     combined = f"{stderr}\n{error_text}".lower()
     if any(pattern in combined for pattern in _QUOTA_AUTH_PATTERNS):
@@ -385,11 +394,10 @@ class AgyAgent:
             env.pop(key, None)
         return env
 
-    def _spawn_streaming(
-        self,
+    @staticmethod
+    def _start_stream_readers(
         proc: subprocess.Popen[str],
-    ) -> tuple[int, str, str, bool, str | None]:
-        """Read NDJSON ``stdout`` incrementally while draining ``stderr`` to enforce budget caps safely."""
+    ) -> tuple[queue.Queue[str | None], list[str], threading.Thread, threading.Thread]:
         stdout_q: queue.Queue[str | None] = queue.Queue()
         stderr_chunks: list[str] = []
 
@@ -416,7 +424,45 @@ class AgyAgent:
         t_err = threading.Thread(target=_read_stderr, daemon=True)
         t_out.start()
         t_err.start()
+        return stdout_q, stderr_chunks, t_out, t_err
 
+    def _check_budget_cap(self, steps_count: int, input_tokens_total: int) -> str | None:
+        if self.max_steps > 0 and steps_count >= self.max_steps:
+            return f"budget_cap: steps={steps_count}/{self.max_steps}"
+        if self.max_input_tokens > 0 and input_tokens_total >= self.max_input_tokens:
+            return f"budget_cap: input_tokens={input_tokens_total}/{self.max_input_tokens}"
+        return None
+
+    @staticmethod
+    def _finalize_streaming_proc(
+        proc: subprocess.Popen[str],
+        stdout_q: queue.Queue[str | None],
+        t_out: threading.Thread,
+        t_err: threading.Thread,
+        raw_lines: list[str],
+    ) -> int:
+        if proc.poll() is None:
+            try:
+                proc.wait(timeout=5.0)
+            except subprocess.TimeoutExpired:
+                _terminate_proc(proc)
+        t_out.join(timeout=2.0)
+        t_err.join(timeout=2.0)
+        while True:
+            try:
+                extra = stdout_q.get_nowait()
+            except queue.Empty:
+                break
+            if extra is not None:
+                raw_lines.append(extra)
+        return proc.returncode if proc.returncode is not None else -1
+
+    def _spawn_streaming(
+        self,
+        proc: subprocess.Popen[str],
+    ) -> tuple[int, str, str, bool, str | None]:
+        """Read NDJSON ``stdout`` incrementally while draining ``stderr`` to enforce budget caps safely."""
+        stdout_q, stderr_chunks, t_out, t_err = self._start_stream_readers(proc)
         raw_lines: list[str] = []
         seen_step_indices: set[int] = set()
         steps_count = 0
@@ -450,30 +496,13 @@ class AgyAgent:
             d_steps, d_in = _extract_step_progress(item, seen_step_indices)
             steps_count += d_steps
             input_tokens_total += d_in
-            if self.max_steps > 0 and steps_count >= self.max_steps:
-                budget_reason = f"budget_cap: steps={steps_count}/{self.max_steps}"
-                _terminate_proc(proc)
-                break
-            if self.max_input_tokens > 0 and input_tokens_total >= self.max_input_tokens:
-                budget_reason = f"budget_cap: input_tokens={input_tokens_total}/{self.max_input_tokens}"
+            cap_hit = self._check_budget_cap(steps_count, input_tokens_total)
+            if cap_hit is not None:
+                budget_reason = cap_hit
                 _terminate_proc(proc)
                 break
 
-        if proc.poll() is None:
-            try:
-                proc.wait(timeout=5.0)
-            except subprocess.TimeoutExpired:
-                _terminate_proc(proc)
-        t_out.join(timeout=2.0)
-        t_err.join(timeout=2.0)
-        while True:
-            try:
-                extra = stdout_q.get_nowait()
-            except queue.Empty:
-                break
-            if extra is not None:
-                raw_lines.append(extra)
-        rc = proc.returncode if proc.returncode is not None else -1
+        rc = self._finalize_streaming_proc(proc, stdout_q, t_out, t_err, raw_lines)
         return rc, "".join(raw_lines), "".join(stderr_chunks), timed_out, budget_reason
 
     def _spawn(
@@ -513,6 +542,52 @@ class AgyAgent:
         finally:
             unregister_proc(proc)
 
+    @staticmethod
+    def _snapshot_program_bytes(node_dir: Path, normalized_stage: str) -> bytes | None:
+        if normalized_stage == "learning":
+            return None
+        program_path = node_dir / "artifact" / "program.py"
+        if not program_path.is_file():
+            return None
+        try:
+            return program_path.read_bytes()
+        except OSError:
+            return None
+
+    @staticmethod
+    def _salvage_or_fail(
+        node_dir: Path,
+        normalized_stage: str,
+        pre_program_bytes: bytes | None,
+        reason: str,
+    ) -> AgentResult:
+        if normalized_stage != "learning" and _try_salvage_edited_candidate(node_dir, pre_program_bytes, reason):
+            return AgentResult(status="ok", message=f"agy {reason} (salvaged edited candidate)")
+        return AgentResult(status="failed", message=f"agy {reason}")
+
+    @staticmethod
+    def _classify_process_error(
+        returncode: int,
+        stderr: str,
+        error_text: str,
+        final_text: str,
+        raw_out: str,
+    ) -> AgentResult | None:
+        if returncode != 0:
+            tail = (error_text or stderr or final_text)[:500]
+            if _is_quota_or_auth_error(returncode, stderr, error_text, raw_out):
+                return AgentResult(
+                    status="failed",
+                    message=f"agy quota/auth error (exit {returncode}, no retry): {tail}",
+                )
+            return AgentResult(status="failed", message=f"agy exit {returncode}: {tail}")
+        if error_text and _is_quota_or_auth_error(0, "", error_text, raw_out):
+            return AgentResult(
+                status="failed",
+                message=f"agy quota/auth error (stream, no retry): {error_text[:500]}",
+            )
+        return None
+
     def run(
         self,
         *,
@@ -538,22 +613,14 @@ class AgyAgent:
             )
 
         normalized_stage = (stage or "explore").strip().lower()
-        pre_program_bytes: bytes | None = None
-        if normalized_stage != "learning":
-            program_path = node_dir / "artifact" / "program.py"
-            if program_path.is_file():
-                try:
-                    pre_program_bytes = program_path.read_bytes()
-                except OSError:
-                    pre_program_bytes = None
-
-        cwd = run_cwd or workspace
+        pre_program_bytes = self._snapshot_program_bytes(node_dir, normalized_stage)
         cmd = self._build_command(bin_path, prompt, stage=stage, prompt_file=prompt_file)
         redacted_cmd = _redact_command(cmd)
-        env = self._build_env()
 
         try:
-            returncode, raw_out, stderr, timed_out, budget_reason = self._spawn(cmd, env, cwd)
+            returncode, raw_out, stderr, timed_out, budget_reason = self._spawn(
+                cmd, self._build_env(), run_cwd or workspace
+            )
         except OSError as exc:
             save_run_logs(log_dir, stdout="", stderr=str(exc), command=redacted_cmd)
             return AgentResult(status="failed", message=f"failed to launch agy: {exc}")
@@ -565,36 +632,15 @@ class AgyAgent:
 
         if budget_reason == "interrupted":
             return AgentResult(status="failed", message="interrupted")
-
         if budget_reason is not None:
-            if normalized_stage != "learning" and _try_salvage_edited_candidate(
-                node_dir, pre_program_bytes, budget_reason
-            ):
-                return AgentResult(status="ok", message=f"agy {budget_reason} (salvaged edited candidate)")
-            return AgentResult(status="failed", message=f"agy {budget_reason}")
-
-        print_timeout = _is_print_timeout(returncode, stderr, error_text, raw_out)
-        if timed_out or print_timeout:
+            return self._salvage_or_fail(node_dir, normalized_stage, pre_program_bytes, budget_reason)
+        if timed_out or _is_print_timeout(returncode, stderr, error_text, raw_out):
             reason = f"timeout after {self.timeout_sec}s" if timed_out else f"print_timeout (exit {returncode})"
-            if normalized_stage != "learning" and _try_salvage_edited_candidate(node_dir, pre_program_bytes, reason):
-                return AgentResult(status="ok", message=f"agy {reason} (salvaged edited candidate)")
-            return AgentResult(status="failed", message=f"agy {reason}")
+            return self._salvage_or_fail(node_dir, normalized_stage, pre_program_bytes, reason)
 
-        if returncode != 0:
-            tail = (error_text or stderr or final_text)[:500]
-            if _is_quota_or_auth_error(returncode, stderr, error_text, raw_out):
-                return AgentResult(
-                    status="failed",
-                    message=f"agy quota/auth error (exit {returncode}, no retry): {tail}",
-                )
-            return AgentResult(status="failed", message=f"agy exit {returncode}: {tail}")
-
-        if error_text and _is_quota_or_auth_error(0, "", error_text, raw_out):
-            return AgentResult(
-                status="failed",
-                message=f"agy quota/auth error (stream, no retry): {error_text[:500]}",
-            )
-
+        err_result = self._classify_process_error(returncode, stderr, error_text, final_text, raw_out)
+        if err_result is not None:
+            return err_result
         return AgentResult(status="ok", message="agy finished")
 
 

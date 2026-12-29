@@ -66,7 +66,7 @@ def _malmuth_harville_icm(stacks: Sequence[float], payouts: Sequence[float]) -> 
     if zeros:
         terminal_prize = sum(prizes[len(active) :]) / zeros
         for i, stack in enumerate(stacks):
-            if stack == 0.0:
+            if stack <= 0.0:
                 ev[i] = terminal_prize
 
     states = {0: 1.0}
@@ -103,6 +103,52 @@ def _forced_posts(
     return posts
 
 
+def _pot_branches(
+    stacks: tuple[float, ...],
+    sb_seat: int,
+    bb_seat: int,
+    sb: float,
+    bb: float,
+    ante: float,
+    p_pot: float,
+) -> list[tuple[float, tuple[float, ...]]]:
+    if p_pot <= 0.0:
+        return []
+    posts = _forced_posts(stacks, sb_seat, bb_seat, sb, bb, ante)
+    pot = sum(posts)
+    if pot <= 0.0:
+        return [(p_pot, stacks)]
+    branches: list[tuple[float, tuple[float, ...]]] = []
+    for winner, contrib in enumerate(posts):
+        if contrib <= 0.0:
+            continue
+        nxt = [s - c for s, c in zip(stacks, posts, strict=True)]
+        nxt[winner] += pot
+        branches.append((p_pot * (contrib / pot), tuple(nxt)))
+    return branches
+
+
+def _clash_branches(
+    stacks: tuple[float, ...],
+    seat_a: int,
+    seat_b: int,
+    cap: float,
+    prob: float,
+) -> list[tuple[float, tuple[float, ...]]]:
+    if prob <= 0.0:
+        return []
+    eff = min(stacks[seat_a], stacks[seat_b], cap)
+    if eff <= 0.0:
+        return [(prob, stacks)]
+    win_a = list(stacks)
+    win_a[seat_a] += eff
+    win_a[seat_b] -= eff
+    win_b = list(stacks)
+    win_b[seat_a] -= eff
+    win_b[seat_b] += eff
+    return [(0.5 * prob, tuple(win_a)), (0.5 * prob, tuple(win_b))]
+
+
 def _transition_branches(
     stacks: tuple[float, ...],
     active: list[int],
@@ -119,50 +165,10 @@ def _transition_branches(
         btn_seat, sb_seat, bb_seat = active[0], active[1], active[2]
         opener = btn_seat
 
-    branches: list[tuple[float, tuple[float, ...]]] = []
     p_pot = max(0.0, 1.0 - p_bvb_clash - p_bb_defend)
-
-    if p_pot > 0.0:
-        posts = _forced_posts(stacks, sb_seat, bb_seat, sb, bb, ante)
-        pot = sum(posts)
-        if pot > 0.0:
-            for winner, contrib in enumerate(posts):
-                if contrib <= 0.0:
-                    continue
-                nxt = [s - c for s, c in zip(stacks, posts, strict=True)]
-                nxt[winner] += pot
-                branches.append((p_pot * (contrib / pot), tuple(nxt)))
-        else:
-            branches.append((p_pot, stacks))
-
-    if p_bvb_clash > 0.0:
-        eff_bvb = min(stacks[sb_seat], stacks[bb_seat], max(sb + bb, 2.5 * bb))
-        if eff_bvb > 0.0:
-            win_sb = list(stacks)
-            win_sb[sb_seat] += eff_bvb
-            win_sb[bb_seat] -= eff_bvb
-            win_bb = list(stacks)
-            win_bb[sb_seat] -= eff_bvb
-            win_bb[bb_seat] += eff_bvb
-            branches.append((0.5 * p_bvb_clash, tuple(win_sb)))
-            branches.append((0.5 * p_bvb_clash, tuple(win_bb)))
-        else:
-            branches.append((p_bvb_clash, stacks))
-
-    if p_bb_defend > 0.0:
-        eff_def = min(stacks[opener], stacks[bb_seat], max(bb, 3.0 * bb))
-        if eff_def > 0.0:
-            win_op = list(stacks)
-            win_op[opener] += eff_def
-            win_op[bb_seat] -= eff_def
-            win_bb = list(stacks)
-            win_bb[opener] -= eff_def
-            win_bb[bb_seat] += eff_def
-            branches.append((0.5 * p_bb_defend, tuple(win_op)))
-            branches.append((0.5 * p_bb_defend, tuple(win_bb)))
-        else:
-            branches.append((p_bb_defend, stacks))
-
+    branches = _pot_branches(stacks, sb_seat, bb_seat, sb, bb, ante, p_pot)
+    branches.extend(_clash_branches(stacks, sb_seat, bb_seat, max(sb + bb, 2.5 * bb), p_bvb_clash))
+    branches.extend(_clash_branches(stacks, opener, bb_seat, max(bb, 3.0 * bb), p_bb_defend))
     return branches
 
 
@@ -184,7 +190,7 @@ def _fgs_recursive(
         return cached
 
     n = len(stacks)
-    if depth == 0 or (sb == 0.0 and bb == 0.0 and ante == 0.0):
+    if depth == 0 or (sb <= 0.0 and bb <= 0.0 and ante <= 0.0):
         result = _malmuth_harville_icm(stacks, payouts)
         memo[key] = result
         return result

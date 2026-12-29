@@ -1,7 +1,5 @@
 -- NEXUS-OMNIKERNEL v1.1-EVOLVED | SQLite 3.45+ (WAL, Pre-Filtered BLOB Vectors, Bi-Temporal)
-PRAGMA journal_mode = WAL;
-PRAGMA foreign_keys = ON;
-PRAGMA busy_timeout = 5000;
+-- PRAGMAs de conexao/banco (journal_mode=WAL, foreign_keys=ON, busy_timeout) sao aplicados em control_plane/storage.py.
 
 -- 1. BUCKETS & OPERATIONAL PROFILE (Aligned to the 7 ICM domains + FinOps + Pareto)
 CREATE TABLE IF NOT EXISTS buckets (
@@ -17,7 +15,7 @@ CREATE TABLE IF NOT EXISTS buckets (
 
 -- 2. M_addr: BI-TEMPORAL CANONICAL REGISTRY (Lookup O(1) + Immutable History + Z3 Gate)
 CREATE TABLE IF NOT EXISTS canonical_registry (
-    record_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    record_id           INTEGER PRIMARY KEY,
     serial_uri          TEXT NOT NULL,
     bucket_id           TEXT NOT NULL REFERENCES buckets(bucket_id),
     artifact_kind       TEXT NOT NULL
@@ -40,7 +38,7 @@ CREATE INDEX IF NOT EXISTS idx_registry_bucket_active
 
 -- 3. M_sem: PRE-FILTERED PARTITIONED SEMANTIC INDEX + SPACE ANCHORS + TTL
 CREATE TABLE IF NOT EXISTS semantic_chunks (
-    chunk_id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    chunk_id            INTEGER PRIMARY KEY,
     bucket_id           TEXT NOT NULL REFERENCES buckets(bucket_id),
     record_id           INTEGER REFERENCES canonical_registry(record_id),
     anchor_polarity     TEXT NOT NULL DEFAULT 'none'
@@ -93,7 +91,7 @@ CREATE TABLE IF NOT EXISTS workflow_runs (
 );
 
 CREATE TABLE IF NOT EXISTS node_checkpoints (
-    checkpoint_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    checkpoint_id       INTEGER PRIMARY KEY,
     idempotency_key     TEXT NOT NULL UNIQUE,
     run_id              TEXT NOT NULL REFERENCES workflow_runs(run_id),
     node_id             TEXT NOT NULL,
@@ -127,7 +125,7 @@ CREATE INDEX IF NOT EXISTS idx_ckpt_run_node ON node_checkpoints(run_id, node_id
 
 -- 6. M_replay: PRIORITIZED EXPERIENCE REPLAY BUFFER (n-Step + Human Feedback)
 CREATE TABLE IF NOT EXISTS replay_buffer (
-    episode_id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    episode_id          INTEGER PRIMARY KEY,
     run_id              TEXT NOT NULL REFERENCES workflow_runs(run_id),
     bucket_id           TEXT NOT NULL REFERENCES buckets(bucket_id),
     node_id             TEXT NOT NULL,
@@ -165,7 +163,7 @@ CREATE TABLE IF NOT EXISTS map_elites_archive (
 );
 
 CREATE TABLE IF NOT EXISTS gepa_reflections (
-    reflection_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    reflection_id        INTEGER PRIMARY KEY,
     bucket_id            TEXT NOT NULL REFERENCES buckets(bucket_id),
     source_episode_ids   TEXT NOT NULL,
     root_cause_rule      TEXT NOT NULL,

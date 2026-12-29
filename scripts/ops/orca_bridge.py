@@ -1568,20 +1568,63 @@ def _wait_and_read_chat(
     return wait_result, reply_text, parsed_response, validation_errors
 
 
-def chat_send_to_bot(
+def _build_chat_send_args(session_id: str, body: str, req: DispatchRequest) -> list[str]:
+    send_args = ["agent", "send", session_id, body]
+    if req.steer_now:
+        send_args.append("--now")
+    # A3 (resend idempotente): todo retry/resend de chat-send reusa --retry-request com o
+    # send_request_id ORIGINAL do hop (nunca gera request_id novo para o mesmo hop).
+    if req.retry_request_id:
+        send_args.extend(["--retry-request", req.retry_request_id])
+    send_args.append("--json")
+    return send_args
+
+
+def _wait_and_record_chat_reply(
+    resolved_sid: str,
+    send_request_id: Any,
+    envelope: dict[str, Any],
+    recipient: str,
+    tier: str,
+    req: DispatchRequest,
+    t0: float,
+) -> tuple[dict[str, Any] | None, str | None, dict[str, Any] | None, list[str]]:
+    if not (req.wait_seconds > 0 and send_request_id):
+        return None, None, None, []
+    wait_result, reply_text, parsed_response, validation_errors = _wait_and_read_chat(
+        resolved_sid,
+        str(send_request_id),
+        envelope["request_id"],
+        int(req.wait_seconds),
+        read_limit=5,
+    )
+    if reply_text is not None:
+        # Hop medido no fecho, como no dispatch_to_bot; sem reply, o selo fica
+        # para o rl-record posterior derivar o actual_s do despacho.
+        _lavrar_rl_do_despacho(
+            recipient=recipient,
+            request_id=envelope["request_id"],
+            tier=tier,
+            origin_conductor=req.origin_conductor,
+            eta_s=req.eta_s,
+            actual_s=round(time.monotonic() - t0, 2),
+            parsed_response=parsed_response,
+            validation_errors=validation_errors,
+        )
+    return wait_result, reply_text, parsed_response, validation_errors
+
+
+def _prepare_chat_send_envelope(
     recipient: str,
     tier: str,
     subject: str,
     task: str,
-    request: DispatchRequest | None = None,
-) -> dict[str, Any]:
-    """Envia despacho estruturado diretamente para o chat do bot (zero-PTY, `orca agent send/wait/read`)."""
-    req = request or DispatchRequest()
+    req: DispatchRequest,
+) -> tuple[Path, str, dict[str, Any], dict[str, Any]]:
     # Mesma recusa antecipada do dispatch_to_bot: eta invalido nao pode chegar ao selo.
     erro_eta = _eta_invalido(req.eta_s)
     if erro_eta:
         raise ValueError(erro_eta)
-    t0 = time.monotonic()
     wt_resolved = Path(req.worktree_path or REPO_ROOT).resolve()
     resolved_owner = req.write_owner or f"{req.origin_conductor}:{recipient}"
     envelope = build_dispatch_envelope(
@@ -1608,6 +1651,54 @@ def chat_send_to_bot(
     )
     if not lock["allowed"]:
         raise RuntimeError(lock["reason"])
+    return wt_resolved, resolved_owner, envelope, lock
+
+
+def _dispatch_and_wait_chat(
+    resolved_sid: str,
+    body: str,
+    envelope: dict[str, Any],
+    recipient: str,
+    tier: str,
+    req: DispatchRequest,
+    t0: float,
+    wt_resolved: Path,
+    resolved_owner: str,
+    lease_acquired: bool,
+) -> tuple[Any, dict[str, Any] | None, str | None, dict[str, Any] | None, list[str]]:
+    send_args = _build_chat_send_args(resolved_sid, body, req)
+    try:
+        send_res = _run_orca(send_args)
+        send_result = send_res.get("result", {})
+        send_request_id = send_result.get("requestId") or send_res.get("id")
+        wait_result, reply_text, parsed_response, validation_errors = _wait_and_record_chat_reply(
+            resolved_sid,
+            send_request_id,
+            envelope,
+            recipient,
+            tier,
+            req,
+            t0,
+        )
+    except Exception:
+        # Falha de transporte/espera nao pode deixar a worktree bloqueada ate o TTL.
+        if lease_acquired:
+            _release_dispatch_lease(wt_resolved, resolved_owner, envelope["request_id"], req.leases_path)
+        raise
+    return send_request_id, wait_result, reply_text, parsed_response, validation_errors
+
+
+def chat_send_to_bot(
+    recipient: str,
+    tier: str,
+    subject: str,
+    task: str,
+    request: DispatchRequest | None = None,
+) -> dict[str, Any]:
+    """Envia despacho estruturado diretamente para o chat do bot (zero-PTY, `orca agent send/wait/read`)."""
+    req = request or DispatchRequest()
+    t0 = time.monotonic()
+    wt_resolved, resolved_owner, envelope, lock = _prepare_chat_send_envelope(recipient, tier, subject, task, req)
 
     resolved_sid = req.session_id or resolve_bot_session_id(recipient)
     body = render_dispatch_body(envelope, reply_mode="chat")
@@ -1621,64 +1712,32 @@ def chat_send_to_bot(
             "lease_check": lock,
             "body": body,
         }
-    lease_acquired = False
-    if not envelope["read_only"]:
+    lease_acquired = not envelope["read_only"]
+    if lease_acquired:
         acquire_worktree_lease(
             wt_resolved,
             resolved_owner,
             request_id=envelope["request_id"],
             leases_path=req.leases_path,
         )
-        lease_acquired = True
 
     # Selo de telemetria como no dispatch_to_bot: sem ele o fechamento manual
     # so tinha `stamp_unavailable` e o actual_s nunca era medido neste caminho.
     with contextlib.suppress(OSError):
         orca_rl.register_dispatch_stamp(envelope["request_id"], eta_s=req.eta_s)
 
-    send_args = ["agent", "send", resolved_sid, body]
-    if req.steer_now:
-        send_args.append("--now")
-    # A3 (resend idempotente): todo retry/resend de chat-send reusa --retry-request com o
-    # send_request_id ORIGINAL do hop (nunca gera request_id novo para o mesmo hop).
-    if req.retry_request_id:
-        send_args.extend(["--retry-request", req.retry_request_id])
-    send_args.append("--json")
-    try:
-        send_res = _run_orca(send_args)
-        send_result = send_res.get("result", {})
-        send_request_id = send_result.get("requestId") or send_res.get("id")
-
-        wait_result: dict[str, Any] | None = None
-        reply_text: str | None = None
-        parsed_response: dict[str, Any] | None = None
-        validation_errors: list[str] = []
-        if req.wait_seconds > 0 and send_request_id:
-            wait_result, reply_text, parsed_response, validation_errors = _wait_and_read_chat(
-                resolved_sid,
-                str(send_request_id),
-                envelope["request_id"],
-                int(req.wait_seconds),
-                read_limit=5,
-            )
-        if reply_text is not None:
-            # Hop medido no fecho, como no dispatch_to_bot; sem reply, o selo fica
-            # para o rl-record posterior derivar o actual_s do despacho.
-            _lavrar_rl_do_despacho(
-                recipient=recipient,
-                request_id=envelope["request_id"],
-                tier=tier,
-                origin_conductor=req.origin_conductor,
-                eta_s=req.eta_s,
-                actual_s=round(time.monotonic() - t0, 2),
-                parsed_response=parsed_response,
-                validation_errors=validation_errors,
-            )
-    except Exception:
-        # Falha de transporte/espera nao pode deixar a worktree bloqueada ate o TTL.
-        if lease_acquired:
-            _release_dispatch_lease(wt_resolved, resolved_owner, envelope["request_id"], req.leases_path)
-        raise
+    send_request_id, wait_result, reply_text, parsed_response, validation_errors = _dispatch_and_wait_chat(
+        resolved_sid,
+        body,
+        envelope,
+        recipient,
+        tier,
+        req,
+        t0,
+        wt_resolved,
+        resolved_owner,
+        lease_acquired,
+    )
     if lease_acquired and req.wait_seconds > 0:
         # Fecho sincrono devolve o lease como no dispatch_to_bot; com wait=0
         # (fire-and-forget) o lease fica com quem aguarda/fechara (fanout).
@@ -1697,6 +1756,94 @@ def chat_send_to_bot(
     }
 
 
+def _dispatch_chat_fanout_item(
+    item: dict[str, Any],
+    leases_path: Path,
+) -> tuple[dict[str, Any], float, dict[str, Any]]:
+    t_start = time.monotonic()
+    sent = chat_send_to_bot(
+        item["recipient"],
+        item["tier"],
+        item["subject"],
+        item["task"],
+        DispatchRequest(
+            origin_conductor=item.get("origin_conductor", "antigravity"),
+            hop_count=int(item.get("hop_count", 0)),
+            max_hops=item.get("max_hops"),
+            worktree_path=item.get("worktree_path"),
+            write_owner=item.get("write_owner"),
+            wait_seconds=0,
+            steer_now=bool(item.get("steer_now", False)),
+            tier0_window=item.get("tier0_window", "active-session"),
+            constraints=item.get("constraints"),
+            session_id=item.get("session_id"),
+            leases_path=leases_path,
+            eta_s=item.get("eta_s"),
+        ),
+    )
+    return item, t_start, sent
+
+
+def _collect_chat_fanout_result(
+    item: dict[str, Any],
+    t_start: float,
+    sent: dict[str, Any],
+    deadline: float,
+    wait_seconds: int,
+    leases_path: Path,
+) -> dict[str, Any]:
+    sid = sent["session_id"]
+    send_req_id = sent.get("send_request_id")
+    req_id = sent["request_id"]
+    wait_result: dict[str, Any] | None = None
+    reply_text: str | None = None
+    parsed_response: dict[str, Any] | None = None
+    validation_errors: list[str] = []
+    if wait_seconds > 0 and send_req_id:
+        rem = max(1, int(deadline - time.monotonic()))
+        wait_result, reply_text, parsed_response, validation_errors = _wait_and_read_chat(
+            sid,
+            str(send_req_id),
+            req_id,
+            rem,
+            read_limit=6,
+        )
+    if reply_text is not None:
+        # O fanout e o fecho deste caminho: lavra com a duracao ja medida
+        # do envio, em vez de deixar o hop para uma lavra manual sem selo.
+        _lavrar_rl_do_despacho(
+            recipient=item["recipient"],
+            request_id=req_id,
+            tier=item["tier"],
+            origin_conductor=item.get("origin_conductor", "antigravity"),
+            eta_s=item.get("eta_s"),
+            actual_s=round(time.monotonic() - t_start, 2),
+            parsed_response=parsed_response,
+            validation_errors=validation_errors,
+        )
+    # O chat_send com wait=0 deixou o lease com o fanout; o fecho aqui
+    # o devolve (no-op seguro quando o hop nao adquiriu lease).
+    _release_dispatch_lease(
+        Path(item.get("worktree_path") or REPO_ROOT),
+        item.get("write_owner") or f"{item.get('origin_conductor', 'antigravity')}:{item['recipient']}",
+        req_id,
+        leases_path,
+    )
+    return {
+        "ok": bool(send_req_id) and (reply_text is not None) and not validation_errors,
+        "recipient": item["recipient"],
+        "tier": item["tier"],
+        "request_id": req_id,
+        "send_request_id": send_req_id,
+        "session_id": sid,
+        "wait_result": wait_result,
+        "reply_text": reply_text,
+        "parsed_response": parsed_response,
+        "validation_errors": validation_errors,
+        "elapsed_s": round(time.monotonic() - t_start, 2),
+    }
+
+
 def chat_fanout(
     dispatches: list[dict[str, Any]],
     *,
@@ -1710,85 +1857,12 @@ def chat_fanout(
     results: list[dict[str, Any]] = []
     for offset in range(0, len(dispatches), max_parallel):
         batch = dispatches[offset : offset + max_parallel]
-        in_flight: list[tuple[dict[str, Any], float, dict[str, Any]]] = []
-        for item in batch:
-            t_start = time.monotonic()
-            sent = chat_send_to_bot(
-                item["recipient"],
-                item["tier"],
-                item["subject"],
-                item["task"],
-                DispatchRequest(
-                    origin_conductor=item.get("origin_conductor", "antigravity"),
-                    hop_count=int(item.get("hop_count", 0)),
-                    max_hops=item.get("max_hops"),
-                    worktree_path=item.get("worktree_path"),
-                    write_owner=item.get("write_owner"),
-                    wait_seconds=0,
-                    steer_now=bool(item.get("steer_now", False)),
-                    tier0_window=item.get("tier0_window", "active-session"),
-                    constraints=item.get("constraints"),
-                    session_id=item.get("session_id"),
-                    leases_path=leases_path,
-                    eta_s=item.get("eta_s"),
-                ),
-            )
-            in_flight.append((item, t_start, sent))
-
+        in_flight = [_dispatch_chat_fanout_item(item, leases_path) for item in batch]
         deadline = time.monotonic() + wait_seconds
-        for item, t_start, sent in in_flight:
-            sid = sent["session_id"]
-            send_req_id = sent.get("send_request_id")
-            req_id = sent["request_id"]
-            wait_result: dict[str, Any] | None = None
-            reply_text: str | None = None
-            parsed_response: dict[str, Any] | None = None
-            validation_errors: list[str] = []
-            if wait_seconds > 0 and send_req_id:
-                rem = max(1, int(deadline - time.monotonic()))
-                wait_result, reply_text, parsed_response, validation_errors = _wait_and_read_chat(
-                    sid,
-                    str(send_req_id),
-                    req_id,
-                    rem,
-                    read_limit=6,
-                )
-            if reply_text is not None:
-                # O fanout e o fecho deste caminho: lavra com a duracao ja medida
-                # do envio, em vez de deixar o hop para uma lavra manual sem selo.
-                _lavrar_rl_do_despacho(
-                    recipient=item["recipient"],
-                    request_id=req_id,
-                    tier=item["tier"],
-                    origin_conductor=item.get("origin_conductor", "antigravity"),
-                    eta_s=item.get("eta_s"),
-                    actual_s=round(time.monotonic() - t_start, 2),
-                    parsed_response=parsed_response,
-                    validation_errors=validation_errors,
-                )
-            # O chat_send com wait=0 deixou o lease com o fanout; o fecho aqui
-            # o devolve (no-op seguro quando o hop nao adquiriu lease).
-            _release_dispatch_lease(
-                Path(item.get("worktree_path") or REPO_ROOT),
-                item.get("write_owner") or f"{item.get('origin_conductor', 'antigravity')}:{item['recipient']}",
-                req_id,
-                leases_path,
-            )
-            results.append(
-                {
-                    "ok": bool(send_req_id) and (reply_text is not None) and not validation_errors,
-                    "recipient": item["recipient"],
-                    "tier": item["tier"],
-                    "request_id": req_id,
-                    "send_request_id": send_req_id,
-                    "session_id": sid,
-                    "wait_result": wait_result,
-                    "reply_text": reply_text,
-                    "parsed_response": parsed_response,
-                    "validation_errors": validation_errors,
-                    "elapsed_s": round(time.monotonic() - t_start, 2),
-                }
-            )
+        results.extend(
+            _collect_chat_fanout_result(item, t_start, sent, deadline, wait_seconds, leases_path)
+            for item, t_start, sent in in_flight
+        )
     return results
 
 

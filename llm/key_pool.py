@@ -414,11 +414,11 @@ class _KeyHealthOverlay:
     def _parse_health_overrides(raw: dict[str, Any]) -> tuple[frozenset[str], frozenset[str], dict[str, float]]:
         ov_raw = raw.get("overrides")
         ov: dict[str, Any] = ov_raw if isinstance(ov_raw, dict) else {}
-        promoted = frozenset(str(x) for x in (ov.get("promoted") or ()) if isinstance(x, str))
-        demoted = frozenset(str(x) for x in (ov.get("demoted") or ()) if isinstance(x, str))
+        promoted = frozenset(x for x in (ov.get("promoted") or ()) if isinstance(x, str))
+        demoted = frozenset(x for x in (ov.get("demoted") or ()) if isinstance(x, str))
         q_raw = ov.get("quarantine")
         raw_q: dict[str, Any] = q_raw if isinstance(q_raw, dict) else {}
-        quarantine = {str(k): float(v) for k, v in raw_q.items() if isinstance(v, (int, float))}
+        quarantine = {k: float(v) for k, v in raw_q.items() if isinstance(v, (int, float))}
         return promoted, demoted, quarantine
 
     @staticmethod
@@ -445,7 +445,7 @@ class _KeyHealthOverlay:
                 continue
             err = str(entry.get("lastError") or "").lower()
             if any(marker in err for marker in _KEY_HEALTH_REVOKED_MARKERS):
-                revoked_fps.add(str(fp))
+                revoked_fps.add(fp)
         return frozenset(revoked_fps)
 
     def snapshot(self) -> _KeyHealthSnapshot:
