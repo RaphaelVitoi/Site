@@ -1,0 +1,268 @@
+{
+  "schema": "pmev-sprint1-colab-benchmark/v1",
+  "generated_at_utc": "2026-12-30T11:25:12.381661+00:00",
+  "repo_head": "f8b16ab",
+  "gpu": "NVIDIA L4",
+  "vram_gb": 22.49,
+  "seed": 20261213,
+  "bootstrap_resamples": 2000,
+  "source_benchmark_sha256": "61c4c7340a22e45325af9244051bec7efde74baeedbc4c6dc4daee45f1bf3e5d",
+  "arm1_results": [
+    {
+      "method": "Baseline_Uniforme_1_r",
+      "n_cases": 48,
+      "valid_prob_rate": 1.0,
+      "simplex_pass_rate": 1.0,
+      "brier_multiclass": {
+        "mean": 0.69272,
+        "ci_lo": 0.65278,
+        "ci_hi": 0.7339,
+        "n": 48
+      },
+      "log_loss": {
+        "mean": 1.31528,
+        "ci_lo": 1.16409,
+        "ci_hi": 1.46821,
+        "n": 48
+      },
+      "brier_itm": {
+        "mean": 0.18298,
+        "ci_lo": 0.14248,
+        "ci_hi": 0.22429,
+        "n": 48
+      },
+      "prize_mse_dollars": {
+        "mean": 60.21219,
+        "ci_lo": 23.67784,
+        "ci_hi": 110.72659,
+        "n": 48
+      },
+      "median_latency_ms": 0.0
+    },
+    {
+      "method": "Baseline_ChipEV",
+      "n_cases": 48,
+      "valid_prob_rate": 0.0,
+      "simplex_pass_rate": 0.0,
+      "brier_multiclass": {
+        "mean": null,
+        "ci_lo": null,
+        "ci_hi": null,
+        "n": 0
+      },
+      "log_loss": {
+        "mean": null,
+        "ci_lo": null,
+        "ci_hi": null,
+        "n": 0
+      },
+      "brier_itm": {
+        "mean": null,
+        "ci_lo": null,
+        "ci_hi": null,
+        "n": 0
+      },
+      "prize_mse_dollars": {
+        "mean": 46.82296,
+        "ci_lo": 20.35043,
+        "ci_hi": 84.21579,
+        "n": 48
+      },
+      "median_latency_ms": 0.0
+    },
+    {
+      "method": "Oracle_ICM_Malmuth_Harville",
+      "n_cases": 48,
+      "valid_prob_rate": 1.0,
+      "simplex_pass_rate": 1.0,
+      "brier_multiclass": {
+        "mean": 0.68501,
+        "ci_lo": 0.61193,
+        "ci_hi": 0.75256,
+        "n": 48
+      },
+      "log_loss": {
+        "mean": 1.26849,
+        "ci_lo": 1.10764,
+        "ci_hi": 1.43576,
+        "n": 48
+      },
+      "brier_itm": {
+        "mean": 0.1723,
+        "ci_lo": 0.12273,
+        "ci_hi": 0.2217,
+        "n": 48
+      },
+      "prize_mse_dollars": {
+        "mean": 46.73709,
+        "ci_lo": 19.78213,
+        "ci_hi": 81.9085,
+        "n": 48
+      },
+      "median_latency_ms": 0.0
+    },
+    {
+      "method": "Oracle_FGS_depth1_n_le_4",
+      "n_cases": 48,
+      "valid_prob_rate": 0.0,
+      "simplex_pass_rate": 0.0,
+      "brier_multiclass": {
+        "mean": null,
+        "ci_lo": null,
+        "ci_hi": null,
+        "n": 0
+      },
+      "log_loss": {
+        "mean": null,
+        "ci_lo": null,
+        "ci_hi": null,
+        "n": 0
+      },
+      "brier_itm": {
+        "mean": null,
+        "ci_lo": null,
+        "ci_hi": null,
+        "n": 0
+      },
+      "prize_mse_dollars": {
+        "mean": 12.07455,
+        "ci_lo": 7.38846,
+        "ci_hi": 17.25898,
+        "n": 30
+      },
+      "median_latency_ms": 0.0
+    },
+    {
+      "method": "LLM_qwen25_14b_awq",
+      "n_cases": 48,
+      "valid_prob_rate": 1.0,
+      "simplex_pass_rate": 0.7917,
+      "brier_multiclass": {
+        "mean": 0.69535,
+        "ci_lo": 0.60196,
+        "ci_hi": 0.7928,
+        "n": 48
+      },
+      "log_loss": {
+        "mean": 1.76421,
+        "ci_lo": 1.15752,
+        "ci_hi": 2.63097,
+        "n": 48
+      },
+      "brier_itm": {
+        "mean": 0.20155,
+        "ci_lo": 0.11875,
+        "ci_hi": 0.29526,
+        "n": 48
+      },
+      "prize_mse_dollars": {
+        "mean": 110.93356,
+        "ci_lo": 55.12618,
+        "ci_hi": 178.31499,
+        "n": 48
+      },
+      "median_latency_ms": 2975.58
+    },
+    {
+      "method": "LLM_qwen25_7b_awq",
+      "n_cases": 48,
+      "valid_prob_rate": 1.0,
+      "simplex_pass_rate": 0.9167,
+      "brier_multiclass": {
+        "mean": 0.76305,
+        "ci_lo": 0.64226,
+        "ci_hi": 0.89216,
+        "n": 48
+      },
+      "log_loss": {
+        "mean": 2.07955,
+        "ci_lo": 1.30619,
+        "ci_hi": 3.06781,
+        "n": 48
+      },
+      "brier_itm": {
+        "mean": 0.22229,
+        "ci_lo": 0.14107,
+        "ci_hi": 0.30993,
+        "n": 48
+      },
+      "prize_mse_dollars": {
+        "mean": 243.64664,
+        "ci_lo": 81.25861,
+        "ci_hi": 444.29197,
+        "n": 48
+      },
+      "median_latency_ms": 1604.6
+    }
+  ],
+  "arm2_results": [
+    {
+      "model": "qwen25_14b_awq",
+      "hf_id": "Qwen/Qwen2.5-14B-Instruct-AWQ",
+      "n_scenarios": 240,
+      "json_parse_rate": 1.0,
+      "icm_ev_mae_dollars": {
+        "mean": 9.56143,
+        "ci_lo": 8.6774,
+        "ci_hi": 10.47274,
+        "n": 240
+      },
+      "icm_ev_mae_pct_pool": {
+        "mean": 0.09561,
+        "ci_lo": 0.08677,
+        "ci_hi": 0.10473,
+        "n": 240
+      },
+      "spearman_icm_ev": 0.5975,
+      "conservation_abs_err_dollars": {
+        "mean": 1.84708,
+        "ci_lo": 0.91164,
+        "ci_hi": 3.01255,
+        "n": 240
+      },
+      "bubble_factor_mae": {
+        "mean": 0.4016,
+        "ci_lo": 0.33807,
+        "ci_hi": 0.46403,
+        "n": 240
+      },
+      "risk_advantage_sign_acc": 0.4792,
+      "risk_advantage_sign_inversion_rate": 0.3833,
+      "median_latency_ms": 3083.1
+    },
+    {
+      "model": "qwen25_7b_awq",
+      "hf_id": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+      "n_scenarios": 240,
+      "json_parse_rate": 1.0,
+      "icm_ev_mae_dollars": {
+        "mean": 109.10042,
+        "ci_lo": 42.99771,
+        "ci_hi": 184.31996,
+        "n": 240
+      },
+      "icm_ev_mae_pct_pool": {
+        "mean": 1.091,
+        "ci_lo": 0.42998,
+        "ci_hi": 1.8432,
+        "n": 240
+      },
+      "spearman_icm_ev": 0.5699,
+      "conservation_abs_err_dollars": {
+        "mean": 289.36309,
+        "ci_lo": 124.47517,
+        "ci_hi": 471.64279,
+        "n": 240
+      },
+      "bubble_factor_mae": {
+        "mean": 1.18725,
+        "ci_lo": 1.01201,
+        "ci_hi": 1.36546,
+        "n": 240
+      },
+      "risk_advantage_sign_acc": 0.55,
+      "risk_advantage_sign_inversion_rate": 0.2792,
+      "median_latency_ms": 1626.8
+    }
+  ]
+}

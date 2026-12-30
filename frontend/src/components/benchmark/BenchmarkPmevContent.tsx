@@ -79,6 +79,27 @@ const COPY = {
     noEvidence: 'sem evidência',
     transcribed: 'transcrita (não reproduzível)',
     reproducible: 'reproduzível',
+    colabTitle: 'V-B. Benchmark Cego Multi-Modelo (LLMs vs. Oráculo Determinístico)',
+    colabSub:
+      'Execução verificada em hardware real com semente fixa e bootstrap de 2.000 reamostras. Rodadas futuras em escala maior (ex.: 72B-AWQ) serão empilhadas sem sobrescrever esta linha de base.',
+    colabHardwarePrefix: 'Hardware real medido',
+    colabJsonCardTitle: 'Sintaxe ≠ Conservação',
+    colabJsonCardBody:
+      'JSON válido em ambos os modelos nos 240 cenários de fronteira — mas ambos violam leis matemáticas de ICM/PMev.',
+    colab14bCardTitle: 'Qwen2.5-14B-AWQ (Braço 2)',
+    colab14bCardBody:
+      'Inverte o sinal de Risk Advantage em 38.3% dos cenários (acurácia 47.9%), MAE % Pool 9.56% e erro de conservação $1.85.',
+    colab7bCardTitle: 'Qwen2.5-7B-AWQ (Braço 2)',
+    colab7bCardBody:
+      'Colapso de conservação ($289.36) e escala (MAE % Pool 109.10%, inversão 27.9%) — prova empírica de que ICM/PMev exige solver determinístico.',
+    colabArm2Title: 'Braço 2 — 240 Cenários de Fronteira PMev / ICM / Risk Advantage',
+    colabArm1Title: 'Braço 1 — 48 Estados Reais Observados (Lugar Final Real)',
+    colabPairedTitle: 'Nota pareada obrigatória (recorte n=30, n <= 4)',
+    colabPairedPrefix: 'No mesmo subconjunto n=30 (n <= 4), Oracle_ICM =',
+    colabPairedMid: 'e Oracle_FGS_d1 =',
+    colabPairedDelta: '— Δ (FGS - ICM) =',
+    colabPairedSuffix:
+      '(IC 95% cruza zero: estatisticamente indistinguíveis). Não compare 12.0746 (n=30) diretamente contra 46.7371 (n=48).',
   },
   en: {
     localeLabel: 'Live Paper Language',
@@ -149,6 +170,27 @@ const COPY = {
     noEvidence: 'no evidence yet',
     transcribed: 'transcribed (non-reproducible)',
     reproducible: 'reproducible',
+    colabTitle: 'V-B. Blind Multi-Model Benchmark (LLMs vs. Deterministic Oracle)',
+    colabSub:
+      'Verified real-hardware run with fixed seed and 2,000 bootstrap resamples. Future larger-scale runs (e.g., 72B-AWQ) will be stacked without overwriting this baseline.',
+    colabHardwarePrefix: 'Measured hardware',
+    colabJsonCardTitle: 'Syntax ≠ Conservation',
+    colabJsonCardBody:
+      'Valid JSON from both models across all 240 frontier scenarios — yet both break core ICM/PMev mathematical invariants.',
+    colab14bCardTitle: 'Qwen2.5-14B-AWQ (Arm 2)',
+    colab14bCardBody:
+      'Inverts the Risk Advantage sign in 38.3% of scenarios (accuracy 47.9%), MAE % Pool 9.56%, and conservation error $1.85.',
+    colab7bCardTitle: 'Qwen2.5-7B-AWQ (Arm 2)',
+    colab7bCardBody:
+      'Conservation collapse ($289.36) and scale blow-up (MAE % Pool 109.10%, inversion 27.9%) — empirical proof that ICM/PMev requires a deterministic solver.',
+    colabArm2Title: 'Arm 2 — 240 PMev / ICM / Risk Advantage Frontier Scenarios',
+    colabArm1Title: 'Arm 1 — 48 Observed Real States (Actual Final Finish)',
+    colabPairedTitle: 'Mandatory paired note (n=30 subset, n <= 4)',
+    colabPairedPrefix: 'On the exact same n=30 subset (n <= 4), Oracle_ICM =',
+    colabPairedMid: 'and Oracle_FGS_d1 =',
+    colabPairedDelta: '— Δ (FGS - ICM) =',
+    colabPairedSuffix:
+      '(95% CI crosses zero: statistically indistinguishable). Do not compare 12.0746 (n=30) directly against 46.7371 (n=48).',
   },
 } as const;
 
@@ -289,6 +331,7 @@ export function BenchmarkPmevContent({
       capabilities_updated_at: data.capabilitiesUpdatedAt,
       reproducibility_seal: data.reproducibilitySeal,
       frontier_engines: data.frontierEngines,
+      colab_blind_benchmarks: data.colabBlindBenchmarks,
       filtered_sensitivity_rows: filteredRows,
       hypotheses: data.hypotheses,
     };
@@ -865,6 +908,195 @@ export function BenchmarkPmevContent({
             );
           })}
         </div>
+      </section>
+
+      {/* Section V-B: Blind Multi-Model Benchmark (Colab L4 — stacked runs) */}
+      <section aria-label={t.colabTitle} className="space-y-5">
+        <div className="border-b border-white/10 pb-3">
+          <h2 className="m-0 text-xl font-black tracking-tight text-white uppercase">{t.colabTitle}</h2>
+          <p className="text-text-muted m-0 mt-1 text-sm">{t.colabSub}</p>
+        </div>
+
+        {data.colabBlindBenchmarks.map((run) => {
+          const paired = run.pairedNLe4Note;
+          return (
+            <div key={run.runId} className="space-y-4">
+              <GlassPanel className="border-sky-400/25 p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-slate-800/90 px-3 py-1 font-mono text-[11px] font-bold text-sky-200">
+                      <i className="fa-solid fa-shield-halved text-[10px]" aria-hidden="true" />
+                      <span>
+                        {t.colabHardwarePrefix}: {run.hardwareLabel}
+                      </span>
+                    </div>
+                    <p className="text-text-muted m-0 font-mono text-xs">
+                      {run.modelsEvaluated.join(' · ')}
+                    </p>
+                  </div>
+                  <div className="text-text-dim font-mono text-[11px]">
+                    HEAD <span className="text-white">{run.repoHead}</span> · seed{' '}
+                    <span className="text-amber-200">{run.seed}</span> ·{' '}
+                    <span className="text-white">{run.bootstrapResamples.toLocaleString(locale === 'pt' ? 'pt-BR' : 'en-US')}</span>{' '}
+                    bootstrap
+                  </div>
+                </div>
+              </GlassPanel>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <GlassPanel className="border-white/10 p-4">
+                  <span className="font-mono text-[10px] font-bold text-emerald-300 uppercase">
+                    {t.colabJsonCardTitle}
+                  </span>
+                  <span className="mt-1 block font-mono text-2xl font-black text-white">100.0% JSON OK</span>
+                  <p className="text-text-muted m-0 mt-1 text-xs leading-relaxed">{t.colabJsonCardBody}</p>
+                </GlassPanel>
+
+                <GlassPanel className="border-amber-400/30 bg-amber-950/35 p-4">
+                  <span className="font-mono text-[10px] font-bold text-amber-200 uppercase">
+                    {t.colab14bCardTitle}
+                  </span>
+                  <span className="mt-1 block font-mono text-2xl font-black text-amber-100">38.3% inv. RA</span>
+                  <p className="m-0 mt-1 text-xs leading-relaxed text-amber-100/90">{t.colab14bCardBody}</p>
+                </GlassPanel>
+
+                <GlassPanel className="border-rose-400/35 bg-rose-950/45 p-4">
+                  <span className="font-mono text-[10px] font-bold text-rose-200 uppercase">
+                    {t.colab7bCardTitle}
+                  </span>
+                  <span className="mt-1 block font-mono text-2xl font-black text-rose-100">$289.36 erro</span>
+                  <p className="m-0 mt-1 text-xs leading-relaxed text-rose-100/90">{t.colab7bCardBody}</p>
+                </GlassPanel>
+              </div>
+
+              <GlassPanel className="border-white/10 p-5">
+                <h3 className="m-0 mb-3 font-mono text-xs font-black text-white uppercase">{t.colabArm2Title}</h3>
+                <div className="sota-scroll-inner overflow-x-auto">
+                  <table className="w-full border-collapse text-left font-mono text-xs">
+                    <thead>
+                      <tr className="text-text-muted border-b border-white/10 text-[10px] uppercase">
+                        <th className="py-2 pr-3">Modelo</th>
+                        <th className="py-2 pr-3">JSON OK</th>
+                        <th className="py-2 pr-3">MAE ICM $EV (IC 95%)</th>
+                        <th className="py-2 pr-3">MAE % Pool</th>
+                        <th className="py-2 pr-3">Spearman</th>
+                        <th className="py-2 pr-3">Conservação $</th>
+                        <th className="py-2 pr-3">MAE BF</th>
+                        <th className="py-2 pr-3">Acur. RA</th>
+                        <th className="py-2 pr-3">Inv. RA</th>
+                        <th className="py-2">p50 (ms)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5 text-slate-200">
+                      {run.arm2Results.map((row) => (
+                        <tr key={row.model}>
+                          <td className="py-2 pr-3 font-bold text-white">{row.model}</td>
+                          <td className="py-2 pr-3">{(row.json_parse_rate * 100).toFixed(1)}%</td>
+                          <td className="py-2 pr-3 whitespace-nowrap">
+                            {row.icm_ev_mae_dollars.mean?.toFixed(4)} [{row.icm_ev_mae_dollars.ci_lo?.toFixed(4)},{' '}
+                            {row.icm_ev_mae_dollars.ci_hi?.toFixed(4)}]
+                          </td>
+                          <td className="py-2 pr-3">{((row.icm_ev_mae_pct_pool.mean ?? 0) * 100).toFixed(2)}%</td>
+                          <td className="py-2 pr-3">{row.spearman_icm_ev.toFixed(4)}</td>
+                          <td className="py-2 pr-3 whitespace-nowrap">
+                            ${row.conservation_abs_err_dollars.mean?.toFixed(2)}
+                          </td>
+                          <td className="py-2 pr-3">{row.bubble_factor_mae.mean?.toFixed(4)}</td>
+                          <td className="py-2 pr-3">{(row.risk_advantage_sign_acc * 100).toFixed(1)}%</td>
+                          <td className="py-2 pr-3 font-bold text-amber-200">
+                            {(row.risk_advantage_sign_inversion_rate * 100).toFixed(1)}%
+                          </td>
+                          <td className="py-2">{row.median_latency_ms.toFixed(1)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </GlassPanel>
+
+              <details
+                open
+                className="rounded-2xl border border-white/10 bg-slate-950/60 p-5"
+              >
+                <summary className="flex min-h-11 cursor-pointer items-center font-mono text-xs font-black text-white uppercase">
+                  {t.colabArm1Title}
+                </summary>
+                <div className="mt-3 space-y-4">
+                  <div
+                    role="note"
+                    className="rounded-xl border border-amber-400/35 bg-amber-950/50 px-4 py-3 text-xs leading-relaxed text-amber-100"
+                  >
+                    <strong className="font-mono font-black uppercase">{t.colabPairedTitle}:</strong>{' '}
+                    {t.colabPairedPrefix}{' '}
+                    <span className="font-mono font-bold">
+                      {paired.oracleIcmMse.mean.toFixed(4)} [{paired.oracleIcmMse.ciLo.toFixed(4)},{' '}
+                      {paired.oracleIcmMse.ciHi.toFixed(4)}]
+                    </span>{' '}
+                    {t.colabPairedMid}{' '}
+                    <span className="font-mono font-bold">
+                      {paired.oracleFgsMse.mean.toFixed(4)} [{paired.oracleFgsMse.ciLo.toFixed(4)},{' '}
+                      {paired.oracleFgsMse.ciHi.toFixed(4)}]
+                    </span>{' '}
+                    {t.colabPairedDelta}{' '}
+                    <span className="font-mono font-bold">
+                      +{paired.deltaFgsMinusIcm.mean.toFixed(4)} [{paired.deltaFgsMinusIcm.ciLo.toFixed(4)}, +
+                      {paired.deltaFgsMinusIcm.ciHi.toFixed(4)}]
+                    </span>{' '}
+                    {t.colabPairedSuffix}
+                  </div>
+
+                  <div className="sota-scroll-inner overflow-x-auto">
+                    <table className="w-full border-collapse text-left font-mono text-xs">
+                      <thead>
+                        <tr className="text-text-muted border-b border-white/10 text-[10px] uppercase">
+                          <th className="py-2 pr-3">Método</th>
+                          <th className="py-2 pr-3">Prob Válida</th>
+                          <th className="py-2 pr-3">Simplex OK</th>
+                          <th className="py-2 pr-3">Brier Multi.</th>
+                          <th className="py-2 pr-3">Log-Loss</th>
+                          <th className="py-2 pr-3">Brier ITM</th>
+                          <th className="py-2 pr-3">EQM Prêmio $EV (IC 95%)</th>
+                          <th className="py-2">p50 (ms)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5 text-slate-200">
+                        {run.arm1Results.map((row) => (
+                          <tr key={row.method}>
+                            <td className="py-2 pr-3 font-bold text-white">{row.method}</td>
+                            <td className="py-2 pr-3">{(row.valid_prob_rate * 100).toFixed(1)}%</td>
+                            <td className="py-2 pr-3">{(row.simplex_pass_rate * 100).toFixed(1)}%</td>
+                            <td className="py-2 pr-3">
+                              {row.brier_multiclass.mean !== null ? row.brier_multiclass.mean.toFixed(4) : 'N/A'}
+                            </td>
+                            <td className="py-2 pr-3">
+                              {row.log_loss.mean !== null ? row.log_loss.mean.toFixed(4) : 'N/A'}
+                            </td>
+                            <td className="py-2 pr-3">
+                              {row.brier_itm.mean !== null ? row.brier_itm.mean.toFixed(4) : 'N/A'}
+                            </td>
+                            <td className="py-2 pr-3 whitespace-nowrap">
+                              {row.prize_mse_dollars.mean?.toFixed(4)} [{row.prize_mse_dollars.ci_lo?.toFixed(4)},{' '}
+                              {row.prize_mse_dollars.ci_hi?.toFixed(4)}] (n={row.prize_mse_dollars.n})
+                            </td>
+                            <td className="py-2">{row.median_latency_ms.toFixed(1)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </details>
+
+              <p className="text-text-dim m-0 font-mono text-[11px] break-all">
+                SHA-256 <span className="text-slate-300">{run.resultsPath}</span>:{' '}
+                <span className="text-emerald-300">{run.resultsSha256}</span> ·{' '}
+                <span className="text-slate-300">{run.summaryReportPath}</span>:{' '}
+                <span className="text-emerald-300">{run.summaryReportSha256}</span> · source:{' '}
+                <span className="text-white">{run.sourceBenchmarkSha256.slice(0, 16)}…</span>
+              </p>
+            </div>
+          );
+        })}
       </section>
 
       {/* Section VI: Reproducibility Seal & External Falsification Protocol */}

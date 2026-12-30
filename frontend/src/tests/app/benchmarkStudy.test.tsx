@@ -36,7 +36,7 @@ describe('BenchmarkPmevContent — estudo HRC do banco', () => {
     expect(screen.getByText(/VI\. Selo de Reprodutibilidade/i)).toBeTruthy();
     expect(screen.getByText(data.reproducibilitySeal.bundleSha256)).toBeTruthy();
     expect(screen.getByText(data.reproducibilitySeal.digestAmostra)).toBeTruthy();
-    expect(screen.getByText('20261213')).toBeTruthy();
+    expect(screen.getAllByText('20261213').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/bootstrap por torneio \(nunca por mão\)/i)).toBeTruthy();
     expect(screen.getByText(/18\.476 torneios escaneados.*9\.187.*1\.088\.717/)).toBeTruthy();
     expect(screen.getByText(/Protocolo de Tentativa de Falsificação Externa/i)).toBeTruthy();
@@ -46,5 +46,26 @@ describe('BenchmarkPmevContent — estudo HRC do banco', () => {
     expect(screen.getByText(/tournament-level bootstrap \(never per hand\)/i)).toBeTruthy();
     expect(screen.getByText(/18,476 scanned tournaments.*9,187.*1,088,717/)).toBeTruthy();
     expect(screen.getByText(/External Falsification Attempt Protocol/i)).toBeTruthy();
+  });
+
+  it('exibe Seção V-B do Benchmark Cego Colab L4 com hardware honesto e nota pareada n=30 em PT e EN', () => {
+    render(<BenchmarkPmevContent data={getBenchmarkHubData()} />);
+
+    expect(screen.getByText(/V-B\. Benchmark Cego Multi-Modelo/i)).toBeTruthy();
+    expect(screen.getByText(/NVIDIA L4 \(22\.5 GB VRAM\)/)).toBeTruthy();
+    expect(screen.getByText(/Qwen\/Qwen2\.5-14B-Instruct-AWQ/)).toBeTruthy();
+    expect(screen.getByText(/Qwen\/Qwen2\.5-7B-Instruct-AWQ/)).toBeTruthy();
+    expect(screen.getAllByText(/38\.3%/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/47\.9%/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/289\.36/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/12\.0399 \[7\.3891, 17\.1762\]/)).toBeTruthy();
+    expect(screen.getAllByText(/12\.0746 \[7\.3885, 17\.2590\]/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/\+0\.0347 \[-0\.0023, \+0\.1066\]/)).toBeTruthy();
+    expect(screen.queryByText(/Hardware real medido:.*A100/i)).toBeNull();
+    expect(screen.queryByText(/Hardware real medido:.*72B/i)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /^EN$/i }));
+    expect(screen.getByText(/V-B\. Blind Multi-Model Benchmark/i)).toBeTruthy();
+    expect(screen.getByText(/Mandatory paired note \(n=30 subset, n <= 4\)/i)).toBeTruthy();
   });
 });
