@@ -120,6 +120,7 @@ ACEITAS = [
     "refactor: sem escopo",
     "feat(api)!: mudanca incompativel",
     "ops(ci-cd): hifen no meio de um escopo composto",
+    "data(vegaml): integrar Onda 1 Colab (4330 pseudo-rotulos)",
 ]
 
 REJEITADAS = [

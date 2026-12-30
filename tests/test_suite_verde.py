@@ -195,7 +195,7 @@ def test_suite_limita_workers_pela_memoria_quando_ha_xdist(monkeypatch, tmp_path
     monkeypatch.setattr(sv.psutil, "virtual_memory", lambda: type("Memoria", (), {"available": 14 * 1024**3})())
     monkeypatch.setattr(sv.os, "cpu_count", lambda: 8)
     cmd = _comando_da_suite(monkeypatch, tmp_path, [], tem_xdist=True)
-    assert cmd[cmd.index("-n") + 1] == "4", cmd
+    assert cmd[cmd.index("-n") + 1] == "3", cmd
 
 
 def test_suite_sem_xdist_roda_em_serie(monkeypatch, tmp_path):
@@ -297,9 +297,9 @@ def test_check_head_bloqueia_quando_head_nao_foi_validado(monkeypatch, tmp_path)
     assert sv.main(["check-head"]) == 1
 
 
-def test_o_hook_de_pre_commit_exporta_quatro_workers():
+def test_o_hook_de_pre_commit_exporta_tres_workers():
     pre_commit = (RAIZ / ".husky" / "pre-commit").read_text(encoding="utf-8")
-    assert 'SOTA_SUITE_WORKERS="${SOTA_SUITE_WORKERS:-4}"' in pre_commit
+    assert 'SOTA_SUITE_WORKERS="${SOTA_SUITE_WORKERS:-3}"' in pre_commit
     assert "scripts/ops/suite_verde.py" in pre_commit
 
 
@@ -309,13 +309,13 @@ def test_variavel_de_ambiente_sota_suite_workers_define_paralelismo(monkeypatch,
     assert cmd[cmd.index("-n") + 1] == "6", cmd
 
 
-def test_main_define_sota_suite_workers_como_quatro_por_padrao(monkeypatch):
+def test_main_define_sota_suite_workers_como_tres_por_padrao(monkeypatch):
     monkeypatch.delenv("SOTA_SUITE_WORKERS", raising=False)
     monkeypatch.setattr(sv, "_executar_garantia_suite", lambda *a, **k: 0)
     sv.main([])
     import os
 
-    assert os.environ.get("SOTA_SUITE_WORKERS") == "4"
+    assert os.environ.get("SOTA_SUITE_WORKERS") == "3"
 
 
 def test_apenas_documentacao_modificada_preserva_cache(monkeypatch, tmp_path):

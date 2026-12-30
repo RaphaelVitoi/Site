@@ -18,7 +18,7 @@ fi
 if [ -d "/c/Program Files/PowerShell/7" ]; then
     export PATH="/c/Program Files/PowerShell/7:$PATH"
 fi
-export SOTA_SUITE_WORKERS="${SOTA_SUITE_WORKERS:-4}"
+export SOTA_SUITE_WORKERS="${SOTA_SUITE_WORKERS:-3}"
 export SOTA_SUITE_MIN_RAM_GIB="${SOTA_SUITE_MIN_RAM_GIB:-3}"
 
 # 1. Portao de ancora de registro — M.O. secao 13.F, verificacao linha a linha (~1s).

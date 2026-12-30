@@ -12,11 +12,11 @@ case "$commit_msg" in
 esac
 
 # Hifen no FIM da classe e sem contrabarra: dentro de [] POSIX a contrabarra e literal.
-conventional_pattern="^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|ops)(\([a-zA-Z0-9_./-]+\))?(!)?: .+"
+conventional_pattern="^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|ops|data)(\([a-zA-Z0-9_./-]+\))?(!)?: .+"
 
 if ! echo "$commit_msg" | grep -Eq "$conventional_pattern"; then
     echo "[COMMIT-MSG REJEITADO] titulo fora do padrao: '$commit_msg'"
-    echo "   corrigir: <tipo>(<escopo>): <descricao>   tipos: feat fix docs style refactor perf test build ci chore revert ops"
+    echo "   corrigir: <tipo>(<escopo>): <descricao>   tipos: feat fix docs style refactor perf test build ci chore revert ops data"
     exit 1
 fi
 
