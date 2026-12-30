@@ -120,4 +120,48 @@ Total pot 3000 | Rake 0`;
       expect(screen.queryByText(/Cenário Assumido Ativo/i)).not.toBeInTheDocument();
     });
   });
+
+  it('rejeita estrutura HRC Mystery Bounty e exibe banner de outliers em lote misto', async () => {
+    const mysteryStructure = JSON.stringify({
+      name: '/',
+      folders: [],
+      structures: [
+        {
+          name: 'Sunday Mystery Bounty',
+          chips: '100000.0',
+          bountyType: 'mystery_bounty',
+          prizes: { '1': '500', '2': '300', '3': '200' },
+        },
+      ],
+    });
+    expect(() =>
+      runLiveAudit(DEMO_SYNTHETIC_SESSION_TEXT, {
+        assumedScenario: { kind: 'hrc-structure', rawStructureJson: mysteryStructure },
+      }),
+    ).toThrow(/Mystery Bounty/i);
+
+    const mysteryOnly = `PokerStars Hand #2001001: Tournament #800100, $11 USD Mystery Bounty Hold'em No Limit - Level IV (100/200) - 2026/12/30 12:00:00 ET
+Table '800100 1' 9-max Seat #1 is the button
+Seat 1: SynthRegOne (10000 in chips)
+Seat 2: SynthHero (10000 in chips)
+*** HOLE CARDS ***
+Dealt to SynthHero [As Kd]
+*** SUMMARY ***
+Total pot 300 | Rake 0`;
+
+    render(<LiveAuditorContent />);
+    fireEvent.change(screen.getByLabelText(/Ou cole o texto HH/i), {
+      target: { value: mysteryOnly },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Auditar$/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/Mystery Bounty/i);
+
+    fireEvent.change(screen.getByLabelText(/Ou cole o texto HH/i), {
+      target: { value: `${DEMO_SYNTHETIC_SESSION_TEXT}\n\n${mysteryOnly}` },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Auditar$/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/1 mão\(s\) bloqueada\(s\) fora do escopo NLHE MTT/i)).toBeInTheDocument();
+    });
+  });
 });

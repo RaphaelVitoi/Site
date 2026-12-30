@@ -561,6 +561,7 @@ def audit_session(raw_text: str, *, max_hands: int = MAX_HANDS_PER_BATCH) -> dic
             "maos_icm_cluster_n10": len(cluster_hands),
             "maos_cenario_assumido": len(assumed_hands),
             "maos_excluidas_field_parcial": len(partial_hands),
+            "maos_excluidas_fora_escopo": batch.out_of_scope_excluded,
             "pii_tokens_redacted": batch.pii_tokens_redacted,
             "truncated_by_limit": batch.truncated_by_limit,
             "tempo_ms": tempo_ms,
@@ -581,6 +582,15 @@ def audit_session(raw_text: str, *, max_hands: int = MAX_HANDS_PER_BATCH) -> dic
             "note": (
                 "Mesas parciais sem vetor global de stacks/premios nao sao exibidas como estado ICM exato."
                 if partial_hands
+                else ""
+            ),
+        },
+        "out_of_scope_notices": {
+            "count": batch.out_of_scope_excluded,
+            "reasons": dict(batch.out_of_scope_reasons),
+            "note": (
+                "Maos fora do escopo Texas Hold'em No Limit MTT (Mystery Bounty, BB-ante ou outliers) foram bloqueadas."
+                if batch.out_of_scope_excluded > 0
                 else ""
             ),
         },

@@ -20,6 +20,7 @@ Regra de ouro (heranca de ``engine/pmev_hh_canon.py``):
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from enum import StrEnum
 import hashlib
@@ -109,8 +110,13 @@ class ParsedBatchResult:
     truncated_by_limit: bool
     pii_tokens_redacted: int
     sanitized_fingerprint: str
+    out_of_scope_excluded: int = 0
+    out_of_scope_reasons: tuple[tuple[str, int], ...] = ()
 
 
+_ANY_HAND_START_RE: Final[re.Pattern[str]] = re.compile(
+    r"^(?:PokerStars (?:Hand|Game) #|Poker Hand #|GGPoker Hand #)",
+)
 _HAND_SPLIT_RE: Final[re.Pattern[str]] = re.compile(
     r"(?=^(?:PokerStars (?:Hand|Game) #|Poker Hand #|GGPoker Hand #))",
     re.MULTILINE,
@@ -145,7 +151,41 @@ _SB_RE: Final[re.Pattern[str]] = re.compile(r":\s*posts small blind (?:[$€£]?
 _BB_RE: Final[re.Pattern[str]] = re.compile(r":\s*posts big blind (?:[$€£]?)([\d,]+(?:\.\d+)?)")
 _TOTAL_POT_RE: Final[re.Pattern[str]] = re.compile(r"^Total pot (?:[$€£]?)([\d,]+(?:\.\d+)?)", re.MULTILINE)
 _BUYIN_NUM_RE: Final[re.Pattern[str]] = re.compile(r"[$€£]?(\d+(?:\.\d+)?)")
-_PKO_TAG_RE: Final[re.Pattern[str]] = re.compile(r"\b(?:bounty|pko|knockout|mystery)\b", re.IGNORECASE)
+_PKO_TAG_RE: Final[re.Pattern[str]] = re.compile(r"\b(?:bounty|pko|knockout)\b", re.IGNORECASE)
+_MYSTERY_BOUNTY_RE: Final[re.Pattern[str]] = re.compile(
+    r"(?:^|[^a-z0-9])mystery(?:[\s_-]+bounty)?(?=$|[^a-z0-9])",
+    re.IGNORECASE,
+)
+_BB_ANTE_HEADER_RE: Final[re.Pattern[str]] = re.compile(
+    r"\b(?:bb[\s_-]*ante|big[\s_-]+blind[\s_-]+ante)\b",
+    re.IGNORECASE,
+)
+_BB_ANTE_POST_RE: Final[re.Pattern[str]] = re.compile(
+    r":\s*posts\s+(?:the\s+)?(?:big\s+blind|bb)\s+ante\b",
+    re.IGNORECASE,
+)
+_NLHE_GAME_RE: Final[re.Pattern[str]] = re.compile(
+    r"\b(?:hold'?em\s+no\s+limit|no\s+limit\s+(?:texas\s+)?hold'?em)\b",
+    re.IGNORECASE,
+)
+_OUTLIER_HEADER_RE: Final[re.Pattern[str]] = re.compile(
+    r"(?:(?<![a-z0-9])6\+(?![a-z0-9])|\b(?:zoom\s+tournament|match\s+round|shootout|spin\s*&\s*go|spin\s+and\s+go|jackpot|"
+    r"hyper[\s-]*lottery|all[\s-]*in\s+or\s+fold|aof|battle\s+royale|flip\s*&\s*go|flip\s+and\s+go|"
+    r"short\s*deck|omaha|plo\d*|pot\s+limit|fixed\s+limit|stud|razz|draw|horse|8[\s-]*game|"
+    r"mixed|badugi|courchevel|showtime|tempest|fusion|swap\s+hold'?em|split\s+hold'?em)\b)",
+    re.IGNORECASE,
+)
+_HRC_NON_NLHE_RE: Final[re.Pattern[str]] = re.compile(
+    r"(?:(?<![a-z0-9])6\+(?![a-z0-9])|\b(?:omaha|plo\d*|short[\s_-]*deck|cash|ring|spin(?:_?and_?go)?|shootout|zoom|aof|"
+    r"all[\s_-]*in[\s_-]*or[\s_-]*fold|stud|razz|draw|horse|mixed|fixed[\s_-]*limit|pot[\s_-]*limit|"
+    r"limit[\s_-]*hold|match[\s_-]*round)\b)",
+    re.IGNORECASE,
+)
+_HRC_BB_ANTE_RE: Final[re.Pattern[str]] = re.compile(
+    r"\b(?:bb|bb[\s_-]*ante|big[\s_-]*blind(?:[\s_-]*ante)?|bigblind)\b",
+    re.IGNORECASE,
+)
+_DEALT_ANY_CARDS_RE: Final[re.Pattern[str]] = re.compile(r"^Dealt to .+?\[([^\]]+)\]", re.MULTILINE)
 _SUMMARY_HEADER_RE: Final[re.Pattern[str]] = re.compile(
     r"^(?:PokerStars|GGPoker)?\s*Tournament #(?P<tourney>[\w-]+)[^\n]*",
     re.MULTILINE,
@@ -307,6 +347,7 @@ class _TournamentSummary:
     total_prize_pool: float | None
     declared_total_chips: float | None
     full_prizes: tuple[float, ...]
+    summary_header: str | None = None
 
 
 def _extract_tournament_summary(text: str) -> _TournamentSummary | None:
@@ -330,7 +371,91 @@ def _extract_tournament_summary(text: str) -> _TournamentSummary | None:
         total_prize_pool=pool_val,
         declared_total_chips=chips_val,
         full_prizes=prizes,
+        summary_header=hdr.group(0),
     )
+
+
+_SCOPE_REASON_LABELS: Final[dict[str, str]] = {
+    "unsupported_mystery_bounty": "Mystery Bounty",
+    "unsupported_bb_ante": "BB-ante",
+    "unsupported_non_nlhe_mtt": "fora de NLHE MTT / outlier",
+}
+
+
+def _build_scope_error_msg(counts: Counter[str]) -> str:
+    parts = [f"{_SCOPE_REASON_LABELS.get(k, k)} ({v})" for k, v in sorted(counts.items()) if v > 0]
+    detail = ", ".join(parts) if parts else "fora de escopo"
+    return f"Escopo atual aceita apenas Texas Hold'em No Limit MTT (sem Mystery Bounty e sem BB-ante). Bloqueado: {detail}."
+
+
+def _classify_text_scope_violation(block: str, summary_header: str | None) -> str | None:
+    first_line = block.split("\n", 1)[0]
+    if _MYSTERY_BOUNTY_RE.search(first_line) or (summary_header and _MYSTERY_BOUNTY_RE.search(summary_header)):
+        return "unsupported_mystery_bounty"
+    pre_cards = block.split("*** HOLE CARDS ***", 1)[0]
+    if _BB_ANTE_HEADER_RE.search(first_line) or _BB_ANTE_POST_RE.search(pre_cards):
+        return "unsupported_bb_ante"
+    if not _PS_HEADER_RE.match(first_line) and not _GG_HEADER_RE.match(first_line):
+        return "unsupported_non_nlhe_mtt"
+    if _OUTLIER_HEADER_RE.search(first_line) or not _NLHE_GAME_RE.search(first_line):
+        return "unsupported_non_nlhe_mtt"
+    return None
+
+
+def _classify_hrc_scope_violation(obj: dict[str, Any]) -> str | None:
+    handdata = obj.get("handdata") if isinstance(obj.get("handdata"), dict) else {}
+    eqmodel = obj.get("eqmodel") if isinstance(obj.get("eqmodel"), dict) else {}
+    structure = eqmodel.get("structure") if isinstance(eqmodel.get("structure"), dict) else {}
+
+    meta_strings = [
+        v
+        for v in (
+            obj.get("format"),
+            obj.get("game"),
+            obj.get("variant"),
+            obj.get("game_type"),
+            obj.get("tournament_type"),
+            obj.get("bounty_type"),
+            handdata.get("game"),
+            handdata.get("variant"),
+            eqmodel.get("id"),
+            eqmodel.get("bountyType"),
+            structure.get("bountyType"),
+            structure.get("name"),
+        )
+        if isinstance(v, str) and v.strip()
+    ]
+    if any(_MYSTERY_BOUNTY_RE.search(val) for val in meta_strings):
+        return "unsupported_mystery_bounty"
+
+    ante_strings = [
+        v
+        for v in (
+            obj.get("ante_type"),
+            obj.get("ante_mode"),
+            handdata.get("anteType"),
+            handdata.get("ante_type"),
+            eqmodel.get("anteType"),
+        )
+        if isinstance(v, str) and v.strip()
+    ]
+    if (
+        obj.get("bb_ante") is True
+        or handdata.get("bb_ante") is True
+        or any(_HRC_BB_ANTE_RE.search(val) for val in ante_strings)
+    ):
+        return "unsupported_bb_ante"
+
+    if any(_HRC_NON_NLHE_RE.search(val) for val in meta_strings):
+        return "unsupported_non_nlhe_mtt"
+
+    raw_cards = obj.get("hero_cards")
+    if isinstance(raw_cards, str) and raw_cards.strip():
+        compact_cards = re.sub(r"\s+", "", raw_cards.strip())
+        if len(compact_cards) != 4:
+            return "unsupported_non_nlhe_mtt"
+
+    return None
 
 
 def _match_canonical(buyin: str, table_max: int) -> CanonicalStructure | None:
@@ -498,11 +623,15 @@ def _parse_single_text_hand(
     block: str,
     hand_index: int,
     summary: _TournamentSummary | None,
-) -> tuple[SanitizedHandRecord, str, int] | None:
+) -> tuple[SanitizedHandRecord, str, int, None] | tuple[None, str, int, str]:
+    scope_violation = _classify_text_scope_violation(block, summary.summary_header if summary else None)
+    if scope_violation is not None:
+        return None, "", 0, scope_violation
+
     ps_m = _PS_HEADER_RE.search(block)
     gg_m = _GG_HEADER_RE.search(block) if ps_m is None else None
     if ps_m is None and gg_m is None:
-        return None
+        return None, "", 0, "unsupported_non_nlhe_mtt"
 
     source_format = SourceFormat.POKERSTARS if ps_m is not None else SourceFormat.GGPOKER
     header_m = ps_m if ps_m is not None else gg_m
@@ -511,17 +640,23 @@ def _parse_single_text_hand(
     buyin_token = ps_m.group("buyin") if ps_m is not None else ""
     tourney_id = header_m.group("tourney")
 
-    if not re.search(r"hold.?em\s+no\s+limit|no\s+limit\s+(?:texas\s+)?hold.?em", header_rest, re.IGNORECASE):
-        return None
+    if not _NLHE_GAME_RE.search(header_rest):
+        return None, "", 0, "unsupported_non_nlhe_mtt"
 
     parts = block.split("*** HOLE CARDS ***", 1)
     pre_cards = parts[0]
     post_hole = parts[1] if len(parts) > 1 else ""
 
+    dealt_any_m = _DEALT_ANY_CARDS_RE.search(post_hole) if post_hole else None
+    if dealt_any_m is not None:
+        compact_dealt = re.sub(r"\s+", "", dealt_any_m.group(1).strip())
+        if len(compact_dealt) != 4:
+            return None, "", 0, "unsupported_non_nlhe_mtt"
+
     table_m = _TABLE_RE.search(pre_cards)
     seat_matches = list(_SEAT_RE.finditer(pre_cards))
     if table_m is None or len(seat_matches) < 2:
-        return None
+        return None, "", 0, "unsupported_non_nlhe_mtt"
 
     dealt_m = _DEALT_TO_RE.search(post_hole) if post_hole else None
     hero_raw_name = dealt_m.group("name").strip() if dealt_m else None
@@ -536,7 +671,7 @@ def _parse_single_text_hand(
     # Filtra assentos com stack <= 0 mantendo alinhamento.
     alive_indices = [i for i, s in enumerate(stacks_list) if s > 0.0]
     if len(alive_indices) < 2:
-        return None
+        return None, "", 0, "unsupported_non_nlhe_mtt"
     stacks = tuple(stacks_list[i] for i in alive_indices)
     seat_nums = [seat_nums[i] for i in alive_indices]
     seat_labels = tuple(seat_labels[i] for i in alive_indices)
@@ -552,12 +687,14 @@ def _parse_single_text_hand(
     blinds_m = _BLINDS_RE.search(header_rest)
     sb_m = _SB_RE.search(pre_cards)
     bb_m = _BB_RE.search(pre_cards)
-    ante_m = _ANTE_RE.search(pre_cards)
+    ante_matches = list(_ANTE_RE.finditer(pre_cards))
     sb = _parse_amount(blinds_m.group(1)) if blinds_m else (_parse_amount(sb_m.group(1)) if sb_m else 0.5)
     bb = _parse_amount(blinds_m.group(2)) if blinds_m else (_parse_amount(bb_m.group(1)) if bb_m else 1.0)
-    ante = _parse_amount(ante_m.group(1)) if ante_m else 0.0
     if bb <= 0.0:
         bb = 1.0
+    ante = _parse_amount(ante_matches[0].group(1)) if ante_matches else 0.0
+    if len(ante_matches) == 1 and len(stacks) >= 3 and ante >= 0.5 * bb:
+        return None, "", 0, "unsupported_bb_ante"
 
     regime_seal, exclusion_reason, structure_id, payouts, buyin_usd = _resolve_text_regime(
         source_format=source_format,
@@ -613,7 +750,7 @@ def _parse_single_text_hand(
         hero_action=hero_action,
     )
     sanitized_block = _sanitize_block_names(block, name_map)
-    return record, sanitized_block, redacted_count
+    return record, sanitized_block, redacted_count, None
 
 
 def _parse_hrc_prizes(raw_prizes: Any) -> tuple[float, ...]:
@@ -907,23 +1044,31 @@ def _parse_hrc_json_batch(raw_text: str, max_hands: int) -> ParsedBatchResult:
         raise ValueError(_UNSUPPORTED_MSG)
 
     records: list[SanitizedHandRecord] = []
+    out_of_scope_counts: Counter[str] = Counter()
     total_redacted = 0
     total_read = len(items)
     truncated = total_read > max_hands
 
-    for idx, item in enumerate(items[:max_hands], start=1):
+    for item in items[:max_hands]:
         if not isinstance(item, dict):
             raise ValueError(_UNSUPPORTED_MSG)
+        scope_violation = _classify_hrc_scope_violation(item)
+        if scope_violation is not None:
+            out_of_scope_counts[scope_violation] += 1
+            continue
+        next_idx = len(records) + 1
         if "handdata" in item and "eqmodel" in item:
-            rec, redacted = _parse_hrc_native_spot(item, idx)
+            rec, redacted = _parse_hrc_native_spot(item, next_idx)
         elif "stacks" in item:
-            rec, redacted = _parse_hrc_simple_spot(item, idx)
+            rec, redacted = _parse_hrc_simple_spot(item, next_idx)
         else:
             raise ValueError(_UNSUPPORTED_MSG)
         records.append(rec)
         total_redacted += redacted
 
     if not records:
+        if sum(out_of_scope_counts.values()) > 0:
+            raise ValueError(_build_scope_error_msg(out_of_scope_counts))
         raise ValueError(_UNSUPPORTED_MSG)
 
     fp = _fingerprint_records(records)
@@ -934,6 +1079,8 @@ def _parse_hrc_json_batch(raw_text: str, max_hands: int) -> ParsedBatchResult:
         truncated_by_limit=truncated,
         pii_tokens_redacted=total_redacted,
         sanitized_fingerprint=fp,
+        out_of_scope_excluded=sum(out_of_scope_counts.values()),
+        out_of_scope_reasons=tuple(sorted(out_of_scope_counts.items())),
     )
 
 
@@ -1040,7 +1187,7 @@ def parse_hh_batch(raw_text: str, *, max_hands: int = MAX_HANDS_PER_BATCH) -> Pa
 
     summary = _extract_tournament_summary(normalized)
     raw_chunks = [c for c in _HAND_SPLIT_RE.split(normalized) if c.strip()]
-    hand_blocks = [c for c in raw_chunks if _PS_HEADER_RE.match(c) or _GG_HEADER_RE.match(c)]
+    hand_blocks = [c for c in raw_chunks if _ANY_HAND_START_RE.match(c)]
 
     if not hand_blocks:
         if re.search(r"Stacks:\s*\[?[0-9.,\s]+\]?", normalized, re.IGNORECASE):
@@ -1048,19 +1195,22 @@ def parse_hh_batch(raw_text: str, *, max_hands: int = MAX_HANDS_PER_BATCH) -> Pa
         raise ValueError(_UNSUPPORTED_MSG)
 
     records: list[SanitizedHandRecord] = []
+    out_of_scope_counts: Counter[str] = Counter()
     total_redacted = 0
     detected_format = SourceFormat.UNKNOWN
     for block in hand_blocks[:effective_limit]:
-        parsed_item = _parse_single_text_hand(block, len(records) + 1, summary)
-        if parsed_item is None:
+        rec, _sanitized_block, redacted, violation = _parse_single_text_hand(block, len(records) + 1, summary)
+        if violation is not None or rec is None:
+            out_of_scope_counts[violation or "unsupported_non_nlhe_mtt"] += 1
             continue
-        rec, _sanitized_block, redacted = parsed_item
         if detected_format == SourceFormat.UNKNOWN:
             detected_format = rec.source_format
         records.append(rec)
         total_redacted += redacted
 
     if not records:
+        if sum(out_of_scope_counts.values()) > 0:
+            raise ValueError(_build_scope_error_msg(out_of_scope_counts))
         raise ValueError(_UNSUPPORTED_MSG)
 
     return ParsedBatchResult(
@@ -1070,6 +1220,8 @@ def parse_hh_batch(raw_text: str, *, max_hands: int = MAX_HANDS_PER_BATCH) -> Pa
         truncated_by_limit=len(hand_blocks) > effective_limit,
         pii_tokens_redacted=total_redacted,
         sanitized_fingerprint=_fingerprint_records(records),
+        out_of_scope_excluded=sum(out_of_scope_counts.values()),
+        out_of_scope_reasons=tuple(sorted(out_of_scope_counts.items())),
     )
 
 
@@ -1100,18 +1252,21 @@ def sanitize_hh_text(raw_text: str) -> tuple[str, int]:
 
     summary = _extract_tournament_summary(normalized)
     raw_chunks = [c for c in _HAND_SPLIT_RE.split(normalized) if c.strip()]
-    hand_blocks = [c for c in raw_chunks if _PS_HEADER_RE.match(c) or _GG_HEADER_RE.match(c)]
+    hand_blocks = [c for c in raw_chunks if _ANY_HAND_START_RE.match(c)]
     if not hand_blocks:
         batch = _parse_hrc_text_batch(normalized, MAX_HANDS_PER_BATCH)
         return json.dumps({"source_format": "hrc", "spots": len(batch.sanitized_hands)}), batch.pii_tokens_redacted
 
     sanitized_blocks: list[str] = []
+    out_of_scope_counts: Counter[str] = Counter()
     total_redacted = 0
-    for idx, block in enumerate(hand_blocks[:MAX_HANDS_PER_BATCH], start=1):
-        parsed_item = _parse_single_text_hand(block, idx, summary)
-        if parsed_item is None:
+    for block in hand_blocks[:MAX_HANDS_PER_BATCH]:
+        rec, s_block, redacted, violation = _parse_single_text_hand(block, len(sanitized_blocks) + 1, summary)
+        if violation is not None or rec is None:
+            out_of_scope_counts[violation or "unsupported_non_nlhe_mtt"] += 1
             continue
-        _rec, s_block, redacted = parsed_item
         sanitized_blocks.append(s_block)
         total_redacted += redacted
+    if not sanitized_blocks and sum(out_of_scope_counts.values()) > 0:
+        raise ValueError(_build_scope_error_msg(out_of_scope_counts))
     return "\n\n".join(sanitized_blocks), total_redacted

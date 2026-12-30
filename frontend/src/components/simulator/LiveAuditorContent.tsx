@@ -76,6 +76,12 @@ const AXIS_META: Readonly<Record<CausalAxis, { label: string; shortLabel: string
   },
 };
 
+const OUT_OF_SCOPE_LABELS: Readonly<Record<string, string>> = {
+  unsupported_mystery_bounty: 'Mystery Bounty',
+  unsupported_bb_ante: 'BB-ante',
+  unsupported_non_nlhe_mtt: 'Fora de NLHE MTT / Outlier',
+};
+
 const AXIS_ORDER: readonly CausalAxis[] = ['risk_advantage', 'rio_multiway', 'bounty_offset', 'edge_collapse'];
 
 function triggerBlobDownload(content: string | Blob, filename: string, mimeType: string) {
@@ -197,6 +203,7 @@ export function LiveAuditorContent() {
           maos_icm_cluster_n10: report.funnel.maos_icm_cluster_n10,
           maos_cenario_assumido: report.funnel.maos_cenario_assumido,
           maos_excluidas_field_parcial: report.funnel.maos_excluidas_field_parcial,
+          maos_excluidas_fora_escopo: report.funnel.maos_excluidas_fora_escopo,
           tempo_ms: report.funnel.tempo_ms,
         },
         total_ev_loss_t_dollars: report.total_ev_loss_t_dollars,
@@ -262,7 +269,7 @@ export function LiveAuditorContent() {
                 Upload de Hand History ou HRC
               </h2>
               <p className="m-0 text-xs text-text-muted">
-                PokerStars (`.txt`), GGPoker (`.txt`) e HRC (`.json`/`.txt`) processados 100% no browser com matemática determinística.
+                Escopo: Texas Hold&apos;em No Limit MTT (PokerStars, GGPoker, HRC) · sem BB-ante nem Mystery Bounty · 100% no browser.
               </p>
             </div>
 
@@ -379,6 +386,25 @@ export function LiveAuditorContent() {
                 sub={`#${report.session_reproducibility_hash.slice(0, 8)}`}
               />
             </div>
+
+            {report.out_of_scope_notices.count > 0 && (
+              <div
+                role="status"
+                className="flex items-start gap-3 rounded-2xl border border-rose-400/35 bg-rose-950/60 px-4 py-3 text-xs text-rose-100"
+              >
+                <i className="fa-solid fa-triangle-exclamation mt-0.5 text-rose-300" aria-hidden="true" />
+                <div className="space-y-1">
+                  <strong className="font-black uppercase">
+                    {report.out_of_scope_notices.count} mão(s) bloqueada(s) fora do escopo NLHE MTT.
+                  </strong>{' '}
+                  <span>
+                    {Object.entries(report.out_of_scope_notices.reasons)
+                      .map(([k, v]) => `${OUT_OF_SCOPE_LABELS[k] ?? k}: ${v}`)
+                      .join(' · ')}
+                  </span>
+                </div>
+              </div>
+            )}
 
             {(report.partial_field_notices.count > 0 || report.assumed_scenario_meta.active) && (
               <div className="space-y-3 rounded-2xl border border-amber-400/35 bg-amber-950/50 px-4 py-4 text-xs text-amber-100">

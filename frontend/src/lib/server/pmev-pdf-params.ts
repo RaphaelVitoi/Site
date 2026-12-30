@@ -156,6 +156,7 @@ export interface LiveAuditorPdfPayload {
 		maos_icm_cluster_n10: number;
 		maos_cenario_assumido: number;
 		maos_excluidas_field_parcial: number;
+		maos_excluidas_fora_escopo: number;
 		tempo_ms: number;
 	};
 	total_ev_loss_t_dollars: number;
@@ -268,7 +269,12 @@ export function validarParametrosDoAuditorPdf(body: unknown): LiveAuditorPdfPayl
 
 	const clusterN10 = f['maos_icm_cluster_n10'] === undefined ? 0 : f['maos_icm_cluster_n10'];
 	const cenarioAssumido = f['maos_cenario_assumido'] === undefined ? 0 : f['maos_cenario_assumido'];
-	if (!isFiniteInRange(clusterN10, 0, 100_000) || !isFiniteInRange(cenarioAssumido, 0, 100_000)) {
+	const foraEscopo = f['maos_excluidas_fora_escopo'] === undefined ? 0 : f['maos_excluidas_fora_escopo'];
+	if (
+		!isFiniteInRange(clusterN10, 0, 100_000) ||
+		!isFiniteInRange(cenarioAssumido, 0, 100_000) ||
+		!isFiniteInRange(foraEscopo, 0, 100_000)
+	) {
 		return null;
 	}
 
@@ -290,6 +296,7 @@ export function validarParametrosDoAuditorPdf(body: unknown): LiveAuditorPdfPayl
 			maos_icm_cluster_n10: clusterN10,
 			maos_cenario_assumido: cenarioAssumido,
 			maos_excluidas_field_parcial: f['maos_excluidas_field_parcial'],
+			maos_excluidas_fora_escopo: foraEscopo,
 			tempo_ms: f['tempo_ms'],
 		},
 		total_ev_loss_t_dollars: totalEvLossT,
@@ -333,6 +340,13 @@ export function construirPaginasDoAuditorPdf(payload: LiveAuditorPdfPayload): st
 		'   * TRIAGEM: equidade sem range do vilao + FE parametrica. Zero estimativas via LLM.',
 		'   * Mesas parciais sem cenario explicito ficam fora do ranking exato.',
 	];
+	if (payload.funnel.maos_excluidas_fora_escopo > 0) {
+		page1.splice(
+			10,
+			0,
+			`   * Bloqueadas fora de escopo NLHE MTT: ${payload.funnel.maos_excluidas_fora_escopo}`,
+		);
+	}
 	if (payload.funnel.maos_cenario_assumido > 0) {
 		page1.splice(
 			3,

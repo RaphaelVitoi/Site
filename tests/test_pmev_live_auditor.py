@@ -369,6 +369,217 @@ process.stdout.write(JSON.stringify(outputs));
 """
 
 
+_PS_MYSTERY_SAMPLE = """PokerStars Hand #2001001: Tournament #800100, $11 USD Mystery Bounty Hold'em No Limit - Level IV (100/200) - 2026/12/30 12:00:00 ET
+Table '800100 1' 9-max Seat #1 is the button
+Seat 1: PlayerAlpha123 (10000 in chips)
+Seat 2: SuperSecretReg99 (10000 in chips)
+Seat 3: VillainBrazil777 (10000 in chips)
+*** HOLE CARDS ***
+Dealt to SuperSecretReg99 [As Kd]
+*** SUMMARY ***
+Total pot 300 | Rake 0
+"""
+
+_GG_MYSTERY_SAMPLE = """Poker Hand #TM5551: Tournament #800101, $25 Mystery Bounty Hold'em No Limit - Level4(100/200) - 2026/12/30 12:00:00
+Table '1' 8-max Seat #1 is the button
+Seat 1: PlayerAlpha123 (10000 in chips)
+Seat 2: SuperSecretReg99 (10000 in chips)
+*** HOLE CARDS ***
+Dealt to SuperSecretReg99 [As Kd]
+*** SUMMARY ***
+Total pot 300 | Rake 0
+"""
+
+_PS_BB_ANTE_EXPLICIT = """PokerStars Hand #2001002: Tournament #800102, $10+$1 USD Hold'em No Limit - Level IV (100/200) - 2026/12/30 12:00:00 ET
+Table '800102 1' 9-max Seat #1 is the button
+Seat 1: PlayerAlpha123 (10000 in chips)
+Seat 2: SuperSecretReg99 (10000 in chips)
+Seat 3: VillainBrazil777 (10000 in chips)
+SuperSecretReg99: posts small blind 100
+VillainBrazil777: posts big blind 200
+VillainBrazil777: posts big blind ante 200
+*** HOLE CARDS ***
+Dealt to SuperSecretReg99 [As Kd]
+*** SUMMARY ***
+Total pot 500 | Rake 0
+"""
+
+_PS_BB_ANTE_HEADER = """PokerStars Hand #2001003: Tournament #800103, $10+$1 USD Hold'em No Limit BB Ante - Level IV (100/200) - 2026/12/30 12:00:00 ET
+Table '800103 1' 9-max Seat #1 is the button
+Seat 1: PlayerAlpha123 (10000 in chips)
+Seat 2: SuperSecretReg99 (10000 in chips)
+Seat 3: VillainBrazil777 (10000 in chips)
+*** HOLE CARDS ***
+Dealt to SuperSecretReg99 [As Kd]
+*** SUMMARY ***
+Total pot 300 | Rake 0
+"""
+
+_PS_BB_ANTE_STRUCTURAL = """PokerStars Hand #2001004: Tournament #800104, $10+$1 USD Hold'em No Limit - Level IV (100/200) - 2026/12/30 12:00:00 ET
+Table '800104 1' 9-max Seat #1 is the button
+Seat 1: PlayerAlpha123 (10000 in chips)
+Seat 2: SuperSecretReg99 (10000 in chips)
+Seat 3: VillainBrazil777 (10000 in chips)
+VillainBrazil777: posts the ante 200
+SuperSecretReg99: posts small blind 100
+VillainBrazil777: posts big blind 200
+*** HOLE CARDS ***
+Dealt to SuperSecretReg99 [As Kd]
+*** SUMMARY ***
+Total pot 500 | Rake 0
+"""
+
+_PS_PLO_SAMPLE = """PokerStars Hand #2001005: Tournament #800105, $10+$1 USD Hold'em No Limit - Level IV (100/200) - 2026/12/30 12:00:00 ET
+Table '800105 1' 6-max Seat #1 is the button
+Seat 1: PlayerAlpha123 (10000 in chips)
+Seat 2: SuperSecretReg99 (10000 in chips)
+*** HOLE CARDS ***
+Dealt to SuperSecretReg99 [As Kd Qh Jc]
+*** SUMMARY ***
+Total pot 300 | Rake 0
+"""
+
+_PS_SHORT_DECK_SAMPLE = """PokerStars Hand #2001006: Tournament #800106, $10+$1 USD 6+ Hold'em No Limit - Level IV (100/200) - 2026/12/30 12:00:00 ET
+Table '800106 1' 6-max Seat #1 is the button
+Seat 1: PlayerAlpha123 (10000 in chips)
+Seat 2: SuperSecretReg99 (10000 in chips)
+*** HOLE CARDS ***
+Dealt to SuperSecretReg99 [As Kd]
+*** SUMMARY ***
+Total pot 300 | Rake 0
+"""
+
+_PS_ZOOM_TOURNEY_SAMPLE = """PokerStars Hand #2001007: Zoom Tournament #800107, $10+$1 USD Hold'em No Limit - Level IV (100/200) - 2026/12/30 12:00:00 ET
+Table '800107 1' 9-max Seat #1 is the button
+Seat 1: PlayerAlpha123 (10000 in chips)
+Seat 2: SuperSecretReg99 (10000 in chips)
+*** HOLE CARDS ***
+Dealt to SuperSecretReg99 [As Kd]
+*** SUMMARY ***
+Total pot 300 | Rake 0
+"""
+
+_PS_MATCH_ROUND_SAMPLE = """PokerStars Hand #2001008: Tournament #800108, $10+$1 USD Hold'em No Limit - Match Round I, Level IV (100/200) - 2026/12/30 12:00:00 ET
+Table '800108 1' 9-max Seat #1 is the button
+Seat 1: PlayerAlpha123 (10000 in chips)
+Seat 2: SuperSecretReg99 (10000 in chips)
+*** HOLE CARDS ***
+Dealt to SuperSecretReg99 [As Kd]
+*** SUMMARY ***
+Total pot 300 | Rake 0
+"""
+
+_PS_SPIN_SAMPLE = """PokerStars Hand #2001009: Tournament #800109, $5 Spin & Go Hold'em No Limit - Level I (10/20) - 2026/12/30 12:00:00 ET
+Table '800109 1' 3-max Seat #1 is the button
+Seat 1: PlayerAlpha123 (500 in chips)
+Seat 2: SuperSecretReg99 (500 in chips)
+Seat 3: VillainBrazil777 (500 in chips)
+*** HOLE CARDS ***
+Dealt to SuperSecretReg99 [As Kd]
+*** SUMMARY ***
+Total pot 30 | Rake 0
+"""
+
+_PS_CASH_SAMPLE = """PokerStars Hand #2001010: Hold'em No Limit ($0.50/$1.00 USD) - 2026/12/30 12:00:00 ET
+Table 'CashTable' 6-max Seat #1 is the button
+Seat 1: PlayerAlpha123 ($100 in chips)
+Seat 2: SuperSecretReg99 ($100 in chips)
+*** HOLE CARDS ***
+Dealt to SuperSecretReg99 [As Kd]
+*** SUMMARY ***
+Total pot $1.50 | Rake $0.05
+"""
+
+
+@pytest.mark.pmev
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("raw_sample", "expected_label"),
+    [
+        (_PS_MYSTERY_SAMPLE, "Mystery Bounty"),
+        (_GG_MYSTERY_SAMPLE, "Mystery Bounty"),
+        (_PS_BB_ANTE_EXPLICIT, "BB-ante"),
+        (_PS_BB_ANTE_HEADER, "BB-ante"),
+        (_PS_BB_ANTE_STRUCTURAL, "BB-ante"),
+        (_PS_PLO_SAMPLE, "fora de NLHE MTT"),
+        (_PS_SHORT_DECK_SAMPLE, "fora de NLHE MTT"),
+        (_PS_ZOOM_TOURNEY_SAMPLE, "fora de NLHE MTT"),
+        (_PS_MATCH_ROUND_SAMPLE, "fora de NLHE MTT"),
+        (_PS_SPIN_SAMPLE, "fora de NLHE MTT"),
+        (_PS_CASH_SAMPLE, "fora de NLHE MTT"),
+        (
+            json.dumps(
+                {
+                    "bounty_type": "mystery_bounty",
+                    "stacks": [4000, 3000, 3000],
+                    "payouts": [50, 30, 20],
+                    "blinds": [100, 200, 25],
+                }
+            ),
+            "Mystery Bounty",
+        ),
+        (
+            json.dumps(
+                {
+                    "ante_type": "bb_ante",
+                    "stacks": [4000, 3000, 3000],
+                    "payouts": [50, 30, 20],
+                    "blinds": [100, 200, 200],
+                }
+            ),
+            "BB-ante",
+        ),
+        (
+            json.dumps(
+                {
+                    "game": "PLO4",
+                    "stacks": [4000, 3000, 3000],
+                    "payouts": [50, 30, 20],
+                    "blinds": [100, 200, 0],
+                }
+            ),
+            "fora de NLHE MTT",
+        ),
+    ],
+)
+def test_strict_scope_blocks_mystery_bb_ante_and_non_nlhe_mtt(raw_sample: str, expected_label: str) -> None:
+    with pytest.raises(ValueError, match=f"Escopo atual aceita apenas.*{expected_label}"):
+        audit_session(raw_sample)
+
+
+@pytest.mark.pmev
+@pytest.mark.unit
+def test_mystery_nick_not_false_positive_and_mixed_batch_excludes_outliers() -> None:
+    nick_hh = PS_STT_EXACT.replace("PlayerAlpha123", "MysteryKing")
+    sanitized_text, redacted = sanitize_hh_text(nick_hh)
+    assert redacted == 3
+    assert "MysteryKing" not in sanitized_text
+    nick_report = audit_session(nick_hh)
+    assert nick_report["funnel"]["maos_icm_exato"] == 1
+    assert nick_report["funnel"]["maos_excluidas_fora_escopo"] == 0
+
+    mixed = "\n\n".join(
+        [
+            PS_STT_EXACT,
+            _PS_MYSTERY_SAMPLE,
+            _PS_BB_ANTE_EXPLICIT,
+            _PS_PLO_SAMPLE,
+            _PS_ZOOM_TOURNEY_SAMPLE,
+            _PS_CASH_SAMPLE,
+        ]
+    )
+    mixed_report = audit_session(mixed)
+    assert mixed_report["funnel"]["maos_lidas"] == 6
+    assert mixed_report["funnel"]["maos_sanitizadas"] == 1
+    assert mixed_report["funnel"]["maos_excluidas_fora_escopo"] == 5
+    assert mixed_report["out_of_scope_notices"]["count"] == 5
+    assert mixed_report["out_of_scope_notices"]["reasons"] == {
+        "unsupported_bb_ante": 1,
+        "unsupported_mystery_bounty": 1,
+        "unsupported_non_nlhe_mtt": 3,
+    }
+
+
 @pytest.mark.pmev
 @pytest.mark.unit
 def test_python_ts_cross_parity() -> None:
@@ -409,7 +620,17 @@ Total pot 1800 | Rake 0
             "hero_cards": "AsTd",
         }
     )
-    samples = [PS_STT_EXACT, ps_6p_exact, GG_PKO_COMPLETE, hrc_13p, PS_MTT_PARTIAL]
+    mixed_scope_batch = "\n\n".join(
+        [
+            PS_STT_EXACT,
+            _PS_MYSTERY_SAMPLE,
+            _PS_BB_ANTE_EXPLICIT,
+            _PS_PLO_SAMPLE,
+            _PS_ZOOM_TOURNEY_SAMPLE,
+            _PS_CASH_SAMPLE,
+        ]
+    )
+    samples = [PS_STT_EXACT, ps_6p_exact, GG_PKO_COMPLETE, hrc_13p, PS_MTT_PARTIAL, mixed_scope_batch]
     raiz = Path(__file__).resolve().parents[1]
     with tempfile.NamedTemporaryFile("w", suffix=".mjs", delete=False, encoding="utf-8") as handle:
         handle.write(_NODE_PARITY_RUNNER)
@@ -436,6 +657,7 @@ Total pot 1800 | Rake 0
         "maos_icm_cluster_n10",
         "maos_cenario_assumido",
         "maos_excluidas_field_parcial",
+        "maos_excluidas_fora_escopo",
     )
     exact_spot_keys = (
         "regime_seal",
@@ -462,6 +684,9 @@ Total pot 1800 | Rake 0
         py_rep = audit_session(raw)
         for fk in exact_funnel_keys:
             assert ts_rep["funnel"][fk] == py_rep["funnel"][fk], f"sample {idx} funnel[{fk}] divergiu"
+        assert ts_rep["out_of_scope_notices"]["reasons"] == py_rep["out_of_scope_notices"]["reasons"], (
+            f"sample {idx} out_of_scope_notices.reasons divergiu"
+        )
         assert len(ts_rep["top_leaks"]) == len(py_rep["top_leaks"]), f"sample {idx} len(top_leaks) divergiu"
         for py_s, ts_s in zip(py_rep["top_leaks"], ts_rep["top_leaks"], strict=True):
             for sk in exact_spot_keys:

@@ -182,4 +182,25 @@ describe('validarParametrosDoAuditorPdf (Zero-PII & anti-injeção)', () => {
 			}
 		}
 	});
+
+	it('exibe maos_excluidas_fora_escopo no funil do PDF mantendo ASCII puro', () => {
+		const payloadOutOfScope = {
+			...validPayload,
+			funnel: {
+				...validPayload.funnel,
+				maos_excluidas_fora_escopo: 3,
+			},
+		};
+		const parsed = validarParametrosDoAuditorPdf(payloadOutOfScope);
+		expect(parsed).not.toBeNull();
+		const pages = construirPaginasDoAuditorPdf(parsed!);
+		const text = pages.flat().join('\n');
+		expect(text).toContain('Bloqueadas fora de escopo NLHE MTT: 3');
+		for (const page of pages) {
+			expect(page.length).toBeLessThanOrEqual(32);
+			for (const line of page) {
+				expect(escapePdfText(line)).toBe(line);
+			}
+		}
+	});
 });

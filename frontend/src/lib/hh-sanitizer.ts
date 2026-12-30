@@ -58,6 +58,8 @@ export interface ParsedBatchResult {
   truncatedByLimit: boolean;
   piiTokensRedacted: number;
   sanitizedFingerprint: string;
+  outOfScopeExcluded: number;
+  outOfScopeReasons: Record<string, number>;
 }
 
 interface CanonicalStructure {
@@ -118,6 +120,7 @@ const UNSUPPORTED_MSG =
 const PAYLOAD_LIMIT_MSG = 'Payload excede o limite máximo de 5 MB.';
 
 const SAFE_LABEL_RE = /^(?:Hero|Villain_\d+)$/;
+const ANY_HAND_START_RE = /^(?:PokerStars (?:Hand|Game) #|Poker Hand #|GGPoker Hand #)/;
 const HAND_SPLIT_RE = /(?=^(?:PokerStars (?:Hand|Game) #|Poker Hand #|GGPoker Hand #))/m;
 const PS_HEADER_RE =
   /^PokerStars (?:Hand|Game) #(\d+):\s*Tournament #(\d+),\s*([^,\s]+(?:\+[^,\s]+)*)\s*(?:USD\s+|EUR\s+|GBP\s+)?([^\n]*)/m;
@@ -127,11 +130,109 @@ const TABLE_RE = /^Table ['"]([^'"]+)['"]\s+(\d+)-max(?:\s+Seat #(\d+) is the bu
 const SEAT_RE =
   /^Seat (\d+):\s*(.+?)\s+\((?:[$€£]?)([\d,]+(?:\.\d+)?)(?:\s+in chips)?(?:,\s*(?:[$€£]?)([\d,]+(?:\.\d+)?)\s*bounty)?\)/gm;
 const DEALT_TO_RE = /^Dealt to (.+?)\s+\[([2-9TJQKAshdc ]{4,6})\]/m;
-const ANTE_RE = /:\s*posts (?:the )?ante (?:[$€£]?)([\d,]+(?:\.\d+)?)/;
 const SB_RE = /:\s*posts small blind (?:[$€£]?)([\d,]+(?:\.\d+)?)/;
 const BB_RE = /:\s*posts big blind (?:[$€£]?)([\d,]+(?:\.\d+)?)/;
 const TOTAL_POT_RE = /^Total pot (?:[$€£]?)([\d,]+(?:\.\d+)?)/m;
-const PKO_TAG_RE = /\b(?:bounty|pko|knockout|mystery)\b/i;
+const PKO_TAG_RE = /\b(?:bounty|pko|knockout)\b/i;
+const MYSTERY_BOUNTY_RE = /(?:^|[^a-z0-9])mystery(?:[\s_-]+bounty)?(?=$|[^a-z0-9])/i;
+const BB_ANTE_HEADER_RE = /\b(?:bb[\s_-]*ante|big[\s_-]+blind[\s_-]+ante)\b/i;
+const BB_ANTE_POST_RE = /:\s*posts\s+(?:the\s+)?(?:big\s+blind|bb)\s+ante\b/i;
+const NLHE_GAME_RE = /\b(?:hold'?em\s+no\s+limit|no\s+limit\s+(?:texas\s+)?hold'?em)\b/i;
+const OUTLIER_HEADER_RE =
+  /(?:(?<![a-z0-9])6\+(?![a-z0-9])|\b(?:zoom\s+tournament|match\s+round|shootout|spin\s*&\s*go|spin\s+and\s+go|jackpot|hyper[\s-]*lottery|all[\s-]*in\s+or\s+fold|aof|battle\s+royale|flip\s*&\s*go|flip\s+and\s+go|short\s*deck|omaha|plo\d*|pot\s+limit|fixed\s+limit|stud|razz|draw|horse|8[\s-]*game|mixed|badugi|courchevel|showtime|tempest|fusion|swap\s+hold'?em|split\s+hold'?em)\b)/i;
+const HRC_NON_NLHE_RE =
+  /(?:(?<![a-z0-9])6\+(?![a-z0-9])|\b(?:omaha|plo\d*|short[\s_-]*deck|cash|ring|spin(?:_?and_?go)?|shootout|zoom|aof|all[\s_-]*in[\s_-]*or[\s_-]*fold|stud|razz|draw|horse|mixed|fixed[\s_-]*limit|pot[\s_-]*limit|limit[\s_-]*hold|match[\s_-]*round)\b)/i;
+const HRC_BB_ANTE_RE = /\b(?:bb|bb[\s_-]*ante|big[\s_-]*blind(?:[\s_-]*ante)?|bigblind)\b/i;
+const DEALT_ANY_CARDS_RE = /^Dealt to .+?\[([^\]]+)\]/m;
+const ANTE_ALL_RE = /:\s*posts (?:the )?ante (?:[$€£]?)([\d,]+(?:\.\d+)?)/g;
+
+const SCOPE_REASON_LABELS: Readonly<Record<string, string>> = {
+  unsupported_mystery_bounty: 'Mystery Bounty',
+  unsupported_bb_ante: 'BB-ante',
+  unsupported_non_nlhe_mtt: 'fora de NLHE MTT / outlier',
+};
+
+function buildScopeErrorMsg(counts: Record<string, number>): string {
+  const parts = Object.entries(counts)
+    .filter(([, v]) => v > 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${SCOPE_REASON_LABELS[k] ?? k} (${v})`);
+  const detail = parts.length > 0 ? parts.join(', ') : 'fora de escopo';
+  return `Escopo atual aceita apenas Texas Hold'em No Limit MTT (sem Mystery Bounty e sem BB-ante). Bloqueado: ${detail}.`;
+}
+
+function classifyTextScopeViolation(block: string, summaryHeader: string | null): string | null {
+  const firstLine = block.split('\n', 1)[0] ?? '';
+  if (MYSTERY_BOUNTY_RE.test(firstLine) || (summaryHeader !== null && MYSTERY_BOUNTY_RE.test(summaryHeader))) {
+    return 'unsupported_mystery_bounty';
+  }
+  const preCards = block.split('*** HOLE CARDS ***', 1)[0] ?? '';
+  if (BB_ANTE_HEADER_RE.test(firstLine) || BB_ANTE_POST_RE.test(preCards)) {
+    return 'unsupported_bb_ante';
+  }
+  if (!PS_HEADER_RE.test(firstLine) && !GG_HEADER_RE.test(firstLine)) {
+    return 'unsupported_non_nlhe_mtt';
+  }
+  if (OUTLIER_HEADER_RE.test(firstLine) || !NLHE_GAME_RE.test(firstLine)) {
+    return 'unsupported_non_nlhe_mtt';
+  }
+  return null;
+}
+
+function classifyHrcScopeViolation(obj: Record<string, unknown>): string | null {
+  const handdata =
+    typeof obj['handdata'] === 'object' && obj['handdata'] !== null ? (obj['handdata'] as Record<string, unknown>) : {};
+  const eqmodel =
+    typeof obj['eqmodel'] === 'object' && obj['eqmodel'] !== null ? (obj['eqmodel'] as Record<string, unknown>) : {};
+  const structure =
+    typeof eqmodel['structure'] === 'object' && eqmodel['structure'] !== null
+      ? (eqmodel['structure'] as Record<string, unknown>)
+      : {};
+
+  const metaStrings = [
+    obj['format'],
+    obj['game'],
+    obj['variant'],
+    obj['game_type'],
+    obj['tournament_type'],
+    obj['bounty_type'],
+    handdata['game'],
+    handdata['variant'],
+    eqmodel['id'],
+    eqmodel['bountyType'],
+    structure['bountyType'],
+    structure['name'],
+  ].filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+
+  if (metaStrings.some((v) => MYSTERY_BOUNTY_RE.test(v))) {
+    return 'unsupported_mystery_bounty';
+  }
+
+  const anteStrings = [
+    obj['ante_type'],
+    obj['ante_mode'],
+    handdata['anteType'],
+    handdata['ante_type'],
+    eqmodel['anteType'],
+  ].filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+
+  if (obj['bb_ante'] === true || handdata['bb_ante'] === true || anteStrings.some((v) => HRC_BB_ANTE_RE.test(v))) {
+    return 'unsupported_bb_ante';
+  }
+
+  if (metaStrings.some((v) => HRC_NON_NLHE_RE.test(v))) {
+    return 'unsupported_non_nlhe_mtt';
+  }
+
+  const rawCards = obj['hero_cards'];
+  if (typeof rawCards === 'string' && rawCards.trim().length > 0) {
+    if (rawCards.replace(/\s+/g, '').length !== 4) {
+      return 'unsupported_non_nlhe_mtt';
+    }
+  }
+
+  return null;
+}
 const SUMMARY_HEADER_RE = /^(?:PokerStars|GGPoker)?\s*Tournament #([\w-]+)[^\n]*/m;
 const SUMMARY_POOL_RE = /^Total Prize Pool:\s*(?:[$€£]?)([\d,]+(?:\.\d+)?)/m;
 const SUMMARY_CHIPS_RE = /^Total Chips:\s*([\d,]+(?:\.\d+)?)/m;
@@ -156,6 +257,7 @@ interface TournamentSummary {
   totalPrizePool: number | null;
   declaredTotalChips: number | null;
   fullPrizes: number[];
+  summaryHeader: string | null;
 }
 
 function parseAmount(token: string): number {
@@ -349,6 +451,7 @@ function extractTournamentSummary(text: string): TournamentSummary | null {
     totalPrizePool: poolVal,
     declaredTotalChips: chipsVal,
     fullPrizes: prizes,
+    summaryHeader: hdr[0] ?? null,
   };
 }
 
@@ -596,23 +699,32 @@ function parseSingleTextHand(
   block: string,
   handIndex: number,
   summary: TournamentSummary | null,
-): { record: SanitizedHandRecord; sanitizedBlock: string; redactedCount: number } | null {
+): { record: SanitizedHandRecord; sanitizedBlock: string; redactedCount: number; violation: null } | { violation: string } {
+  const scopeViolation = classifyTextScopeViolation(block, summary?.summaryHeader ?? null);
+  if (scopeViolation !== null) return { violation: scopeViolation };
+
   const psM = PS_HEADER_RE.exec(block);
   const ggM = psM ? null : GG_HEADER_RE.exec(block);
-  if (!psM && !ggM) return null;
+  if (!psM && !ggM) return { violation: 'unsupported_non_nlhe_mtt' };
 
   const sourceFormat: SourceFormat = psM ? 'pokerstars' : 'ggpoker';
   const tourneyId = (psM ? psM[2] : ggM?.[2]) ?? null;
   const buyinToken = psM?.[3] ?? '';
   const headerRest = (psM ? psM[4] : ggM?.[3]) ?? '';
-  if (!/hold.?em\s+no\s+limit|no\s+limit\s+(?:texas\s+)?hold.?em/i.test(headerRest)) return null;
+  if (!NLHE_GAME_RE.test(headerRest)) return { violation: 'unsupported_non_nlhe_mtt' };
 
   const holeParts = block.split('*** HOLE CARDS ***');
   const preCards = holeParts[0] ?? '';
   const postHole = holeParts.slice(1).join('*** HOLE CARDS ***');
+
+  const dealtAnyM = postHole ? DEALT_ANY_CARDS_RE.exec(postHole) : null;
+  if (dealtAnyM?.[1] && dealtAnyM[1].replace(/\s+/g, '').length !== 4) {
+    return { violation: 'unsupported_non_nlhe_mtt' };
+  }
+
   const tableM = TABLE_RE.exec(preCards);
   const seatMatches = [...preCards.matchAll(SEAT_RE)];
-  if (!tableM || seatMatches.length < 2) return null;
+  if (!tableM || seatMatches.length < 2) return { violation: 'unsupported_non_nlhe_mtt' };
 
   const dealtM = postHole ? DEALT_TO_RE.exec(postHole) : null;
   const heroRawName = dealtM?.[1]?.trim() ?? null;
@@ -628,7 +740,7 @@ function parseSingleTextHand(
   for (let i = 0; i < stacksAll.length; i++) {
     if ((stacksAll[i] ?? 0) > 0) aliveIdx.push(i);
   }
-  if (aliveIdx.length < 2) return null;
+  if (aliveIdx.length < 2) return { violation: 'unsupported_non_nlhe_mtt' };
 
   const stacks = aliveIdx.map((i) => stacksAll[i] ?? 0);
   const seatNums = aliveIdx.map((i) => seatNumsAll[i] ?? 1);
@@ -651,11 +763,14 @@ function parseSingleTextHand(
   const blindsM = BLINDS_RE.exec(headerRest);
   const sbM = SB_RE.exec(preCards);
   const bbM = BB_RE.exec(preCards);
-  const anteM = ANTE_RE.exec(preCards);
+  const anteMatches = [...preCards.matchAll(ANTE_ALL_RE)];
   const sb = blindsM?.[1] ? parseAmount(blindsM[1]) : sbM?.[1] ? parseAmount(sbM[1]) : 0.5;
   let bb = blindsM?.[2] ? parseAmount(blindsM[2]) : bbM?.[1] ? parseAmount(bbM[1]) : 1;
-  const ante = anteM?.[1] ? parseAmount(anteM[1]) : 0;
   if (bb <= 0) bb = 1;
+  const ante = anteMatches[0]?.[1] ? parseAmount(anteMatches[0][1]) : 0;
+  if (anteMatches.length === 1 && stacks.length >= 3 && ante >= 0.5 * bb) {
+    return { violation: 'unsupported_bb_ante' };
+  }
 
   const regime = resolveTextRegime(sourceFormat, buyinToken, tableMax, stacks, tourneyId, summary, preCards);
   const { street, board } = extractStreetAndBoard(postHole);
@@ -695,7 +810,7 @@ function parseSingleTextHand(
     hrcDeclaredEquity: null,
   };
 
-  return { record, sanitizedBlock: sanitizeBlockNames(block, nameMap), redactedCount };
+  return { record, sanitizedBlock: sanitizeBlockNames(block, nameMap), redactedCount, violation: null };
 }
 
 function parseHrcPrizes(raw: unknown): number[] {
@@ -986,23 +1101,34 @@ function parseHrcJsonBatch(rawText: string, maxHands: number): ParsedBatchResult
   }
 
   const records: SanitizedHandRecord[] = [];
+  const outOfScopeCounts: Record<string, number> = {};
   let totalRedacted = 0;
-  for (const [idx, item] of items.slice(0, maxHands).entries()) {
+  for (const item of items.slice(0, maxHands)) {
     if (typeof item !== 'object' || item === null || Array.isArray(item)) throw new Error(UNSUPPORTED_MSG);
     const recObj = item as Record<string, unknown>;
+    const violation = classifyHrcScopeViolation(recObj);
+    if (violation !== null) {
+      outOfScopeCounts[violation] = (outOfScopeCounts[violation] ?? 0) + 1;
+      continue;
+    }
+    const nextIdx = records.length + 1;
     if ('handdata' in recObj && 'eqmodel' in recObj) {
-      const res = parseHrcNativeSpot(recObj, idx + 1);
+      const res = parseHrcNativeSpot(recObj, nextIdx);
       records.push(res.record);
       totalRedacted += res.redactedCount;
     } else if ('stacks' in recObj) {
-      const res = parseHrcSimpleSpot(recObj, idx + 1);
+      const res = parseHrcSimpleSpot(recObj, nextIdx);
       records.push(res.record);
       totalRedacted += res.redactedCount;
     } else {
       throw new Error(UNSUPPORTED_MSG);
     }
   }
-  if (records.length === 0) throw new Error(UNSUPPORTED_MSG);
+  const excludedTotal = Object.values(outOfScopeCounts).reduce((a, b) => a + b, 0);
+  if (records.length === 0) {
+    if (excludedTotal > 0) throw new Error(buildScopeErrorMsg(outOfScopeCounts));
+    throw new Error(UNSUPPORTED_MSG);
+  }
 
   return {
     sourceFormat: 'hrc',
@@ -1011,6 +1137,8 @@ function parseHrcJsonBatch(rawText: string, maxHands: number): ParsedBatchResult
     truncatedByLimit: items.length > maxHands,
     piiTokensRedacted: totalRedacted,
     sanitizedFingerprint: fingerprintRecords(records),
+    outOfScopeExcluded: excludedTotal,
+    outOfScopeReasons: outOfScopeCounts,
   };
 }
 
@@ -1058,6 +1186,8 @@ function parseHrcTextBatch(rawText: string, maxHands: number): ParsedBatchResult
     truncatedByLimit: blocks.length > maxHands,
     piiTokensRedacted: totalRedacted,
     sanitizedFingerprint: fingerprintRecords(records),
+    outOfScopeExcluded: 0,
+    outOfScopeReasons: {},
   };
 }
 
@@ -1074,7 +1204,7 @@ export function sanitizeAndParseHandHistory(rawText: string, maxHands = MAX_AUDI
   const handBlocks = normalized
     .split(HAND_SPLIT_RE)
     .map((c) => c.trim())
-    .filter((c) => c && (PS_HEADER_RE.test(c) || GG_HEADER_RE.test(c)));
+    .filter((c) => c && ANY_HAND_START_RE.test(c));
 
   if (handBlocks.length === 0) {
     if (/Stacks:\s*\[?[0-9.,\s]+\]?/i.test(normalized)) {
@@ -1084,17 +1214,25 @@ export function sanitizeAndParseHandHistory(rawText: string, maxHands = MAX_AUDI
   }
 
   const records: SanitizedHandRecord[] = [];
+  const outOfScopeCounts: Record<string, number> = {};
   let totalRedacted = 0;
   let detectedFormat: SourceFormat = 'unknown';
 
   for (const block of handBlocks.slice(0, limit)) {
     const parsed = parseSingleTextHand(block, records.length + 1, summary);
-    if (!parsed) continue;
+    if (parsed.violation !== null) {
+      outOfScopeCounts[parsed.violation] = (outOfScopeCounts[parsed.violation] ?? 0) + 1;
+      continue;
+    }
     if (detectedFormat === 'unknown') detectedFormat = parsed.record.sourceFormat;
     records.push(parsed.record);
     totalRedacted += parsed.redactedCount;
   }
-  if (records.length === 0) throw new Error(UNSUPPORTED_MSG);
+  const excludedTotal = Object.values(outOfScopeCounts).reduce((a, b) => a + b, 0);
+  if (records.length === 0) {
+    if (excludedTotal > 0) throw new Error(buildScopeErrorMsg(outOfScopeCounts));
+    throw new Error(UNSUPPORTED_MSG);
+  }
 
   return {
     sourceFormat: detectedFormat,
@@ -1103,6 +1241,8 @@ export function sanitizeAndParseHandHistory(rawText: string, maxHands = MAX_AUDI
     truncatedByLimit: handBlocks.length > limit,
     piiTokensRedacted: totalRedacted,
     sanitizedFingerprint: fingerprintRecords(records),
+    outOfScopeExcluded: excludedTotal,
+    outOfScopeReasons: outOfScopeCounts,
   };
 }
 
@@ -1134,7 +1274,7 @@ export function sanitizeRawHandHistoryText(rawText: string): { sanitizedText: st
   const handBlocks = normalized
     .split(HAND_SPLIT_RE)
     .map((c) => c.trim())
-    .filter((c) => c && (PS_HEADER_RE.test(c) || GG_HEADER_RE.test(c)));
+    .filter((c) => c && ANY_HAND_START_RE.test(c));
 
   if (handBlocks.length === 0) {
     const batch = parseHrcTextBatch(normalized, MAX_AUDITOR_HANDS);
@@ -1145,12 +1285,20 @@ export function sanitizeRawHandHistoryText(rawText: string): { sanitizedText: st
   }
 
   const sanitizedBlocks: string[] = [];
+  const outOfScopeCounts: Record<string, number> = {};
   let totalRedacted = 0;
-  for (const [idx, block] of handBlocks.slice(0, MAX_AUDITOR_HANDS).entries()) {
-    const parsed = parseSingleTextHand(block, idx + 1, summary);
-    if (!parsed) continue;
+  for (const block of handBlocks.slice(0, MAX_AUDITOR_HANDS)) {
+    const parsed = parseSingleTextHand(block, sanitizedBlocks.length + 1, summary);
+    if (parsed.violation !== null) {
+      outOfScopeCounts[parsed.violation] = (outOfScopeCounts[parsed.violation] ?? 0) + 1;
+      continue;
+    }
     sanitizedBlocks.push(parsed.sanitizedBlock);
     totalRedacted += parsed.redactedCount;
+  }
+  const excludedTotal = Object.values(outOfScopeCounts).reduce((a, b) => a + b, 0);
+  if (sanitizedBlocks.length === 0 && excludedTotal > 0) {
+    throw new Error(buildScopeErrorMsg(outOfScopeCounts));
   }
   return { sanitizedText: sanitizedBlocks.join('\n\n'), piiTokensRedacted: totalRedacted };
 }

@@ -683,6 +683,7 @@ class PmevAuditFunnel(BaseModel):
     maos_icm_cluster_n10: int = 0
     maos_cenario_assumido: int = 0
     maos_excluidas_field_parcial: int
+    maos_excluidas_fora_escopo: int = 0
     pii_tokens_redacted: int
     truncated_by_limit: bool
     tempo_ms: float
@@ -764,5 +765,6 @@ class PmevLiveAuditResponse(BaseModel):
     total_ev_loss_pct_buyin: float
     axis_summary: dict[str, PmevAuditAxisSummaryEntry]
     partial_field_notices: dict[str, Any]
+    out_of_scope_notices: dict[str, Any] = Field(default_factory=dict)
     top_leaks: list[PmevAuditLeakSpot]
     error: str | None = None

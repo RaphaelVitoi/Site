@@ -98,6 +98,7 @@ export interface AuditFunnel {
   maos_icm_cluster_n10: number;
   maos_cenario_assumido: number;
   maos_excluidas_field_parcial: number;
+  maos_excluidas_fora_escopo: number;
   pii_tokens_redacted: number;
   truncated_by_limit: boolean;
   tempo_ms: number;
@@ -121,6 +122,11 @@ export interface LiveAuditReport {
   partial_field_notices: {
     count: number;
     seal: IcmRegimeSeal;
+    reasons: Record<string, number>;
+    note: string;
+  };
+  out_of_scope_notices: {
+    count: number;
     reasons: Record<string, number>;
     note: string;
   };
@@ -684,6 +690,9 @@ function applyAssumedScenario(
   const structures = parseHRCStructures(config.rawStructureJson);
   const chosen = structures[config.structureIndex ?? 0] ?? structures[0];
   if (!chosen) throw new Error('Nenhuma estrutura HRC válida encontrada no arquivo JSON.');
+  if (/(?:^|[^a-z0-9])mystery(?:[\s_-]+bounty)?(?=$|[^a-z0-9])/i.test(`${chosen.name} ${chosen.bountyType ?? ''}`)) {
+    throw new Error("Escopo atual bloqueia Mystery Bounty: anexe apenas estruturas Texas Hold'em No Limit MTT.");
+  }
   const transformed = hands.map((h) =>
     h.regimeSeal === 'PARTIAL_FIELD_ESTIMATE'
       ? applyHrcStructureToPartialHand(h, chosen, config.remainingPlayersOverride)
@@ -763,6 +772,7 @@ export function runLiveAudit(
       maos_icm_cluster_n10: clusterHands.length,
       maos_cenario_assumido: assumedHands.length,
       maos_excluidas_field_parcial: partialHands.length,
+      maos_excluidas_fora_escopo: batch.outOfScopeExcluded,
       pii_tokens_redacted: batch.piiTokensRedacted,
       truncated_by_limit: batch.truncatedByLimit,
       tempo_ms: roundTo(Math.max(0, t1 - t0), 2),
@@ -778,6 +788,14 @@ export function runLiveAudit(
       note:
         partialHands.length > 0
           ? 'Mesas parciais sem vetor global de stacks/prêmios não são exibidas como estado ICM exato.'
+          : '',
+    },
+    out_of_scope_notices: {
+      count: batch.outOfScopeExcluded,
+      reasons: batch.outOfScopeReasons,
+      note:
+        batch.outOfScopeExcluded > 0
+          ? "Mãos fora do escopo Texas Hold'em No Limit MTT (Mystery Bounty, BB-ante ou outliers) foram bloqueadas."
           : '',
     },
     top_leaks: topLeaks,
