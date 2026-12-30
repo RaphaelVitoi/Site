@@ -7,6 +7,9 @@
 
 import { calculateMalmuthHarville } from './icmMatrix';
 import { premioDeRiscoCanonico } from './perspectiva';
+import { applyHRCStructure, parseHRCStructures, type HRCStructureSource } from './hrcStructure';
+import { completeField, fieldSetup } from './fieldCompletion';
+import type { TournamentSnapshot } from './tournamentContext';
 import {
   MAX_AUDITOR_HANDS,
   sanitizeAndParseHandHistory,
@@ -21,6 +24,25 @@ export const LIVE_AUDITOR_ENGINE_VERSION = 'pmev-live-auditor-browser-v1';
 
 export type CausalAxis = 'risk_advantage' | 'rio_multiway' | 'bounty_offset' | 'edge_collapse';
 
+export type AssumedPresetId = 'ft-9max-50-30-20' | 'ft-6max-40-27-18-15' | 'bubble-4max-50-30-20';
+
+export interface AssumedPayoutPreset {
+  id: AssumedPresetId;
+  label: string;
+  fractions: readonly number[];
+  minField: number;
+}
+
+export const ASSUMED_PAYOUT_PRESETS: readonly AssumedPayoutPreset[] = [
+  { id: 'ft-9max-50-30-20', label: 'FT 9-max (50/30/20)', fractions: [0.5, 0.3, 0.2], minField: 9 },
+  { id: 'ft-6max-40-27-18-15', label: 'FT 6-max (40/27/18/15)', fractions: [0.4, 0.27, 0.18, 0.15], minField: 6 },
+  { id: 'bubble-4max-50-30-20', label: 'Bolha 4-max (50/30/20)', fractions: [0.5, 0.3, 0.2], minField: 4 },
+];
+
+export type AssumedPayoutScenarioConfig =
+  | { kind: 'preset'; presetId: AssumedPresetId }
+  | { kind: 'hrc-structure'; rawStructureJson: string; structureIndex?: number; remainingPlayersOverride?: number };
+
 export interface NormalizedStackEntry {
   seat_label: string;
   stack_bb: number;
@@ -32,6 +54,8 @@ export interface AuditLeakSpot {
   regime_seal: IcmRegimeSeal;
   structure_id: string | null;
   icm_approximation: 'exact_mh' | 'cluster_exact_n10';
+  fgs_applied: boolean;
+  fgs_ev_t_dollars: number | null;
   hero_position: string;
   villain_position: string;
   hero_stack_bb: number;
@@ -71,6 +95,8 @@ export interface AuditFunnel {
   maos_lidas: number;
   maos_sanitizadas: number;
   maos_icm_exato: number;
+  maos_icm_cluster_n10: number;
+  maos_cenario_assumido: number;
   maos_excluidas_field_parcial: number;
   pii_tokens_redacted: number;
   truncated_by_limit: boolean;
@@ -86,6 +112,12 @@ export interface LiveAuditReport {
   total_ev_loss_t_dollars: number;
   total_ev_loss_pct_buyin: number;
   axis_summary: Record<CausalAxis, { ev_loss_t_dollars: number; spot_count: number }>;
+  assumed_scenario_meta: {
+    active: boolean;
+    kind: 'none' | 'preset' | 'hrc-structure';
+    label: string;
+    disclaimer: string;
+  };
   partial_field_notices: {
     count: number;
     seal: IcmRegimeSeal;
@@ -210,6 +242,85 @@ function icmCached(stacks: number[], payouts: number[], cache: Map<string, numbe
   return ev;
 }
 
+/**
+ * Porte exato de FGS depth=1 (engine/pmev_fgs.py:_transition_branches) para 3-4 jogadores.
+ * Martingala exata sem drift de fichas; soma das equidades conserva o prize pool.
+ */
+function calculateFgsDepth1(
+  stacks: number[],
+  payouts: number[],
+  params: { sb: number; bb: number; ante: number; buttonIdx: number; pBvbClash?: number; pBbDefend?: number },
+  cache: Map<string, number[]>,
+): number[] {
+  const n = stacks.length;
+  const { sb, bb, ante, buttonIdx, pBvbClash = 0.35, pBbDefend = 0.25 } = params;
+  if (sb <= 0 && bb <= 0 && ante <= 0) return icmCached(stacks, payouts, cache);
+  const start = ((buttonIdx % n) + n) % n;
+  const active: number[] = [];
+  for (let off = 0; off < n; off++) {
+    const idx = (start + off) % n;
+    if ((stacks[idx] ?? 0) > 0) active.push(idx);
+  }
+  if (active.length <= 1) return icmCached(stacks, payouts, cache);
+
+  const btnSeat = active[0] ?? 0;
+  const sbSeat = active.length === 2 ? btnSeat : (active[1] ?? 1);
+  const bbSeat = active.length === 2 ? (active[1] ?? 1) : (active[2] ?? 2);
+  const opener = active.length === 2 ? sbSeat : btnSeat;
+  const pPot = Math.max(0, 1 - pBvbClash - pBbDefend);
+
+  const ev = new Array<number>(n).fill(0);
+  const addBranch = (weight: number, nextStacks: number[]) => {
+    if (weight <= 0) return;
+    const sub = icmCached(nextStacks, payouts, cache);
+    for (let i = 0; i < n; i++) ev[i] = (ev[i] ?? 0) + weight * (sub[i] ?? 0);
+  };
+
+  if (pPot > 0) {
+    const posts = stacks.map((st, idx) => {
+      if (st <= 0) return 0;
+      let forced = ante;
+      if (idx === sbSeat) forced += sb;
+      else if (idx === bbSeat) forced += bb;
+      return Math.min(st, forced);
+    });
+    const pot = posts.reduce((a, b) => a + b, 0);
+    if (pot <= 0) {
+      addBranch(pPot, stacks);
+    } else {
+      for (let winner = 0; winner < n; winner++) {
+        const contrib = posts[winner] ?? 0;
+        if (contrib <= 0) continue;
+        const nxt = stacks.map((st, i) => st - (posts[i] ?? 0));
+        nxt[winner] = (nxt[winner] ?? 0) + pot;
+        addBranch(pPot * (contrib / pot), nxt);
+      }
+    }
+  }
+
+  const addClash = (seatA: number, seatB: number, prob: number, cap: number) => {
+    if (prob <= 0) return;
+    const eff = Math.min(stacks[seatA] ?? 0, stacks[seatB] ?? 0, cap);
+    if (eff <= 0) {
+      addBranch(prob, stacks);
+      return;
+    }
+    const winA = [...stacks];
+    winA[seatA] = (winA[seatA] ?? 0) + eff;
+    winA[seatB] = (winA[seatB] ?? 0) - eff;
+    addBranch(0.5 * prob, winA);
+
+    const winB = [...stacks];
+    winB[seatA] = (winB[seatA] ?? 0) - eff;
+    winB[seatB] = (winB[seatB] ?? 0) + eff;
+    addBranch(0.5 * prob, winB);
+  };
+
+  addClash(sbSeat, bbSeat, pBvbClash, Math.max(sb + bb, 2.5 * bb));
+  addClash(opener, bbSeat, pBbDefend, Math.max(bb, 3.0 * bb));
+  return ev;
+}
+
 function jandaVitoiDefense(pot: number, bet: number, bf: number): { mdfChipEv: number; mdfPmev: number } {
   if (pot <= 0 || bet <= 0) return { mdfChipEv: 1, mdfPmev: 1 };
   const safeBf = Math.max(1, bf);
@@ -235,6 +346,19 @@ function auditSingleHand(hand: SanitizedHandRecord, cache: Map<string, number[]>
   const chipEv = ((rStacks[hIdx] ?? 0) / totalChips) * pool;
   const icmEv = baseIcm[hIdx] ?? 0;
   const effStack = Math.min(rStacks[hIdx] ?? 0, rStacks[vIdx] ?? 0);
+
+  let fgsEv: number | null = null;
+  let fgsApplied = false;
+  if (rStacks.length >= 3 && rStacks.length <= 4 && hand.bigBlind > 0 && reduced.mode === 'exact_mh') {
+    const fgsVec = calculateFgsDepth1(
+      rStacks,
+      payouts,
+      { sb: hand.smallBlind, bb: hand.bigBlind, ante: hand.ante, buttonIdx: hand.buttonIdx % rStacks.length },
+      cache,
+    );
+    fgsEv = fgsVec[hIdx] ?? icmEv;
+    fgsApplied = true;
+  }
 
   const winAllin = [...rStacks];
   winAllin[hIdx] = (winAllin[hIdx] ?? 0) + effStack;
@@ -300,7 +424,9 @@ function auditSingleHand(hand: SanitizedHandRecord, cache: Map<string, number[]>
   foldStacks[vIdx] = (foldStacks[vIdx] ?? 0) + foldLoss;
   const evFoldBase = icmCached(foldStacks, payouts, cache)[hIdx] ?? 0;
   let orbitDriftT = 0;
-  if (stackBb < 15) {
+  if (fgsApplied && fgsEv !== null) {
+    orbitDriftT = Math.min(0, fgsEv - icmEv);
+  } else if (stackBb < 15) {
     const orbitCost = (hand.smallBlind + hand.bigBlind + hand.ante * hand.tablePlayerCount) / Math.max(2, hand.tablePlayerCount);
     const driftStacks = [...foldStacks];
     driftStacks[hIdx] = Math.max(0, (driftStacks[hIdx] ?? 0) - orbitCost);
@@ -379,12 +505,20 @@ function auditSingleHand(hand: SanitizedHandRecord, cache: Map<string, number[]>
     causalExplanation = `BF ${bfHero.toFixed(2)} (RP Hero ${effectiveHeroRp.toFixed(1)}% vs Vilão ${rpVillain.toFixed(1)}%) torna ${hand.heroAction} -${evLossT.toFixed(2)} T$ (-${evLossPctBi.toFixed(1)}% BI) vs ${optimalAction}; compressão MDF ${mdfCompressionPp.toFixed(1)} p.p.${rioNote}${bountyNote}.`;
   }
 
+  const effectiveSeal: IcmRegimeSeal =
+    reduced.mode === 'cluster_exact_n10' && hand.regimeSeal === 'EXACT_ICM_STATE'
+      ? 'EXACT_FIELD_CLUSTER_N10'
+      : hand.regimeSeal;
+  const pmevRef = fgsApplied && fgsEv !== null ? roundTo(fgsEv, 4) : actionEvs[optimalAction];
+
   return {
     hand_index: hand.handIndex,
     source_format: hand.sourceFormat,
-    regime_seal: hand.regimeSeal,
+    regime_seal: effectiveSeal,
     structure_id: hand.structureId,
     icm_approximation: reduced.mode,
+    fgs_applied: fgsApplied,
+    fgs_ev_t_dollars: fgsEv !== null ? roundTo(fgsEv, 4) : null,
     hero_position: hand.heroPosition,
     villain_position: hand.villainPosition,
     hero_stack_bb: roundTo(stackBb, 2),
@@ -399,7 +533,7 @@ function auditSingleHand(hand: SanitizedHandRecord, cache: Map<string, number[]>
     effective_equity: roundTo(effectiveEquity, 4),
     chip_ev_t_dollars: roundTo(chipEv, 4),
     icm_ev_t_dollars: roundTo(icmEv, 4),
-    pmev_t_dollars: actionEvs[optimalAction],
+    pmev_t_dollars: pmevRef,
     bubble_factor: roundTo(bfHero, 3),
     hero_rp_pct: roundTo(effectiveHeroRp, 2),
     villain_rp_pct: roundTo(rpVillain, 2),
@@ -424,15 +558,165 @@ function auditSingleHand(hand: SanitizedHandRecord, cache: Map<string, number[]>
   };
 }
 
-export function runLiveAudit(rawText: string, options?: { maxHands?: number }): LiveAuditReport {
+function applyHrcStructureToPartialHand(
+  hand: SanitizedHandRecord,
+  structure: HRCStructureSource,
+  remainingPlayersOverride?: number,
+): SanitizedHandRecord {
+  const intStacks = hand.stacks.map((s) => Math.max(1, Math.round(s)));
+  const tableChips = intStacks.reduce((sum, s) => sum + s, 0);
+  const tol = Math.max(1, 0.005 * structure.chips);
+
+  // Caso 1: estrutura HRC prova que a mesa atual contem 100% das fichas (mesa final real).
+  if (Math.abs(tableChips - structure.chips) <= tol) {
+    const promotedSeal: IcmRegimeSeal = hand.stacks.length <= 10 ? 'EXACT_ICM_STATE' : 'EXACT_FIELD_CLUSTER_N10';
+    return {
+      ...hand,
+      regimeSeal: promotedSeal,
+      exclusionReason: null,
+      structureId: `hrc-structure:${structure.name}`,
+      payouts: structure.fullPrizes.slice(0, hand.stacks.length),
+    };
+  }
+
+  // Caso 2: mesa menor que o total da estrutura -> completa field via fieldCompletion.ts (selo ASSUMED).
+  if (tableChips < structure.chips) {
+    try {
+      const selectedIds = intStacks.map((_, idx) => `seat_${idx + 1}`);
+      const baseSnapshot: TournamentSnapshot = {
+        rawInput: '',
+        sourceFormat: 'hand-history',
+        tournamentType: 'MTT',
+        variant: 'NLHE',
+        stackUnit: 'chips',
+        bigBlind: Math.max(1, Math.round(hand.bigBlind)),
+        players: intStacks.map((stack, idx) => ({
+          id: selectedIds[idx] ?? `seat_${idx + 1}`,
+          name: hand.seatLabels[idx] ?? `Villain_${idx}`,
+          stack,
+          seat: idx + 1,
+        })),
+        suggestedPlayerIds: selectedIds,
+      };
+      const withStructure = applyHRCStructure(baseSnapshot, {
+        ...structure,
+        chips: Math.round(structure.chips),
+      });
+      const setup = fieldSetup(withStructure, selectedIds, withStructure.bigBlind);
+      const rawRemaining =
+        remainingPlayersOverride && Number.isSafeInteger(remainingPlayersOverride)
+          ? remainingPlayersOverride
+          : setup.suggestedCount;
+      const clampedRemaining = Math.max(hand.stacks.length, Math.min(10000, rawRemaining));
+      const completed = completeField(
+        withStructure,
+        selectedIds,
+        clampedRemaining,
+        'table-mean-estimate',
+        withStructure.bigBlind,
+      );
+      const completedStacks = completed.players.map((p) => p.stack);
+      const completedLabels = completed.players.map((_, idx) =>
+        idx < hand.seatLabels.length ? (hand.seatLabels[idx] ?? `Villain_${idx}`) : `Villain_${idx}`,
+      );
+      const completedBounties = completedStacks.map((_, idx) => hand.bounties[idx] ?? 0);
+      return {
+        ...hand,
+        regimeSeal: 'ASSUMED_PAYOUT_SCENARIO',
+        exclusionReason: null,
+        structureId: `hrc-field-completion:${structure.name}`,
+        stacks: completedStacks,
+        seatLabels: completedLabels,
+        bounties: completedBounties,
+        payouts: completed.prizes ?? structure.fullPrizes.slice(0, completedStacks.length),
+        isPko: hand.isPko || Boolean(structure.bountyType?.toLowerCase().includes('pko')),
+      };
+    } catch {
+      return {
+        ...hand,
+        exclusionReason: 'hrc_field_completion_failed',
+      };
+    }
+  }
+
+  return {
+    ...hand,
+    exclusionReason: 'hrc_structure_chips_mismatch',
+  };
+}
+
+function applyAssumedScenario(
+  hands: SanitizedHandRecord[],
+  config?: AssumedPayoutScenarioConfig,
+): { hands: SanitizedHandRecord[]; meta: LiveAuditReport['assumed_scenario_meta'] } {
+  if (!config) {
+    return {
+      hands,
+      meta: { active: false, kind: 'none', label: '', disclaimer: '' },
+    };
+  }
+  if (config.kind === 'preset') {
+    const preset = ASSUMED_PAYOUT_PRESETS.find((p) => p.id === config.presetId);
+    if (!preset) throw new Error('Preset de premiação desconhecido.');
+    const transformed = hands.map((h) => {
+      if (h.regimeSeal !== 'PARTIAL_FIELD_ESTIMATE') return h;
+      const pool = Math.max(1, h.buyinUsd * Math.max(h.stacks.length, preset.minField));
+      const payouts = preset.fractions.slice(0, h.stacks.length).map((f) => f * pool);
+      return {
+        ...h,
+        regimeSeal: 'ASSUMED_PAYOUT_SCENARIO' as IcmRegimeSeal,
+        exclusionReason: null,
+        structureId: `assumed-preset:${preset.id}`,
+        payouts,
+      };
+    });
+    return {
+      hands: transformed,
+      meta: {
+        active: true,
+        kind: 'preset',
+        label: preset.label,
+        disclaimer: 'Premiação assumida pelo usuário (não medida da HH). Mãos promovidas nunca entram em ICM Exato.',
+      },
+    };
+  }
+
+  const structures = parseHRCStructures(config.rawStructureJson);
+  const chosen = structures[config.structureIndex ?? 0] ?? structures[0];
+  if (!chosen) throw new Error('Nenhuma estrutura HRC válida encontrada no arquivo JSON.');
+  const transformed = hands.map((h) =>
+    h.regimeSeal === 'PARTIAL_FIELD_ESTIMATE'
+      ? applyHrcStructureToPartialHand(h, chosen, config.remainingPlayersOverride)
+      : h,
+  );
+  return {
+    hands: transformed,
+    meta: {
+      active: true,
+      kind: 'hrc-structure',
+      label: chosen.name,
+      disclaimer:
+        'Estrutura HRC anexada: mesa com 100% das fichas é promovida; mesas parciais usam fieldCompletion.ts sob ASSUMED_PAYOUT_SCENARIO.',
+    },
+  };
+}
+
+export function runLiveAudit(
+  rawText: string,
+  options?: { maxHands?: number; assumedScenario?: AssumedPayoutScenarioConfig },
+): LiveAuditReport {
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const batch = sanitizeAndParseHandHistory(rawText, options?.maxHands ?? MAX_AUDITOR_HANDS);
+  const { hands: resolvedHands, meta: assumedMeta } = applyAssumedScenario(batch.sanitizedHands, options?.assumedScenario);
   const icmCache = new Map<string, number[]>();
 
-  const exactHands = batch.sanitizedHands.filter((h) => h.regimeSeal === 'EXACT_ICM_STATE');
-  const partialHands = batch.sanitizedHands.filter((h) => h.regimeSeal !== 'EXACT_ICM_STATE');
+  const exactHands = resolvedHands.filter((h) => h.regimeSeal === 'EXACT_ICM_STATE');
+  const clusterHands = resolvedHands.filter((h) => h.regimeSeal === 'EXACT_FIELD_CLUSTER_N10');
+  const assumedHands = resolvedHands.filter((h) => h.regimeSeal === 'ASSUMED_PAYOUT_SCENARIO');
+  const partialHands = resolvedHands.filter((h) => h.regimeSeal === 'PARTIAL_FIELD_ESTIMATE');
 
-  const audited = exactHands.map((h) => auditSingleHand(h, icmCache));
+  const eligibleHands = resolvedHands.filter((h) => h.regimeSeal !== 'PARTIAL_FIELD_ESTIMATE');
+  const audited = eligibleHands.map((h) => auditSingleHand(h, icmCache));
   audited.sort((a, b) => b.ev_loss_t_dollars - a.ev_loss_t_dollars || a.hand_index - b.hand_index);
   const topLeaks = audited.slice(0, 10);
 
@@ -462,6 +746,7 @@ export function runLiveAudit(rawText: string, options?: { maxHands?: number }): 
     JSON.stringify({
       engine_version: LIVE_AUDITOR_ENGINE_VERSION,
       sanitized_fingerprint: batch.sanitizedFingerprint,
+      assumed_scenario: assumedMeta.active ? `${assumedMeta.kind}:${assumedMeta.label}` : 'none',
       top_leaks: topLeaks.map((s) => [s.hand_index, s.ev_loss_t_dollars, s.optimal_action, s.primary_axis]),
     }),
   );
@@ -475,6 +760,8 @@ export function runLiveAudit(rawText: string, options?: { maxHands?: number }): 
       maos_lidas: batch.totalHandsRead,
       maos_sanitizadas: batch.sanitizedHands.length,
       maos_icm_exato: exactHands.length,
+      maos_icm_cluster_n10: clusterHands.length,
+      maos_cenario_assumido: assumedHands.length,
       maos_excluidas_field_parcial: partialHands.length,
       pii_tokens_redacted: batch.piiTokensRedacted,
       truncated_by_limit: batch.truncatedByLimit,
@@ -483,6 +770,7 @@ export function runLiveAudit(rawText: string, options?: { maxHands?: number }): 
     total_ev_loss_t_dollars: totalEvLossT,
     total_ev_loss_pct_buyin: totalEvLossPctBi,
     axis_summary: axisSummary,
+    assumed_scenario_meta: assumedMeta,
     partial_field_notices: {
       count: partialHands.length,
       seal: 'PARTIAL_FIELD_ESTIMATE',

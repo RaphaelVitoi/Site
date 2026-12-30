@@ -16,6 +16,9 @@ from __future__ import annotations
 
 import json
 import logging
+from pathlib import Path
+import subprocess
+import tempfile
 import time
 
 from aiohttp.test_utils import make_mocked_request
@@ -302,3 +305,172 @@ async def test_http_handler_live_audit_e2e() -> None:
     resp_bad = await handle_pmev_live_audit(req_bad)
     assert resp_bad.status == 400
     assert "PlayerAlpha123" not in (resp_bad.text or "")
+
+
+@pytest.mark.pmev
+@pytest.mark.unit
+def test_hrc_large_field_uses_cluster_n10_seal() -> None:
+    native_13p = json.dumps(
+        {
+            "handdata": {
+                "stacks": [5951000, 684700, 4757000, 3000000, 2100000, 1500000],
+                "blinds": [100000, 50000, 12500],
+            },
+            "eqmodel": {
+                "id": "mtticm",
+                "otherstacks": [57953.94, 40523.43, 31010.91, 24404.67, 19205.76, 14697.37, 10276.92],
+                "structure": {
+                    "chips": 378000.0,
+                    "prizes": {str(i): max(10.0, 250.0 - i * 10.0) for i in range(1, 24)},
+                },
+            },
+            "hero_action": "CALL",
+            "hero_cards": "AsTd",
+        }
+    )
+    report = audit_session(native_13p)
+    assert report["funnel"]["maos_icm_exato"] == 0
+    assert report["funnel"]["maos_icm_cluster_n10"] == 1
+    assert report["funnel"]["maos_cenario_assumido"] == 0
+    assert report["funnel"]["maos_excluidas_field_parcial"] == 0
+    spot = report["top_leaks"][0]
+    assert spot["regime_seal"] == IcmRegimeSeal.EXACT_FIELD_CLUSTER_N10.value
+    assert spot["icm_approximation"] == "cluster_exact_n10"
+    assert spot["fgs_applied"] is False
+
+
+_NODE_PARITY_RUNNER = r"""
+import { existsSync, readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (
+      (specifier.startsWith('./') || specifier.startsWith('../')) &&
+      !path.extname(specifier) &&
+      context.parentURL?.endsWith('.ts')
+    ) {
+      const candidate = path.resolve(path.dirname(fileURLToPath(context.parentURL)), `${specifier}.ts`);
+      if (existsSync(candidate)) {
+        return { url: pathToFileURL(candidate).href, shortCircuit: true };
+      }
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const input = JSON.parse(readFileSync(0, 'utf8'));
+const modPath = path.join(input.root, 'frontend', 'src', 'lib', 'liveAuditorEngine.ts');
+const mod = await import(pathToFileURL(modPath).href);
+const outputs = input.samples.map((raw) => mod.runLiveAudit(raw));
+process.stdout.write(JSON.stringify(outputs));
+"""
+
+
+@pytest.mark.pmev
+@pytest.mark.unit
+def test_python_ts_cross_parity() -> None:
+    """Garante paridade estrita Python <-> TS (funil, 4 selos, FGS d=1, ICM, BF, RP, MDF)."""
+    ps_6p_exact = """PokerStars Hand #100200301: Tournament #900111, $9.20+$0.80 USD Hold'em No Limit - Level VII (100/200) - 2026/12/30 12:01:00 ET
+Table '900111 1' 9-max Seat #1 is the button
+Seat 1: PlayerAlpha123 (4200 in chips)
+Seat 2: SuperSecretReg99 (3100 in chips)
+Seat 3: VillainBrazil777 (2200 in chips)
+Seat 4: FourthSeat (1800 in chips)
+Seat 5: FifthSeat (1200 in chips)
+Seat 6: SixthSeat (1000 in chips)
+SuperSecretReg99: posts small blind 100
+VillainBrazil777: posts big blind 200
+*** HOLE CARDS ***
+Dealt to SuperSecretReg99 [As Td]
+PlayerAlpha123: raises 400 to 600
+SuperSecretReg99: calls 500
+VillainBrazil777: calls 400
+*** SUMMARY ***
+Total pot 1800 | Rake 0
+"""
+    hrc_13p = json.dumps(
+        {
+            "handdata": {
+                "stacks": [5951000, 684700, 4757000, 3000000, 2100000, 1500000],
+                "blinds": [100000, 50000, 12500],
+            },
+            "eqmodel": {
+                "id": "mtticm",
+                "otherstacks": [57953.94, 40523.43, 31010.91, 24404.67, 19205.76, 14697.37, 10276.92],
+                "structure": {
+                    "chips": 378000.0,
+                    "prizes": {str(i): max(10.0, 250.0 - i * 10.0) for i in range(1, 24)},
+                },
+            },
+            "hero_action": "CALL",
+            "hero_cards": "AsTd",
+        }
+    )
+    samples = [PS_STT_EXACT, ps_6p_exact, GG_PKO_COMPLETE, hrc_13p, PS_MTT_PARTIAL]
+    raiz = Path(__file__).resolve().parents[1]
+    with tempfile.NamedTemporaryFile("w", suffix=".mjs", delete=False, encoding="utf-8") as handle:
+        handle.write(_NODE_PARITY_RUNNER)
+        runner_path = Path(handle.name)
+    try:
+        proc = subprocess.run(
+            ["node", str(runner_path)],
+            input=json.dumps({"root": str(raiz), "samples": samples}),
+            capture_output=True,
+            text=True,
+            check=False,
+            cwd=raiz,
+            timeout=60,
+        )
+    finally:
+        runner_path.unlink(missing_ok=True)
+    assert proc.returncode == 0, f"Node parity runner falhou: {proc.stderr.strip()}"
+    ts_reports = json.loads(proc.stdout)
+
+    exact_funnel_keys = (
+        "maos_lidas",
+        "maos_sanitizadas",
+        "maos_icm_exato",
+        "maos_icm_cluster_n10",
+        "maos_cenario_assumido",
+        "maos_excluidas_field_parcial",
+    )
+    exact_spot_keys = (
+        "regime_seal",
+        "icm_approximation",
+        "fgs_applied",
+        "hero_action",
+        "optimal_action",
+        "primary_axis",
+    )
+    float_spot_keys = (
+        "chip_ev_t_dollars",
+        "icm_ev_t_dollars",
+        "pmev_t_dollars",
+        "bubble_factor",
+        "hero_rp_pct",
+        "villain_rp_pct",
+        "mdf_chipev_pct",
+        "mdf_pmev_pct",
+        "bounty_ev_t_dollars",
+        "ev_loss_t_dollars",
+    )
+
+    for idx, (raw, ts_rep) in enumerate(zip(samples, ts_reports, strict=True)):
+        py_rep = audit_session(raw)
+        for fk in exact_funnel_keys:
+            assert ts_rep["funnel"][fk] == py_rep["funnel"][fk], f"sample {idx} funnel[{fk}] divergiu"
+        assert len(ts_rep["top_leaks"]) == len(py_rep["top_leaks"]), f"sample {idx} len(top_leaks) divergiu"
+        for py_s, ts_s in zip(py_rep["top_leaks"], ts_rep["top_leaks"], strict=True):
+            for sk in exact_spot_keys:
+                assert ts_s[sk] == py_s[sk], f"sample {idx} spot[{sk}]: ts={ts_s[sk]} vs py={py_s[sk]}"
+            if py_s["fgs_ev_t_dollars"] is None:
+                assert ts_s["fgs_ev_t_dollars"] is None
+            else:
+                assert ts_s["fgs_ev_t_dollars"] == pytest.approx(py_s["fgs_ev_t_dollars"], abs=1e-3)
+            for flk in float_spot_keys:
+                assert ts_s[flk] == pytest.approx(py_s[flk], abs=1e-3), (
+                    f"sample {idx} spot[{flk}]: ts={ts_s[flk]} vs py={py_s[flk]}"
+                )

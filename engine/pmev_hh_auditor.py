@@ -46,9 +46,11 @@ __all__ = [
 
 
 class IcmRegimeSeal(StrEnum):
-    """Classificacao estrita de elegibilidade para calculo ICM exato."""
+    """Classificacao estrita de elegibilidade para calculo ICM."""
 
     EXACT_ICM_STATE = "EXACT_ICM_STATE"
+    EXACT_FIELD_CLUSTER_N10 = "EXACT_FIELD_CLUSTER_N10"
+    ASSUMED_PAYOUT_SCENARIO = "ASSUMED_PAYOUT_SCENARIO"
     PARTIAL_FIELD_ESTIMATE = "PARTIAL_FIELD_ESTIMATE"
 
 
@@ -677,6 +679,8 @@ def _parse_hrc_native_spot(obj: dict[str, Any], hand_index: int) -> tuple[Saniti
             regime_seal = IcmRegimeSeal.PARTIAL_FIELD_ESTIMATE
             exclusion_reason = "incomplete_field_chip_mismatch"
             payouts = ()
+    if regime_seal == IcmRegimeSeal.EXACT_ICM_STATE and len(all_stacks) > 10:
+        regime_seal = IcmRegimeSeal.EXACT_FIELD_CLUSTER_N10
 
     table_count = len(table_stacks)
     seat_labels = tuple("Hero" if i == 0 else f"Villain_{i}" for i in range(len(all_stacks)))
@@ -711,7 +715,9 @@ def _parse_hrc_native_spot(obj: dict[str, Any], hand_index: int) -> tuple[Saniti
         source_format=SourceFormat.HRC,
         regime_seal=regime_seal,
         exclusion_reason=exclusion_reason,
-        structure_id="hrc-native" if regime_seal == IcmRegimeSeal.EXACT_ICM_STATE else None,
+        structure_id="hrc-native"
+        if regime_seal in (IcmRegimeSeal.EXACT_ICM_STATE, IcmRegimeSeal.EXACT_FIELD_CLUSTER_N10)
+        else None,
         buyin_usd=buyin_usd,
         is_pko=is_pko,
         small_blind=sb,
@@ -726,7 +732,9 @@ def _parse_hrc_native_spot(obj: dict[str, Any], hand_index: int) -> tuple[Saniti
         primary_villain_idx=villain_idx,
         hero_position=_position_for_seat(hero_idx, 0, table_count),
         villain_position=_position_for_seat(villain_idx, 0, table_count),
-        payouts=payouts[: len(all_stacks)] if regime_seal == IcmRegimeSeal.EXACT_ICM_STATE else (),
+        payouts=payouts[: len(all_stacks)]
+        if regime_seal in (IcmRegimeSeal.EXACT_ICM_STATE, IcmRegimeSeal.EXACT_FIELD_CLUSTER_N10)
+        else (),
         bounties=bounties,
         hero_cards=_normalize_cards(obj["hero_cards"]) if isinstance(obj.get("hero_cards"), str) else None,
         board=_normalize_cards(str(obj.get("board", ""))) or "",
@@ -769,6 +777,8 @@ def _parse_hrc_simple_spot(obj: dict[str, Any], hand_index: int) -> tuple[Saniti
         regime_seal = IcmRegimeSeal.PARTIAL_FIELD_ESTIMATE
         exclusion_reason = "incomplete_field_chip_mismatch"
         payouts = ()
+    if regime_seal == IcmRegimeSeal.EXACT_ICM_STATE and len(stacks) > 10:
+        regime_seal = IcmRegimeSeal.EXACT_FIELD_CLUSTER_N10
 
     blinds = obj.get("blinds")
     if isinstance(blinds, list) and len(blinds) >= 2:
@@ -845,7 +855,9 @@ def _parse_hrc_simple_spot(obj: dict[str, Any], hand_index: int) -> tuple[Saniti
         source_format=SourceFormat.HRC,
         regime_seal=regime_seal,
         exclusion_reason=exclusion_reason,
-        structure_id="hrc-explicit" if regime_seal == IcmRegimeSeal.EXACT_ICM_STATE else None,
+        structure_id="hrc-explicit"
+        if regime_seal in (IcmRegimeSeal.EXACT_ICM_STATE, IcmRegimeSeal.EXACT_FIELD_CLUSTER_N10)
+        else None,
         buyin_usd=buyin_usd,
         is_pko=is_pko,
         small_blind=sb,
@@ -860,7 +872,9 @@ def _parse_hrc_simple_spot(obj: dict[str, Any], hand_index: int) -> tuple[Saniti
         primary_villain_idx=villain_idx,
         hero_position=hero_pos,
         villain_position=villain_pos,
-        payouts=payouts[:n] if regime_seal == IcmRegimeSeal.EXACT_ICM_STATE else (),
+        payouts=payouts[:n]
+        if regime_seal in (IcmRegimeSeal.EXACT_ICM_STATE, IcmRegimeSeal.EXACT_FIELD_CLUSTER_N10)
+        else (),
         bounties=bounties,
         hero_cards=_normalize_cards(obj["hero_cards"]) if isinstance(obj.get("hero_cards"), str) else None,
         board=_normalize_cards(str(obj.get("board", ""))) or "",

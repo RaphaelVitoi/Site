@@ -100,4 +100,24 @@ describe('hh-sanitizer (Zero-PII & guarda de regime ICM)', () => {
     expect(() => sanitizeAndParseHandHistory('{quebrado')).toThrow(/Formato não suportado/i);
     expect(() => sanitizeAndParseHandHistory('a'.repeat(MAX_AUDITOR_FILE_BYTES + 1))).toThrow(/5 MB/i);
   });
+
+  it('classifica HRC com N > 10 como EXACT_FIELD_CLUSTER_N10 (nunca EXACT_ICM_STATE)', () => {
+    const hrc13p = JSON.stringify({
+      handdata: {
+        stacks: [5951000, 684700, 4757000, 3000000, 2100000, 1500000],
+        blinds: [100000, 50000, 12500],
+      },
+      eqmodel: {
+        id: 'mtticm',
+        otherstacks: [57953.94, 40523.43, 31010.91, 24404.67, 19205.76, 14697.37, 10276.92],
+        structure: {
+          chips: 378000,
+          prizes: { '1': 237.34, '2': 170.96, '3': 135.17, '4': 109.99, '5': 90.28 },
+        },
+      },
+    });
+    const batch = sanitizeAndParseHandHistory(hrc13p);
+    expect(batch.sanitizedHands[0]?.regimeSeal).toBe('EXACT_FIELD_CLUSTER_N10');
+    expect(batch.sanitizedHands[0]?.payouts.length).toBeGreaterThan(0);
+  });
 });

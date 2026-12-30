@@ -11,13 +11,41 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
 import { MAX_AUDITOR_FILE_BYTES } from '@/lib/hh-sanitizer';
 import {
+  ASSUMED_PAYOUT_PRESETS,
   buildAuditableJsonExport,
   DEMO_SYNTHETIC_SESSION_TEXT,
   runLiveAudit,
+  type AssumedPayoutScenarioConfig,
   type AuditLeakSpot,
   type CausalAxis,
   type LiveAuditReport,
 } from '@/lib/liveAuditorEngine';
+import type { IcmRegimeSeal } from '@/lib/hh-sanitizer';
+
+const EQUITY_SOURCE_META: Readonly<Record<AuditLeakSpot['equity_source'], string>> = {
+  hrc_declared: 'HRC Declarada',
+  deterministic_hand_model: 'Modelo 169-mãos (heurístico)',
+  neutral_baseline: 'Baseline Neutro (sem cartas)',
+};
+
+const SEAL_BADGE_META: Readonly<Record<IcmRegimeSeal, { label: string; className: string }>> = {
+  EXACT_ICM_STATE: {
+    label: 'EXACT_ICM_STATE',
+    className: 'border-accent-emerald/30 bg-emerald-950/70 text-accent-emerald-light',
+  },
+  EXACT_FIELD_CLUSTER_N10: {
+    label: 'EXACT_FIELD_CLUSTER_N10 (N>10)',
+    className: 'border-sky-400/30 bg-slate-800/90 text-sky-300',
+  },
+  ASSUMED_PAYOUT_SCENARIO: {
+    label: 'ASSUMED_PAYOUT_SCENARIO (Assumido)',
+    className: 'border-amber-400/40 bg-amber-950/70 text-amber-200',
+  },
+  PARTIAL_FIELD_ESTIMATE: {
+    label: 'PARTIAL_FIELD_ESTIMATE',
+    className: 'border-amber-400/30 bg-amber-950/60 text-amber-300',
+  },
+};
 
 type AxisFilter = 'all' | CausalAxis;
 
@@ -64,7 +92,9 @@ function triggerBlobDownload(content: string | Blob, filename: string, mimeType:
 
 export function LiveAuditorContent() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const hrcInputRef = useRef<HTMLInputElement | null>(null);
   const [report, setReport] = useState<LiveAuditReport | null>(null);
+  const [lastRawText, setLastRawText] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [pdfStatus, setPdfStatus] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -73,19 +103,35 @@ export function LiveAuditorContent() {
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
   const [pastedText, setPastedText] = useState('');
 
-  const executeAuditText = useCallback((rawText: string) => {
+  const executeAuditText = useCallback((rawText: string, assumedScenario?: AssumedPayoutScenarioConfig) => {
     setErrorMsg(null);
     setPdfStatus(null);
     try {
-      const nextReport = runLiveAudit(rawText);
+      const nextReport = runLiveAudit(rawText, assumedScenario ? { assumedScenario } : undefined);
+      setLastRawText(rawText);
       setReport(nextReport);
       setAxisFilter('all');
       setExpandedIndex(nextReport.top_leaks[0]?.hand_index ?? null);
     } catch (err) {
-      setReport(null);
+      if (!assumedScenario) setReport(null);
       setErrorMsg(err instanceof Error ? err.message : 'Falha ao analisar o arquivo enviado.');
     }
   }, []);
+
+  const handleHrcStructureFile = useCallback(
+    async (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file || !lastRawText) return;
+      if (file.size > MAX_AUDITOR_FILE_BYTES) {
+        setErrorMsg('Arquivo de estrutura HRC excede o limite máximo de 5 MB.');
+        return;
+      }
+      const rawStructureJson = await file.text();
+      executeAuditText(lastRawText, { kind: 'hrc-structure', rawStructureJson });
+    },
+    [executeAuditText, lastRawText],
+  );
 
   const handleFile = useCallback(
     async (file: File) => {
@@ -148,6 +194,8 @@ export function LiveAuditorContent() {
           maos_lidas: report.funnel.maos_lidas,
           maos_sanitizadas: report.funnel.maos_sanitizadas,
           maos_icm_exato: report.funnel.maos_icm_exato,
+          maos_icm_cluster_n10: report.funnel.maos_icm_cluster_n10,
+          maos_cenario_assumido: report.funnel.maos_cenario_assumido,
           maos_excluidas_field_parcial: report.funnel.maos_excluidas_field_parcial,
           tempo_ms: report.funnel.tempo_ms,
         },
@@ -155,6 +203,7 @@ export function LiveAuditorContent() {
         total_ev_loss_pct_buyin: report.total_ev_loss_pct_buyin,
         top_leaks: report.top_leaks.map((spot) => ({
           hand_index: spot.hand_index,
+          regime_seal: spot.regime_seal === 'PARTIAL_FIELD_ESTIMATE' ? 'ASSUMED_PAYOUT_SCENARIO' : spot.regime_seal,
           hero_position: spot.hero_position,
           hero_action: spot.hero_action,
           optimal_action: spot.optimal_action,
@@ -167,6 +216,9 @@ export function LiveAuditorContent() {
           hero_stack_bb: spot.hero_stack_bb,
           active_players_in_pot: spot.active_players_in_pot,
           seat_labels: spot.normalized_stacks.map((entry) => entry.seat_label),
+          equity_source: spot.equity_source,
+          fgs_applied: spot.fgs_applied,
+          mdf_compression_pp: spot.mdf_compression_pp,
         })),
       };
       const resp = await fetch('/api/sota/pmev-pdf', {
@@ -304,9 +356,17 @@ export function LiveAuditorContent() {
           <section className="space-y-4">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
               <MetricTile label="Mãos Lidas" value={String(report.funnel.maos_lidas)} />
-              <MetricTile label="Sanitizadas (Zero-PII)" value={String(report.funnel.maos_sanitizadas)} accent="emerald" />
-              <MetricTile label="ICM Exato" value={String(report.funnel.maos_icm_exato)} accent="indigo" />
-              <MetricTile label="Excluídas (Parcial)" value={String(report.funnel.maos_excluidas_field_parcial)} accent="amber" />
+              <MetricTile label="ICM Exato (N≤10)" value={String(report.funnel.maos_icm_exato)} accent="emerald" />
+              {report.funnel.maos_icm_cluster_n10 > 0 ? (
+                <MetricTile label="Cluster (N>10)" value={String(report.funnel.maos_icm_cluster_n10)} accent="indigo" />
+              ) : (
+                <MetricTile label="Sanitizadas" value={String(report.funnel.maos_sanitizadas)} accent="indigo" />
+              )}
+              {report.funnel.maos_cenario_assumido > 0 ? (
+                <MetricTile label="Cenário Assumido" value={String(report.funnel.maos_cenario_assumido)} accent="amber" />
+              ) : (
+                <MetricTile label="Excluídas (Parcial)" value={String(report.funnel.maos_excluidas_field_parcial)} accent="amber" />
+              )}
               <MetricTile
                 label="Perda Top 10"
                 value={`-${report.total_ev_loss_t_dollars.toFixed(2)} T$`}
@@ -320,15 +380,74 @@ export function LiveAuditorContent() {
               />
             </div>
 
-            {report.partial_field_notices.count > 0 && (
-              <div className="flex items-start gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-100">
-                <i className="fa-solid fa-circle-info mt-0.5 text-amber-300" aria-hidden="true" />
-                <div>
-                  <strong className="font-black uppercase">
-                    {report.partial_field_notices.count} mão(s) com selo PARTIAL_FIELD_ESTIMATE excluída(s) do ranking exato.
-                  </strong>{' '}
-                  <span>{report.partial_field_notices.note}</span>
+            {(report.partial_field_notices.count > 0 || report.assumed_scenario_meta.active) && (
+              <div className="space-y-3 rounded-2xl border border-amber-400/35 bg-amber-950/50 px-4 py-4 text-xs text-amber-100">
+                <div className="flex items-start gap-3">
+                  <i className="fa-solid fa-circle-info mt-0.5 text-amber-300" aria-hidden="true" />
+                  <div className="space-y-1">
+                    {report.assumed_scenario_meta.active ? (
+                      <>
+                        <strong className="font-black uppercase">
+                          Cenário Assumido Ativo ({report.assumed_scenario_meta.label}) — não medido da HH.
+                        </strong>{' '}
+                        <span>
+                          {report.funnel.maos_cenario_assumido} mão(s) exibida(s) sob selo ASSUMED_PAYOUT_SCENARIO
+                          (excluídas: {report.partial_field_notices.count}). {report.assumed_scenario_meta.disclaimer}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <strong className="font-black uppercase">
+                          {report.partial_field_notices.count} mão(s) com selo PARTIAL_FIELD_ESTIMATE excluída(s) do ranking exato.
+                        </strong>{' '}
+                        <span>{report.partial_field_notices.note}</span>
+                      </>
+                    )}
+                  </div>
                 </div>
+
+                {lastRawText && (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-amber-400/20 pt-3">
+                    <span className="font-mono text-[0.65rem] font-bold tracking-wider text-amber-200 uppercase">
+                      Simular parciais com:
+                    </span>
+                    {ASSUMED_PAYOUT_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => executeAuditText(lastRawText, { kind: 'preset', presetId: preset.id })}
+                        className="min-h-11 cursor-pointer rounded-xl border border-amber-400/35 bg-amber-950/70 px-3 py-1.5 font-mono text-[0.65rem] font-bold text-amber-100 hover:bg-amber-900/70"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                    <input
+                      ref={hrcInputRef}
+                      type="file"
+                      accept=".json"
+                      aria-label="Anexar Estrutura HRC JSON"
+                      onChange={(e) => void handleHrcStructureFile(e)}
+                      className="sr-only"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => hrcInputRef.current?.click()}
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-sky-400/35 bg-slate-800/90 px-3 py-1.5 font-mono text-[0.65rem] font-bold text-sky-200 hover:bg-slate-700/90"
+                    >
+                      <i className="fa-solid fa-file-lines" aria-hidden="true" />
+                      <span>Anexar Estrutura HRC (.json)</span>
+                    </button>
+                    {report.assumed_scenario_meta.active && (
+                      <button
+                        type="button"
+                        onClick={() => executeAuditText(lastRawText)}
+                        className="min-h-11 cursor-pointer rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 font-mono text-[0.65rem] font-bold text-white hover:bg-white/15"
+                      >
+                        Voltar ao Modo Estrito
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -376,7 +495,7 @@ export function LiveAuditorContent() {
                   Top 10 Vazamentos de PMev
                 </h2>
                 <p className="m-0 text-xs text-text-muted">
-                  Ranqueados em EV perdido determinístico (T$ e % do buy-in) sobre mãos `EXACT_ICM_STATE`.
+                  Ranqueados em EV perdido determinístico (T$ e % do buy-in) com selos epistêmicos segregados.
                 </p>
               </div>
 
@@ -404,6 +523,7 @@ export function LiveAuditorContent() {
                 {filteredLeaks.map((spot, rankIdx) => {
                   const isExpanded = expandedIndex === spot.hand_index;
                   const meta = AXIS_META[spot.primary_axis];
+                  const sealBadge = SEAL_BADGE_META[spot.regime_seal];
                   return (
                     <GlassPanel
                       key={spot.hand_index}
@@ -424,8 +544,8 @@ export function LiveAuditorContent() {
                               <span className="font-mono text-xs font-black text-white">
                                 Mão #{spot.hand_index} · {spot.hero_position} ({spot.hero_stack_bb.toFixed(1)} BB)
                               </span>
-                              <span className="rounded-full border border-accent-emerald/30 bg-emerald-950/70 px-2 py-0.5 font-mono text-[0.6rem] font-bold text-accent-emerald-light">
-                                {spot.regime_seal}
+                              <span className={`rounded-full border px-2 py-0.5 font-mono text-[0.6rem] font-bold ${sealBadge.className}`}>
+                                {sealBadge.label}
                               </span>
                               <span className={`rounded-full border px-2 py-0.5 font-mono text-[0.6rem] font-bold ${meta.colorClass}`}>
                                 {meta.label}
@@ -456,15 +576,49 @@ export function LiveAuditorContent() {
 
                       {isExpanded && (
                         <div className="space-y-5 border-t border-white/10 bg-slate-900/50 p-5">
-                          <p className="m-0 text-xs leading-relaxed text-text-bright">{spot.causal_explanation}</p>
+                          {/* Faixa A — Nucleo Exato */}
+                          <div className="space-y-2 rounded-2xl border border-accent-emerald/25 bg-emerald-950/25 p-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-mono text-[0.65rem] font-black tracking-wider text-accent-emerald-light uppercase">
+                                Núcleo Exato ({spot.icm_approximation === 'cluster_exact_n10' ? 'Cluster N>10' : 'Malmuth-Harville ICM'} · Janda-Vitoi)
+                              </span>
+                              <span className="font-mono text-[0.6rem] text-text-muted">
+                                {spot.fgs_applied ? 'FGS d=1 Ativo (3–4p)' : 'FGS Inativo (N>4 ou HU)'}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+                              <DetailCell label="ChipEV" value={`${spot.chip_ev_t_dollars.toFixed(2)} T$`} />
+                              <DetailCell label="ICMev" value={`${spot.icm_ev_t_dollars.toFixed(2)} T$`} />
+                              <DetailCell
+                                label="FGS (d=1)"
+                                value={spot.fgs_ev_t_dollars !== null ? `${spot.fgs_ev_t_dollars.toFixed(2)} T$` : 'N/A'}
+                              />
+                              <DetailCell label="Bubble Factor" value={spot.bubble_factor.toFixed(2)} />
+                              <DetailCell label="RP Hero / Vilão" value={`${spot.hero_rp_pct.toFixed(1)}% / ${spot.villain_rp_pct.toFixed(1)}%`} />
+                              <DetailCell label="ΔRP Risk Adv" value={`${spot.risk_advantage_pp >= 0 ? '+' : ''}${spot.risk_advantage_pp.toFixed(1)} p.p.`} />
+                              <DetailCell label="MDF Chip → PMev" value={`${spot.mdf_chipev_pct.toFixed(0)}% → ${spot.mdf_pmev_pct.toFixed(0)}%`} />
+                            </div>
+                          </div>
 
-                          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-                            <DetailCell label="ChipEV" value={`${spot.chip_ev_t_dollars.toFixed(2)} T$`} />
-                            <DetailCell label="ICMev" value={`${spot.icm_ev_t_dollars.toFixed(2)} T$`} />
-                            <DetailCell label="PMev Ótimo" value={`${spot.pmev_t_dollars.toFixed(2)} T$`} />
-                            <DetailCell label="Bubble Factor" value={spot.bubble_factor.toFixed(2)} />
-                            <DetailCell label="RP Hero / Vilão" value={`${spot.hero_rp_pct.toFixed(1)}% / ${spot.villain_rp_pct.toFixed(1)}%`} />
-                            <DetailCell label="ΔRP Risk Adv" value={`${spot.risk_advantage_pp >= 0 ? '+' : ''}${spot.risk_advantage_pp.toFixed(1)} p.p.`} />
+                          {/* Faixa B — Triagem Deterministica */}
+                          <div className="space-y-3 rounded-2xl border border-amber-400/20 bg-amber-950/20 p-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-mono text-[0.65rem] font-black tracking-wider text-amber-200 uppercase">
+                                Triagem Determinística (Aproximação sem range completo do vilão)
+                              </span>
+                              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[0.6rem]">
+                                <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-text-bright">
+                                  Eq: {EQUITY_SOURCE_META[spot.equity_source]} ({(spot.raw_equity * 100).toFixed(0)}% → {(spot.effective_equity * 100).toFixed(0)}%)
+                                </span>
+                                <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-text-muted">
+                                  FE: Paramétrica (RP Vilão)
+                                </span>
+                                <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-text-muted">
+                                  PMev Ref: {spot.pmev_t_dollars.toFixed(2)} T$
+                                </span>
+                              </div>
+                            </div>
+                            <p className="m-0 text-xs leading-relaxed text-text-bright">{spot.causal_explanation}</p>
                           </div>
 
                           <div className="space-y-2">

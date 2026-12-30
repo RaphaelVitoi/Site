@@ -119,12 +119,15 @@ export function linhasDoCenario(p: ParametrosDoTratado): string[] {
 const SESSION_HASH_RE = /^[0-9a-f]{16,64}$/;
 const ANONYMOUS_SEAT_LABEL_RE = /^(?:Hero|Villain_\d+)$/;
 const AUDITOR_SOURCE_FORMATS = new Set(['pokerstars', 'ggpoker', 'hrc']);
+const AUDITOR_REGIME_SEALS = new Set(['EXACT_ICM_STATE', 'EXACT_FIELD_CLUSTER_N10', 'ASSUMED_PAYOUT_SCENARIO']);
+const AUDITOR_EQUITY_SOURCES = new Set(['hrc_declared', 'deterministic_hand_model', 'neutral_baseline']);
 const AUDITOR_POSITIONS = new Set(['BTN', 'SB', 'BB', 'UTG', 'MP', 'HJ', 'CO']);
 const AUDITOR_ACTIONS = new Set(['FOLD', 'CALL', 'RAISE_SHOVE']);
 const AUDITOR_AXES = new Set(['risk_advantage', 'rio_multiway', 'bounty_offset', 'edge_collapse']);
 
 export interface LiveAuditorPdfLeak {
 	hand_index: number;
+	regime_seal: 'EXACT_ICM_STATE' | 'EXACT_FIELD_CLUSTER_N10' | 'ASSUMED_PAYOUT_SCENARIO';
 	hero_position: string;
 	hero_action: string;
 	optimal_action: string;
@@ -137,6 +140,9 @@ export interface LiveAuditorPdfLeak {
 	hero_stack_bb: number;
 	active_players_in_pot: number;
 	seat_labels: string[];
+	equity_source?: 'hrc_declared' | 'deterministic_hand_model' | 'neutral_baseline';
+	fgs_applied?: boolean;
+	mdf_compression_pp?: number;
 }
 
 export interface LiveAuditorPdfPayload {
@@ -147,6 +153,8 @@ export interface LiveAuditorPdfPayload {
 		maos_lidas: number;
 		maos_sanitizadas: number;
 		maos_icm_exato: number;
+		maos_icm_cluster_n10: number;
+		maos_cenario_assumido: number;
 		maos_excluidas_field_parcial: number;
 		tempo_ms: number;
 	};
@@ -193,8 +201,22 @@ function validateLeakItem(item: unknown): LiveAuditorPdfLeak | null {
 		return null;
 	}
 
+	const rawSeal = rec['regime_seal'];
+	const regimeSeal = rawSeal === undefined ? 'EXACT_ICM_STATE' : rawSeal;
+	if (typeof regimeSeal !== 'string' || !AUDITOR_REGIME_SEALS.has(regimeSeal)) return null;
+
+	const rawEqSrc = rec['equity_source'];
+	if (rawEqSrc !== undefined && (typeof rawEqSrc !== 'string' || !AUDITOR_EQUITY_SOURCES.has(rawEqSrc))) return null;
+
+	const rawFgs = rec['fgs_applied'];
+	if (rawFgs !== undefined && typeof rawFgs !== 'boolean') return null;
+
+	const rawMdfComp = rec['mdf_compression_pp'];
+	if (rawMdfComp !== undefined && !isFiniteInRange(rawMdfComp, 0, 100)) return null;
+
 	return {
 		hand_index: handIndex,
+		regime_seal: regimeSeal as LiveAuditorPdfLeak['regime_seal'],
 		hero_position: heroPos,
 		hero_action: heroAct,
 		optimal_action: optAct,
@@ -207,6 +229,9 @@ function validateLeakItem(item: unknown): LiveAuditorPdfLeak | null {
 		hero_stack_bb: stackBb,
 		active_players_in_pot: activePot,
 		seat_labels: rawSeats,
+		...(rawEqSrc !== undefined ? { equity_source: rawEqSrc as NonNullable<LiveAuditorPdfLeak['equity_source']> } : {}),
+		...(rawFgs !== undefined ? { fgs_applied: rawFgs } : {}),
+		...(rawMdfComp !== undefined ? { mdf_compression_pp: rawMdfComp } : {}),
 	};
 }
 
@@ -241,6 +266,12 @@ export function validarParametrosDoAuditorPdf(body: unknown): LiveAuditorPdfPayl
 		return null;
 	}
 
+	const clusterN10 = f['maos_icm_cluster_n10'] === undefined ? 0 : f['maos_icm_cluster_n10'];
+	const cenarioAssumido = f['maos_cenario_assumido'] === undefined ? 0 : f['maos_cenario_assumido'];
+	if (!isFiniteInRange(clusterN10, 0, 100_000) || !isFiniteInRange(cenarioAssumido, 0, 100_000)) {
+		return null;
+	}
+
 	const topLeaks: LiveAuditorPdfLeak[] = [];
 	for (const item of rawLeaks) {
 		const validated = validateLeakItem(item);
@@ -256,6 +287,8 @@ export function validarParametrosDoAuditorPdf(body: unknown): LiveAuditorPdfPayl
 			maos_lidas: f['maos_lidas'],
 			maos_sanitizadas: f['maos_sanitizadas'],
 			maos_icm_exato: f['maos_icm_exato'],
+			maos_icm_cluster_n10: clusterN10,
+			maos_cenario_assumido: cenarioAssumido,
 			maos_excluidas_field_parcial: f['maos_excluidas_field_parcial'],
 			tempo_ms: f['tempo_ms'],
 		},
@@ -274,41 +307,57 @@ const AUDITOR_AXIS_LABELS: Readonly<Record<string, string>> = {
 
 /** Constroi paginas ASCII seguras (<= 32 linhas/pagina, <= 94 chars/linha) para o PDF do Live Auditor. */
 export function construirPaginasDoAuditorPdf(payload: LiveAuditorPdfPayload): string[][] {
+	const eqSourceLabel: Readonly<Record<string, string>> = {
+		hrc_declared: 'HRC declarada',
+		deterministic_hand_model: 'modelo 169-maos',
+		neutral_baseline: 'baseline neutro',
+	};
 	const page1: string[] = [
 		'# 1. RESUMO DA AUDITORIA DETERMINISTICA - ZERO-PII',
 		`Formato de origem: ${payload.source_format.toUpperCase()} | Hash SHA-256: ${payload.session_hash.slice(0, 24)}`,
 		'Privacidade: 0 nomes reais de jogadores enviados ou persistidos - Hero / Villain_k.',
 		'',
-		'## Funil de Elegibilidade ICM - Field Completo',
-		`   * Maos lidas: ${payload.funnel.maos_lidas}`,
-		`   * Maos sanitizadas - Zero-PII: ${payload.funnel.maos_sanitizadas}`,
-		`   * Maos ICM exato - EXACT_ICM_STATE: ${payload.funnel.maos_icm_exato}`,
-		`   * Maos excluidas - PARTIAL_FIELD_ESTIMATE: ${payload.funnel.maos_excluidas_field_parcial}`,
+		'## Funil de Elegibilidade ICM - 4 Selos Epistemicos',
+		`   * Maos lidas: ${payload.funnel.maos_lidas} | Sanitizadas: ${payload.funnel.maos_sanitizadas}`,
+		`   * ICM exato N<=10 - EXACT_ICM_STATE: ${payload.funnel.maos_icm_exato}`,
+		`   * Field completo N>10 - EXACT_FIELD_CLUSTER_N10: ${payload.funnel.maos_icm_cluster_n10}`,
+		`   * Cenario assumido - ASSUMED_PAYOUT_SCENARIO: ${payload.funnel.maos_cenario_assumido}`,
+		`   * Excluidas parcial - PARTIAL_FIELD_ESTIMATE: ${payload.funnel.maos_excluidas_field_parcial}`,
 		`   * Tempo total medido: ${payload.funnel.tempo_ms.toFixed(1)} ms`,
 		'',
 		'## Impacto Agregado no Top 10',
 		`     [FORMULA] Perda Total = -${payload.total_ev_loss_t_dollars.toFixed(2)} T$ | -${payload.total_ev_loss_pct_buyin.toFixed(1)}% Buy-in`,
 		'',
-		'# 2. METODOLOGIA DETERMINISTICA',
-		'   * 100% dos numeros provem de Malmuth-Harville ICM exato e RP canonico.',
-		'   * Zero estimativas numericas geradas por LLM.',
-		'   * Mesas parciais sem vetor global de stacks sao excluidas do ranking exato.',
+		'# 2. METODOLOGIA: NUCLEO EXATO VS TRIAGEM',
+		'   * NUCLEO EXATO: Malmuth-Harville ICM, FGS d=1 em 3-4p, BF, RP canonico e MDF.',
+		'   * TRIAGEM: equidade sem range do vilao + FE parametrica. Zero estimativas via LLM.',
+		'   * Mesas parciais sem cenario explicito ficam fora do ranking exato.',
 	];
+	if (payload.funnel.maos_cenario_assumido > 0) {
+		page1.splice(
+			3,
+			0,
+			`AVISO: inclui ${payload.funnel.maos_cenario_assumido} mao-s sob ASSUMED_PAYOUT_SCENARIO - nao medido da HH.`,
+		);
+	}
 
 	const pages: string[][] = [page1];
 	if (payload.top_leaks.length === 0) {
-		page1.push('', 'Nenhum vazamento ICM exato encontrado neste lote.');
+		page1.push('', 'Nenhum vazamento elegivel encontrado neste lote.');
 		return pages;
 	}
 
 	let current: string[] = ['# 3. TOP VAZAMENTOS DE PMEV RANQUEADOS - PARTE 1'];
 	let chunkIndex = 1;
 	payload.top_leaks.forEach((leak, idx) => {
+		const fgsLabel = leak.fgs_applied ? 'FGS d=1 ativo' : 'FGS inativo';
+		const eqLabel = leak.equity_source ? (eqSourceLabel[leak.equity_source] ?? leak.equity_source) : 'nao informado';
+		const mdfStr = leak.mdf_compression_pp !== undefined ? ` | dMDF ${leak.mdf_compression_pp.toFixed(1)} p.p.` : '';
 		const block: string[] = [
-			`## #${idx + 1} Mao #${leak.hand_index} | ${leak.hero_position} ${leak.hero_stack_bb.toFixed(1)} BB | ${leak.active_players_in_pot}p`,
-			`   * Acao: ${leak.hero_action} -> Otima: ${leak.optimal_action} | Eixo: ${AUDITOR_AXIS_LABELS[leak.primary_axis] ?? leak.primary_axis}`,
-			`   * EV Perdido: -${leak.ev_loss_t_dollars.toFixed(2)} T$ | -${leak.ev_loss_pct_buyin.toFixed(1)}% BI | BF: ${leak.bubble_factor.toFixed(2)}`,
-			`   * RP Hero: ${leak.hero_rp_pct.toFixed(1)}% vs RP Vilao: ${leak.villain_rp_pct.toFixed(1)}%`,
+			`## #${idx + 1} Mao #${leak.hand_index} | ${leak.hero_position} ${leak.hero_stack_bb.toFixed(1)} BB | ${leak.active_players_in_pot}p | [${leak.regime_seal}]`,
+			`   * Nucleo Exato: BF ${leak.bubble_factor.toFixed(2)} | RP ${leak.hero_rp_pct.toFixed(1)}% vs ${leak.villain_rp_pct.toFixed(1)}% | ${fgsLabel}${mdfStr}`,
+			`   * Triagem: ${leak.hero_action} -> ${leak.optimal_action} | -${leak.ev_loss_t_dollars.toFixed(2)} T$ | -${leak.ev_loss_pct_buyin.toFixed(1)}% BI | Eq: ${eqLabel}`,
+			`   * Eixo principal: ${AUDITOR_AXIS_LABELS[leak.primary_axis] ?? leak.primary_axis}`,
 			'',
 		];
 		if (current.length + block.length > 30) {

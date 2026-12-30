@@ -454,10 +454,15 @@ def _audit_single_hand(
         else round(action_evs[optimal_action], 4)
     )
 
+    effective_seal = (
+        IcmRegimeSeal.EXACT_FIELD_CLUSTER_N10.value
+        if state["icm_mode"] == "cluster_exact_n10" and hand.regime_seal == IcmRegimeSeal.EXACT_ICM_STATE
+        else hand.regime_seal.value
+    )
     return {
         "hand_index": hand.hand_index,
         "source_format": hand.source_format.value,
-        "regime_seal": hand.regime_seal.value,
+        "regime_seal": effective_seal,
         "structure_id": hand.structure_id,
         "icm_approximation": state["icm_mode"],
         "fgs_applied": state["fgs_applied"],
@@ -504,10 +509,18 @@ def audit_session(raw_text: str, *, max_hands: int = MAX_HANDS_PER_BATCH) -> dic
     batch = parse_hh_batch(raw_text, max_hands=max_hands)
     icm_cache: dict[tuple[tuple[float, ...], tuple[float, ...]], list[float]] = {}
 
+    eligible_seals = (
+        IcmRegimeSeal.EXACT_ICM_STATE,
+        IcmRegimeSeal.EXACT_FIELD_CLUSTER_N10,
+        IcmRegimeSeal.ASSUMED_PAYOUT_SCENARIO,
+    )
     exact_hands = [h for h in batch.sanitized_hands if h.regime_seal == IcmRegimeSeal.EXACT_ICM_STATE]
-    partial_hands = [h for h in batch.sanitized_hands if h.regime_seal != IcmRegimeSeal.EXACT_ICM_STATE]
+    cluster_hands = [h for h in batch.sanitized_hands if h.regime_seal == IcmRegimeSeal.EXACT_FIELD_CLUSTER_N10]
+    assumed_hands = [h for h in batch.sanitized_hands if h.regime_seal == IcmRegimeSeal.ASSUMED_PAYOUT_SCENARIO]
+    partial_hands = [h for h in batch.sanitized_hands if h.regime_seal not in eligible_seals]
 
-    audited = [_audit_single_hand(h, icm_cache) for h in exact_hands]
+    eligible_hands = [h for h in batch.sanitized_hands if h.regime_seal in eligible_seals]
+    audited = [_audit_single_hand(h, icm_cache) for h in eligible_hands]
     audited.sort(key=lambda item: (-item["ev_loss_t_dollars"], item["hand_index"]))
     top_leaks = audited[:10]
 
@@ -545,6 +558,8 @@ def audit_session(raw_text: str, *, max_hands: int = MAX_HANDS_PER_BATCH) -> dic
             "maos_lidas": batch.total_hands_read,
             "maos_sanitizadas": len(batch.sanitized_hands),
             "maos_icm_exato": len(exact_hands),
+            "maos_icm_cluster_n10": len(cluster_hands),
+            "maos_cenario_assumido": len(assumed_hands),
             "maos_excluidas_field_parcial": len(partial_hands),
             "pii_tokens_redacted": batch.pii_tokens_redacted,
             "truncated_by_limit": batch.truncated_by_limit,

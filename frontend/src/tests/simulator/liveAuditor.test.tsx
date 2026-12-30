@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { LiveAuditorContent } from '@/components/simulator/LiveAuditorContent';
 import { DEMO_SYNTHETIC_SESSION_TEXT, runLiveAudit } from '@/lib/liveAuditorEngine';
+import hrcStructurePko from './fixtures/hrc-structure-pko.json';
 
 describe('PMev Live Auditor (Onda 2 - 3A)', () => {
   afterEach(() => {
@@ -13,8 +14,11 @@ describe('PMev Live Auditor (Onda 2 - 3A)', () => {
     expect(report.zero_pii_verified).toBe(true);
     expect(report.funnel.maos_lidas).toBe(14);
     expect(report.funnel.maos_icm_exato).toBe(12);
+    expect(report.funnel.maos_icm_cluster_n10).toBe(0);
+    expect(report.funnel.maos_cenario_assumido).toBe(0);
     expect(report.funnel.maos_excluidas_field_parcial).toBe(2);
     expect(report.top_leaks).toHaveLength(10);
+    expect(report.top_leaks.some((spot) => spot.fgs_applied && spot.fgs_ev_t_dollars !== null)).toBe(true);
     expect(report.session_reproducibility_hash).toMatch(/^[0-9a-f]{64}$/);
     const json = JSON.stringify(report);
     for (const rawName of ['SynthHero', 'SynthRegOne', 'MttVillainA']) {
@@ -33,7 +37,9 @@ describe('PMev Live Auditor (Onda 2 - 3A)', () => {
     });
     expect(screen.getByText(/PARTIAL_FIELD_ESTIMATE/i)).toBeInTheDocument();
 
-    // Expande o primeiro vazamento (ou confirma que já abre expandido)
+    // Expande o primeiro vazamento (ou confirma que já abre expandido) com separação Núcleo Exato vs Triagem
+    expect(screen.getByText(/Núcleo Exato/i)).toBeInTheDocument();
+    expect(screen.getByText(/Triagem Determinística/i)).toBeInTheDocument();
     expect(screen.getByText(/Decomposição Causal nos 4 Eixos/i)).toBeInTheDocument();
 
     // Filtro por eixo
@@ -72,5 +78,46 @@ describe('PMev Live Auditor (Onda 2 - 3A)', () => {
     const fetchCall = (globalThis.fetch as jest.Mock).mock.calls[0] as [string, { body: string }];
     expect(fetchCall[1].body).toContain('"report_type":"live_auditor"');
     expect(fetchCall[1].body).not.toContain('SynthHero');
+  });
+
+  it('isola ASSUMED_PAYOUT_SCENARIO via preset e via estrutura HRC + fieldCompletion.ts', async () => {
+    const partialOnly = `PokerStars Hand #990001: Tournament #880001, $20+$2 USD Hold'em No Limit - Level X (300/600) - 2026/12/30 12:01:00 ET
+Table '880001 4' 9-max Seat #1 is the button
+Seat 1: MttVillainA (18400 in chips)
+Seat 3: SynthHero (9200 in chips)
+Seat 6: MttVillainB (24100 in chips)
+SynthHero: posts small blind 300
+MttVillainB: posts big blind 600
+*** HOLE CARDS ***
+Dealt to SynthHero [Kh 9d]
+MttVillainA: raises 600 to 1200
+SynthHero: calls 900
+MttVillainB: folds
+*** SUMMARY ***
+Total pot 3000 | Rake 0`;
+
+    // Estrutura HRC real (PKO 7M chips) sobre mesa parcial -> ASSUMED_PAYOUT_SCENARIO (nunca EXACT_ICM_STATE).
+    const hrcReport = runLiveAudit(partialOnly, {
+      assumedScenario: { kind: 'hrc-structure', rawStructureJson: JSON.stringify(hrcStructurePko) },
+    });
+    expect(hrcReport.funnel.maos_icm_exato).toBe(0);
+    expect(hrcReport.funnel.maos_cenario_assumido).toBe(1);
+    expect(hrcReport.top_leaks[0]?.regime_seal).toBe('ASSUMED_PAYOUT_SCENARIO');
+    expect(hrcReport.assumed_scenario_meta.active).toBe(true);
+
+    // UI: aplicar preset sobre a sessão-exemplo promove apenas as 2 parciais e permite reverter ao modo estrito.
+    render(<LiveAuditorContent />);
+    fireEvent.click(screen.getByRole('button', { name: /Testar Sessão-Exemplo/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/PARTIAL_FIELD_ESTIMATE/i)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /FT 9-max \(50\/30\/20\)/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Cenário Assumido Ativo/i)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Voltar ao Modo Estrito/i }));
+    await waitFor(() => {
+      expect(screen.queryByText(/Cenário Assumido Ativo/i)).not.toBeInTheDocument();
+    });
   });
 });

@@ -140,4 +140,46 @@ describe('validarParametrosDoAuditorPdf (Zero-PII & anti-injeção)', () => {
 		};
 		expect(validarParametrosDoAuditorPdf(leaky)).toBeNull();
 	});
+
+	it('isola selos ASSUMED_PAYOUT_SCENARIO e EXACT_FIELD_CLUSTER_N10 com aviso e separação Exato vs Triagem', () => {
+		const payload3a1 = {
+			...validPayload,
+			funnel: {
+				...validPayload.funnel,
+				maos_icm_cluster_n10: 1,
+				maos_cenario_assumido: 2,
+			},
+			top_leaks: [
+				{
+					...validPayload.top_leaks[0],
+					regime_seal: 'ASSUMED_PAYOUT_SCENARIO',
+					equity_source: 'deterministic_hand_model',
+					fgs_applied: false,
+					mdf_compression_pp: 12.4,
+				},
+				{
+					...validPayload.top_leaks[0],
+					hand_index: 2,
+					regime_seal: 'EXACT_FIELD_CLUSTER_N10',
+					equity_source: 'hrc_declared',
+					fgs_applied: false,
+					mdf_compression_pp: 8.1,
+				},
+			],
+		};
+		const parsed = validarParametrosDoAuditorPdf(payload3a1);
+		expect(parsed).not.toBeNull();
+		const pages = construirPaginasDoAuditorPdf(parsed!);
+		const text = pages.flat().join('\n');
+		expect(text).toContain('AVISO: inclui 2 mao-s sob ASSUMED_PAYOUT_SCENARIO');
+		expect(text).toContain('EXACT_FIELD_CLUSTER_N10');
+		expect(text).toContain('NUCLEO EXATO');
+		expect(text).toContain('TRIAGEM');
+		for (const page of pages) {
+			expect(page.length).toBeLessThanOrEqual(32);
+			for (const line of page) {
+				expect(escapePdfText(line)).toBe(line);
+			}
+		}
+	});
 });

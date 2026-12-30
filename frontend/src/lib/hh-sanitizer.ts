@@ -9,7 +9,11 @@
 export const MAX_AUDITOR_FILE_BYTES = 5 * 1024 * 1024; // 5 MiB
 export const MAX_AUDITOR_HANDS = 2000;
 
-export type IcmRegimeSeal = 'EXACT_ICM_STATE' | 'PARTIAL_FIELD_ESTIMATE';
+export type IcmRegimeSeal =
+  | 'EXACT_ICM_STATE'
+  | 'EXACT_FIELD_CLUSTER_N10'
+  | 'ASSUMED_PAYOUT_SCENARIO'
+  | 'PARTIAL_FIELD_ESTIMATE';
 export type SourceFormat = 'pokerstars' | 'ggpoker' | 'hrc' | 'unknown';
 export type HeroAction = 'FOLD' | 'CALL' | 'RAISE_SHOVE';
 export type StreetName = 'preflop' | 'flop' | 'turn' | 'river';
@@ -752,6 +756,9 @@ function parseHrcNativeSpot(obj: Record<string, unknown>, handIndex: number): { 
       payouts = [];
     }
   }
+  if (regimeSeal === 'EXACT_ICM_STATE' && allStacks.length > 10) {
+    regimeSeal = 'EXACT_FIELD_CLUSTER_N10';
+  }
 
   const tableCount = tableStacks.length;
   const seatLabels = allStacks.map((_, i) => (i === 0 ? 'Hero' : `Villain_${i}`));
@@ -781,7 +788,7 @@ function parseHrcNativeSpot(obj: Record<string, unknown>, handIndex: number): { 
     sourceFormat: 'hrc',
     regimeSeal,
     exclusionReason,
-    structureId: regimeSeal === 'EXACT_ICM_STATE' ? 'hrc-native' : null,
+    structureId: regimeSeal === 'EXACT_ICM_STATE' || regimeSeal === 'EXACT_FIELD_CLUSTER_N10' ? 'hrc-native' : null,
     buyinUsd,
     isPko,
     smallBlind: sb,
@@ -796,7 +803,7 @@ function parseHrcNativeSpot(obj: Record<string, unknown>, handIndex: number): { 
     primaryVillainIdx: 1,
     heroPosition: positionForSeat(0, 0, tableCount),
     villainPosition: positionForSeat(1, 0, tableCount),
-    payouts: regimeSeal === 'EXACT_ICM_STATE' ? payouts.slice(0, allStacks.length) : [],
+    payouts: regimeSeal === 'EXACT_ICM_STATE' || regimeSeal === 'EXACT_FIELD_CLUSTER_N10' ? payouts.slice(0, allStacks.length) : [],
     bounties,
     heroCards: typeof obj['hero_cards'] === 'string' ? normalizeCards(obj['hero_cards']) : null,
     board: typeof obj['board'] === 'string' ? (normalizeCards(obj['board']) ?? '') : '',
@@ -837,6 +844,9 @@ function parseHrcSimpleSpot(obj: Record<string, unknown>, handIndex: number): { 
       exclusionReason = 'incomplete_field_chip_mismatch';
       payouts = [];
     }
+  }
+  if (regimeSeal === 'EXACT_ICM_STATE' && stacks.length > 10) {
+    regimeSeal = 'EXACT_FIELD_CLUSTER_N10';
   }
 
   const blinds = obj['blinds'];
@@ -902,7 +912,7 @@ function parseHrcSimpleSpot(obj: Record<string, unknown>, handIndex: number): { 
     sourceFormat: 'hrc',
     regimeSeal,
     exclusionReason,
-    structureId: regimeSeal === 'EXACT_ICM_STATE' ? 'hrc-explicit' : null,
+    structureId: regimeSeal === 'EXACT_ICM_STATE' || regimeSeal === 'EXACT_FIELD_CLUSTER_N10' ? 'hrc-explicit' : null,
     buyinUsd,
     isPko,
     smallBlind: sb,
@@ -917,7 +927,7 @@ function parseHrcSimpleSpot(obj: Record<string, unknown>, handIndex: number): { 
     primaryVillainIdx: villainIdx,
     heroPosition,
     villainPosition,
-    payouts: regimeSeal === 'EXACT_ICM_STATE' ? payouts.slice(0, n) : [],
+    payouts: regimeSeal === 'EXACT_ICM_STATE' || regimeSeal === 'EXACT_FIELD_CLUSTER_N10' ? payouts.slice(0, n) : [],
     bounties,
     heroCards: typeof obj['hero_cards'] === 'string' ? normalizeCards(obj['hero_cards']) : null,
     board: typeof obj['board'] === 'string' ? (normalizeCards(obj['board']) ?? '') : '',

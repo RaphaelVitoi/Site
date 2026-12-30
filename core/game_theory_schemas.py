@@ -680,6 +680,8 @@ class PmevAuditFunnel(BaseModel):
     maos_lidas: int
     maos_sanitizadas: int
     maos_icm_exato: int
+    maos_icm_cluster_n10: int = 0
+    maos_cenario_assumido: int = 0
     maos_excluidas_field_parcial: int
     pii_tokens_redacted: int
     truncated_by_limit: bool
@@ -702,7 +704,12 @@ class PmevAuditLeakSpot(BaseModel):
 
     hand_index: int
     source_format: str
-    regime_seal: Literal["EXACT_ICM_STATE", "PARTIAL_FIELD_ESTIMATE"]
+    regime_seal: Literal[
+        "EXACT_ICM_STATE",
+        "EXACT_FIELD_CLUSTER_N10",
+        "ASSUMED_PAYOUT_SCENARIO",
+        "PARTIAL_FIELD_ESTIMATE",
+    ]
     structure_id: str | None
     icm_approximation: str
     fgs_applied: bool
