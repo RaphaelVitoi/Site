@@ -39,6 +39,8 @@ from engine.timesfm_engine import (
 DriftStatus = Literal["INSUFFICIENT_SAMPLE", "STABLE_VARIANCE", "WATCH_DOWNSWING", "DRIFT_DETECTED"]
 
 __all__ = [
+    "MTT_CALIBRATED_BASELINE_CONFIG",
+    "MTT_CALIBRATED_KNOWN_ROI_CONFIG",
     "BankrollDriftReport",
     "CommercialForecastBundle",
     "ConformalCalibrationResult",
@@ -51,6 +53,7 @@ __all__ = [
     "detect_bankroll_drift",
     "estimate_drift_power",
     "forecast_bankroll_commercial",
+    "get_calibrated_mtt_drift_config",
 ]
 
 _Z_ALPHA_ONE_SIDED_05 = 1.6448536269514722
@@ -110,6 +113,38 @@ class DriftDetectionConfig:
     winsorize_cap_bi: float = 20.0
     min_sigma_bi: float = 0.50
     alpha: float = 0.05
+
+
+# Presets calibrados no Sprint Cientifico 2 (seed=9876543, k=0.05, cap=20 BI,
+# FPR <= 3.2% / 8.8% mesmo sob downswings >= 40 BI). Nunca acionar default h=25.0 em rotas B2B.
+MTT_CALIBRATED_KNOWN_ROI_CONFIG = DriftDetectionConfig(
+    min_sample_size=200,
+    baseline_window=200,
+    min_monitor_size=50,
+    cusum_slack_k=0.05,
+    cusum_threshold_h=174.89,
+    watch_threshold_ratio=0.70,
+    winsorize_cap_bi=20.0,
+    min_sigma_bi=0.50,
+    alpha=0.05,
+)
+
+MTT_CALIBRATED_BASELINE_CONFIG = DriftDetectionConfig(
+    min_sample_size=200,
+    baseline_window=200,
+    min_monitor_size=50,
+    cusum_slack_k=0.05,
+    cusum_threshold_h=106.08,
+    watch_threshold_ratio=0.70,
+    winsorize_cap_bi=20.0,
+    min_sigma_bi=0.50,
+    alpha=0.05,
+)
+
+
+def get_calibrated_mtt_drift_config(*, known_expected_roi: bool) -> DriftDetectionConfig:
+    """Retorna o preset Lower CUSUM calibrado em cauda pesada de MTT (Sprint 2)."""
+    return MTT_CALIBRATED_KNOWN_ROI_CONFIG if known_expected_roi else MTT_CALIBRATED_BASELINE_CONFIG
 
 
 @dataclass(frozen=True, slots=True)

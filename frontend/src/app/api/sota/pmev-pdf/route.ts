@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import {
 	construirPaginasDoAuditorPdf,
+	construirPaginasDoB2bPdf,
 	escapePdfText,
 	linhasDoCenario,
 	validarParametrosDoAuditorPdf,
+	validarParametrosDoB2bPdf,
 	validarParametrosDoTratado,
 } from '@/lib/server/pmev-pdf-params';
 
@@ -192,6 +194,34 @@ export async function POST(req: Request) {
 					'Content-Type': 'application/pdf',
 					'Content-Disposition': 'attachment; filename="relatorio_pmev_live_auditor.pdf"',
 					'Content-Length': auditorBuffer.length.toString(),
+				},
+			});
+		}
+
+		if (
+			typeof body === 'object' &&
+			body !== null &&
+			!Array.isArray(body) &&
+			(body as Record<string, unknown>)['report_type'] === 'b2b_monthly'
+		) {
+			const b2bParams = validarParametrosDoB2bPdf(body);
+			if (!b2bParams) {
+				return NextResponse.json(
+					{ error: 'Parametros invalidos para relatorio B2B mensal (Zero-PII exigido: apenas Player_k).' },
+					{ status: 400 },
+				);
+			}
+			const b2bBytes = generateMultiPagePdf(
+				construirPaginasDoB2bPdf(b2bParams),
+				'RELATORIO MENSAL B2B - VARIANCIA, BANKROLL E DRIFT (ZERO-PII)',
+			);
+			const b2bBuffer = Buffer.from(b2bBytes);
+			return new Response(b2bBuffer, {
+				status: 200,
+				headers: {
+					'Content-Type': 'application/pdf',
+					'Content-Disposition': 'attachment; filename="relatorio_b2b_variancia_pmev.pdf"',
+					'Content-Length': b2bBuffer.length.toString(),
 				},
 			});
 		}

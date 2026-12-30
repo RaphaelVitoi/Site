@@ -20,6 +20,8 @@ import {
   type SourceFormat,
 } from './hh-sanitizer';
 
+export type { HeroAction };
+
 export const LIVE_AUDITOR_ENGINE_VERSION = 'pmev-live-auditor-browser-v1';
 
 export type CausalAxis = 'risk_advantage' | 'rio_multiway' | 'bounty_offset' | 'edge_collapse';
@@ -88,6 +90,8 @@ export interface AuditLeakSpot {
   axis_loss_t_dollars: Record<CausalAxis, number>;
   axis_weights_pct: Record<CausalAxis, number>;
   normalized_stacks: NormalizedStackEntry[];
+  table_icm_equities?: number[];
+  total_prize_pool?: number;
   causal_explanation: string;
 }
 
@@ -562,6 +566,8 @@ function auditSingleHand(hand: SanitizedHandRecord, cache: Map<string, number[]>
       seat_label: hand.seatLabels[idx] ?? `Villain_${idx}`,
       stack_bb: roundTo(st / Math.max(hand.bigBlind, 1e-6), 2),
     })),
+    table_icm_equities: baseIcm.map((v) => roundTo(v, 4)),
+    total_prize_pool: roundTo(pool, 4),
     causal_explanation: causalExplanation,
   };
 }

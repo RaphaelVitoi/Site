@@ -18,8 +18,10 @@ import {
   type AssumedPayoutScenarioConfig,
   type AuditLeakSpot,
   type CausalAxis,
+  type HeroAction,
   type LiveAuditReport,
 } from '@/lib/liveAuditorEngine';
+import { evaluateSocraticSpotClient, type SocraticEvaluationResult } from '@/lib/socraticSpotEngine';
 import type { IcmRegimeSeal } from '@/lib/hh-sanitizer';
 
 const EQUITY_SOURCE_META: Readonly<Record<AuditLeakSpot['equity_source'], string>> = {
@@ -107,6 +109,10 @@ export function LiveAuditorContent() {
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [axisFilter, setAxisFilter] = useState<AxisFilter>('all');
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
+  const [socraticSpotIndex, setSocraticSpotIndex] = useState<number | null>(null);
+  const [socraticChoice, setSocraticChoice] = useState<HeroAction>('FOLD');
+  const [socraticRationale, setSocraticRationale] = useState('');
+  const [socraticResult, setSocraticResult] = useState<SocraticEvaluationResult | null>(null);
   const [pastedText, setPastedText] = useState('');
 
   const executeAuditText = useCallback((rawText: string, assumedScenario?: AssumedPayoutScenarioConfig) => {
@@ -689,6 +695,148 @@ export function LiveAuditorContent() {
                               <span className="rounded-lg border border-accent-indigo/30 bg-accent-indigo/10 px-2 py-0.5 text-accent-indigo-light">
                                 Board: {spot.board}
                               </span>
+                            )}
+                          </div>
+
+                          {/* Semente do Loop Socratico Verificado (Z3 + Gate Fail-Closed) */}
+                          <div className="space-y-3 border-t border-white/10 pt-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (socraticSpotIndex === spot.hand_index) {
+                                    setSocraticSpotIndex(null);
+                                    setSocraticResult(null);
+                                  } else {
+                                    setSocraticSpotIndex(spot.hand_index);
+                                    setSocraticChoice('FOLD');
+                                    setSocraticRationale('');
+                                    setSocraticResult(null);
+                                  }
+                                }}
+                                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-accent-indigo/50 bg-accent-indigo-surface px-4 py-2 font-mono text-xs font-bold text-white uppercase hover:brightness-110"
+                              >
+                                <i className="fa-solid fa-bolt" aria-hidden="true" />
+                                <span>Treinar este spot (Modo Socrático)</span>
+                              </button>
+                              <span className="font-mono text-[0.65rem] text-text-dim">
+                                Contrato Z3 (timeout 50ms) · Gate fail-closed · Zero matemática livre
+                              </span>
+                            </div>
+
+                            {socraticSpotIndex === spot.hand_index && (
+                              <div className="space-y-4 rounded-2xl border border-white/15 bg-slate-950/80 p-4">
+                                {/* Etapa 1: Hipotese do Aluno (acao otima oculta ate submissao) */}
+                                <div className="space-y-3">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="font-mono text-[0.65rem] font-black tracking-wider text-accent-indigo-light uppercase">
+                                      Etapa 1 — Hipótese do Aluno (ação ótima oculta)
+                                    </span>
+                                    <span className="font-mono text-[0.6rem] text-slate-300">
+                                      Mão #{spot.hand_index} · {spot.hero_position} · {spot.hero_stack_bb.toFixed(1)} BB · {spot.street} · [{spot.regime_seal}]
+                                    </span>
+                                  </div>
+
+                                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Escolha sua hipótese de ação">
+                                    {(['FOLD', 'CALL', 'RAISE_SHOVE'] as const).map((action) => (
+                                      <button
+                                        key={action}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={socraticChoice === action}
+                                        onClick={() => setSocraticChoice(action)}
+                                        className={`min-h-11 cursor-pointer rounded-xl border px-4 py-2 font-mono text-xs font-bold uppercase ${
+                                          socraticChoice === action
+                                            ? 'border-accent-indigo bg-accent-indigo-surface text-white'
+                                            : 'border-white/15 bg-slate-900/70 text-slate-300'
+                                        }`}
+                                      >
+                                        {action}
+                                      </button>
+                                    ))}
+                                  </div>
+
+                                  <input
+                                    type="text"
+                                    value={socraticRationale}
+                                    onChange={(e) => setSocraticRationale(e.target.value)}
+                                    aria-label="Justificativa curta do aluno"
+                                    placeholder="Justificativa curta (opcional, ex.: pressão ICM / risco de eliminação)"
+                                    className="w-full rounded-xl border border-white/15 bg-slate-900/70 px-3 py-2 font-mono text-xs text-white placeholder:text-slate-500"
+                                  />
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setSocraticResult(
+                                        evaluateSocraticSpotClient(spot, socraticChoice, socraticRationale),
+                                      )
+                                    }
+                                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-950/70 px-4 py-2 font-mono text-xs font-bold text-emerald-200 uppercase hover:brightness-110"
+                                  >
+                                    <i className="fa-solid fa-shield-halved" aria-hidden="true" />
+                                    <span>Verificar Hipótese (Contrato Z3)</span>
+                                  </button>
+                                </div>
+
+                                {socraticResult && (
+                                  <div className="space-y-3 border-t border-white/10 pt-3">
+                                    {/* Etapa 2: Prova Formal Z3 */}
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <span className="font-mono text-[0.65rem] font-black tracking-wider text-white uppercase">
+                                        Etapa 2 — Prova Formal dos Invariantes (Z3)
+                                      </span>
+                                      <span
+                                        className={`rounded-full border px-2.5 py-0.5 font-mono text-[0.65rem] font-bold ${
+                                          socraticResult.z3ContractStatus === 'SAT'
+                                            ? 'border-emerald-400/40 bg-emerald-950/70 text-emerald-200'
+                                            : 'border-rose-400/40 bg-rose-950/60 text-rose-200'
+                                        }`}
+                                      >
+                                        {socraticResult.z3ContractStatus}
+                                      </span>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                      {socraticResult.clauses.map((clause) => (
+                                        <div
+                                          key={clause.clauseId}
+                                          className="rounded-xl border border-white/10 bg-slate-900/70 p-2.5 font-mono text-[0.65rem]"
+                                        >
+                                          <div className={clause.passed ? 'font-bold text-emerald-200' : 'font-bold text-rose-200'}>
+                                            {clause.passed ? 'SAT' : 'UNSAT'} · {clause.label}
+                                          </div>
+                                          <div className="mt-0.5 text-slate-400">{clause.detail}</div>
+                                        </div>
+                                      ))}
+                                    </div>
+
+                                    {/* Etapa 3: Gate Fail-Closed + Mediacao Ancorada */}
+                                    <div
+                                      className={`space-y-2 rounded-xl border p-3 ${
+                                        socraticResult.abstained
+                                          ? 'border-rose-400/40 bg-rose-950/60 text-rose-100'
+                                          : 'border-emerald-400/30 bg-emerald-950/40 text-emerald-100'
+                                      }`}
+                                    >
+                                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[0.65rem] font-bold uppercase">
+                                        <span>Etapa 3 — Mediação Ancorada ({socraticResult.mediationMode})</span>
+                                        <span>Zero matemática livre · Fallback determinístico estruturado</span>
+                                      </div>
+                                      <p className="m-0 text-xs font-bold">{socraticResult.headline}</p>
+                                      <p className="m-0 text-xs text-slate-200">
+                                        Pergunta socrática: {socraticResult.guidingQuestion}
+                                      </p>
+                                      <div className="font-mono text-[0.65rem] text-slate-300">
+                                        Sua hipótese: <strong className="text-white">{socraticResult.studentAction}</strong> · Direção ótima do solver:{' '}
+                                        <strong className="text-emerald-200">{socraticResult.optimalAction}</strong> · BF:{' '}
+                                        <strong className="text-white">{spot.bubble_factor.toFixed(2)}</strong> · ΔRP:{' '}
+                                        <strong className="text-white">{spot.risk_advantage_pp.toFixed(1)} p.p.</strong>
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
                             )}
                           </div>
                         </div>

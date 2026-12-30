@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { LiveAuditorContent } from '@/components/simulator/LiveAuditorContent';
 import { DEMO_SYNTHETIC_SESSION_TEXT, runLiveAudit } from '@/lib/liveAuditorEngine';
+import { evaluateSocraticSpotClient } from '@/lib/socraticSpotEngine';
 import hrcStructurePko from './fixtures/hrc-structure-pko.json';
 
 describe('PMev Live Auditor (Onda 2 - 3A)', () => {
@@ -163,5 +164,41 @@ Total pot 300 | Rake 0`;
     await waitFor(() => {
       expect(screen.getByText(/1 mão\(s\) bloqueada\(s\) fora do escopo NLHE MTT/i)).toBeInTheDocument();
     });
+  });
+
+  it('executa fluxo Socratico Z3 (Etapa 1->2->3) e bloqueia isca UNSAT em fallback deterministico', async () => {
+    const report = runLiveAudit(DEMO_SYNTHETIC_SESSION_TEXT);
+    const spot = report.top_leaks[0]!;
+
+    // Caso valido SAT
+    const satRes = evaluateSocraticSpotClient(spot, spot.optimal_action, 'Pressao ICM');
+    expect(satRes.z3ContractStatus).toBe('SAT');
+    expect(satRes.abstained).toBe(false);
+    expect(satRes.mediationMode).toBe('VERIFIED_SOCRATIC');
+
+    // Isca UNSAT (ev_loss negativo) -> abstencao fail-closed
+    const unsatRes = evaluateSocraticSpotClient(spot, 'FOLD', 'Isca', { evLossTDollars: -4.2 });
+    expect(unsatRes.z3ContractStatus).toBe('UNSAT');
+    expect(unsatRes.unsatCore).toContain('inv_ev_loss_non_negative');
+    expect(unsatRes.abstained).toBe(true);
+    expect(unsatRes.freeTextBlocked).toBe(true);
+    expect(unsatRes.mediationMode).toBe('DETERMINISTIC_FALLBACK');
+
+    // UI: abre trainer socratico no primeiro vazamento expandido
+    render(<LiveAuditorContent />);
+    fireEvent.click(screen.getByRole('button', { name: /Testar Sessão-Exemplo/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Treinar este spot \(Modo Socrático\)/i })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Treinar este spot \(Modo Socrático\)/i }));
+    expect(screen.getByText(/Etapa 1 — Hipótese do Aluno/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Verificar Hipótese \(Contrato Z3\)/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Etapa 2 — Prova Formal dos Invariantes \(Z3\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/Etapa 3 — Mediação Ancorada/i)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Zero matemática livre · Fallback determinístico estruturado/i)).toBeInTheDocument();
   });
 });

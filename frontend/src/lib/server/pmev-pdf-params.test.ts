@@ -3,10 +3,12 @@
  */
 import {
 	construirPaginasDoAuditorPdf,
+	construirPaginasDoB2bPdf,
 	escapePdfText,
 	linhasDoCenario,
 	MAX_MAOS_NO_TRATADO,
 	validarParametrosDoAuditorPdf,
+	validarParametrosDoB2bPdf,
 	validarParametrosDoTratado,
 } from './pmev-pdf-params';
 
@@ -202,5 +204,62 @@ describe('validarParametrosDoAuditorPdf (Zero-PII & anti-injeção)', () => {
 				expect(escapePdfText(line)).toBe(line);
 			}
 		}
+	});
+});
+
+describe('validarParametrosDoB2bPdf (Zero-PII mensal B2B)', () => {
+	const validB2b = {
+		report_type: 'b2b_monthly',
+		currency: 'USD',
+		bankroll_bi: 100,
+		forecast_backend: 'stationary_bootstrap',
+		nominal_coverage_pct: 80,
+		asymmetric_cqr_applied: false,
+		cusum_threshold_h: 106.08,
+		cusum_slack_k: 0.05,
+		players: [
+			{
+				player_label: 'Player_1',
+				n_tournaments: 260,
+				observed_roi_pct: 12.4,
+				q10_bi: -35.0,
+				q50_bi: 28.0,
+				q90_bi: 98.0,
+				risk_of_ruin_pct: 4.5,
+				traffic_light: 'VARIANCE_COMPATIBLE',
+				cusum_stat: 14.2,
+				cusum_threshold_h: 106.08,
+				max_drawdown_bi: 22.0,
+				mde_80_pct_roi: 48.2,
+			},
+		],
+	};
+
+	it('aceita Player_1..K e gera paginas ASCII puras <= 32 linhas', () => {
+		const parsed = validarParametrosDoB2bPdf(validB2b);
+		expect(parsed).not.toBeNull();
+		const pages = construirPaginasDoB2bPdf(parsed!);
+		expect(pages.length).toBeGreaterThanOrEqual(1);
+		for (const page of pages) {
+			expect(page.length).toBeLessThanOrEqual(32);
+			for (const line of page) {
+				expect(escapePdfText(line)).toBe(line);
+			}
+		}
+	});
+
+	it('rejeita nomes reais (PII) e traffic_light invalido', () => {
+		expect(
+			validarParametrosDoB2bPdf({
+				...validB2b,
+				players: [{ ...validB2b.players[0], player_label: 'RaphaelVitoi' }],
+			}),
+		).toBeNull();
+		expect(
+			validarParametrosDoB2bPdf({
+				...validB2b,
+				players: [{ ...validB2b.players[0], traffic_light: 'UNKNOWN_FLAG' }],
+			}),
+		).toBeNull();
 	});
 });

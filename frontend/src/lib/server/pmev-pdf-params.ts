@@ -384,3 +384,171 @@ export function construirPaginasDoAuditorPdf(payload: LiveAuditorPdfPayload): st
 	if (current.length > 0) pages.push(current);
 	return pages;
 }
+
+// ============================================================================
+// EXTENSAO: RELATORIO MENSAL B2B DE VARIANCIA & DRIFT (ZERO-PII: Player_1..K)
+// ============================================================================
+
+const ANONYMOUS_PLAYER_LABEL_RE = /^Player_\d+$/;
+const B2B_TRAFFIC_LIGHTS = new Set([
+	'VARIANCE_COMPATIBLE',
+	'WATCH_DOWNSWING',
+	'INSUFFICIENT_SAMPLE',
+	'DRIFT_DETECTED',
+]);
+const B2B_BACKENDS = new Set([
+	'timesfm-weights',
+	'stationary_bootstrap',
+	'analytic-linear-extrapolation',
+]);
+
+export interface B2bMonthlyPdfPlayerRow {
+	player_label: string;
+	n_tournaments: number;
+	observed_roi_pct: number;
+	q10_bi: number;
+	q50_bi: number;
+	q90_bi: number;
+	risk_of_ruin_pct: number;
+	traffic_light: 'VARIANCE_COMPATIBLE' | 'WATCH_DOWNSWING' | 'INSUFFICIENT_SAMPLE' | 'DRIFT_DETECTED';
+	cusum_stat: number;
+	cusum_threshold_h: number;
+	max_drawdown_bi: number;
+	mde_80_pct_roi: number | null;
+}
+
+export interface B2bMonthlyPdfPayload {
+	report_type: 'b2b_monthly';
+	currency: string;
+	bankroll_bi: number;
+	forecast_backend: 'timesfm-weights' | 'stationary_bootstrap' | 'analytic-linear-extrapolation';
+	nominal_coverage_pct: number;
+	asymmetric_cqr_applied: boolean;
+	cusum_threshold_h: number;
+	cusum_slack_k: number;
+	players: B2bMonthlyPdfPlayerRow[];
+}
+
+function validateB2bPlayerRow(item: unknown): B2bMonthlyPdfPlayerRow | null {
+	if (typeof item !== 'object' || item === null || Array.isArray(item)) return null;
+	const r = item as Record<string, unknown>;
+	const label = r['player_label'];
+	const light = r['traffic_light'];
+	const n = r['n_tournaments'];
+	const roi = r['observed_roi_pct'];
+	const q10 = r['q10_bi'];
+	const q50 = r['q50_bi'];
+	const q90 = r['q90_bi'];
+	const ror = r['risk_of_ruin_pct'];
+	const cusum = r['cusum_stat'];
+	const h = r['cusum_threshold_h'];
+	const mdd = r['max_drawdown_bi'];
+	const mde = r['mde_80_pct_roi'];
+
+	if (typeof label !== 'string' || !ANONYMOUS_PLAYER_LABEL_RE.test(label)) return null;
+	if (typeof light !== 'string' || !B2B_TRAFFIC_LIGHTS.has(light)) return null;
+	if (!isFiniteInRange(n, 0, 1_000_000) || !Number.isInteger(n)) return null;
+	if (!isFiniteInRange(roi, -1000, 100_000)) return null;
+	if (!isFiniteInRange(q10, -100_000, 100_000) || !isFiniteInRange(q50, -100_000, 100_000) || !isFiniteInRange(q90, -100_000, 100_000)) return null;
+	if (!isFiniteInRange(ror, 0, 100)) return null;
+	if (!isFiniteInRange(cusum, 0, 100_000) || !isFiniteInRange(h, 0, 10_000)) return null;
+	if (!isFiniteInRange(mdd, 0, 100_000)) return null;
+	if (mde !== null && !isFiniteInRange(mde, 0, 100_000)) return null;
+
+	return {
+		player_label: label,
+		n_tournaments: n,
+		observed_roi_pct: roi,
+		q10_bi: q10,
+		q50_bi: q50,
+		q90_bi: q90,
+		risk_of_ruin_pct: ror,
+		traffic_light: light as B2bMonthlyPdfPlayerRow['traffic_light'],
+		cusum_stat: cusum,
+		cusum_threshold_h: h,
+		max_drawdown_bi: mdd,
+		mde_80_pct_roi: mde,
+	};
+}
+
+/** Valida estritamente o payload B2B mensal (Zero-PII: aceita apenas Player_1..K). */
+export function validarParametrosDoB2bPdf(body: unknown): B2bMonthlyPdfPayload | null {
+	if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+	const b = body as Record<string, unknown>;
+	if (b['report_type'] !== 'b2b_monthly') return null;
+
+	const currency = b['currency'];
+	const bankroll = b['bankroll_bi'];
+	const backend = b['forecast_backend'];
+	const coverage = b['nominal_coverage_pct'];
+	const cqr = b['asymmetric_cqr_applied'];
+	const h = b['cusum_threshold_h'];
+	const k = b['cusum_slack_k'];
+	const rawPlayers = b['players'];
+
+	if (typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)) return null;
+	if (!isFiniteInRange(bankroll, 1, 1_000_000)) return null;
+	if (typeof backend !== 'string' || !B2B_BACKENDS.has(backend)) return null;
+	if (!isFiniteInRange(coverage, 50, 99)) return null;
+	if (typeof cqr !== 'boolean') return null;
+	if (!isFiniteInRange(h, 1, 10_000) || !isFiniteInRange(k, 0, 10)) return null;
+	if (!Array.isArray(rawPlayers) || rawPlayers.length === 0 || rawPlayers.length > 100) return null;
+
+	const players: B2bMonthlyPdfPlayerRow[] = [];
+	for (const item of rawPlayers) {
+		const valid = validateB2bPlayerRow(item);
+		if (!valid) return null;
+		players.push(valid);
+	}
+
+	return {
+		report_type: 'b2b_monthly',
+		currency,
+		bankroll_bi: bankroll,
+		forecast_backend: backend as B2bMonthlyPdfPayload['forecast_backend'],
+		nominal_coverage_pct: coverage,
+		asymmetric_cqr_applied: cqr,
+		cusum_threshold_h: h,
+		cusum_slack_k: k,
+		players,
+	};
+}
+
+/** Constroi paginas ASCII seguras (<= 30 linhas/pagina) para o PDF mensal B2B. */
+export function construirPaginasDoB2bPdf(payload: B2bMonthlyPdfPayload): string[][] {
+	const page1: string[] = [
+		'# 1. RELATORIO MENSAL B2B - VARIANCIA, BANKROLL & DRIFT - ZERO-PII',
+		`Moeda unica: ${payload.currency} | Bankroll ref: ${payload.bankroll_bi.toFixed(1)} BI | Jogadores: ${payload.players.length}`,
+		'Privacidade: apenas rotulos anonimizados Player_1..K - zero nomes reais persistidos.',
+		'',
+		'## Configuracao Calibrada Sprint 2',
+		`   * Backend das bandas: ${payload.forecast_backend}`,
+		`   * Cobertura nominal: ${payload.nominal_coverage_pct}% | CQR assimetrico: ${payload.asymmetric_cqr_applied ? 'sim' : 'nao'}`,
+		`   * Lower CUSUM: k=${payload.cusum_slack_k.toFixed(2)} | h=${payload.cusum_threshold_h.toFixed(2)} | cap=20 BI`,
+		'   * Licenca: TimesFM 3.0 non-commercial bloqueado comercialmente.',
+		'',
+		'# 2. RESUMO POR JOGADOR ANONIMIZADO',
+	];
+
+	const pages: string[][] = [];
+	let current = page1;
+	let part = 1;
+	for (const p of payload.players) {
+		const mdeText = p.mde_80_pct_roi !== null ? `${p.mde_80_pct_roi.toFixed(1)}%` : 'N/A';
+		const block = [
+			`## ${p.player_label} | N=${p.n_tournaments} | [${p.traffic_light}]`,
+			`   * ROI obs: ${p.observed_roi_pct.toFixed(2)}% | MDD: ${p.max_drawdown_bi.toFixed(1)} BI | RoR: ${p.risk_of_ruin_pct.toFixed(1)}%`,
+			`   * Banda Q10/Q50/Q90 - H=250: ${p.q10_bi.toFixed(1)} / ${p.q50_bi.toFixed(1)} / ${p.q90_bi.toFixed(1)} BI`,
+			`   * CUSUM ${p.cusum_stat.toFixed(2)} / ${p.cusum_threshold_h.toFixed(2)} | MDE 80%: ${mdeText}`,
+			'',
+		];
+		if (current.length + block.length > 30) {
+			pages.push(current);
+			part += 1;
+			current = [`# 2. RESUMO POR JOGADOR ANONIMIZADO - PARTE ${part}`];
+		}
+		current.push(...block);
+	}
+	pages.push(current);
+	return pages;
+}

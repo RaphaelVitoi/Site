@@ -1,5 +1,6 @@
 import { ContentPageHeader } from '@/components/ui/layout/ContentPageHeader';
 import { GlassPanel } from '@/components/ui/layout/GlassPanel';
+import { B2bVarianceCopilot } from '@/components/analytics/B2bVarianceCopilot';
 import { TemploHubNavbar } from '@/components/analytics/TemploHubNavbar';
 import DashboardSOTADynamic from '@/components/simulator/DashboardSOTADynamic';
 import { auth } from '@/auth';
@@ -105,6 +106,8 @@ export default async function AnalyticsPage() {
             </div>
           )}
         </GlassPanel>
+
+        <B2bVarianceCopilot />
       </div>
     </div>
   );
