@@ -12,6 +12,7 @@ export const ROUTES = {
   ENCICLOPEDIA: '/biblioteca/enciclopedia',
   BENCHMARK_PMEV: '/benchmark-pmev',
   SIMULADOR: '/simulador',
+  SIMULADOR_AUDITOR: '/simulador/auditor',
   SIMULADOR_DISTORCOES: '/simulador/distorcoes',
   SIMULADOR_GTO: '/simulador/gto-cfr',
   SIMULADOR_CANONICO: '/simulador/canonico',

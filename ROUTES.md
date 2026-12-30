@@ -25,12 +25,12 @@ updated_at: 2026-12-07
 - Cada rota = pasta com `page.tsx` dentro de `frontend/src/app/`; grupos
   `(public)`, `(lab)`, `(user)`, `(auth)` não aparecem na URL
 - Handlers de API = `route.ts`/`route.tsx` sob `frontend/src/app/api/`
-- Inventário medido em 2026-12-09: **55 `page.tsx`** e **37 handlers de API** (a
+- Inventário medido em 2026-12-30: **56 `page.tsx`** e **37 handlers de API** (a
   O4 removeu `GET /api/v1/content/[slug]`, sem consumidores; a auditoria de
   routing de 2026-12-09 arquivou `/api/og` e `/api/sota/laya` bare — ver "Rotas
   removidas")
 
-## Rotas de página (55)
+## Rotas de página (56)
 
 ```text
 /                                     Home editorial (public)
@@ -96,6 +96,7 @@ updated_at: 2026-12-07
 
 ```text
 /simulador                            Simulador Mestre ICM
+/simulador/auditor                    PMev Live Auditor (Upload HH/HRC)
 /simulador/distorcoes                 Motor de Distorções ICM
 /simulador/gto-cfr                    Laboratório GTO/CFR
 /simulador/canonico                   Laboratório canônico

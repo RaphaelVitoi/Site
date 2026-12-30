@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 
 const SIMULATOR_HUB_LINKS = [
   { href: ROUTES.SIMULADOR, label: 'Simulador Mestre', icon: 'fa-calculator' },
+  { href: ROUTES.SIMULADOR_AUDITOR, label: 'Auditor HH', icon: 'fa-magnifying-glass' },
   { href: ROUTES.SIMULADOR_DISTORCOES, label: 'Distorções ICM', icon: 'fa-atom' },
   { href: ROUTES.SIMULADOR_GTO, label: 'GTO/CFR', icon: 'fa-network-wired' },
   { href: ROUTES.SIMULADOR_CANONICO, label: 'Canônico', icon: 'fa-flask-vial' },

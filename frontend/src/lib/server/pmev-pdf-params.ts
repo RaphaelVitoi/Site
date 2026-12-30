@@ -111,3 +111,213 @@ export function linhasDoCenario(p: ParametrosDoTratado): string[] {
 		'     de call do adversario e nao tem valor unico.',
 	];
 }
+
+// ============================================================================
+// EXTENSAO: RELATORIO PDF DO PMEV LIVE AUDITOR (ZERO-PII & ANTI-INJECAO)
+// ============================================================================
+
+const SESSION_HASH_RE = /^[0-9a-f]{16,64}$/;
+const ANONYMOUS_SEAT_LABEL_RE = /^(?:Hero|Villain_\d+)$/;
+const AUDITOR_SOURCE_FORMATS = new Set(['pokerstars', 'ggpoker', 'hrc']);
+const AUDITOR_POSITIONS = new Set(['BTN', 'SB', 'BB', 'UTG', 'MP', 'HJ', 'CO']);
+const AUDITOR_ACTIONS = new Set(['FOLD', 'CALL', 'RAISE_SHOVE']);
+const AUDITOR_AXES = new Set(['risk_advantage', 'rio_multiway', 'bounty_offset', 'edge_collapse']);
+
+export interface LiveAuditorPdfLeak {
+	hand_index: number;
+	hero_position: string;
+	hero_action: string;
+	optimal_action: string;
+	primary_axis: string;
+	bubble_factor: number;
+	hero_rp_pct: number;
+	villain_rp_pct: number;
+	ev_loss_t_dollars: number;
+	ev_loss_pct_buyin: number;
+	hero_stack_bb: number;
+	active_players_in_pot: number;
+	seat_labels: string[];
+}
+
+export interface LiveAuditorPdfPayload {
+	report_type: 'live_auditor';
+	session_hash: string;
+	source_format: 'pokerstars' | 'ggpoker' | 'hrc';
+	funnel: {
+		maos_lidas: number;
+		maos_sanitizadas: number;
+		maos_icm_exato: number;
+		maos_excluidas_field_parcial: number;
+		tempo_ms: number;
+	};
+	total_ev_loss_t_dollars: number;
+	total_ev_loss_pct_buyin: number;
+	top_leaks: LiveAuditorPdfLeak[];
+}
+
+function isFiniteInRange(val: unknown, min: number, max: number): val is number {
+	return typeof val === 'number' && Number.isFinite(val) && val >= min && val <= max;
+}
+
+function validateLeakItem(item: unknown): LiveAuditorPdfLeak | null {
+	if (typeof item !== 'object' || item === null || Array.isArray(item)) return null;
+	const rec = item as Record<string, unknown>;
+	const handIndex = rec['hand_index'];
+	const heroPos = rec['hero_position'];
+	const heroAct = rec['hero_action'];
+	const optAct = rec['optimal_action'];
+	const primaryAxis = rec['primary_axis'];
+	const bf = rec['bubble_factor'];
+	const heroRp = rec['hero_rp_pct'];
+	const vilRp = rec['villain_rp_pct'];
+	const evLossT = rec['ev_loss_t_dollars'];
+	const evLossBi = rec['ev_loss_pct_buyin'];
+	const stackBb = rec['hero_stack_bb'];
+	const activePot = rec['active_players_in_pot'];
+	const rawSeats = rec['seat_labels'];
+
+	if (!isFiniteInRange(handIndex, 1, 100_000) || !Number.isInteger(handIndex)) return null;
+	if (typeof heroPos !== 'string' || !AUDITOR_POSITIONS.has(heroPos)) return null;
+	if (typeof heroAct !== 'string' || !AUDITOR_ACTIONS.has(heroAct)) return null;
+	if (typeof optAct !== 'string' || !AUDITOR_ACTIONS.has(optAct)) return null;
+	if (typeof primaryAxis !== 'string' || !AUDITOR_AXES.has(primaryAxis)) return null;
+	if (!isFiniteInRange(bf, 0, 1000)) return null;
+	if (!isFiniteInRange(heroRp, -100, 100)) return null;
+	if (!isFiniteInRange(vilRp, -100, 100)) return null;
+	if (!isFiniteInRange(evLossT, 0, TETO_NUMERICO)) return null;
+	if (!isFiniteInRange(evLossBi, 0, 100_000)) return null;
+	if (!isFiniteInRange(stackBb, 0, 100_000)) return null;
+	if (!isFiniteInRange(activePot, 2, 10) || !Number.isInteger(activePot)) return null;
+	if (!Array.isArray(rawSeats) || rawSeats.length > 10) return null;
+	if (!rawSeats.every((s): s is string => typeof s === 'string' && ANONYMOUS_SEAT_LABEL_RE.test(s))) {
+		return null;
+	}
+
+	return {
+		hand_index: handIndex,
+		hero_position: heroPos,
+		hero_action: heroAct,
+		optimal_action: optAct,
+		primary_axis: primaryAxis,
+		bubble_factor: bf,
+		hero_rp_pct: heroRp,
+		villain_rp_pct: vilRp,
+		ev_loss_t_dollars: evLossT,
+		ev_loss_pct_buyin: evLossBi,
+		hero_stack_bb: stackBb,
+		active_players_in_pot: activePot,
+		seat_labels: rawSeats,
+	};
+}
+
+/** Valida estritamente o payload do Live Auditor PDF (recusa qualquer PII ou campo livre). */
+export function validarParametrosDoAuditorPdf(body: unknown): LiveAuditorPdfPayload | null {
+	if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+	const b = body as Record<string, unknown>;
+	if (b['report_type'] !== 'live_auditor') return null;
+
+	const sessionHash = b['session_hash'];
+	const sourceFormat = b['source_format'];
+	const rawFunnel = b['funnel'];
+	const totalEvLossT = b['total_ev_loss_t_dollars'];
+	const totalEvLossBi = b['total_ev_loss_pct_buyin'];
+	const rawLeaks = b['top_leaks'];
+
+	if (typeof sessionHash !== 'string' || !SESSION_HASH_RE.test(sessionHash)) return null;
+	if (typeof sourceFormat !== 'string' || !AUDITOR_SOURCE_FORMATS.has(sourceFormat)) return null;
+	if (typeof rawFunnel !== 'object' || rawFunnel === null || Array.isArray(rawFunnel)) return null;
+	if (!isFiniteInRange(totalEvLossT, 0, TETO_NUMERICO)) return null;
+	if (!isFiniteInRange(totalEvLossBi, 0, 1_000_000)) return null;
+	if (!Array.isArray(rawLeaks) || rawLeaks.length > 10) return null;
+
+	const f = rawFunnel as Record<string, unknown>;
+	if (
+		!isFiniteInRange(f['maos_lidas'], 0, 100_000) ||
+		!isFiniteInRange(f['maos_sanitizadas'], 0, 100_000) ||
+		!isFiniteInRange(f['maos_icm_exato'], 0, 100_000) ||
+		!isFiniteInRange(f['maos_excluidas_field_parcial'], 0, 100_000) ||
+		!isFiniteInRange(f['tempo_ms'], 0, 600_000)
+	) {
+		return null;
+	}
+
+	const topLeaks: LiveAuditorPdfLeak[] = [];
+	for (const item of rawLeaks) {
+		const validated = validateLeakItem(item);
+		if (!validated) return null;
+		topLeaks.push(validated);
+	}
+
+	return {
+		report_type: 'live_auditor',
+		session_hash: sessionHash,
+		source_format: sourceFormat as 'pokerstars' | 'ggpoker' | 'hrc',
+		funnel: {
+			maos_lidas: f['maos_lidas'],
+			maos_sanitizadas: f['maos_sanitizadas'],
+			maos_icm_exato: f['maos_icm_exato'],
+			maos_excluidas_field_parcial: f['maos_excluidas_field_parcial'],
+			tempo_ms: f['tempo_ms'],
+		},
+		total_ev_loss_t_dollars: totalEvLossT,
+		total_ev_loss_pct_buyin: totalEvLossBi,
+		top_leaks: topLeaks,
+	};
+}
+
+const AUDITOR_AXIS_LABELS: Readonly<Record<string, string>> = {
+	risk_advantage: 'Risk Advantage / BF',
+	rio_multiway: 'RIO Multiway',
+	bounty_offset: 'Bounty Offset PKO',
+	edge_collapse: 'Colapso de Edge / MDF',
+};
+
+/** Constroi paginas ASCII seguras (<= 32 linhas/pagina, <= 94 chars/linha) para o PDF do Live Auditor. */
+export function construirPaginasDoAuditorPdf(payload: LiveAuditorPdfPayload): string[][] {
+	const page1: string[] = [
+		'# 1. RESUMO DA AUDITORIA DETERMINISTICA - ZERO-PII',
+		`Formato de origem: ${payload.source_format.toUpperCase()} | Hash SHA-256: ${payload.session_hash.slice(0, 24)}`,
+		'Privacidade: 0 nomes reais de jogadores enviados ou persistidos - Hero / Villain_k.',
+		'',
+		'## Funil de Elegibilidade ICM - Field Completo',
+		`   * Maos lidas: ${payload.funnel.maos_lidas}`,
+		`   * Maos sanitizadas - Zero-PII: ${payload.funnel.maos_sanitizadas}`,
+		`   * Maos ICM exato - EXACT_ICM_STATE: ${payload.funnel.maos_icm_exato}`,
+		`   * Maos excluidas - PARTIAL_FIELD_ESTIMATE: ${payload.funnel.maos_excluidas_field_parcial}`,
+		`   * Tempo total medido: ${payload.funnel.tempo_ms.toFixed(1)} ms`,
+		'',
+		'## Impacto Agregado no Top 10',
+		`     [FORMULA] Perda Total = -${payload.total_ev_loss_t_dollars.toFixed(2)} T$ | -${payload.total_ev_loss_pct_buyin.toFixed(1)}% Buy-in`,
+		'',
+		'# 2. METODOLOGIA DETERMINISTICA',
+		'   * 100% dos numeros provem de Malmuth-Harville ICM exato e RP canonico.',
+		'   * Zero estimativas numericas geradas por LLM.',
+		'   * Mesas parciais sem vetor global de stacks sao excluidas do ranking exato.',
+	];
+
+	const pages: string[][] = [page1];
+	if (payload.top_leaks.length === 0) {
+		page1.push('', 'Nenhum vazamento ICM exato encontrado neste lote.');
+		return pages;
+	}
+
+	let current: string[] = ['# 3. TOP VAZAMENTOS DE PMEV RANQUEADOS - PARTE 1'];
+	let chunkIndex = 1;
+	payload.top_leaks.forEach((leak, idx) => {
+		const block: string[] = [
+			`## #${idx + 1} Mao #${leak.hand_index} | ${leak.hero_position} ${leak.hero_stack_bb.toFixed(1)} BB | ${leak.active_players_in_pot}p`,
+			`   * Acao: ${leak.hero_action} -> Otima: ${leak.optimal_action} | Eixo: ${AUDITOR_AXIS_LABELS[leak.primary_axis] ?? leak.primary_axis}`,
+			`   * EV Perdido: -${leak.ev_loss_t_dollars.toFixed(2)} T$ | -${leak.ev_loss_pct_buyin.toFixed(1)}% BI | BF: ${leak.bubble_factor.toFixed(2)}`,
+			`   * RP Hero: ${leak.hero_rp_pct.toFixed(1)}% vs RP Vilao: ${leak.villain_rp_pct.toFixed(1)}%`,
+			'',
+		];
+		if (current.length + block.length > 30) {
+			pages.push(current);
+			chunkIndex += 1;
+			current = [`# 3. TOP VAZAMENTOS DE PMEV RANQUEADOS - PARTE ${chunkIndex}`];
+		}
+		current.push(...block);
+	});
+	if (current.length > 0) pages.push(current);
+	return pages;
+}

@@ -84,6 +84,11 @@ const NAV_ITEMS: NavItem[] = [
         icon: 'fa-calculator',
       },
       {
+        label: 'Auditor HH (Live)',
+        href: ROUTES.SIMULADOR_AUDITOR,
+        icon: 'fa-magnifying-glass',
+      },
+      {
         label: 'Distorções ICM',
         href: ROUTES.SIMULADOR_DISTORCOES,
         icon: 'fa-atom',

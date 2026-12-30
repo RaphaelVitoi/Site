@@ -656,3 +656,106 @@ class PmevFalsifyResponse(BaseModel):
     hypothesis_id: str
     result: dict[str, Any]
     error: str | None = None
+
+
+# ==============================================================================
+# LIVE AUDITOR MVP (ONDA 2 - 3A)
+# ==============================================================================
+
+
+class PmevLiveAuditRequest(BaseModel):
+    """Requisicao stateless de auditoria causal HH/HRC (Zero-PII persistido)."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    raw_text: str = Field(..., min_length=1, max_length=5_242_880)
+    max_hands: int = Field(2000, ge=1, le=2000)
+
+
+class PmevAuditFunnel(BaseModel):
+    """Funil transparente de leitura, sanitizacao e elegibilidade ICM."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    maos_lidas: int
+    maos_sanitizadas: int
+    maos_icm_exato: int
+    maos_excluidas_field_parcial: int
+    pii_tokens_redacted: int
+    truncated_by_limit: bool
+    tempo_ms: float
+
+
+class PmevAuditAxisSummaryEntry(BaseModel):
+    """Agregado deterministico de perda em T$ por eixo causal."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    ev_loss_t_dollars: float
+    spot_count: int
+
+
+class PmevAuditLeakSpot(BaseModel):
+    """Spot ranqueado no Top 10 vazamentos PMev (zero PII)."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    hand_index: int
+    source_format: str
+    regime_seal: Literal["EXACT_ICM_STATE", "PARTIAL_FIELD_ESTIMATE"]
+    structure_id: str | None
+    icm_approximation: str
+    fgs_applied: bool
+    hero_position: str
+    villain_position: str
+    hero_stack_bb: float
+    spr: float
+    street: str
+    board: str
+    hero_cards: str | None
+    active_players_in_pot: int
+    is_pko: bool
+    equity_source: str
+    raw_equity: float
+    effective_equity: float
+    chip_ev_t_dollars: float
+    icm_ev_t_dollars: float
+    pmev_t_dollars: float
+    fgs_ev_t_dollars: float | None
+    bubble_factor: float
+    hero_rp_pct: float
+    villain_rp_pct: float
+    risk_advantage_pp: float
+    mdf_chipev_pct: float
+    mdf_pmev_pct: float
+    mdf_compression_pp: float
+    bounty_ev_t_dollars: float
+    hero_action: Literal["FOLD", "CALL", "RAISE_SHOVE"]
+    optimal_action: Literal["FOLD", "CALL", "RAISE_SHOVE"]
+    action_evs_t_dollars: dict[str, float]
+    ev_loss_t_dollars: float
+    ev_loss_pct_buyin: float
+    primary_axis: Literal["risk_advantage", "rio_multiway", "bounty_offset", "edge_collapse"]
+    axis_loss_t_dollars: dict[str, float]
+    axis_weights_pct: dict[str, float]
+    normalized_stacks: list[dict[str, Any]]
+    causal_explanation: str
+
+
+class PmevLiveAuditResponse(BaseModel):
+    """Resposta completa da auditoria causal stateless."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    status: Literal["SUCCESS", "ERROR"] = "SUCCESS"
+    engine_version: str
+    source_format: str
+    session_reproducibility_hash: str
+    zero_pii_verified: bool
+    funnel: PmevAuditFunnel
+    total_ev_loss_t_dollars: float
+    total_ev_loss_pct_buyin: float
+    axis_summary: dict[str, PmevAuditAxisSummaryEntry]
+    partial_field_notices: dict[str, Any]
+    top_leaks: list[PmevAuditLeakSpot]
+    error: str | None = None

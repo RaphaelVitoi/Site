@@ -70,6 +70,7 @@ describe('Navegação harmonizada, Sitemap, Manifest & Laboratório Canônico', 
     const entries = sitemap();
     const urls = entries.map((e) => e.url);
 
+    expect(urls.some((u) => u.endsWith('/simulador/auditor'))).toBe(true);
     expect(urls.some((u) => u.endsWith('/simulador/distorcoes'))).toBe(true);
     expect(urls.some((u) => u.endsWith('/simulador/gto-cfr'))).toBe(true);
     expect(urls.some((u) => u.endsWith('/simulador/canonico'))).toBe(true);
@@ -137,6 +138,7 @@ describe('Navegação harmonizada, Sitemap, Manifest & Laboratório Canônico', 
 
     // O5 Goldfish: labels do hub alinhados ao submenu "Motores" do Header.
     expect(screen.getByRole('link', { name: /Simulador Mestre/i })).toHaveAttribute('href', '/simulador');
+    expect(screen.getByRole('link', { name: /Auditor HH/i })).toHaveAttribute('href', '/simulador/auditor');
     expect(screen.getByRole('link', { name: /Distorções ICM/i })).toHaveAttribute('href', '/simulador/distorcoes');
     expect(screen.getByRole('link', { name: /GTO\/CFR/i })).toHaveAttribute('href', '/simulador/gto-cfr');
     expect(screen.getByRole('link', { name: /Canônico/i })).toHaveAttribute('aria-current', 'page');

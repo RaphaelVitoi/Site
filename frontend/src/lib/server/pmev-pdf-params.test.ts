@@ -1,7 +1,14 @@
 /**
  * @jest-environment node
  */
-import { escapePdfText, linhasDoCenario, MAX_MAOS_NO_TRATADO, validarParametrosDoTratado } from './pmev-pdf-params';
+import {
+	construirPaginasDoAuditorPdf,
+	escapePdfText,
+	linhasDoCenario,
+	MAX_MAOS_NO_TRATADO,
+	validarParametrosDoAuditorPdf,
+	validarParametrosDoTratado,
+} from './pmev-pdf-params';
 
 describe('linhasDoCenario (pend-2026-09-16-pdf-numeros-fixos)', () => {
 	const base = { stack: 31.2, bf: 1.7, time: 9, pmevThreshold: 0.415, expandedHands: ['AA', 'KQs'] };
@@ -72,5 +79,65 @@ describe('pmev-pdf-params (BK-17)', () => {
 		[{ expanded_hands: Array.from({ length: MAX_MAOS_NO_TRATADO + 1 }, () => 'AA') }],
 	])('recusa entrada inválida %j', (corpo) => {
 		expect(validarParametrosDoTratado(corpo)).toBeNull();
+	});
+});
+
+describe('validarParametrosDoAuditorPdf (Zero-PII & anti-injeção)', () => {
+	const validPayload = {
+		report_type: 'live_auditor',
+		session_hash: 'a'.repeat(64),
+		source_format: 'pokerstars',
+		funnel: {
+			maos_lidas: 14,
+			maos_sanitizadas: 14,
+			maos_icm_exato: 12,
+			maos_excluidas_field_parcial: 2,
+			tempo_ms: 42.5,
+		},
+		total_ev_loss_t_dollars: 5.2,
+		total_ev_loss_pct_buyin: 52.0,
+		top_leaks: [
+			{
+				hand_index: 1,
+				hero_position: 'SB',
+				hero_action: 'CALL',
+				optimal_action: 'FOLD',
+				primary_axis: 'risk_advantage',
+				bubble_factor: 2.34,
+				hero_rp_pct: 28.1,
+				villain_rp_pct: 12.0,
+				ev_loss_t_dollars: 1.84,
+				ev_loss_pct_buyin: 18.4,
+				hero_stack_bb: 14.0,
+				active_players_in_pot: 3,
+				seat_labels: ['Hero', 'Villain_1', 'Villain_2'],
+			},
+		],
+	};
+
+	it('aceita payload sanitizado e gera páginas ASCII paginadas', () => {
+		const parsed = validarParametrosDoAuditorPdf(validPayload);
+		expect(parsed).not.toBeNull();
+		const pages = construirPaginasDoAuditorPdf(parsed!);
+		expect(pages.length).toBeGreaterThanOrEqual(2);
+		for (const page of pages) {
+			expect(page.length).toBeLessThanOrEqual(32);
+			for (const line of page) {
+				expect(escapePdfText(line)).toBe(line);
+			}
+		}
+	});
+
+	it('rejeita qualquer seat_label que não seja Hero ou Villain_k (bloqueio PII)', () => {
+		const leaky = {
+			...validPayload,
+			top_leaks: [
+				{
+					...validPayload.top_leaks[0],
+					seat_labels: ['Hero', 'PlayerAlpha123'],
+				},
+			],
+		};
+		expect(validarParametrosDoAuditorPdf(leaky)).toBeNull();
 	});
 });

@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
-import { escapePdfText, linhasDoCenario, validarParametrosDoTratado } from '@/lib/server/pmev-pdf-params';
+import {
+	construirPaginasDoAuditorPdf,
+	escapePdfText,
+	linhasDoCenario,
+	validarParametrosDoAuditorPdf,
+	validarParametrosDoTratado,
+} from '@/lib/server/pmev-pdf-params';
 
 /**
  * IDENTITY: SOTA PMev Multi-Page Pedagogical Treatise & Technical Report PDF Export API
@@ -162,6 +168,34 @@ function generateMultiPagePdf(pagesData: string[][], docTitle: string): Uint8Arr
 export async function POST(req: Request) {
 	try {
 		const body: unknown = await req.json().catch(() => ({}));
+		if (
+			typeof body === 'object' &&
+			body !== null &&
+			!Array.isArray(body) &&
+			(body as Record<string, unknown>)['report_type'] === 'live_auditor'
+		) {
+			const auditorParams = validarParametrosDoAuditorPdf(body);
+			if (!auditorParams) {
+				return NextResponse.json(
+					{ error: 'Parametros invalidos para relatorio Live Auditor (Zero-PII exigido: apenas Hero/Villain_k).' },
+					{ status: 400 },
+				);
+			}
+			const auditorBytes = generateMultiPagePdf(
+				construirPaginasDoAuditorPdf(auditorParams),
+				'RELATORIO PMEV LIVE AUDITOR - TOP 10 VAZAMENTOS (ZERO-PII)',
+			);
+			const auditorBuffer = Buffer.from(auditorBytes);
+			return new Response(auditorBuffer, {
+				status: 200,
+				headers: {
+					'Content-Type': 'application/pdf',
+					'Content-Disposition': 'attachment; filename="relatorio_pmev_live_auditor.pdf"',
+					'Content-Length': auditorBuffer.length.toString(),
+				},
+			});
+		}
+
 		const params = validarParametrosDoTratado(body);
 		if (!params) {
 			return NextResponse.json(

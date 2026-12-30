@@ -24,6 +24,8 @@ from core.game_theory_schemas import (
     PmevEgraphOptimizeResponse,
     PmevFalsifyRequest,
     PmevFalsifyResponse,
+    PmevLiveAuditRequest,
+    PmevLiveAuditResponse,
     SolverPortfolioProbeRequest,
     SolverPortfolioProbeResponse,
 )
@@ -59,6 +61,8 @@ from engine.pmev_kkt_implicit import (
     calibrate_pmev_theta_offline,
 )
 from engine.pmev_late_registration import LateRegistrationScenario, evaluate_late_registration
+from engine.pmev_live_auditor import ENGINE_VERSION as LIVE_AUDITOR_ENGINE_VERSION
+from engine.pmev_live_auditor import audit_session
 from engine.pmev_mfg_1d import Mfg1DConfig, solve_pmev_mfg_1d
 from engine.pmev_operators import build_f4_absorption_expr
 from engine.pmev_spec import InsufficientDataCalibrationError, TournamentState
@@ -723,3 +727,33 @@ async def handle_pmev_falsify(request: web.Request) -> web.Response:
         return web.json_response({"status": "ERROR", "error": str(ve)}, status=400)
     except Exception as exc:
         return _internal_error(exc, "handle_pmev_falsify", status="ERROR")
+
+
+async def handle_pmev_live_audit(request: web.Request) -> web.Response:
+    """Executa auditoria causal stateless HH/HRC Zero-PII (nunca loga raw_text)."""
+    data, err_resp = await read_json_object(request, error_envelope=True)
+    if err_resp is not None or data is None:
+        return err_resp or web.json_response({"status": "ERROR", "error": INVALID_JSON_BODY}, status=400)
+
+    try:
+        req = PmevLiveAuditRequest.model_validate(data)
+    except ValidationError:
+        return web.json_response(
+            {"status": "ERROR", "error": "Payload invalido para auditoria HH/HRC (verifique raw_text e max_hands)."},
+            status=400,
+        )
+
+    try:
+        report = await asyncio.to_thread(audit_session, req.raw_text, max_hands=req.max_hands)
+        resp = PmevLiveAuditResponse.model_validate({"status": "SUCCESS", **report})
+        return web.json_response(
+            _with_execution_provenance(
+                resp.model_dump(),
+                "solver-portfolio-router",
+                model_used=LIVE_AUDITOR_ENGINE_VERSION,
+            )
+        )
+    except ValueError as ve:
+        return web.json_response({"status": "ERROR", "error": str(ve)}, status=400)
+    except Exception as exc:
+        return _internal_error(exc, "handle_pmev_live_audit", status="ERROR")

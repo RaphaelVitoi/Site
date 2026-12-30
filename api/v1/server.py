@@ -69,7 +69,7 @@ from api.v1.handlers import (
     handle_view_file,
     handle_web_search,
 )
-from api.v1.handlers_pmev_frontier import handle_pmev_evidence, handle_pmev_falsify
+from api.v1.handlers_pmev_frontier import handle_pmev_evidence, handle_pmev_falsify, handle_pmev_live_audit
 from api.v1.handlers_s1 import handle_s1_batch, handle_s1_gold, handle_s1_packs
 from api.v1.http_metrics import HTTP_METRICS_KEY, RequestMetricsRegistry, http_metrics_middleware
 from api.v1.keys import AUDIT_ENGINE_KEY, BG_TASKS_KEY, LAB_MANAGER_KEY, MANAGER_KEY, START_TIME_KEY
@@ -257,6 +257,7 @@ def create_app(manager: QueueManager) -> web.Application:
             web.post("/api/v1/pmev/solver-portfolio/probe", handle_solver_portfolio_probe),
             web.get("/api/v1/pmev/evidence", handle_pmev_evidence),
             web.post("/api/v1/pmev/falsify", handle_pmev_falsify),
+            web.post("/api/v1/pmev/live-audit", handle_pmev_live_audit),
         ]
     )
     # Conecta os quatro operadores ao barramento nervoso (subida/descida).

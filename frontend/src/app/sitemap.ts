@@ -69,6 +69,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
+      url: `${base}${ROUTES.SIMULADOR_AUDITOR}`,
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
+    {
       url: `${base}${ROUTES.SIMULADOR_DISTORCOES}`,
       lastModified: now,
       changeFrequency: 'weekly',
