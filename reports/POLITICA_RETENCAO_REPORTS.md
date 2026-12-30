@@ -14,34 +14,46 @@ caminhos:
 - scripts/ops/saude_da_malha.py
 - docs/governanca/LAPIDE_OBSOLESCENCIA.md
 verificado:
-- 'inventario de Site/reports medido via git ls-files (1.167 -> 1.108 -> 726 arquivos rastreados; 22,64 MB -> 18,59 MB)'
+- 'Despacho cirurgico 2026-12-30 executado sobre Site @ 43e260c1: 254 arquivos (3.749 MB) arquivados blindados com SHA-256 (0 divergencias) em raiz-multiprojeto @ 2ba4d7a2 e 478 arquivos purgados com zero quebra de referencia viva'
+- 'Portao 1 (routing/wiring) e Portao 2 (merito aditivo) aplicados: 20 itens em archive/ (6 refs + 8 leitores AST/test_record_index), quantum_tensor_engine.pyi, scenarios_toygame.js, patches/skills/README.md, 23 relatorios citados, curation/pmev-2026-09-09, pmev-regime-prior-2026-12-14 e 2 notas em memory/ retidos intactos'
 - 'geradores de rituais/calibracao redirecionados para raiz-multiprojeto/relatorios/site-ops/agent-calibration/daily/ com override NEXUS_PRIVATE_REPORTS_DIR e fallback local em CI isolado'
-- '507 arquivos (5,53 MB) migrados para raiz-multiprojeto/relatorios/arquivo-site-2026/ com manifesto SHA-256 (0 divergencias)'
-- 'referencias cruzadas auditadas antes da remocao no Site'
 nao_verificado:
-- 'proxima execucao agendada das 23:30/23:59 gravando diretamente em raiz-multiprojeto/relatorios/site-ops/agent-calibration/daily/'
+- 'push remoto em raiz-multiprojeto e Site pendente de autorizacao explicita do Tier 0'
 ---
 
-# Política de Retenção e Despoluição de `Site/reports/`
+# Política de Retenção e Anti-Envenenamento de `Site/reports/`
 
-> Vigência: `2026-12-30` (Onda 1 — Patch 01). Complementa [`scripts/ops/ciclo_obsolescencia.py`](../scripts/ops/ciclo_obsolescencia.py) e [`docs/governanca/LAPIDE_OBSOLESCENCIA.md`](../docs/governanca/LAPIDE_OBSOLESCENCIA.md).
+> Vigência: `2026-12-30` (régua definitiva `14d / 90d / >90d` + cláusula anti-envenenamento). Complementa [`scripts/ops/ciclo_obsolescencia.py`](../scripts/ops/ciclo_obsolescencia.py) e [`docs/governanca/LAPIDE_OBSOLESCENCIA.md`](../docs/governanca/LAPIDE_OBSOLESCENCIA.md).
 
-## 1. Três camadas de retenção no repositório público `Site`
+## 1. Régua temporal definitiva (`14d / 15d..90d / >90d`)
 
-| Camada | Exemplos | Regra de retenção |
+| Faixa temporal | Destino | Condição de saída |
 | :--- | :--- | :--- |
-| **Evidência científica & produto** | `reports/curation/pmev-*`, `reports/pmev-regime-prior-*`, `reports/POLITICA_*`, `reports/HANDOFF-*` / `REGISTRO-*` / `AUDITORIA-*` com âncora citada | Retidos no `Site` enquanto ativos ou referenciados por código, testes, `ROUTES.md` ou `data/pmev_*`. |
-| **Ledgers & âncoras de CI/CWV** | `reports/revisoes_ancora_ledger.jsonl`, `reports/revisoes_ancora_historico_01.jsonl` (shards `01`–`03`), `reports/cwv/latest_lighthouse_production.json`, `reports/threat-modeling/*` | Retidos integralmente; compactação de frontmatter via `scripts/ops/compactar_revisoes_historicas.py` (shards `< 3,5 MB`). |
-| **Rituais diários & lastros operacionais** | `reports/agent-calibration/daily/ritual-2330-*`, `reports/agent-calibration/daily/YYYY-MM-DD.{json,md}`, subpastas legadas sem citação externa | Janela rolante em `Site/reports/`: `14` dias para `ritual-2330-*` e `31` dias para lastros diários (alinhado a `MaxBackfillDays=31` de `Write-AgentCalibrationDailyEvidence.ps1`). Arquivos fora da janela **com zero citação externa** vão para `archive/obsoletos/YYYY-MM/` com lápide em `LAPIDE_OBSOLESCENCIA.md`. |
+| **`<= 14 dias`** | **Mantido** em `Site/reports/` | Dentro da janela operacional recente. |
+| **`15 dias .. 90 dias`** | **Arquivado blindado** em `raiz-multiprojeto/relatorios/arquivo-site-90d/` | Cópia + manifesto SHA-256 (`0` divergências) + commit no privado antes do `git rm` no `Site`; `0` referências vivas em código/testes/CI. |
+| **`> 90 dias`** | **Purgado** do `Site` | `0` referências vivas em código/testes/CI e classificação `SEM_MERITO_ADITIVO` (Portão 2: uso-zero != valor-zero). |
 
-## 2. Fronteira público vs. privado (Patch 02B)
+## 2. Lista branca permanente em `Site/reports/` (independente de data)
 
-- Os geradores `scripts/ops/ritual_2330_coleta.ps1` e `scripts/ops/Write-AgentCalibrationDailyEvidence.ps1` (além da leitura em `scripts/ops/auditar_calibracao.py` e `scripts/ops/saude_da_malha.py`) resolvem o destino com precedência: `NEXUS_PRIVATE_REPORTS_DIR` → `raiz-multiprojeto/relatorios/site-ops/agent-calibration/daily/` → fallback local `reports/agent-calibration/daily/` (apenas em checkout isolado/CI).
-- O lote histórico sem referência viva (`507` arquivos / `5,53 MB`, incluindo `382` rastreados em `Site/reports/` e `125` de `archive/obsoletos/2026-12/`) foi migrado para `raiz-multiprojeto/relatorios/arquivo-site-2026/` com manifesto SHA-256 (`MANIFEST_MIGRACAO_SITE_2026_12_30.json`).
-- Os últimos `7` dias de `reports/agent-calibration/daily/` (`>= 2026-12-23`, `28` arquivos) permanecem no `Site` apenas como fallback de leitura para CI isolado (espelhados em `raiz-multiprojeto/relatorios/site-ops/agent-calibration/daily/`).
-- Artefatos gerados a cada execução (`reports/cwv/cwv_report_*`, `reports/coverage/`) permanecem no `.gitignore`.
-- Nenhum arquivo citado por `tests/`, `scripts/ops/saude_da_malha.py`, `.agents/skills/`, `ROUTES.md` ou por registros ativos em `reports/*.md` pode ser removido sem atualização prévia da referência.
+- `reports/POLITICA_RETENCAO_REPORTS.md`
+- `reports/auditoria_sprint1_pmev.{json,md}` e `reports/auditoria_sprint2_adversarial_timesfm.{json,md}`
+- `reports/RESUMO_SPRINT1_BENCHMARK_A100.md`
+- `reports/POSTULADO-001-portao-cwv-fases-1-2-nao-medem.md` e `reports/POSTULADO-002-roi-sem-peso-de-sensibilidade.md`
+- `reports/cwv/latest_lighthouse_production.json` e `reports/threat-modeling/pmev-site.tc.json`
+- `reports/revisoes_ancora_ledger.jsonl` e shards `reports/revisoes_ancora_historico_01.jsonl`, `reports/revisoes_ancora_historico_02.jsonl` e `reports/revisoes_ancora_historico_03.jsonl` (consumidos por `compactar_revisoes_historicas.py`)
+- `reports/agent-calibration/README.md`, `feedback-ledger.jsonl` e `outlier-evidence-ledger.jsonl`
+- `reports/agent-calibration/daily/` dos últimos `7` dias (fallback de leitura para CI isolado)
+- `reports/review_candidates.json` (consumido por `scripts/maintenance/apply_sanitize.py`)
+- Artefatos científicos com referência viva ou mérito `ADITIVO_NAO_LIGADO` (`reports/curation/pmev-2026-09-09/**`, `reports/pmev-regime-prior-2026-12-14/**`) e qualquer relatório citado por código, teste, `data/`, `CLAUDE.md` ou CI.
 
-## 3. Congelamento formal de nova infra de agentes
+## 3. Cláusula Anti-Envenenamento de Contexto
 
-Até o encerramento da **Onda 2**, está congelada a criação de novos harnesses de agentes e novos scripts em `scripts/ops/` (teto atual: `105` scripts). Toda evolução operacional reutiliza os instrumentos já existentes (`canario_semanal.py`, `saude_da_malha.py`, `ciclo_obsolescencia.py`, `compactar_revisoes_historicas.py`).
+1. Nenhum `PLANO-*`, `ROADMAP-*` ou `protocolo_*` gerado por agente Tier 1 sem assinatura ou promoção explícita do **Tier 0** tem valor de diretriz vigente.
+2. Rascunhos ou planos não promovidos não permanecem na árvore ativa do `Site`; quando houver histórico útil, seguem para quarentena/arquivo no `raiz-multiprojeto` privado.
+3. Antes de qualquer purga de arquivo fora de rotina, dois portões são obrigatórios: **Portão 1** (referências textuais e grafo de routing/wiring) e **Portão 2** (mérito aditivo: `SEM_MERITO_ADITIVO` vs `ADITIVO_NAO_LIGADO`).
+
+## 4. Fronteira público vs. privado e teto operacional
+
+- Os geradores `scripts/ops/ritual_2330_coleta.ps1` e `scripts/ops/Write-AgentCalibrationDailyEvidence.ps1` resolvem o destino com precedência: `NEXUS_PRIVATE_REPORTS_DIR` → `raiz-multiprojeto/relatorios/site-ops/agent-calibration/daily/` → fallback local `reports/agent-calibration/daily/`.
+- Arquivo histórico `2026-12-30` (`254` arquivos / `3.749 MB`) selado em `raiz-multiprojeto/relatorios/arquivo-site-90d/` (`MANIFEST_ARQUIVO_90D_2026_12_30.json`, commit `2ba4d7a2`).
+- Teto operacional congelado: **`scripts/ops/` mantido em `105` arquivos** (zero scripts novos criados para poda/retenção).
