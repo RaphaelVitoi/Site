@@ -200,6 +200,51 @@ def _forced_posts(
     return posts
 
 
+def _append_pot_branches(
+    branches: list[tuple[float, tuple[float, ...]]],
+    stacks: tuple[float, ...],
+    sb_seat: int,
+    bb_seat: int,
+    sb: float,
+    bb: float,
+    ante: float,
+    p_pot: float,
+) -> None:
+    posts = _forced_posts(stacks, sb_seat, bb_seat, sb, bb, ante)
+    pot = sum(posts)
+    if pot <= 0.0:
+        branches.append((p_pot, stacks))
+        return
+    for winner, contrib in enumerate(posts):
+        if contrib <= 0.0:
+            continue
+        nxt = [s - c for s, c in zip(stacks, posts, strict=True)]
+        nxt[winner] += pot
+        branches.append((p_pot * (contrib / pot), tuple(nxt)))
+
+
+def _append_clash_branches(
+    branches: list[tuple[float, tuple[float, ...]]],
+    stacks: tuple[float, ...],
+    seat_a: int,
+    seat_b: int,
+    p_clash: float,
+    cap: float,
+) -> None:
+    eff = min(stacks[seat_a], stacks[seat_b], cap)
+    if eff <= 0.0:
+        branches.append((p_clash, stacks))
+        return
+    win_a = list(stacks)
+    win_a[seat_a] += eff
+    win_a[seat_b] -= eff
+    win_b = list(stacks)
+    win_b[seat_a] -= eff
+    win_b[seat_b] += eff
+    branches.append((0.5 * p_clash, tuple(win_a)))
+    branches.append((0.5 * p_clash, tuple(win_b)))
+
+
 def _transition_branches(
     stacks: tuple[float, ...],
     active: list[int],
@@ -221,45 +266,13 @@ def _transition_branches(
     p_pot = max(0.0, 1.0 - p_bvb_clash - p_bb_defend)
 
     if p_pot > 0.0:
-        posts = _forced_posts(stacks, sb_seat, bb_seat, sb, bb, ante)
-        pot = sum(posts)
-        if pot > 0.0:
-            for winner, contrib in enumerate(posts):
-                if contrib <= 0.0:
-                    continue
-                nxt = [s - c for s, c in zip(stacks, posts, strict=True)]
-                nxt[winner] += pot
-                branches.append((p_pot * (contrib / pot), tuple(nxt)))
-        else:
-            branches.append((p_pot, stacks))
+        _append_pot_branches(branches, stacks, sb_seat, bb_seat, sb, bb, ante, p_pot)
 
     if p_bvb_clash > 0.0:
-        eff_bvb = min(stacks[sb_seat], stacks[bb_seat], max(sb + bb, 2.5 * bb))
-        if eff_bvb > 0.0:
-            win_sb = list(stacks)
-            win_sb[sb_seat] += eff_bvb
-            win_sb[bb_seat] -= eff_bvb
-            win_bb = list(stacks)
-            win_bb[sb_seat] -= eff_bvb
-            win_bb[bb_seat] += eff_bvb
-            branches.append((0.5 * p_bvb_clash, tuple(win_sb)))
-            branches.append((0.5 * p_bvb_clash, tuple(win_bb)))
-        else:
-            branches.append((p_bvb_clash, stacks))
+        _append_clash_branches(branches, stacks, sb_seat, bb_seat, p_bvb_clash, max(sb + bb, 2.5 * bb))
 
     if p_bb_defend > 0.0:
-        eff_def = min(stacks[opener], stacks[bb_seat], max(bb, 3.0 * bb))
-        if eff_def > 0.0:
-            win_op = list(stacks)
-            win_op[opener] += eff_def
-            win_op[bb_seat] -= eff_def
-            win_bb = list(stacks)
-            win_bb[opener] -= eff_def
-            win_bb[bb_seat] += eff_def
-            branches.append((0.5 * p_bb_defend, tuple(win_op)))
-            branches.append((0.5 * p_bb_defend, tuple(win_bb)))
-        else:
-            branches.append((p_bb_defend, stacks))
+        _append_clash_branches(branches, stacks, opener, bb_seat, p_bb_defend, max(bb, 3.0 * bb))
 
     return branches
 
@@ -277,7 +290,7 @@ def _fgs_recursive(
     p_bb_defend: float,
 ) -> tuple[float, ...]:
     n = len(stacks)
-    if depth == 0 or (sb == 0.0 and bb == 0.0 and ante == 0.0):
+    if depth == 0 or (sb <= 0.0 and bb <= 0.0 and ante <= 0.0):
         return tuple(calculate_malmuth_harville_icm(list(stacks), list(payouts)))
     active = _active_positions(stacks, button_idx)
     if len(active) <= 1:

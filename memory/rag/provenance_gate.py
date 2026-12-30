@@ -65,9 +65,7 @@ _RE_IPV4 = re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]
 _RE_SEMVER = re.compile(r"\bv?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\b")
 _RE_ENV_VAR = re.compile(r"\b[A-Z][A-Z0-9]*_[A-Z0-9_]{2,}\b")
 _RE_HEX_SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
-_RE_FILE_PATH_CANDIDATE = re.compile(
-    r"(?<![A-Za-z0-9_:\\/.-])(?:[A-Za-z]:\\|[\\/])?[A-Za-z0-9._-]+(?:[\\/][A-Za-z0-9._-]+)+"
-)
+_RE_PATH_TOKEN = re.compile(r"[A-Za-z0-9._:\\/-]+")
 _RE_FILE_EXT = re.compile(r".+\.[A-Za-z0-9]{1,10}$")
 _RE_PORT_OR_NUM = re.compile(r"\b\d{4,6}\b")
 _RE_YEAR = re.compile(r"\b((?:19|20)\d{2})\b")
@@ -293,8 +291,27 @@ def _collect_hex_shas(text: str, found: list[str], seen: set[str]) -> None:
             _append_unique(found, seen, sha)
 
 
+def _is_valid_path_candidate(token: str) -> bool:
+    if "/" not in token and "\\" not in token:
+        return False
+    if ":" in token:
+        if len(token) < 3 or not (token[0].isascii() and token[0].isalpha()) or token[1] != ":" or token[2] != "\\":
+            return False
+        if ":" in token[2:]:
+            return False
+        body = token[3:]
+    elif token[0] in "/\\":
+        body = token[1:]
+    else:
+        body = token
+    parts = body.replace("\\", "/").split("/")
+    return len(parts) >= 2 and all(parts)
+
+
 def _collect_path_literals(no_urls: str, found: list[str], seen: set[str]) -> None:
-    for cand in _RE_FILE_PATH_CANDIDATE.findall(no_urls):
+    for cand in _RE_PATH_TOKEN.findall(no_urls):
+        if not _is_valid_path_candidate(cand):
+            continue
         cleaned = cand.rstrip(".,;:)")
         basename = cleaned.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
         if _RE_FILE_EXT.fullmatch(basename):
