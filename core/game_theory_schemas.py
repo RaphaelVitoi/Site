@@ -558,11 +558,11 @@ class SolverPortfolioProbeResponse(BaseModel):
 
 
 class PmevFalsifyRequest(BaseModel):
-    """Requisicao para testes de fronteira de falsificacao PMev (H4, H7, H9, H12)."""
+    """Requisicao para testes de fronteira de falsificacao PMev (H3, H4, H7, H8, H9, H12)."""
 
     model_config = ConfigDict(allow_inf_nan=False)
 
-    mode: Literal["river_mdf", "spr_optionality", "late_registration", "bic_parsimony"]
+    mode: Literal["river_mdf", "spr_optionality", "late_registration", "bic_parsimony", "controlled_experiment"]
     # river_mdf (H4)
     pot: float | None = Field(default=None, gt=0)
     bet: float | None = Field(default=None, gt=0)
@@ -582,6 +582,12 @@ class PmevFalsifyRequest(BaseModel):
     k_d: int | None = Field(default=None, ge=1)
     k_f: int | None = Field(default=None, ge=2)
     n_samples: int | None = Field(default=None, ge=2)
+    # controlled_experiment (H3, H4, H8)
+    hypothesis: Literal["H3", "H4", "H8"] | None = None
+    control: dict[str, Any] | None = None
+    treatment: dict[str, Any] | None = None
+    primary_metric: str | None = None
+    falsification_rule: str | None = None
 
     def _validate_river_mdf(self) -> None:
         if self.pot is None or self.bet is None or self.delta_rp_def is None:
@@ -611,6 +617,20 @@ class PmevFalsifyRequest(BaseModel):
         if self.k_f <= self.k_d:
             raise ValueError("k_f must be strictly greater than k_d")
 
+    def _validate_controlled_experiment(self) -> None:
+        if (
+            self.hypothesis is None
+            or not self.control
+            or not self.treatment
+            or not self.primary_metric
+            or not self.primary_metric.strip()
+            or not self.falsification_rule
+            or not self.falsification_rule.strip()
+        ):
+            raise ValueError(
+                "controlled_experiment requires hypothesis, control, treatment, primary_metric, and falsification_rule"
+            )
+
     @model_validator(mode="after")
     def _validate_mode_fields(self) -> PmevFalsifyRequest:
         if self.mode == "river_mdf":
@@ -621,6 +641,8 @@ class PmevFalsifyRequest(BaseModel):
             self._validate_late_registration()
         elif self.mode == "bic_parsimony":
             self._validate_bic_parsimony()
+        elif self.mode == "controlled_experiment":
+            self._validate_controlled_experiment()
         return self
 
 

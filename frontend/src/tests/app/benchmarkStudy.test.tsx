@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { BenchmarkPmevContent } from '../../components/benchmark/BenchmarkPmevContent';
 import { getBenchmarkHubData } from '../../lib/pmev-benchmark-hub';
 
@@ -27,5 +27,24 @@ describe('BenchmarkPmevContent — estudo HRC do banco', () => {
   it('sem estudoHrc, a seção não existe (fixture continua soberana)', () => {
     render(<BenchmarkPmevContent data={getBenchmarkHubData()} />);
     expect(screen.queryByText(/Estudo HRC × PMev/i)).toBeNull();
+  });
+
+  it('exibe selo de reprodutibilidade e protocolo de falsificação externa em PT e EN', () => {
+    const data = getBenchmarkHubData();
+    render(<BenchmarkPmevContent data={data} />);
+
+    expect(screen.getByText(/VI\. Selo de Reprodutibilidade/i)).toBeTruthy();
+    expect(screen.getByText(data.reproducibilitySeal.bundleSha256)).toBeTruthy();
+    expect(screen.getByText(data.reproducibilitySeal.digestAmostra)).toBeTruthy();
+    expect(screen.getByText('20261213')).toBeTruthy();
+    expect(screen.getByText(/bootstrap por torneio \(nunca por mão\)/i)).toBeTruthy();
+    expect(screen.getByText(/18\.476 torneios escaneados.*9\.187.*1\.088\.717/)).toBeTruthy();
+    expect(screen.getByText(/Protocolo de Tentativa de Falsificação Externa/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /^EN$/i }));
+    expect(screen.getByText(/VI\. Reproducibility Seal/i)).toBeTruthy();
+    expect(screen.getByText(/tournament-level bootstrap \(never per hand\)/i)).toBeTruthy();
+    expect(screen.getByText(/18,476 scanned tournaments.*9,187.*1,088,717/)).toBeTruthy();
+    expect(screen.getByText(/External Falsification Attempt Protocol/i)).toBeTruthy();
   });
 });

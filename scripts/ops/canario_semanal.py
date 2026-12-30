@@ -202,7 +202,25 @@ def enviar_real(bot: str, token: str) -> None:
         _enviar_direto(bot, token)
 
 
-def coletar_real(bot: str, _request_id: str) -> list[str]:
+def _ler_textos_inbox() -> list[str]:
+    """Replies recentes da inbox da sessao chamadora (exclui eco da propria sonda)."""
+    textos: list[str] = []
+    try:
+        inbox = orca_bridge._run_orca(["orchestration", "inbox", "--full", "--limit", "50", "--json"])
+    except RuntimeError:
+        return textos
+    mensagens = (inbox.get("result") or {}).get("messages") or []
+    for mensagem in mensagens:
+        if not isinstance(mensagem, dict):
+            continue
+        for campo in ("body", "text"):
+            valor = mensagem.get(campo)
+            if isinstance(valor, str) and valor and "Sonda canario semanal (sem trabalho real)" not in valor:
+                textos.append(valor)
+    return textos
+
+
+def coletar_real(bot: str, _request_id: str, *, inbox_textos: Iterable[str] | None = None) -> list[str]:
     """Textos recentes onde o ack pode pousar (leitura, sem despacho).
 
     Duas fontes, so com palavras do BOT: (1) `orca bot chats --bot <bot>` --
@@ -222,18 +240,7 @@ def coletar_real(bot: str, _request_id: str) -> list[str]:
             valor = chat.get("lastSaid")
             if isinstance(valor, str) and valor:
                 textos.append(valor)
-    try:
-        inbox = orca_bridge._run_orca(["orchestration", "inbox", "--full", "--limit", "50", "--json"])
-    except RuntimeError:
-        return textos
-    mensagens = (inbox.get("result") or {}).get("messages") or []
-    for mensagem in mensagens:
-        if not isinstance(mensagem, dict):
-            continue
-        for campo in ("body", "text"):
-            valor = mensagem.get(campo)
-            if isinstance(valor, str) and valor and "Sonda canario semanal (sem trabalho real)" not in valor:
-                textos.append(valor)
+    textos.extend(_ler_textos_inbox() if inbox_textos is None else inbox_textos)
     return textos
 
 
@@ -381,6 +388,19 @@ def _prazo_do_pendente(selo: dict[str, object], janela_ack_h: float) -> float | 
     return None
 
 
+def _coletor_com_cache_inbox() -> TransporteColeta:
+    """Envolve coletar_real lendo `orchestration inbox` no maximo 1x por execucao."""
+    cache: list[str] | None = None
+
+    def _coletar(bot: str, request_id: str) -> list[str]:
+        nonlocal cache
+        if cache is None:
+            cache = _ler_textos_inbox()
+        return coletar_real(bot, request_id, inbox_textos=cache)
+
+    return _coletar
+
+
 def fase_coletar(
     *,
     caminho_stamps: Path = orca_rl.DEFAULT_DISPATCH_STAMPS,
@@ -399,7 +419,7 @@ def fase_coletar(
     (detalhe no retorno, sem selo); apos o prazo resolve `sem_ack` com o erro
     literal em `detalhe`.
     """
-    coletar = transporte_coleta or coletar_real
+    coletar = transporte_coleta or _coletor_com_cache_inbox()
     instante = agora or datetime.now(UTC)
     selos = _ler_selos(caminho_stamps)
     resolvidos = {

@@ -181,14 +181,24 @@ async def test_pmev_frontier_e2e_server_pipeline(
         ev_json = await ev_full.json()
         assert ev_json["status"] == "SUCCESS"
         assert ev_json["schema"] == "pmev-evidence-bundle/v1"
+        assert ev_json["seed"] == 20261213
+        assert ev_json["bootstrap_resamples"] == 2000
         assert len(ev_json["hypotheses"]) == 12
+        assert [c["hypothesis"] for c in ev_json["controlled_experiments"]] == ["H3", "H4", "H8"]
         assert ev_json["execution_provenance"]["model_used"] == "pmev-hypothesis-solver-bridge"
+
+        ev_h4 = await client.get("/api/v1/pmev/evidence?hypothesis_id=H4", headers=headers)
+        assert ev_h4.status == 200
+        ev_h4_json = await ev_h4.json()
+        assert len(ev_h4_json["controlled_experiments"]) == 1
+        assert ev_h4_json["controlled_experiments"][0]["hypothesis"] == "H4"
 
         ev_h9 = await client.get("/api/v1/pmev/evidence?hypothesis_id=H9", headers=headers)
         assert ev_h9.status == 200
         ev_h9_json = await ev_h9.json()
         assert len(ev_h9_json["hypotheses"]) == 1
         assert ev_h9_json["hypotheses"][0]["id"] == "H9"
+        assert ev_h9_json["controlled_experiments"] == []
 
         ev_bad = await client.get("/api/v1/pmev/evidence?hypothesis_id=H99", headers=headers)
         assert ev_bad.status == 400
@@ -252,5 +262,71 @@ async def test_pmev_frontier_e2e_server_pipeline(
             json={"mode": "river_mdf", "pot": 100.0},
         )
         assert fal_bad.status == 400
+
+        h3_ctrl = {
+            "stacks": [40, 35, 25],
+            "payouts": [70, 30],
+            "positions": ["BTN", "SB", "BB"],
+            "blinds": [1, 2],
+            "ranges": "ranges-v1",
+            "betting_tree": "tree-v1",
+            "time_to_blind_jump_minutes": 15,
+        }
+        fal_exp_ok = await client.post(
+            "/api/v1/pmev/falsify",
+            headers=headers,
+            json={
+                "mode": "controlled_experiment",
+                "hypothesis": "H3",
+                "control": h3_ctrl,
+                "treatment": {**h3_ctrl, "time_to_blind_jump_minutes": 2},
+                "primary_metric": "delta_q_open",
+                "falsification_rule": "Abertura nao aumenta ao reduzir tempo ate o salto de blinds.",
+            },
+        )
+        assert fal_exp_ok.status == 200
+        fal_exp_json = await fal_exp_ok.json()
+        assert fal_exp_json["hypothesis_id"] == "H3"
+        assert fal_exp_json["result"]["valid"] is True
+        assert fal_exp_json["result"]["intervention_fields"] == ["time_to_blind_jump_minutes"]
+
+        fal_exp_conf = await client.post(
+            "/api/v1/pmev/falsify",
+            headers=headers,
+            json={
+                "mode": "controlled_experiment",
+                "hypothesis": "H3",
+                "control": h3_ctrl,
+                "treatment": {**h3_ctrl, "time_to_blind_jump_minutes": 2, "stacks": [45, 30, 25]},
+                "primary_metric": "delta_q_open",
+                "falsification_rule": "Confounding check.",
+            },
+        )
+        assert fal_exp_conf.status == 400
+
+        h4_ctrl = {
+            "stacks": [50, 30, 20],
+            "payouts": [70, 30],
+            "positions": ["BTN", "SB", "BB"],
+            "board": "AsKd7h2c",
+            "ranges": "river-ranges-v1",
+            "pot": 100,
+            "bet": 100,
+            "betting_tree": "river-tree-v1",
+            "equity_baseline": "ChipEV",
+        }
+        fal_h4_bad = await client.post(
+            "/api/v1/pmev/falsify",
+            headers=headers,
+            json={
+                "mode": "controlled_experiment",
+                "hypothesis": "H4",
+                "control": h4_ctrl,
+                "treatment": {**h4_ctrl, "payouts": [90, 10]},
+                "primary_metric": "defense_frequency",
+                "falsification_rule": "Baseline errado deve falhar.",
+            },
+        )
+        assert fal_h4_bad.status == 400
     finally:
         await client.close()

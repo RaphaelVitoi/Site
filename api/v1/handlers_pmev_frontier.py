@@ -28,6 +28,12 @@ from core.game_theory_schemas import (
     SolverPortfolioProbeResponse,
 )
 from engine.matrix_free_equilibrium import solve_matrix_game_ogda, solve_matrix_game_pdhg
+from engine.pmev_controlled_experiments import (
+    ControlledExperimentSpec,
+    ExperimentHypothesis,
+    list_controlled_experiment_contracts,
+    serialize_controlled_experiment_spec,
+)
 from engine.pmev_egraph import (
     EGRAPH_ASSUMPTIONS,
     EGRAPH_LIMITATIONS,
@@ -561,9 +567,12 @@ async def handle_pmev_evidence(request: web.Request) -> web.Response:
             "schema": bundle.get("schema"),
             "bundle_sha256": bundle.get("bundle_sha256"),
             "digest_amostra": bundle.get("digest_amostra"),
+            "seed": bundle.get("seed"),
+            "bootstrap_resamples": bundle.get("bootstrap_resamples"),
             "funnel": bundle.get("funnel"),
             "buckets_summary": bundle.get("buckets_summary"),
             "hypotheses": hypotheses,
+            "controlled_experiments": list_controlled_experiment_contracts(hypothesis_id),
             "registry": [
                 {
                     "id": h.id,
@@ -585,7 +594,24 @@ async def handle_pmev_evidence(request: web.Request) -> web.Response:
         return _internal_error(exc, "handle_pmev_evidence", status="ERROR")
 
 
+def _execute_controlled_experiment_falsify(req: PmevFalsifyRequest) -> PmevFalsifyResponse:
+    spec = ControlledExperimentSpec(
+        hypothesis=ExperimentHypothesis(str(req.hypothesis)),
+        control=req.control or {},
+        treatment=req.treatment or {},
+        primary_metric=req.primary_metric or "",
+        falsification_rule=req.falsification_rule or "",
+    )
+    return PmevFalsifyResponse(
+        mode=req.mode,
+        hypothesis_id=spec.hypothesis.value,
+        result={"valid": True, **serialize_controlled_experiment_spec(spec)},
+    )
+
+
 def _execute_pmev_falsify(req: PmevFalsifyRequest) -> PmevFalsifyResponse:
+    if req.mode == "controlled_experiment":
+        return _execute_controlled_experiment_falsify(req)
     if req.mode == "river_mdf":
         res = evaluate_river_defense_mdf(
             pot=float(req.pot),  # type: ignore[arg-type]

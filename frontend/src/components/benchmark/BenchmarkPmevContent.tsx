@@ -58,6 +58,24 @@ const COPY = {
     frontierProbeBtn: 'Executar Sonda Portfolio + Crosscheck HiGHS',
     frontierSimLink: 'Abrir no Laboratório Canônico',
     frontierUpdatedLbl: 'Catálogo SSOT atualizado em',
+    sealTitle: 'VI. Selo de Reprodutibilidade & Protocolo de Falsificação Externa',
+    sealSub:
+      'Todos os artefatos necessários para auditar, reproduzir e tentar falsificar o Paper Vivo fora da amostra.',
+    sealBundleSha: 'SHA-256 do bundle (bundle_sha256)',
+    sealDigest: 'Digest SHA-256 da amostra (digest_amostra)',
+    sealSeed: 'Semente determinística (seed)',
+    sealBootstrap: 'Bootstrap de confiança',
+    sealBootstrapValue: (n: number) => `${n.toLocaleString('pt-BR')} reamostragens — bootstrap por torneio (nunca por mão)`,
+    sealFunnelLbl: 'Funil HM2 auditado',
+    sealFunnelValue: (scanned: number, withFinish: number, hands: number) =>
+      `${scanned.toLocaleString('pt-BR')} torneios escaneados → ${withFinish.toLocaleString('pt-BR')} NLHE elegíveis com colocação final → ${hands.toLocaleString('pt-BR')} mãos correspondentes`,
+    falsifyKitTitle: 'Protocolo de Tentativa de Falsificação Externa',
+    falsifyStep1:
+      'Baixe o pacote versionado (Exportar JSON / Exportar CSV) contendo bundle_sha256, digest_amostra, seed e unidade de bootstrap por torneio.',
+    falsifyStep2:
+      'Reproduza as métricas localmente com bootstrap agrupado por torneio (nunca por mão) e valide desenhos causais de intervenção única (H3/H4/H8) em POST /api/v1/pmev/falsify (mode: "controlled_experiment") e GET /api/v1/pmev/evidence.',
+    falsifyStep3:
+      'Submeta contraexemplos estruturados citando ID da hipótese (H1–H12), bucket de regime e critério de falsificação violado.',
     noEvidence: 'sem evidência',
     transcribed: 'transcrita (não reproduzível)',
     reproducible: 'reproduzível',
@@ -110,6 +128,24 @@ const COPY = {
     frontierProbeBtn: 'Run Portfolio Probe + HiGHS Crosscheck',
     frontierSimLink: 'Open in Canonical Lab',
     frontierUpdatedLbl: 'SSOT Catalog updated_at',
+    sealTitle: 'VI. Reproducibility Seal & External Falsification Protocol',
+    sealSub:
+      'All artifacts required to independently audit, reproduce, and attempt to falsify the Live Paper out-of-sample.',
+    sealBundleSha: 'Bundle SHA-256 (bundle_sha256)',
+    sealDigest: 'Sample SHA-256 Digest (digest_amostra)',
+    sealSeed: 'Deterministic seed',
+    sealBootstrap: 'Confidence bootstrap',
+    sealBootstrapValue: (n: number) => `${n.toLocaleString('en-US')} resamples — tournament-level bootstrap (never per hand)`,
+    sealFunnelLbl: 'Audited HM2 funnel',
+    sealFunnelValue: (scanned: number, withFinish: number, hands: number) =>
+      `${scanned.toLocaleString('en-US')} scanned tournaments → ${withFinish.toLocaleString('en-US')} eligible NLHE with final finish → ${hands.toLocaleString('en-US')} matched hands`,
+    falsifyKitTitle: 'External Falsification Attempt Protocol',
+    falsifyStep1:
+      'Download the versioned bundle (Export JSON / Export CSV) carrying bundle_sha256, digest_amostra, seed, and tournament-level bootstrap unit.',
+    falsifyStep2:
+      'Reproduce metrics locally using tournament-clustered bootstrap (never hand-level) and validate single-intervention causal designs (H3/H4/H8) via POST /api/v1/pmev/falsify (mode: "controlled_experiment") and GET /api/v1/pmev/evidence.',
+    falsifyStep3:
+      'Report structured counterexamples citing hypothesis ID (H1–H12), regime bucket, and the exact falsification criterion breached.',
     noEvidence: 'no evidence yet',
     transcribed: 'transcribed (non-reproducible)',
     reproducible: 'reproducible',
@@ -251,6 +287,7 @@ export function BenchmarkPmevContent({
       digest_amostra: data.realDatasetSummary.digestSha256,
       real_states_total: data.realDatasetSummary.totalStates,
       capabilities_updated_at: data.capabilitiesUpdatedAt,
+      reproducibility_seal: data.reproducibilitySeal,
       frontier_engines: data.frontierEngines,
       filtered_sensitivity_rows: filteredRows,
       hypotheses: data.hypotheses,
@@ -827,6 +864,68 @@ export function BenchmarkPmevContent({
               </GlassPanel>
             );
           })}
+        </div>
+      </section>
+
+      {/* Section VI: Reproducibility Seal & External Falsification Protocol */}
+      <section aria-label={t.sealTitle} className="space-y-4">
+        <div className="border-b border-white/10 pb-3">
+          <h2 className="m-0 text-xl font-black tracking-tight text-white uppercase">{t.sealTitle}</h2>
+          <p className="text-text-muted m-0 mt-1 text-sm">{t.sealSub}</p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <GlassPanel className="border-white/10 p-5">
+            <dl className="m-0 space-y-3 font-mono text-xs">
+              <div>
+                <dt className="text-text-muted text-[10px] uppercase">{t.sealBundleSha}</dt>
+                <dd className="m-0 mt-0.5 break-all text-emerald-200">{data.reproducibilitySeal.bundleSha256}</dd>
+              </div>
+              <div>
+                <dt className="text-text-muted text-[10px] uppercase">{t.sealDigest}</dt>
+                <dd className="m-0 mt-0.5 break-all text-white">{data.reproducibilitySeal.digestAmostra}</dd>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <dt className="text-text-muted text-[10px] uppercase">{t.sealSeed}</dt>
+                  <dd className="m-0 mt-0.5 font-bold text-amber-200">{data.reproducibilitySeal.seed}</dd>
+                </div>
+                <div>
+                  <dt className="text-text-muted text-[10px] uppercase">{t.sealBootstrap}</dt>
+                  <dd className="m-0 mt-0.5 text-white">
+                    {t.sealBootstrapValue(data.reproducibilitySeal.bootstrapResamples)}
+                  </dd>
+                </div>
+              </div>
+              <div>
+                <dt className="text-text-muted text-[10px] uppercase">{t.sealFunnelLbl}</dt>
+                <dd className="m-0 mt-0.5 text-slate-200">
+                  {t.sealFunnelValue(
+                    data.reproducibilitySeal.funnel.scannedTournaments,
+                    data.reproducibilitySeal.funnel.eligibleWithFinish,
+                    data.reproducibilitySeal.funnel.matchedHands,
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </GlassPanel>
+
+          <GlassPanel className="border-white/10 p-5">
+            <h3 className="m-0 mb-3 font-mono text-xs font-black text-white uppercase">{t.falsifyKitTitle}</h3>
+            <ol className="text-text-muted m-0 list-decimal space-y-2.5 pl-5 text-xs leading-relaxed">
+              <li>{t.falsifyStep1}</li>
+              <li>{t.falsifyStep2}</li>
+              <li>{t.falsifyStep3}</li>
+            </ol>
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-white/5 pt-3 font-mono text-[10px] text-indigo-200">
+              <span className="rounded-full border border-indigo-400/30 bg-indigo-500/10 px-2.5 py-1">
+                GET {data.reproducibilitySeal.evidenceEndpoint}
+              </span>
+              <span className="rounded-full border border-indigo-400/30 bg-indigo-500/10 px-2.5 py-1">
+                POST {data.reproducibilitySeal.falsifyEndpoint}
+              </span>
+            </div>
+          </GlassPanel>
         </div>
       </section>
     </div>

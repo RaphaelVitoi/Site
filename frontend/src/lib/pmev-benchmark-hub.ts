@@ -59,6 +59,22 @@ export interface RealDatasetSummary {
   }[];
 }
 
+export interface ReproducibilitySeal {
+  readonly bundleSha256: string;
+  readonly digestAmostra: string;
+  readonly seed: number;
+  readonly bootstrapResamples: number;
+  readonly bootstrapUnit: 'tournament';
+  readonly funnel: {
+    readonly scannedTournaments: number;
+    readonly eligibleNlheTotal: number;
+    readonly eligibleWithFinish: number;
+    readonly matchedHands: number;
+  };
+  readonly evidenceEndpoint: string;
+  readonly falsifyEndpoint: string;
+}
+
 export interface BenchmarkHubPayload {
   readonly sensitivityVersion: string;
   readonly sensitivityRows: readonly SensitivityRow[];
@@ -68,6 +84,7 @@ export interface BenchmarkHubPayload {
   readonly totalEnginesCount: number;
   readonly frontierEngines: readonly FrontierEngineCapabilitySummary[];
   readonly evidenceBundle: PmevEvidenceBundleV1;
+  readonly reproducibilitySeal: ReproducibilitySeal;
 }
 
 export function getBenchmarkHubData(): BenchmarkHubPayload {
@@ -82,6 +99,8 @@ export function getBenchmarkHubData(): BenchmarkHubPayload {
     updated_at: string;
     capabilities: readonly FrontierEngineCapabilitySummary[];
   };
+
+  const evidenceBundle = parsePmevEvidenceBundle(rawEvidenceBundle);
 
   return {
     sensitivityVersion: sensitivityData.benchmark_version,
@@ -99,7 +118,22 @@ export function getBenchmarkHubData(): BenchmarkHubPayload {
         api_routes: entry.api_routes,
         limitations: entry.limitations,
       })),
-    evidenceBundle: parsePmevEvidenceBundle(rawEvidenceBundle),
+    evidenceBundle,
+    reproducibilitySeal: {
+      bundleSha256: evidenceBundle.bundle_sha256,
+      digestAmostra: evidenceBundle.digest_amostra,
+      seed: evidenceBundle.seed,
+      bootstrapResamples: evidenceBundle.bootstrap_resamples,
+      bootstrapUnit: 'tournament',
+      funnel: {
+        scannedTournaments: evidenceBundle.funnel.tourneydata_distinct,
+        eligibleNlheTotal: evidenceBundle.funnel.eligible_nlhe_total,
+        eligibleWithFinish: evidenceBundle.funnel.eligible_with_finish,
+        matchedHands: evidenceBundle.funnel.hands_matched_eligible_nlhe,
+      },
+      evidenceEndpoint: '/api/v1/pmev/evidence',
+      falsifyEndpoint: '/api/v1/pmev/falsify',
+    },
     realDatasetSummary: {
       schema: PMEV_BENCHMARK.schema,
       generatedAt: PMEV_BENCHMARK.gerado_em,

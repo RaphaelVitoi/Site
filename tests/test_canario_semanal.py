@@ -455,3 +455,37 @@ def test_sonda_e_detector_conversam_pelo_mesmo_arquivo(tmp_path: Path, monkeypat
     assert all(r.status == canario_semanal.STATUS_VERDE for r in coletados)
     assert titulos_canario(caminho, hoje=date(2026, 12, 30)) == []
     assert len(titulos_canario(caminho, hoje=date(2027, 1, 9))) == 8
+
+
+def test_saude_da_malha_compartilha_constante_frota() -> None:
+    assert saude_da_malha.CANARY_BOTS is canario_semanal.FROTA
+
+
+def test_fase_coletar_le_orchestration_inbox_apenas_uma_vez_por_execucao(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    caminho = tmp_path / "orca_dispatch_stamps.jsonl"
+    enviados = canario_semanal.executar(
+        ("Virtus", "Sentinela"),
+        despachar=True,
+        resolver_modelos=resolver_ok,
+        transporte_envio=lambda _bot, _token: None,
+        caminho_stamps=caminho,
+        agora=T0,
+    )
+    chamadas: list[tuple[str, ...]] = []
+
+    def run_orca_falso(args: list[str]) -> dict[str, object]:
+        chamadas.append(tuple(args[:2]))
+        if args[:2] == ["orchestration", "inbox"]:
+            return {
+                "ok": True,
+                "result": {"messages": [{"body": f"CANARIO-OK-{r.request_id}"} for r in enviados]},
+            }
+        return {"ok": True, "result": {"chats": []}}
+
+    monkeypatch.setattr(canario_semanal.orca_bridge, "_run_orca", run_orca_falso)
+    coletados = canario_semanal.fase_coletar(caminho_stamps=caminho, agora=T0 + timedelta(hours=1))
+    assert all(r.status == canario_semanal.STATUS_VERDE for r in coletados)
+    assert chamadas.count(("orchestration", "inbox")) == 1
+    assert chamadas.count(("bot", "chats")) == 2

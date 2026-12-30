@@ -66,8 +66,12 @@ JANELA_RECORRENCIA_PENDENCIA_DIAS = 30
 # `canario_semanal.py` grava selos `kind=canario` no ledger de despachos ja
 # existente (sem canal paralelo, sem backfill). O detector consome a idade do
 # ultimo selo VERDE por bot; cadencia semanal com tolerancia de 9 dias.
+try:
+    from scripts.ops.canario_semanal import FROTA as CANARY_BOTS
+except ImportError:  # pragma: no cover - invocacao direta `python scripts/ops/saude_da_malha.py`
+    from canario_semanal import FROTA as CANARY_BOTS  # type: ignore[import-not-found,no-redef]
+
 CANARY_STAMPS = RAIZ / "data" / "hm2" / "orca_dispatch_stamps.jsonl"
-CANARY_BOTS = ("Virtus", "Sentinela", "Argus", "Artifex", "Ars", "Aeris", "Kunstwollen", "Fio")
 TOLERANCIA_CANARIO_DIAS = 9
 _CAMPO_ESTADO_PENDENCIA = re.compile(r"^-?\s*\*\*Estado:\*\*\s*(?P<valor>.*)$", re.MULTILINE | re.IGNORECASE)
 _ESTADOS_ENCERRAMENTO_ESTRUTURAL = frozenset({"reparada", "recusada"})

@@ -18,5 +18,17 @@ describe('pmev-benchmark-hub SSOT integration', () => {
       expect(eng.api_routes.some((r) => r.startsWith('/api/v1/'))).toBe(true);
       expect(eng.api_routes).toContain('/api/sota/canonical');
     }
+
+    expect(data.reproducibilitySeal.seed).toBe(20261213);
+    expect(data.reproducibilitySeal.bootstrapResamples).toBe(2000);
+    expect(data.reproducibilitySeal.bootstrapUnit).toBe('tournament');
+    expect(data.reproducibilitySeal.bundleSha256.length).toBeGreaterThanOrEqual(32);
+    expect(data.reproducibilitySeal.digestAmostra.length).toBeGreaterThanOrEqual(32);
+    expect(data.reproducibilitySeal.funnel).toEqual({
+      scannedTournaments: 18476,
+      eligibleNlheTotal: 9232,
+      eligibleWithFinish: 9187,
+      matchedHands: 1088717,
+    });
   });
 });

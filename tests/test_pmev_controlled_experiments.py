@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
 
-from engine.pmev_controlled_experiments import ControlledExperimentSpec, ExperimentHypothesis
+from engine.pmev_controlled_experiments import (
+    ControlledExperimentSpec,
+    ExperimentHypothesis,
+    canonical_controlled_experiment_specs,
+    list_controlled_experiment_contracts,
+    serialize_controlled_experiment_spec,
+)
 
 
 def h3_arm(time_to_blind_jump_minutes: int) -> dict[str, Any]:
@@ -195,3 +202,20 @@ def test_controlled_experiment_freezes_validated_arm_data() -> None:
     assert spec.control["stacks"] == (40, 35, 25)
     assert "new_confusor" not in spec.control
     assert spec.intervention_fields == ("time_to_blind_jump_minutes",)
+
+
+def test_canonical_specs_and_serialization_are_json_safe() -> None:
+    specs = canonical_controlled_experiment_specs()
+    assert [s.hypothesis.value for s in specs] == ["H3", "H4", "H8"]
+    for spec in specs:
+        assert len(spec.intervention_fields) == 1
+        serialized = serialize_controlled_experiment_spec(spec)
+        encoded = json.dumps(serialized)
+        assert encoded
+
+    all_contracts = list_controlled_experiment_contracts()
+    assert [c["hypothesis"] for c in all_contracts] == ["H3", "H4", "H8"]
+    h4_only = list_controlled_experiment_contracts("H4")
+    assert len(h4_only) == 1
+    assert h4_only[0]["intervention_fields"] == ["payouts"]
+    assert list_controlled_experiment_contracts("H9") == []
