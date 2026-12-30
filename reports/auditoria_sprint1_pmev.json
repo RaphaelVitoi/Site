@@ -1,0 +1,90 @@
+{
+  "bundle_samples_and_bootstrap": {
+    "bootstrap_unit_is_tournament": true,
+    "bundle_bootstrap_resamples": 2000,
+    "bundle_seed": 20261213,
+    "bundle_sha256_computed": "71feb61ab4725ddbe21f32b3f44202613965d982dbb12b9d3de17051d8c8ef00",
+    "bundle_sha256_expected": "71feb61ab4725ddbe21f32b3f44202613965d982dbb12b9d3de17051d8c8ef00",
+    "bundle_sha256_match": true,
+    "h8_reproducible_pairs": 0,
+    "h8_total_pairs": 7,
+    "max_chip_err": 0.0,
+    "max_icm_err": 0.0,
+    "passed": true,
+    "samples_checked": 48
+  },
+  "fgs_parity": {
+    "max_abs_err": 2.842170943040401e-14,
+    "max_pool_conservation_err": 2.842170943040401e-14,
+    "n_scenarios": 240,
+    "passed": true,
+    "tolerance_parity": 1e-08,
+    "tolerance_pool": 1e-09,
+    "worst_case": {
+      "ante": 0.0,
+      "depth": 0,
+      "err": 2.842170943040401e-14,
+      "payouts": [
+        65.0,
+        35.0
+      ],
+      "stacks": [
+        36.37,
+        4.62,
+        4.05
+      ]
+    },
+    "wta_max_err": 1.4210854715202004e-14
+  },
+  "formal_frontiers": {
+    "H12": {
+      "bad_k_rejected": true,
+      "overfit_delta_bic": 19.72326583694641,
+      "passed": true,
+      "signal_delta_bic": -19.27673416305359
+    },
+    "H4": {
+      "asym_mdf_linear": 0.6666666666666666,
+      "asym_mdf_pmev": 0.5833333333333334,
+      "invalid_rejected": true,
+      "passed": true,
+      "sym_abs_diff": 0.0
+    },
+    "H7": {
+      "deep_strictly_increasing": true,
+      "passed": true,
+      "short_ok": true,
+      "sweep_points": 91,
+      "transition_broken_ok": true
+    },
+    "H9": {
+      "bad_pool_rejected": true,
+      "bad_shape_rejected": true,
+      "conservation_residual": 1.5987211554602254e-14,
+      "entrant_bonus": 14.335146097335723,
+      "passed": true,
+      "utility_non_conserved": true
+    },
+    "passed": true
+  },
+  "schema": "auditoria-sprint1-pmev/v1",
+  "seed": 20261213,
+  "valid": true,
+  "verdict": "GO",
+  "wasm_and_icm_parity": {
+    "icm_max_pool_conservation_err": 8.526512829121202e-14,
+    "icm_ts_max_abs_err": 2.842170943040401e-14,
+    "icm_ts_scenarios": 100,
+    "matrix_max_simplex_err": 2.220446049250313e-16,
+    "max_simplex_err": 2.220446049250313e-16,
+    "passed": true,
+    "tolerance_simplex": 1e-09,
+    "tolerance_wasm_py": 1e-06,
+    "wasm_matrix_max_abs_err": 9.43689570931383e-16,
+    "wasm_matrix_scenarios": 100,
+    "wasm_multiway_aborted": 0,
+    "wasm_multiway_bounds_ok": true,
+    "wasm_multiway_max_simplex_err": 2.220446049250313e-16,
+    "wasm_multiway_scenarios": 24
+  }
+}
