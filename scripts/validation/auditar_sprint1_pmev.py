@@ -16,6 +16,9 @@ Grava ``reports/auditoria_sprint1_pmev.json`` e ``reports/auditoria_sprint1_pmev
 from __future__ import annotations
 
 import ast
+from collections import Counter
+from collections.abc import Iterable
+import itertools
 import json
 import math
 from pathlib import Path
@@ -53,6 +56,14 @@ POOL_CONSERVATION_TOL = 1e-9
 WASM_PY_TOL = 1e-6
 SIMPLEX_TOL = 1e-9
 SAMPLES_TOL = 1e-9
+ORACLE_RIVER_TOL = 1e-12
+ORACLE_TURN_MAX_ERR_TOL = 0.015
+ORACLE_TURN_BIAS_TOL = 0.005
+ORACLE_TURN_ITERATIONS = 20000
+ORACLE_RIVER_ITERATIONS = 100
+
+RANKS = "23456789TJQKA"
+SUITS = "shdc"
 
 BUNDLE_PATH = RAIZ / "data" / "pmev_evidence_bundle.v1.json"
 BENCHMARK_PATH = RAIZ / "data" / "pmev_benchmark_icm_chipev.v1.json"
@@ -130,9 +141,38 @@ const multiwayResults = input.multiwayCases.map((c) => {
   }
 });
 
+const multiwayOracleResults = (input.multiwayOracleCases ?? []).map((c) => {
+  const size = c.num_players * 1326;
+  const ptr = mod.alloc_range_buffer(size);
+  try {
+    const view = new Float64Array(wasmOut.memory.buffer, ptr, size);
+    view.fill(0.0);
+    for (let p = 0; p < c.num_players; p++) {
+      const offset = p * 1326;
+      for (const [comboIdx, weight] of c.player_ranges[p]) {
+        view[offset + comboIdx] = weight;
+      }
+    }
+    const out = mod.calculate_multiway_equity_zerocopy(
+      ptr,
+      c.num_players,
+      BigInt(c.board_mask),
+      c.iterations,
+      c.seed,
+    );
+    const vals = Array.from(out);
+    return {
+      equities: vals.slice(0, c.num_players),
+      aborted: vals[c.num_players],
+    };
+  } finally {
+    mod.free_range_buffer(ptr, size);
+  }
+});
+
 const icmResults = input.icmCases.map((c) => icmMod.calculateMalmuthHarville(c.stacks, c.payouts));
 
-process.stdout.write(JSON.stringify({ matrixResults, multiwayResults, icmResults }));
+process.stdout.write(JSON.stringify({ matrixResults, multiwayResults, multiwayOracleResults, icmResults }));
 """
 
 
@@ -238,6 +278,453 @@ def audit_fgs_parity(seed: int = SEED) -> dict[str, Any]:
         "tolerance_pool": POOL_CONSERVATION_TOL,
         "worst_case": worst_case,
         "passed": passed,
+    }
+
+
+def parse_card(label: str) -> int:
+    """Converte notacao 'As' para card_id 0..51 conforme wasm-equity/lib.rs."""
+    if len(label) != 2:
+        raise ValueError(f"Carta invalida: {label!r}")
+    rank = RANKS.index(label[0].upper())
+    suit = SUITS.index(label[1].lower())
+    return (rank << 2) | suit
+
+
+def cards_to_mask(cards: Iterable[int]) -> int:
+    mask = 0
+    for c in cards:
+        mask |= 1 << c
+    return mask
+
+
+def combo_to_index(c1: int, c2: int) -> int:
+    """Indice 0..1325 na COMBO_LUT (c1 in 1..51, c2 in 0..c1-1) de wasm-equity/lib.rs."""
+    if c1 == c2 or not (0 <= c1 < 52 and 0 <= c2 < 52):
+        raise ValueError(f"Combo invalido: ({c1}, {c2})")
+    hi, lo = (c1, c2) if c1 > c2 else (c2, c1)
+    return (hi * (hi - 1)) // 2 + lo
+
+
+def _find_straight_high(ranks: set[int]) -> int | None:
+    for high in range(12, 3, -1):
+        if all((high - step) in ranks for step in range(5)):
+            return high
+    if {12, 0, 1, 2, 3}.issubset(ranks):
+        return 3
+    return None
+
+
+def _eval_non_flush(rank_counts: Counter[int]) -> tuple[int, ...]:
+    quads = sorted((r for r, cnt in rank_counts.items() if cnt == 4), reverse=True)
+    trips = sorted((r for r, cnt in rank_counts.items() if cnt == 3), reverse=True)
+    pairs = sorted((r for r, cnt in rank_counts.items() if cnt == 2), reverse=True)
+    singles = sorted(rank_counts, reverse=True)
+
+    if quads:
+        kicker = max(r for r in singles if r != quads[0])
+        return (7, quads[0], kicker)
+    if trips:
+        other_trips = trips[1:]
+        pair_candidates = sorted(other_trips + pairs, reverse=True)
+        if pair_candidates:
+            return (6, trips[0], pair_candidates[0])
+    straight_high = _find_straight_high(set(rank_counts))
+    if straight_high is not None:
+        return (4, straight_high)
+    if trips:
+        kickers = [r for r in singles if r != trips[0]][:2]
+        return (3, trips[0], *kickers)
+    if len(pairs) >= 2:
+        kicker = max(r for r in singles if r not in (pairs[0], pairs[1]))
+        return (2, pairs[0], pairs[1], kicker)
+    if pairs:
+        kickers = [r for r in singles if r != pairs[0]][:3]
+        return (1, pairs[0], *kickers)
+    return (0, *singles[:5])
+
+
+def _eval_7card_rank(cards: tuple[int, ...]) -> tuple[int, ...]:
+    """Avaliador independente de 5-7 cartas em Python puro (stdlib, 0 deps)."""
+    suit_groups: list[list[int]] = [[], [], [], []]
+    rank_counts: Counter[int] = Counter()
+    for c in cards:
+        r = c >> 2
+        s = c & 3
+        suit_groups[s].append(r)
+        rank_counts[r] += 1
+    for suited_ranks in suit_groups:
+        if len(suited_ranks) >= 5:
+            sf_high = _find_straight_high(set(suited_ranks))
+            if sf_high is not None:
+                return (8, sf_high)
+            top5 = sorted(suited_ranks, reverse=True)[:5]
+            return (5, *top5)
+    return _eval_non_flush(rank_counts)
+
+
+def _exact_showdown_shares(hole_hands: tuple[tuple[int, int], ...], board: tuple[int, ...]) -> list[float]:
+    scores = [_eval_7card_rank((*hand, *board)) for hand in hole_hands]
+    best = max(scores)
+    winners = [idx for idx, s in enumerate(scores) if s == best]
+    share = 1.0 / len(winners)
+    return [share if idx in winners else 0.0 for idx in range(len(hole_hands))]
+
+
+def _parse_range_spec(raw_range: list[tuple[str, str, float]]) -> list[tuple[tuple[int, int], float]]:
+    parsed: list[tuple[tuple[int, int], float]] = []
+    for c1_s, c2_s, weight in raw_range:
+        c1, c2 = parse_card(c1_s), parse_card(c2_s)
+        hi, lo = (c1, c2) if c1 > c2 else (c2, c1)
+        parsed.append(((hi, lo), weight))
+    return parsed
+
+
+def _encode_oracle_payload(
+    name: str,
+    board_cards: tuple[int, ...],
+    player_ranges: list[list[tuple[tuple[int, int], float]]],
+    iterations: int,
+    seed: int,
+) -> dict[str, Any]:
+    encoded_ranges = [[[combo_to_index(c1, c2), w] for (c1, c2), w in pr] for pr in player_ranges]
+    return {
+        "name": name,
+        "num_players": len(player_ranges),
+        "board_mask": cards_to_mask(board_cards),
+        "iterations": iterations,
+        "seed": seed,
+        "player_ranges": encoded_ranges,
+    }
+
+
+def _iter_valid_deals(
+    player_ranges: list[list[tuple[tuple[int, int], float]]],
+    board_set: set[int],
+) -> Iterable[tuple[tuple[tuple[int, int], ...], set[int], float]]:
+    unblocked = [
+        [item for item in pr if item[0][0] not in board_set and item[0][1] not in board_set] for pr in player_ranges
+    ]
+    for choice in itertools.product(*unblocked):
+        used = set(board_set)
+        combo_weight = 1.0
+        hole_hands: list[tuple[int, int]] = []
+        collision = False
+        for (c1, c2), w in choice:
+            if c1 in used or c2 in used:
+                collision = True
+                break
+            used.add(c1)
+            used.add(c2)
+            combo_weight *= w
+            hole_hands.append((c1, c2))
+        if not collision and combo_weight > 0.0:
+            yield tuple(hole_hands), used, combo_weight
+
+
+def _exact_river_equity(
+    player_ranges: list[list[tuple[tuple[int, int], float]]],
+    board5: tuple[int, ...],
+) -> list[float]:
+    wins = [0.0] * len(player_ranges)
+    total_weight = 0.0
+    for hole_tuple, _used, combo_weight in _iter_valid_deals(player_ranges, set(board5)):
+        shares = _exact_showdown_shares(hole_tuple, board5)
+        for p, sh in enumerate(shares):
+            wins[p] += combo_weight * sh
+        total_weight += combo_weight
+    if total_weight <= 0.0:
+        raise ValueError("Nenhuma combinacao valida no cenario river")
+    return [w / total_weight for w in wins]
+
+
+def _exact_turn_equity(
+    player_ranges: list[list[tuple[tuple[int, int], float]]],
+    board4: tuple[int, ...],
+) -> list[float]:
+    wins = [0.0] * len(player_ranges)
+    total_weight = 0.0
+    for hole_tuple, used, combo_weight in _iter_valid_deals(player_ranges, set(board4)):
+        for river_card in range(52):
+            if river_card in used:
+                continue
+            shares = _exact_showdown_shares(hole_tuple, (*board4, river_card))
+            for p, sh in enumerate(shares):
+                wins[p] += combo_weight * sh
+            total_weight += combo_weight
+    if total_weight <= 0.0:
+        raise ValueError("Nenhuma combinacao valida no cenario turn")
+    return [w / total_weight for w in wins]
+
+
+def _build_river_oracle_cases() -> list[tuple[str, tuple[int, ...], list[list[tuple[tuple[int, int], float]]]]]:
+    """32 cenarios deterministas no River cobrindo todas as 10 classes + wheel + splits + dead cards."""
+    specs: list[tuple[str, tuple[str, ...], list[list[tuple[str, str, float]]]]] = [
+        ("royal_vs_sf_king", ("As", "Ks", "Qs", "Js", "2c"), [[("Ts", "3d", 1.0)], [("9s", "8s", 1.0)]]),
+        ("royal_board_split2", ("As", "Ks", "Qs", "Js", "Ts"), [[("2c", "3d", 1.0)], [("4h", "5c", 1.0)]]),
+        ("sf_high_vs_sf_low", ("9h", "8h", "7h", "6h", "2d"), [[("Th", "3c", 1.0)], [("5h", "4c", 1.0)]]),
+        ("wheel_sf_vs_6high_sf", ("5d", "4d", "3d", "2d", "Kc"), [[("Ad", "Qc", 1.0)], [("6d", "Jc", 1.0)]]),
+        ("wheel_sf_vs_quads", ("5d", "4d", "3d", "2d", "2h"), [[("Ad", "Qc", 1.0)], [("2s", "2c", 1.0)]]),
+        ("quads_vs_fullhouse", ("Ac", "Ad", "Ah", "Kd", "2s"), [[("As", "3c", 1.0)], [("Kc", "Kh", 1.0)]]),
+        ("quads_board_kicker_win", ("7s", "7h", "7d", "7c", "2s"), [[("As", "3d", 1.0)], [("Kd", "Qh", 1.0)]]),
+        ("quads_board_kicker_split", ("7s", "7h", "7d", "7c", "As"), [[("Kd", "3d", 1.0)], [("Qc", "Jh", 1.0)]]),
+        ("quads_higher_vs_lower", ("Qs", "Qh", "2d", "2c", "3h"), [[("Qd", "Qc", 1.0)], [("2s", "2h", 1.0)]]),
+        ("fh_over_fh_trips", ("Ks", "Kh", "9d", "9c", "2s"), [[("Kd", "3h", 1.0)], [("9s", "9h", 1.0)]]),
+        ("fh_two_trips_board", ("Js", "Jh", "Jd", "8s", "8h"), [[("Jc", "2d", 1.0)], [("8d", "8c", 1.0)]]),
+        ("fh_trips_vs_two_pair_rank", ("Ts", "Th", "Td", "4s", "4h"), [[("As", "2d", 1.0)], [("9s", "9h", 1.0)]]),
+        ("fh_vs_flush", ("Qh", "Jh", "5h", "5d", "2h"), [[("Qc", "Qd", 1.0)], [("Ah", "Kh", 1.0)]]),
+        ("flush_kicker_5th", ("Kh", "9h", "6h", "3h", "2d"), [[("5h", "Ac", 1.0)], [("4h", "Ad", 1.0)]]),
+        ("flush_nut_vs_second", ("As", "Ts", "7s", "4s", "2c"), [[("Ks", "3d", 1.0)], [("Qs", "Jd", 1.0)]]),
+        (
+            "flush_board_split3",
+            ("As", "Ks", "Js", "8s", "5s"),
+            [[("2c", "3d", 1.0)], [("4h", "6d", 1.0)], [("7c", "9h", 1.0)]],
+        ),
+        ("broadway_vs_wheel", ("Qs", "Jh", "Td", "3c", "2s"), [[("Ac", "Kd", 1.0)], [("5h", "4d", 1.0)]]),
+        ("wheel_vs_6high_straight", ("5c", "4d", "3h", "2s", "9d"), [[("Ac", "Kd", 1.0)], [("6c", "Qd", 1.0)]]),
+        ("straight_split2", ("9s", "8h", "7d", "6c", "2s"), [[("Ts", "3d", 1.0)], [("Th", "4c", 1.0)]]),
+        ("straight_vs_trips", ("Tc", "9d", "8h", "8s", "2c"), [[("Jd", "Qh", 1.0)], [("8c", "2d", 1.0)]]),
+        ("trips_set_vs_trips_kicker", ("Kd", "7s", "7h", "2c", "3d"), [[("7d", "4c", 1.0)], [("Kc", "Kh", 1.0)]]),
+        ("trips_board_kicker_tie", ("As", "Ah", "Ad", "Ks", "2c"), [[("Qd", "3h", 1.0)], [("Qc", "4d", 1.0)]]),
+        ("trips_board_kicker_win", ("9s", "9h", "9d", "4c", "2s"), [[("As", "3d", 1.0)], [("Kd", "Qh", 1.0)]]),
+        ("twopair_vs_twopair_2nd", ("As", "Kd", "5h", "3c", "2s"), [[("Ah", "5d", 1.0)], [("Ad", "3s", 1.0)]]),
+        ("twopair_kicker_win", ("Qs", "Qh", "8d", "8c", "2s"), [[("As", "3d", 1.0)], [("Kd", "4h", 1.0)]]),
+        ("twopair_counterfeit_split", ("Js", "Jh", "Td", "Tc", "As"), [[("4d", "3c", 1.0)], [("9h", "2d", 1.0)]]),
+        ("onepair_kicker_3rd", ("As", "9d", "7h", "4c", "2s"), [[("Ah", "Kc", 1.0)], [("Ad", "Qd", 1.0)]]),
+        ("onepair_pocket_vs_top", ("Kh", "8d", "6c", "3s", "2h"), [[("As", "Ad", 1.0)], [("Ks", "Qd", 1.0)]]),
+        ("highcard_5th_kicker", ("As", "Kd", "Qh", "9c", "2s"), [[("7d", "3c", 1.0)], [("6h", "4d", 1.0)]]),
+        (
+            "board_split4_play",
+            ("As", "Ah", "Ks", "Kh", "Qd"),
+            [[("2c", "3d", 1.0)], [("4c", "5d", 1.0)], [("6c", "7d", 1.0)], [("8c", "9d", 1.0)]],
+        ),
+        (
+            "multiway_5p_distinct",
+            ("Kd", "Qs", "9h", "4c", "2d"),
+            [[("As", "Ad", 1.0)], [("Ks", "Kh", 1.0)], [("Qc", "Qh", 1.0)], [("Jc", "Tc", 1.0)], [("9s", "9c", 1.0)]],
+        ),
+        (
+            "dead_card_range_block",
+            ("As", "Kd", "7h", "4c", "2s"),
+            [[("Ac", "Ad", 1.0), ("As", "Ah", 1.0)], [("Kc", "Kh", 1.0), ("Kd", "Qs", 1.0)]],
+        ),
+    ]
+    cases: list[tuple[str, tuple[int, ...], list[list[tuple[tuple[int, int], float]]]]] = []
+    for name, board_s, ranges_s in specs:
+        board5 = tuple(parse_card(c) for c in board_s)
+        parsed_ranges = [_parse_range_spec(pr) for pr in ranges_s]
+        # Verify at least one valid non-colliding deal exists
+        _exact_river_equity(parsed_ranges, board5)
+        cases.append((name, board5, parsed_ranges))
+    return cases
+
+
+def _build_turn_oracle_cases() -> list[tuple[str, tuple[int, ...], list[list[tuple[tuple[int, int], float]]]]]:
+    """22 cenarios no Turn (14 combos fixos 2-4p + 8 mini-ranges 2-3p)."""
+    specs: list[tuple[str, tuple[str, ...], list[list[tuple[str, str, float]]]]] = [
+        ("t_aa_vs_kk_dry", ("Qs", "7d", "3c", "2h"), [[("As", "Ah", 1.0)], [("Ks", "Kh", 1.0)]]),
+        ("t_flushdraw_vs_toppair", ("Ks", "9s", "4d", "2c"), [[("As", "Qs", 1.0)], [("Kd", "Jd", 1.0)]]),
+        ("t_oesd_fd_vs_set", ("9h", "8h", "3d", "2c"), [[("Th", "7h", 1.0)], [("9s", "9c", 1.0)]]),
+        ("t_gutshot_vs_overpair", ("Js", "Td", "5c", "2h"), [[("As", "Ks", 1.0)], [("Qs", "Qh", 1.0)]]),
+        ("t_trips_vs_fh_draw", ("8s", "8h", "Kd", "4c"), [[("8d", "7d", 1.0)], [("Ks", "Kh", 1.0)]]),
+        ("t_wheel_draw_vs_aces", ("5d", "4s", "2c", "Jh"), [[("Ad", "3d", 1.0)], [("As", "Ah", 1.0)]]),
+        ("t_chop_likely_board", ("As", "Kd", "Qh", "Jc"), [[("Ts", "2d", 1.0)], [("Th", "3c", 1.0)]]),
+        ("t_dead_card_outs", ("7h", "6h", "2d", "9c"), [[("Ah", "Kh", 1.0)], [("Qh", "Jh", 1.0)]]),
+        ("t_3p_set_fd_ovp", ("Ts", "6s", "3d", "2h"), [[("6c", "6h", 1.0)], [("As", "Ks", 1.0)], [("Qd", "Qh", 1.0)]]),
+        ("t_3p_two_draws", ("Jd", "Td", "4c", "2s"), [[("Qd", "9d", 1.0)], [("Kd", "8d", 1.0)], [("As", "Ah", 1.0)]]),
+        (
+            "t_3p_dominated_pairs",
+            ("Qs", "8d", "5c", "2h"),
+            [[("As", "Ad", 1.0)], [("Ks", "Kd", 1.0)], [("Js", "Jd", 1.0)]],
+        ),
+        (
+            "t_4p_action_turn",
+            ("9s", "8s", "4d", "2c"),
+            [[("As", "Ks", 1.0)], [("9d", "9h", 1.0)], [("Qd", "Td", 1.0)], [("Ah", "Ac", 1.0)]],
+        ),
+        (
+            "t_4p_all_underpairs",
+            ("As", "Kd", "Qh", "7c"),
+            [[("Js", "Jd", 1.0)], [("Ts", "Td", 1.0)], [("9s", "9d", 1.0)], [("8s", "8d", 1.0)]],
+        ),
+        (
+            "t_4p_straight_vs_chops",
+            ("6d", "5d", "4c", "3s"),
+            [[("7h", "2h", 1.0)], [("7c", "8c", 1.0)], [("Ad", "Kd", 1.0)], [("Qs", "Qh", 1.0)]],
+        ),
+        (
+            "t_rng_2p_pairs_vs_draws",
+            ("Js", "8s", "4d", "2c"),
+            [[("As", "Ks", 1.0), ("Ts", "9s", 0.5)], [("Jh", "Jd", 1.0), ("8h", "8c", 1.0)]],
+        ),
+        (
+            "t_rng_2p_ak_vs_qq_tt",
+            ("Qd", "9c", "5h", "2s"),
+            [[("As", "Ks", 1.0), ("Ah", "Kh", 1.0), ("Ac", "Kc", 1.0)], [("Qs", "Qh", 1.0), ("Ts", "Th", 0.75)]],
+        ),
+        (
+            "t_rng_2p_weighted_bluffs",
+            ("Ks", "7h", "4d", "3c"),
+            [[("As", "Kd", 1.0), ("Kh", "Qd", 0.5), ("6s", "5s", 0.25)], [("7s", "7d", 1.0), ("4s", "4h", 1.0)]],
+        ),
+        (
+            "t_rng_2p_blocked_combo",
+            ("As", "Ks", "7d", "2c"),
+            [[("As", "Ad", 1.0), ("Ah", "Ad", 1.0), ("Ac", "Ah", 1.0)], [("Qs", "Js", 1.0), ("Ks", "Qs", 1.0)]],
+        ),
+        (
+            "t_rng_2p_3x3_combos",
+            ("Ts", "9s", "5d", "2h"),
+            [
+                [("As", "Ks", 1.0), ("Qs", "Js", 1.0), ("8s", "7s", 1.0)],
+                [("Ah", "Ad", 1.0), ("Kh", "Kd", 1.0), ("Th", "Td", 1.0)],
+            ],
+        ),
+        (
+            "t_rng_2p_flush_vs_boatdraw",
+            ("Qh", "Jh", "7h", "7d"),
+            [[("Ah", "Kh", 1.0), ("Th", "9h", 1.0)], [("Qd", "Qs", 1.0), ("Jd", "Js", 1.0)]],
+        ),
+        (
+            "t_rng_3p_mixed",
+            ("Kd", "Td", "4s", "2h"),
+            [
+                [("Ad", "Jd", 1.0), ("Qd", "Jd", 1.0)],
+                [("Ks", "Kh", 1.0), ("Ts", "Th", 1.0)],
+                [("As", "Qs", 1.0), ("Ah", "Qh", 0.5)],
+            ],
+        ),
+        (
+            "t_rng_3p_sets_vs_ovp",
+            ("9s", "6d", "3c", "2h"),
+            [
+                [("9h", "9d", 1.0), ("6h", "6c", 1.0)],
+                [("As", "Ad", 1.0), ("Ks", "Kd", 1.0)],
+                [("Qs", "Qd", 1.0), ("Js", "Jd", 1.0)],
+            ],
+        ),
+    ]
+    return [(name, tuple(parse_card(c) for c in b), [_parse_range_spec(pr) for pr in rs]) for name, b, rs in specs]
+
+
+def _score_river_oracle(
+    cases: list[tuple[str, tuple[int, ...], list[list[tuple[tuple[int, int], float]]]]],
+    results: list[dict[str, Any]],
+) -> dict[str, Any]:
+    max_err = 0.0
+    max_simplex_err = 0.0
+    aborted = 0
+    worst: dict[str, Any] | None = None
+    for (name, board5, pranges), wres in zip(cases, results, strict=True):
+        exact = _exact_river_equity(pranges, board5)
+        wasm_eq = wres["equities"]
+        if wres["aborted"] != 0.0:
+            aborted += 1
+        simplex_err = abs(sum(wasm_eq) - 1.0)
+        max_simplex_err = max(max_simplex_err, simplex_err)
+        err = max(abs(a - b) for a, b in zip(wasm_eq, exact, strict=True))
+        if err > max_err:
+            max_err = err
+            worst = {"name": name, "wasm": wasm_eq, "exact": exact, "err": err}
+    passed = len(cases) >= 30 and max_err <= ORACLE_RIVER_TOL and max_simplex_err <= SIMPLEX_TOL and aborted == 0
+    return {
+        "scenarios": len(cases),
+        "iterations": ORACLE_RIVER_ITERATIONS,
+        "max_abs_err": max_err,
+        "max_simplex_err": max_simplex_err,
+        "aborted": aborted,
+        "tolerance": ORACLE_RIVER_TOL,
+        "worst_case": worst,
+        "passed": passed,
+    }
+
+
+def _score_turn_oracle(
+    cases: list[tuple[str, tuple[int, ...], list[list[tuple[tuple[int, int], float]]]]],
+    results: list[dict[str, Any]],
+) -> dict[str, Any]:
+    max_err = 0.0
+    max_se_mc = 0.0
+    max_z = 0.0
+    max_simplex_err = 0.0
+    aborted = 0
+    hero_diffs: list[float] = []
+    slot_diffs: dict[int, list[float]] = {}
+    worst: dict[str, Any] | None = None
+    for (name, board4, pranges), wres in zip(cases, results, strict=True):
+        exact = _exact_turn_equity(pranges, board4)
+        wasm_eq = wres["equities"]
+        if wres["aborted"] != 0.0:
+            aborted += 1
+        simplex_err = abs(sum(wasm_eq) - 1.0)
+        max_simplex_err = max(max_simplex_err, simplex_err)
+        hero_diffs.append(wasm_eq[0] - exact[0])
+        for p, (we, ee) in enumerate(zip(wasm_eq, exact, strict=True)):
+            slot_diffs.setdefault(p, []).append(we - ee)
+            err = abs(we - ee)
+            se = math.sqrt(max(ee * (1.0 - ee), 1e-12) / ORACLE_TURN_ITERATIONS)
+            max_se_mc = max(max_se_mc, se)
+            max_z = max(max_z, err / se)
+            if err > max_err:
+                max_err = err
+                worst = {"name": name, "player": p, "wasm": we, "exact": ee, "err": err, "se_mc": se}
+    hero_mean_bias = sum(hero_diffs) / len(hero_diffs)
+    max_slot_abs_bias = max(abs(sum(ds) / len(ds)) for ds in slot_diffs.values())
+    passed = (
+        len(cases) >= 20
+        and max_err <= ORACLE_TURN_MAX_ERR_TOL
+        and abs(hero_mean_bias) <= ORACLE_TURN_BIAS_TOL
+        and max_simplex_err <= SIMPLEX_TOL
+        and aborted == 0
+    )
+    return {
+        "scenarios": len(cases),
+        "iterations": ORACLE_TURN_ITERATIONS,
+        "max_abs_err": max_err,
+        "max_se_mc": max_se_mc,
+        "max_z_score": max_z,
+        "hero_mean_bias": hero_mean_bias,
+        "max_slot_abs_mean_bias": max_slot_abs_bias,
+        "max_simplex_err": max_simplex_err,
+        "aborted": aborted,
+        "tolerance_max_err": ORACLE_TURN_MAX_ERR_TOL,
+        "tolerance_bias": ORACLE_TURN_BIAS_TOL,
+        "worst_case": worst,
+        "passed": passed,
+    }
+
+
+def audit_wasm_multiway_oracle(seed: int = SEED) -> dict[str, Any]:
+    """Confronta calculate_multiway_equity_zerocopy contra oraculo exato River e Turn em Python puro."""
+    river_cases = _build_river_oracle_cases()
+    turn_cases = _build_turn_oracle_cases()
+    oracle_payload = [
+        *[
+            _encode_oracle_payload(name, board5, pranges, ORACLE_RIVER_ITERATIONS, seed + idx)
+            for idx, (name, board5, pranges) in enumerate(river_cases)
+        ],
+        *[
+            _encode_oracle_payload(name, board4, pranges, ORACLE_TURN_ITERATIONS, seed + 1000 + idx)
+            for idx, (name, board4, pranges) in enumerate(turn_cases)
+        ],
+    ]
+    node_out = _run_node_parity_batch(
+        {
+            "root": str(RAIZ),
+            "matrixCases": [],
+            "multiwayCases": [],
+            "multiwayOracleCases": oracle_payload,
+            "icmCases": [],
+        }
+    )
+    results = node_out["multiwayOracleResults"]
+    split = len(river_cases)
+    river = _score_river_oracle(river_cases, results[:split])
+    turn = _score_turn_oracle(turn_cases, results[split:])
+    return {
+        "river_exact": river,
+        "turn_exact": turn,
+        "aborted": river["aborted"] + turn["aborted"],
+        "passed": river["passed"] and turn["passed"],
     }
 
 
@@ -641,9 +1128,10 @@ def run_full_audit(seed: int = SEED) -> dict[str, Any]:
     """Executa todos os blocos deterministicos do Sprint Cientifico 1."""
     fgs = audit_fgs_parity(seed)
     wasm_icm = audit_wasm_and_icm_parity(seed)
+    oracle = audit_wasm_multiway_oracle(seed)
     frontiers = audit_formal_frontiers()
     bundle = audit_bundle_samples_and_bootstrap()
-    valid = all(sec["passed"] for sec in (fgs, wasm_icm, frontiers, bundle))
+    valid = all(sec["passed"] for sec in (fgs, wasm_icm, oracle, frontiers, bundle))
     return {
         "schema": "auditoria-sprint1-pmev/v1",
         "seed": seed,
@@ -651,6 +1139,7 @@ def run_full_audit(seed: int = SEED) -> dict[str, Any]:
         "verdict": "GO" if valid else "NO-GO",
         "fgs_parity": fgs,
         "wasm_and_icm_parity": wasm_icm,
+        "wasm_multiway_oracle": oracle,
         "formal_frontiers": frontiers,
         "bundle_samples_and_bootstrap": bundle,
     }
@@ -659,6 +1148,9 @@ def run_full_audit(seed: int = SEED) -> dict[str, Any]:
 def _render_markdown(result: dict[str, Any]) -> str:
     fgs = result["fgs_parity"]
     wi = result["wasm_and_icm_parity"]
+    oc = result["wasm_multiway_oracle"]
+    ocr = oc["river_exact"]
+    oct_ = oc["turn_exact"]
     fr = result["formal_frontiers"]
     bd = result["bundle_samples_and_bootstrap"]
     verdict = result["verdict"]
@@ -680,6 +1172,8 @@ def _render_markdown(result: dict[str, Any]) -> str:
         f"- 'valid={result['valid']} / verdict={verdict} com semente fixa {result['seed']}'",
         f"- 'FGS fast vs exact: {fgs['n_scenarios']} cenarios, max_abs_err={fgs['max_abs_err']:.3e}'",
         f"- 'WASM matrix vs Python: {wi['wasm_matrix_scenarios']} cenarios, max_abs_err={wi['wasm_matrix_max_abs_err']:.3e}'",
+        f"- 'WASM multiway oraculo River: {ocr['scenarios']} cenarios, max_abs_err={ocr['max_abs_err']:.3e}, aborted={ocr['aborted']}'",
+        f"- 'WASM multiway oraculo Turn: {oct_['scenarios']} cenarios, max_abs_err={oct_['max_abs_err']:.4f}, hero_bias={oct_['hero_mean_bias']:+.4f}'",
         f"- 'TS ICM vs Python: {wi['icm_ts_scenarios']} cenarios, max_abs_err={wi['icm_ts_max_abs_err']:.3e}'",
         f"- '48 amostras publicas: max_icm_err={bd['max_icm_err']:.3e}, max_chip_err={bd['max_chip_err']:.3e}'",
         "nao_verificado:",
@@ -698,6 +1192,8 @@ def _render_markdown(result: dict[str, Any]) -> str:
         f"| FGS conservação pool | {fgs['n_scenarios']} | `{fgs['max_pool_conservation_err']:.3e}` | `<= 1e-9` | `{'PASS' if fgs['passed'] else 'FAIL'}` |",
         f"| WASM Matrix-Free vs Python | {wi['wasm_matrix_scenarios']} | `{wi['wasm_matrix_max_abs_err']:.3e}` | `<= 1e-6` | `{'PASS' if wi['passed'] else 'FAIL'}` |",
         f"| WASM Multiway Simplex | {wi['wasm_multiway_scenarios']} | `{wi['max_simplex_err']:.3e}` | `<= 1e-9` | `{'PASS' if wi['wasm_multiway_aborted'] == 0 else 'FAIL'}` |",
+        f"| WASM Multiway Oráculo River (exato) | {ocr['scenarios']} | `{ocr['max_abs_err']:.3e}` | `<= 1e-12` | `{'PASS' if ocr['passed'] else 'FAIL'}` |",
+        f"| WASM Multiway Oráculo Turn (exato vs 20k MC) | {oct_['scenarios']} | `{oct_['max_abs_err']:.4f}` (bias `{oct_['hero_mean_bias']:+.4f}`) | `<= 0.015` / `\\|bias\\| <= 0.005` | `{'PASS' if oct_['passed'] else 'FAIL'}` |",
         f"| TS ICM vs Python | {wi['icm_ts_scenarios']} | `{wi['icm_ts_max_abs_err']:.3e}` | `<= 1e-6` | `{'PASS' if wi['passed'] else 'FAIL'}` |",
         f"| 48 amostras públicas (ICM) | {bd['samples_checked']} | `{bd['max_icm_err']:.3e}` | `<= 1e-9` | `{'PASS' if bd['max_icm_err'] <= SAMPLES_TOL else 'FAIL'}` |",
         f"| 48 amostras públicas (ChipEV) | {bd['samples_checked']} | `{bd['max_chip_err']:.3e}` | `<= 1e-9` | `{'PASS' if bd['max_chip_err'] <= SAMPLES_TOL else 'FAIL'}` |",

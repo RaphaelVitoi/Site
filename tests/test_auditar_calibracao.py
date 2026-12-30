@@ -253,3 +253,53 @@ def test_escrever_sem_autor_e_rejeitado(ambiente: tuple[Path, Path]) -> None:
     with pytest.raises(SystemExit):
         auditar_calibracao.main(["--escrever"])
     assert list(diario.glob("*.md")) == []
+
+
+def test_resolver_diario_env_irmao_e_fallback_local(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Precedencia: NEXUS_PRIVATE_REPORTS_DIR -> irmao relatorios/ -> fallback local."""
+    raiz_fake = tmp_path / "Site"
+    local = raiz_fake / "reports" / "agent-calibration" / "daily"
+    local.mkdir(parents=True)
+    (local / "2026-12-29.json").write_text("{}", encoding="utf-8")
+
+    # Sem env nem irmao: fallback local
+    monkeypatch.delenv("NEXUS_PRIVATE_REPORTS_DIR", raising=False)
+    assert auditar_calibracao.resolver_diario(raiz_fake, para_leitura=False) == local
+
+    # Com irmao relatorios/: escrita vai para privado; leitura sem .json cai para local
+    priv_dir = tmp_path / "relatorios" / "site-ops" / "agent-calibration" / "daily"
+    (tmp_path / "relatorios").mkdir()
+    assert auditar_calibracao.resolver_diario(raiz_fake, para_leitura=False) == priv_dir
+    assert auditar_calibracao.resolver_diario(raiz_fake, para_leitura=True) == local
+
+    # Quando privado tem .json, leitura prefere o privado
+    priv_dir.mkdir(parents=True)
+    (priv_dir / "2026-12-29.json").write_text("{}", encoding="utf-8")
+    assert auditar_calibracao.resolver_diario(raiz_fake, para_leitura=True) == priv_dir
+
+    # NEXUS_PRIVATE_REPORTS_DIR tem precedencia maxima
+    env_root = tmp_path / "custom-priv"
+    monkeypatch.setenv("NEXUS_PRIVATE_REPORTS_DIR", str(env_root))
+    assert (
+        auditar_calibracao.resolver_diario(raiz_fake, para_leitura=False)
+        == env_root / "site-ops" / "agent-calibration" / "daily"
+    )
+
+
+def test_cli_diario_escreve_no_destino_explicito(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Flag --diario alinha escritor e auditor no mesmo diretorio."""
+    priv_daily = tmp_path / "relatorios" / "site-ops" / "agent-calibration" / "daily"
+    priv_daily.mkdir(parents=True)
+    ledger = tmp_path / "feedback-ledger.jsonl"
+    monkeypatch.setattr(auditar_calibracao, "LEDGER", ledger)
+    gravar_lastro(priv_daily, "2026-12-29")
+    gravar_ledger(ledger)
+
+    codigo = auditar_calibracao.main(
+        ["--data", "2026-12-29", "--diario", str(priv_daily), "--autor", "Gemini 4 Helium", "--escrever"]
+    )
+    assert codigo == 0
+    md = priv_daily / "2026-12-29.md"
+    assert md.is_file()
+    texto = md.read_text(encoding="utf-8")
+    assert "relatorios/site-ops/agent-calibration/daily/2026-12-29.md" in texto

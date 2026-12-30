@@ -86,5 +86,54 @@
     "wasm_multiway_bounds_ok": true,
     "wasm_multiway_max_simplex_err": 2.220446049250313e-16,
     "wasm_multiway_scenarios": 24
+  },
+  "wasm_multiway_oracle": {
+    "aborted": 0,
+    "passed": true,
+    "river_exact": {
+      "aborted": 0,
+      "iterations": 100,
+      "max_abs_err": 3.885780586188048e-16,
+      "max_simplex_err": 1.2212453270876722e-15,
+      "passed": true,
+      "scenarios": 32,
+      "tolerance": 1e-12,
+      "worst_case": {
+        "err": 3.885780586188048e-16,
+        "exact": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ],
+        "name": "flush_board_split3",
+        "wasm": [
+          0.3333333333333329,
+          0.3333333333333329,
+          0.3333333333333329
+        ]
+      }
+    },
+    "turn_exact": {
+      "aborted": 0,
+      "hero_mean_bias": -0.00019413780663781415,
+      "iterations": 20000,
+      "max_abs_err": 0.003928571428571392,
+      "max_se_mc": 0.0035355339059327377,
+      "max_simplex_err": 0.0,
+      "max_slot_abs_mean_bias": 0.0007502976190476222,
+      "max_z_score": 1.979101337795301,
+      "passed": true,
+      "scenarios": 22,
+      "tolerance_bias": 0.005,
+      "tolerance_max_err": 0.015,
+      "worst_case": {
+        "err": 0.003928571428571392,
+        "exact": 0.6785714285714286,
+        "name": "t_rng_3p_mixed",
+        "player": 1,
+        "se_mc": 0.0033023646444476657,
+        "wasm": 0.6825
+      }
+    }
   }
 }

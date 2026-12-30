@@ -8,8 +8,22 @@ param()
 $ErrorActionPreference = 'Continue'
 $hoje = Get-Date -Format 'yyyy-MM-dd'
 $amanha = (Get-Date).AddDays(1).ToString('yyyy-MM-dd')
-$site = 'C:\Users\rapha\.gemini\Site'
-$outDir = Join-Path $site 'reports/agent-calibration/daily'
+$site = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$localDailyDir = Join-Path $site 'reports\agent-calibration\daily'
+$privateReportsEnv = $env:NEXUS_PRIVATE_REPORTS_DIR
+$parentRelatorios = Join-Path (Split-Path -Parent $site) 'relatorios'
+if (-not [string]::IsNullOrWhiteSpace($privateReportsEnv)) {
+    $outDir = Join-Path $privateReportsEnv 'site-ops\agent-calibration\daily'
+    $isPrivateOut = $true
+} elseif (Test-Path -LiteralPath $parentRelatorios) {
+    $outDir = Join-Path $parentRelatorios 'site-ops\agent-calibration\daily'
+    $isPrivateOut = $true
+} else {
+    $outDir = $localDailyDir
+    $isPrivateOut = $false
+}
+New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+$caminhosPrefix = if ($isPrivateOut) { 'relatorios/site-ops/agent-calibration/daily' } else { 'reports/agent-calibration/daily' }
 $mdPath = Join-Path $outDir "ritual-2330-$hoje.md"
 $jsonlPath = Join-Path $outDir "ritual-2330-$hoje.jsonl"
 $anomalias = [System.Collections.Generic.List[string]]::new()
@@ -43,7 +57,9 @@ try {
 
 # --- Anomalias de encadeamento: evidencia das 23:59 de ontem ---
 $ontem = (Get-Date).AddDays(-1).ToString('yyyy-MM-dd')
-if (-not (Test-Path (Join-Path $outDir "$ontem.json"))) {
+$ontemPrivado = Join-Path $outDir "$ontem.json"
+$ontemLocal = Join-Path $localDailyDir "$ontem.json"
+if (-not (Test-Path -LiteralPath $ontemPrivado) -and -not (Test-Path -LiteralPath $ontemLocal)) {
     Add-Anomalia "evidencia diaria de $ontem ausente (ledger 23:59 nao rodou ou falhou)"
 }
 try {
@@ -61,8 +77,8 @@ $md = [System.Text.StringBuilder]::new()
 [void]$md.AppendLine("criado_em: '$hoje'")
 [void]$md.AppendLine("atualizado_em: '$hoje'")
 [void]$md.AppendLine('caminhos:')
-[void]$md.AppendLine("- reports/agent-calibration/daily/ritual-2330-$hoje.md")
-[void]$md.AppendLine("- reports/agent-calibration/daily/ritual-2330-$hoje.jsonl")
+[void]$md.AppendLine("- $caminhosPrefix/ritual-2330-$hoje.md")
+[void]$md.AppendLine("- $caminhosPrefix/ritual-2330-$hoje.jsonl")
 [void]$md.AppendLine('verificado:')
 [void]$md.AppendLine("- 'coleta mecanica de marcos git, artefatos e memorias executada'")
 [void]$md.AppendLine('nao_verificado:')

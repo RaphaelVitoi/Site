@@ -5,7 +5,7 @@ escopo: "Livro-razao canonico de obsolescencia, arquivamento e expurgo (1 linha 
 ecossistema: site
 autor: Gemini 4 Neon <noreply@google.com>
 criado_em: '2026-12-20T15:00:00-03:00'
-atualizado_em: '2026-12-21T09:45:00-03:00'
+atualizado_em: '2026-12-30T02:20:00-03:00'
 classes:
 - interno
 - medido
@@ -204,3 +204,7 @@ HandRanks.dat foi removido por decisao em 2026-09-17. sha256 local ad00f3976ad27
 | `2026-12-30T01:32:08-03:00` | `reports/design-harmonization-2026-12-14/direcao-criativa-kw.md` | ROTACAO_RETENCAO_REPORTS_ONDA1 | archive/obsoletos/2026-12/reports/design-harmonization-2026-12-14/direcao-criativa-kw.md | onda1-retencao |
 | `2026-12-30T01:32:08-03:00` | `reports/residuais-harmonizacao-2026-12-14/baseline-cwv-2026-12-14.md` | ROTACAO_RETENCAO_REPORTS_ONDA1 | archive/obsoletos/2026-12/reports/residuais-harmonizacao-2026-12-14/baseline-cwv-2026-12-14.md | onda1-retencao |
 | `2026-12-30T01:32:09-03:00` | `reports/residuais-harmonizacao-2026-12-14/direcao-tipografica-kw.md` | ROTACAO_RETENCAO_REPORTS_ONDA1 | archive/obsoletos/2026-12/reports/residuais-harmonizacao-2026-12-14/direcao-tipografica-kw.md | onda1-retencao |
+| `2026-12-30T02:20:00-03:00` | `reports/orca-team-test-2026-12-08/* (13 arquivos sem ref viva)` | migracao-privada-patch02b (0.23 MB; 18 citados/insumos mantidos) | raiz-multiprojeto/relatorios/arquivo-site-2026/MANIFEST_MIGRACAO_SITE_2026_12_30.json | patch02b-sha256 |
+| `2026-12-30T02:20:00-03:00` | `reports/agent-calibration/daily/* <2026-12-23 (58 arquivos sem ref)` | migracao-privada-patch02b (0.69 MB; ultimos 7d mantidos como fallback CI) | raiz-multiprojeto/relatorios/arquivo-site-2026/MANIFEST_MIGRACAO_SITE_2026_12_30.json | patch02b-sha256 |
+| `2026-12-30T02:20:00-03:00` | `reports/{REGISTRO,HANDOFF,AUDITORIA}-* <2026-12-16 (311 arquivos sem ref)` | migracao-privada-patch02b (3.13 MB; 0 pendencias/Record-Id/citacoes) | raiz-multiprojeto/relatorios/arquivo-site-2026/MANIFEST_MIGRACAO_SITE_2026_12_30.json | patch02b-sha256 |
+| `2026-12-30T02:20:00-03:00` | `archive/obsoletos/2026-12/** (125 arquivos gitignored)` | migracao-privada-patch02b (1.47 MB; historico preservado no repo privado) | raiz-multiprojeto/relatorios/arquivo-site-2026/MANIFEST_MIGRACAO_SITE_2026_12_30.json | patch02b-sha256 |

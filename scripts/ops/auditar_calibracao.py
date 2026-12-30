@@ -32,12 +32,39 @@ import argparse
 from dataclasses import dataclass
 from datetime import date
 import json
+import os
 from pathlib import Path
 import sys
 
 RAIZ = Path(__file__).resolve().parents[2]
 DIARIO = RAIZ / "reports" / "agent-calibration" / "daily"
+_DIARIO_PADRAO = DIARIO
 LEDGER = RAIZ / "reports" / "agent-calibration" / "feedback-ledger.jsonl"
+_SUBPATH_PRIVADO = Path("site-ops") / "agent-calibration" / "daily"
+
+
+def resolver_diario(raiz: Path = RAIZ, *, para_leitura: bool = False) -> Path:
+    """Resolve destino do diario com precedencia: env -> raiz-multiprojeto -> fallback local."""
+    local = raiz / "reports" / "agent-calibration" / "daily"
+    env_dir = os.environ.get("NEXUS_PRIVATE_REPORTS_DIR", "").strip()
+    if env_dir:
+        candidato = Path(env_dir) / _SUBPATH_PRIVADO
+    elif (raiz.parent / "relatorios").is_dir():
+        candidato = raiz.parent / "relatorios" / _SUBPATH_PRIVADO
+    else:
+        return local
+    if para_leitura and not any(candidato.glob("????-??-??.json")) and local.is_dir():
+        return local
+    return candidato
+
+
+def _diario_ativo(destino: Path | None = None, *, para_leitura: bool = False) -> Path:
+    if destino is not None:
+        return destino
+    if DIARIO != _DIARIO_PADRAO:
+        return DIARIO
+    return resolver_diario(RAIZ, para_leitura=para_leitura)
+
 
 SCHEMA_LASTRO = "agent-calibration-evidence/"
 # Versao EXATA, nao prefixo: o lastro tolera variacao de versao porque o auditor le
@@ -111,14 +138,15 @@ def ler_cadeia(registros: list[dict]) -> Cadeia:
     )
 
 
-def ler_lastro(dia: date | None = None) -> tuple[date, dict]:
+def ler_lastro(dia: date | None = None, diario: Path | None = None) -> tuple[date, dict]:
     """Lastro do dia pedido, ou o mais recente legivel. Falha fechado."""
-    if not DIARIO.is_dir():
-        raise ErroDeAuditoria(f"diretorio de lastro ausente: {DIARIO}")
+    base = _diario_ativo(diario, para_leitura=True)
+    if not base.is_dir():
+        raise ErroDeAuditoria(f"diretorio de lastro ausente: {base}")
     if dia is not None:
-        candidatos = [DIARIO / f"{dia.isoformat()}.json"]
+        candidatos = [base / f"{dia.isoformat()}.json"]
     else:
-        candidatos = sorted(DIARIO.glob("????-??-??.json"), reverse=True)
+        candidatos = sorted(base.glob("????-??-??.json"), reverse=True)
     for arquivo in candidatos:
         if not arquivo.is_file():
             continue
@@ -130,7 +158,7 @@ def ler_lastro(dia: date | None = None) -> tuple[date, dict]:
         if not schema.startswith(SCHEMA_LASTRO):
             raise ErroDeAuditoria(f"schema de lastro desconhecido em {arquivo.name}: {schema or 'ausente'}")
         return date.fromisoformat(arquivo.stem), lastro
-    raise ErroDeAuditoria(f"nenhum lastro legivel em {DIARIO} para {dia.isoformat() if dia else 'nenhum dia'}")
+    raise ErroDeAuditoria(f"nenhum lastro legivel em {base} para {dia.isoformat() if dia else 'nenhum dia'}")
 
 
 def _citar(texto: str) -> str:
@@ -165,9 +193,19 @@ def _eventos(registros: list[dict], apos: int) -> list[dict]:
     return [r for r in registros if int(r.get("sequence", 0)) > apos]
 
 
-def _resolver_corte(dia_local: date, registros: list[dict], seq_ultima: int) -> tuple[date | None, int]:
+def _prefixo_diario(diario: Path | None) -> str:
+    base = _diario_ativo(diario)
+    if base.as_posix().endswith("site-ops/agent-calibration/daily"):
+        return "relatorios/site-ops/agent-calibration/daily"
+    return "reports/agent-calibration/daily"
+
+
+def _resolver_corte(
+    dia_local: date, registros: list[dict], seq_ultima: int, diario: Path | None = None
+) -> tuple[date | None, int]:
     """Determina a data da ultima auditoria escrita e a sequencia de corte no ledger."""
-    anteriores = sorted(p for p in DIARIO.glob("????-??-??.md") if p.stem < dia_local.isoformat())
+    base = _diario_ativo(diario, para_leitura=True)
+    anteriores = sorted(p for p in base.glob("????-??-??.md") if p.stem < dia_local.isoformat())
     if not anteriores:
         return None, seq_ultima
     ultima_auditoria = date.fromisoformat(anteriores[-1].stem)
@@ -191,6 +229,7 @@ def _montar_frontmatter(
     estado: str,
     verificado: list[str],
     nao_verificado: list[str],
+    prefixo_diario: str = "reports/agent-calibration/daily",
 ) -> list[str]:
     return [
         "---",
@@ -203,8 +242,8 @@ def _montar_frontmatter(
         f"data_local: {dia_local.isoformat()}",
         f"estado: {estado}",
         "caminhos:",
-        f"- reports/agent-calibration/daily/{dia_local.isoformat()}.md",
-        f"- reports/agent-calibration/daily/{lastro_dia.isoformat()}.json",
+        f"- {prefixo_diario}/{dia_local.isoformat()}.md",
+        f"- {prefixo_diario}/{lastro_dia.isoformat()}.json",
         "- reports/agent-calibration/feedback-ledger.jsonl",
         "- scripts/ops/auditar_calibracao.py",
         "verificado:",
@@ -304,7 +343,15 @@ def _montar_plano(faltantes: int, total_sessoes: int, limiar: int) -> list[str]:
     ]
 
 
-def montar(dia_local: date, autor: str, lastro_dia: date, lastro: dict, cadeia: Cadeia, registros: list[dict]) -> str:
+def montar(
+    dia_local: date,
+    autor: str,
+    lastro_dia: date,
+    lastro: dict,
+    cadeia: Cadeia,
+    registros: list[dict],
+    diario: Path | None = None,
+) -> str:
     """Markdown da auditoria. Todo numero vem do lastro ou do ledger; nada e estimado."""
     sessoes = _sessoes(lastro)
     limiar = int((lastro.get("evidence_gate") or {}).get("minimum_distinct_sessions", LIMIAR_PADRAO))
@@ -317,7 +364,7 @@ def montar(dia_local: date, autor: str, lastro_dia: date, lastro: dict, cadeia: 
     seq_ultima = int(ultima.get("sequence", 0)) if ultima else 0
     estado = f"ciclo-pos-seq-{seq_ultima}-{len(sessoes)}-de-{limiar}" if ultima else "sem-calibracao-previa"
 
-    ultima_auditoria, corte = _resolver_corte(dia_local, registros, seq_ultima)
+    ultima_auditoria, corte = _resolver_corte(dia_local, registros, seq_ultima, diario=diario)
     novos = _eventos(registros, corte)
 
     verificado = [
@@ -338,7 +385,15 @@ def montar(dia_local: date, autor: str, lastro_dia: date, lastro: dict, cadeia: 
     ]
 
     linhas = [
-        *_montar_frontmatter(dia_local, autor, lastro_dia, estado, verificado, nao_verificado),
+        *_montar_frontmatter(
+            dia_local,
+            autor,
+            lastro_dia,
+            estado,
+            verificado,
+            nao_verificado,
+            prefixo_diario=_prefixo_diario(diario),
+        ),
         *_montar_secao_universo(
             dia_local, lastro_dia, cadeia, sessoes, limiar, media, permitido, faltantes, ultima, seq_ultima
         ),
@@ -350,9 +405,9 @@ def montar(dia_local: date, autor: str, lastro_dia: date, lastro: dict, cadeia: 
 
 def escrever(texto: str, dia: date, destino: Path | None = None) -> Path:
     """Grava o `.md` do dia. Sobrescreve o mesmo dia: auditoria reexecutada e a mesma auditoria."""
-    destino = destino or DIARIO
-    destino.mkdir(parents=True, exist_ok=True)
-    arquivo = destino / f"{dia.isoformat()}.md"
+    alvo = _diario_ativo(destino)
+    alvo.mkdir(parents=True, exist_ok=True)
+    arquivo = alvo / f"{dia.isoformat()}.md"
     arquivo.write_text(texto, encoding="utf-8")
     return arquivo
 
@@ -361,16 +416,22 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Audita o lastro diario de calibracao.")
     parser.add_argument("--data", help="dia do lastro (AAAA-MM-DD); padrao: o mais recente")
     parser.add_argument("--autor", help="identidade canonica de quem executa (obrigatoria com --escrever)")
-    parser.add_argument("--escrever", action="store_true", help="grava reports/agent-calibration/daily/<dia>.md")
+    parser.add_argument("--diario", help="diretorio do diario (padrao: NEXUS_PRIVATE_REPORTS_DIR -> irmao -> local)")
+    parser.add_argument(
+        "--escrever",
+        action="store_true",
+        help="grava <diario>/<dia>.md (privado em raiz-multiprojeto quando presente)",
+    )
     parser.add_argument("--stdout", action="store_true", help="imprime o markdown em vez de gravar")
     args = parser.parse_args(argv)
 
     if args.escrever and not args.autor:
         parser.error("--escrever exige --autor com a identidade canonica de data/agent_identities.json")
 
+    diario_cli = Path(args.diario) if args.diario else None
     dia_lastro = date.fromisoformat(args.data) if args.data else None
     try:
-        lastro_dia, lastro = ler_lastro(dia_lastro)
+        lastro_dia, lastro = ler_lastro(dia_lastro, diario=diario_cli)
         registros = ler_ledger()
     except ErroDeAuditoria as erro:
         print(f"[AUDITORIA NAO EXECUTADA] {erro}", file=sys.stderr)
@@ -380,11 +441,11 @@ def main(argv: list[str] | None = None) -> int:
     # retroativa de um lastro reconstruido nao sobrescrever o relatorio corrente.
     dia_local = dia_lastro or date.today()
     cadeia = ler_cadeia(registros)
-    texto = montar(dia_local, args.autor or "(nao declarado)", lastro_dia, lastro, cadeia, registros)
+    texto = montar(dia_local, args.autor or "(nao declarado)", lastro_dia, lastro, cadeia, registros, diario=diario_cli)
     if args.stdout or not args.escrever:
         print(texto)
     else:
-        arquivo = escrever(texto, dia_local)
+        arquivo = escrever(texto, dia_local, destino=diario_cli)
         print(f"[AUDITORIA] {_curto(arquivo)} -- {cadeia.registros} registros, {len(cadeia.quebras)} quebra(s)")
     return 2 if cadeia.quebras else 0
 

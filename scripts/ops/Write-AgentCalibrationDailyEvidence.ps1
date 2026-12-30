@@ -78,7 +78,17 @@ $ErrorActionPreference = 'Stop'
 
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
-    $OutputDirectory = Join-Path $repositoryRoot 'reports\agent-calibration\daily'
+    $privateReportsEnv = $env:NEXUS_PRIVATE_REPORTS_DIR
+    $parentRelatorios = Join-Path (Split-Path -Parent $repositoryRoot) 'relatorios'
+    if (-not [string]::IsNullOrWhiteSpace($privateReportsEnv)) {
+        $OutputDirectory = Join-Path $privateReportsEnv 'site-ops\agent-calibration\daily'
+    }
+    elseif (Test-Path -LiteralPath $parentRelatorios) {
+        $OutputDirectory = Join-Path $parentRelatorios 'site-ops\agent-calibration\daily'
+    }
+    else {
+        $OutputDirectory = Join-Path $repositoryRoot 'reports\agent-calibration\daily'
+    }
 }
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 
@@ -246,7 +256,7 @@ if (-not $SkipAudit) {
     if (Test-Path -LiteralPath $auditorScript) {
         # Autor declarado, nunca inventado: quem executa aqui e a tarefa agendada,
         # nao um modelo. Execucao sob demanda usa --autor com a identidade canonica.
-        & $python $auditorScript --escrever --autor 'NexusSOTA-AgentCalibrationDailyEvaluation (tarefa agendada)'
+        & $python $auditorScript --escrever --diario $OutputDirectory --autor 'NexusSOTA-AgentCalibrationDailyEvaluation (tarefa agendada)'
         $codigoAuditoria = $LASTEXITCODE
         if ($codigoAuditoria -ne 0) {
             Write-Warning ('auditoria nao fechou (codigo {0}); o lastro do dia esta gravado' -f $codigoAuditoria)

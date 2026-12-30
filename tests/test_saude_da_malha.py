@@ -424,3 +424,35 @@ def test_sem_marcador_todo_no_codigo() -> None:
     """S1135: comentario com token TODO vira achado; o texto usa 'cada'."""
     fonte = Path(saude_da_malha.__file__).read_text(encoding="utf-8")
     assert "TODO" not in fonte
+
+
+class TestResolucaoDiarioPrivado:
+    """Precedencia: NEXUS_PRIVATE_REPORTS_DIR -> irmao relatorios/ -> fallback local."""
+
+    def test_env_override_populado_tem_precedencia(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        raiz_fake = tmp_path / "Site"
+        (raiz_fake / "reports" / "agent-calibration" / "daily").mkdir(parents=True)
+        env_root = tmp_path / "privado"
+        env_daily = env_root / "site-ops" / "agent-calibration" / "daily"
+        env_daily.mkdir(parents=True)
+        (env_daily / "2026-12-29.json").write_text("{}", encoding="utf-8")
+        monkeypatch.setenv("NEXUS_PRIVATE_REPORTS_DIR", str(env_root))
+        assert saude_da_malha.resolver_diario(raiz_fake) == env_daily
+
+    def test_irmao_relatorios_populado_e_preferido_ao_local(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("NEXUS_PRIVATE_REPORTS_DIR", raising=False)
+        raiz_fake = tmp_path / "Site"
+        (raiz_fake / "reports" / "agent-calibration" / "daily").mkdir(parents=True)
+        priv_daily = tmp_path / "relatorios" / "site-ops" / "agent-calibration" / "daily"
+        priv_daily.mkdir(parents=True)
+        (priv_daily / "2026-12-29.json").write_text("{}", encoding="utf-8")
+        assert saude_da_malha.resolver_diario(raiz_fake) == priv_daily
+
+    def test_checkout_isolado_cai_para_local(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("NEXUS_PRIVATE_REPORTS_DIR", raising=False)
+        raiz_fake = tmp_path / "Site"
+        local = raiz_fake / "reports" / "agent-calibration" / "daily"
+        local.mkdir(parents=True)
+        assert saude_da_malha.resolver_diario(raiz_fake) == local

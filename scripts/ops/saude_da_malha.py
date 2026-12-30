@@ -37,6 +37,30 @@ import subprocess
 
 RAIZ = Path(__file__).resolve().parents[2]
 DIARIO = RAIZ / "reports" / "agent-calibration" / "daily"
+_DIARIO_PADRAO = DIARIO
+_SUBPATH_PRIVADO = Path("site-ops") / "agent-calibration" / "daily"
+
+
+def resolver_diario(raiz: Path = RAIZ) -> Path:
+    """Resolve leitura do diario: env -> raiz-multiprojeto (se populado) -> fallback local."""
+    local = raiz / "reports" / "agent-calibration" / "daily"
+    env_dir = os.environ.get("NEXUS_PRIVATE_REPORTS_DIR", "").strip()
+    if env_dir:
+        candidato = Path(env_dir) / _SUBPATH_PRIVADO
+        if any(candidato.glob("????-??-??.json")) or not local.is_dir():
+            return candidato
+        return local
+    privado = raiz.parent / "relatorios" / _SUBPATH_PRIVADO
+    if privado.is_dir() and any(privado.glob("????-??-??.json")):
+        return privado
+    return local
+
+
+def _diario_ativo() -> Path:
+    if DIARIO != _DIARIO_PADRAO:
+        return DIARIO
+    return resolver_diario(RAIZ)
+
 
 # Dias de tolerancia antes de a ausencia virar alerta. A auditoria e diaria; dois dias sem ela ja e anomalia,
 # e tres foi exatamente o que passou despercebido em 2026-09-17.
@@ -137,9 +161,10 @@ def _curto(caminho: Path) -> str:
 
 def _ultimo_lastro() -> tuple[date | None, dict | None]:
     """Data e conteudo do lastro mais recente. Devolve (None, None) quando nao ha nenhum legivel."""
-    if not DIARIO.is_dir():
+    diario = _diario_ativo()
+    if not diario.is_dir():
         return None, None
-    candidatos = sorted(DIARIO.glob("????-??-??.json"), reverse=True)
+    candidatos = sorted(diario.glob("????-??-??.json"), reverse=True)
     for arquivo in candidatos:
         try:
             return date.fromisoformat(arquivo.stem), json.loads(arquivo.read_text(encoding="utf-8"))
@@ -154,9 +179,10 @@ def _ultima_auditoria() -> date | None:
     O `.json` do mesmo diretorio e o lastro da tarefa do Windows e existe com ou sem auditoria;
     confundir os dois foi o defeito corrigido em 2026-09-18.
     """
-    if not DIARIO.is_dir():
+    diario = _diario_ativo()
+    if not diario.is_dir():
         return None
-    for arquivo in sorted(DIARIO.glob("????-??-??.md"), reverse=True):
+    for arquivo in sorted(diario.glob("????-??-??.md"), reverse=True):
         try:
             return date.fromisoformat(arquivo.stem)
         except ValueError:
@@ -566,13 +592,14 @@ def coletar(hoje: date | None = None) -> list[Sinal]:
     hoje = hoje or date.today()
     sinais: list[Sinal] = []
 
+    diario = _diario_ativo()
     data, lastro = _ultimo_lastro()
     if data is None or lastro is None:
         sinais.append(
             Sinal(
                 grave=True,
                 titulo="Lastro de calibracao ILEGIVEL ou ausente",
-                detalhe=f"Nenhum arquivo valido em {_curto(DIARIO)}.",
+                detalhe=f"Nenhum arquivo valido em {_curto(diario)}.",
                 acao="pwsh scripts/ops/New-AgentCalibrationDailyEvidence.ps1",
             )
         )
@@ -591,7 +618,7 @@ def coletar(hoje: date | None = None) -> list[Sinal]:
             Sinal(
                 grave=True,
                 titulo="Nenhuma auditoria de calibracao encontrada",
-                detalhe=f"Nenhum AAAA-MM-DD.md em {_curto(DIARIO)}. O lastro existe e ninguem o le.",
+                detalhe=f"Nenhum AAAA-MM-DD.md em {_curto(diario)}. O lastro existe e ninguem o le.",
                 acao="Qualquer condutor assume: o instrumento e local (PowerShell 7), nao do fornecedor.",
             )
         )
