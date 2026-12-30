@@ -31,6 +31,7 @@ from datetime import date
 import json
 import os
 from pathlib import Path
+import socket
 import subprocess
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -43,6 +44,33 @@ TOLERANCIA_AUDITORIA_DIAS = 2
 TOLERANCIA_PORTAO_ABERTO_DIAS = 3
 
 TAREFAS_CRITICAS = ("NexusSOTA-AgentCalibrationDailyEvaluation",)
+
+# Sinais extras (plano P0 item 16, 2026-12-29): tetos de contexto da raiz
+# multiprojeto, portas declaradas sempre ativas do gateway compartilhado e
+# recorrencia de pendencias em pendencias/<condutor>/. Os caminhos moram fora
+# do repo Site; num checkout do Site isolado eles nao existem -- ausencia ai
+# e ausencia de escopo, nao sinal. Presentes e ilegiveis, falham aberto.
+LIMITE_CONTEXTO = RAIZ.parent / "nucleo" / "limites_de_contexto.json"
+OCUPACAO_GRAVE_PCT = 90.0
+PORTAS_CRITICAS: tuple[tuple[int, str], ...] = (
+    (8933, "Gateway MCP compartilhado"),
+    (8931, "Playwright MCP"),
+)
+PENDENCIAS = RAIZ.parent / "pendencias"
+LIMIAR_RECORRENCIA_PENDENCIA = 3
+_QUALIFICADORES_PENDENCIA = frozenset(
+    {
+        "recorrencia",
+        "divergencia",
+        "divergente",
+        "streamablehttp",
+        "type",
+        "sem",
+        "pendencia",
+        "sincronizar",
+        "nucleo",
+    }
+)
 
 # `schtasks.exe` esta na blacklist de programas do ambiente desde 2026-05-12,
 # medido em 2026-12-05 (ver docstring de `_xml_da_tarefa`). O sandbox encerra o
@@ -196,6 +224,164 @@ def _xml_da_tarefa(nome: str) -> Path | None:
     return None
 
 
+def _medido_do_alvo(alvo: dict[str, object], ancora: str | None) -> int | None:
+    """Valor medido do alvo na ancora global de limites, ou None fora dela.
+
+    A ancora e o `medido_em` global do arquivo: alvo sem medicao nessa data
+    esta fora da janela corrente (ex.: diario rotacionado) e nao se compara
+    com o teto de hoje. Sem ancora declarada, vale a medicao datada mais nova.
+    """
+    candidatas: list[tuple[str, int]] = []
+    for chave, valor in alvo.items():
+        if not chave.startswith("medido_em_") or not isinstance(valor, int) or isinstance(valor, bool):
+            continue
+        candidatas.append((chave, valor))
+    if not candidatas:
+        return None
+    if ancora:
+        chave_alvo = f"medido_em_{ancora.replace('-', '_')}"
+        return dict(candidatas).get(chave_alvo)
+    candidatas.sort()
+    return candidatas[-1][1]
+
+
+def _sinais_limites() -> list[Sinal]:
+    """Alvo a >=90% do teto duro de contexto: a proxima edicao quebra o portao."""
+    if not LIMITE_CONTEXTO.is_file():
+        return []
+    try:
+        dados = json.loads(LIMITE_CONTEXTO.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return [
+            Sinal(
+                grave=True,
+                titulo="Limites de contexto ILEGIVEL",
+                detalhe=f"{_curto(LIMITE_CONTEXTO)} presente mas ilegivel. Nao lido nunca e lido como em ordem.",
+                acao="Reparar o arquivo na raiz multiprojeto; tetos sao fonte unica em nucleo/limites_de_contexto.json.",
+            )
+        ]
+    if not isinstance(dados, dict):
+        return []
+    ancora_bruta = dados.get("medido_em")
+    ancora = ancora_bruta if isinstance(ancora_bruta, str) else None
+    alvos = dados.get("alvos")
+    if not isinstance(alvos, dict):
+        return []
+    saida: list[Sinal] = []
+    for nome, alvo in alvos.items():
+        if not isinstance(alvo, dict):
+            continue
+        teto = alvo.get("teto")
+        medido = _medido_do_alvo(alvo, ancora)
+        if not isinstance(teto, int) or isinstance(teto, bool) or teto <= 0 or medido is None:
+            continue
+        ocupacao = medido / teto * 100
+        if ocupacao >= OCUPACAO_GRAVE_PCT:
+            unidade = alvo.get("unidade")
+            unidade = unidade if isinstance(unidade, str) else "?"
+            saida.append(
+                Sinal(
+                    grave=True,
+                    titulo=f"Teto de contexto a {ocupacao:.1f}% em {nome}",
+                    detalhe=(
+                        f"Medido {medido}/{teto} {unidade} na ancora medido_em {ancora}. "
+                        "O teto e cap duro verificado por teste na raiz; a proxima adicao quebra o portao."
+                    ),
+                    acao="Comprimir o arquivo ou relocar bloco para anexo antes de crescer; conferir o teste de limites da raiz.",
+                )
+            )
+    return saida
+
+
+def _porta_aberta(porta: int) -> bool:
+    """Conexao TCP curta em loopback: prova de escuta, nao de protocolo."""
+    try:
+        with socket.create_connection(("127.0.0.1", porta), timeout=0.5):
+            return True
+    except OSError:
+        return False
+
+
+def _sinais_portas() -> list[Sinal]:
+    """Porta declarada sempre ativa (gateway compartilhado) fechada e instrumento parado."""
+    saida: list[Sinal] = []
+    for porta, nome in PORTAS_CRITICAS:
+        if _porta_aberta(porta):
+            continue
+        saida.append(
+            Sinal(
+                grave=True,
+                titulo=f"Porta critica {porta} ({nome}) fechada",
+                detalhe="Conexao recusada ou expirada nesta sessao. Sem o gateway, as ferramentas compartilhadas somem de todo condutor.",
+                acao="Reparar pelo script Repair-SharedMcpGateway.ps1 na raiz multiprojeto.",
+            )
+        )
+    return saida
+
+
+def _nucleo_pendencia(nome: str) -> str:
+    """Nucleo estavel do slug de pendencia, sem a data nem qualificadores de reincidencia.
+
+    `2026-12-05-recorrencia-debugmcp-streamablehttp` e
+    `2026-12-14-debugmcp-type-divergente` sao o mesmo defeito voltando no
+    espelho; sem tirar data e qualificadores, o detector as contaria separadas.
+    """
+    tokens = Path(nome).stem.split("-")
+    if (
+        len(tokens) >= 3
+        and len(tokens[0]) == 4
+        and tokens[0].isdigit()
+        and len(tokens[1]) == 2
+        and tokens[1].isdigit()
+        and len(tokens[2]) == 2
+        and tokens[2].isdigit()
+    ):
+        tokens = tokens[3:]
+    nucleo = "-".join(t for t in tokens if t and t not in _QUALIFICADORES_PENDENCIA)
+    return nucleo or "-".join(tokens)
+
+
+def _sinais_pendencias() -> list[Sinal]:
+    """Terceira reincidencia do mesmo nucleo no mesmo condutor: sair do espelho para a fonte."""
+    if not PENDENCIAS.is_dir():
+        return []
+    grupos: dict[tuple[str, str], list[str]] = {}
+    try:
+        for pasta in sorted(PENDENCIAS.iterdir()):
+            if not pasta.is_dir():
+                continue
+            for arquivo in sorted(pasta.glob("*.md")):
+                grupos.setdefault((pasta.name, _nucleo_pendencia(arquivo.name)), []).append(arquivo.name)
+    except OSError as erro:
+        return [
+            Sinal(
+                grave=True,
+                titulo="Pendencias nao verificadas",
+                detalhe=f"Leitura de {PENDENCIAS} falhou: {erro}.",
+            )
+        ]
+    saida: list[Sinal] = []
+    for (dono, nucleo), nomes in sorted(grupos.items()):
+        if len(nomes) >= LIMIAR_RECORRENCIA_PENDENCIA:
+            saida.append(
+                Sinal(
+                    grave=True,
+                    titulo=f"Pendencia recorrente '{nucleo}' em {dono} ({len(nomes)} arquivos)",
+                    detalhe=(
+                        f"{len(nomes)} arquivos: {', '.join(nomes)}. "
+                        "A mesma correcao voltou no destino; reabrir arquivo nao encerra a recorrencia."
+                    ),
+                    acao="Corrigir na fonte geradora do hospedeiro e escalar ao dono do feudo; tratar como missao estrutural.",
+                )
+            )
+    return saida
+
+
+def _sinais_extras() -> list[Sinal]:
+    """Tudo que o detector le fora do lastro: tarefas, tetos, portas e pendencias."""
+    return _sinais_de_tarefas() + _sinais_limites() + _sinais_portas() + _sinais_pendencias()
+
+
 def coletar(hoje: date | None = None) -> list[Sinal]:
     """Le o que os instrumentos ja gravaram e devolve o que esta silenciosamente parado."""
     hoje = hoje or date.today()
@@ -211,7 +397,7 @@ def coletar(hoje: date | None = None) -> list[Sinal]:
                 acao="pwsh scripts/ops/New-AgentCalibrationDailyEvidence.ps1",
             )
         )
-        return sinais + _sinais_de_tarefas()
+        return sinais + _sinais_extras()
 
     # 1. Ha quantos dias a AUDITORIA (que le o lastro) nao produz resultado.
     #
@@ -280,7 +466,7 @@ def coletar(hoje: date | None = None) -> list[Sinal]:
             )
         )
 
-    return sinais + _sinais_de_tarefas()
+    return sinais + _sinais_extras()
 
 
 def _sinais_de_tarefas() -> list[Sinal]:

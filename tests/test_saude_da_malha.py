@@ -28,6 +28,10 @@ def fixture_diario(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     pasta.mkdir()
     monkeypatch.setattr(saude_da_malha, "DIARIO", pasta)
     monkeypatch.setattr(saude_da_malha, "TAREFAS_CRITICAS", ())
+    # Sinais extras isolados por padrao: cada classe nova os liga explicitamente.
+    monkeypatch.setattr(saude_da_malha, "LIMITE_CONTEXTO", tmp_path / "limites-ausente.json")
+    monkeypatch.setattr(saude_da_malha, "PORTAS_CRITICAS", ())
+    monkeypatch.setattr(saude_da_malha, "PENDENCIAS", tmp_path / "pendencias")
     return pasta
 
 
@@ -233,6 +237,107 @@ class TestLastroAtrasado:
         sinal = next(s for s in saude_da_malha.coletar(date(2026, 9, 17)) if "Lastro mais recente" in s.titulo)
         assert sinal.grave
         assert "2 dias de atraso" in sinal.titulo
+
+
+class TestLimitesDeContexto:
+    """Teto e cap duro: perto dele, o silencio vira falha de portao sem aviso."""
+
+    def _gravar_limites(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, conteudo: str) -> None:
+        caminho = tmp_path / "limites.json"
+        caminho.write_text(conteudo, encoding="utf-8")
+        monkeypatch.setattr(saude_da_malha, "LIMITE_CONTEXTO", caminho)
+
+    def test_alvo_acima_de_90pct_e_grave(self, diario: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """19600/20000 chars medidos: grave com o percentual no titulo."""
+        gravar(diario, "2026-09-17", calibration_planning_permitted=False)
+        auditar(diario, "2026-09-17")
+        self._gravar_limites(
+            tmp_path,
+            monkeypatch,
+            json.dumps(
+                {
+                    "medido_em": "2026-09-17",
+                    "alvos": {"CLAUDE.md": {"teto": 20000, "unidade": "chars", "medido_em_2026_09_17": 19600}},
+                }
+            ),
+        )
+        sinal = next(s for s in saude_da_malha.coletar(date(2026, 9, 17)) if "CLAUDE.md" in s.titulo)
+        assert sinal.grave
+        assert "98" in sinal.titulo
+
+    def test_alvo_confortavel_nao_gera_sinal(
+        self, diario: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Metade do teto: silencio legitimo, lista vazia."""
+        gravar(diario, "2026-09-17", calibration_planning_permitted=False)
+        auditar(diario, "2026-09-17")
+        self._gravar_limites(
+            tmp_path,
+            monkeypatch,
+            json.dumps(
+                {
+                    "medido_em": "2026-09-17",
+                    "alvos": {"CLAUDE.md": {"teto": 20000, "unidade": "chars", "medido_em_2026_09_17": 10000}},
+                }
+            ),
+        )
+        assert saude_da_malha.coletar(date(2026, 9, 17)) == []
+
+    def test_limites_ilegivel_e_grave_nao_silencio(
+        self, diario: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Arquivo presente e quebrado nao pode ser lido como tetos em ordem."""
+        gravar(diario, "2026-09-17", calibration_planning_permitted=False)
+        auditar(diario, "2026-09-17")
+        self._gravar_limites(tmp_path, monkeypatch, "{isto nao e json")
+        assert any(s.grave and "ILEGIVEL" in s.titulo for s in saude_da_malha.coletar(date(2026, 9, 17)))
+
+
+class TestPortasCriticas:
+    """Porta declarada sempre ativa e fechada e instrumento parado sem sinal."""
+
+    def test_porta_critica_fechada_e_grave(self, diario: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        gravar(diario, "2026-09-17", calibration_planning_permitted=False)
+        auditar(diario, "2026-09-17")
+        monkeypatch.setattr(saude_da_malha, "PORTAS_CRITICAS", ((8933, "Gateway MCP compartilhado"),))
+        monkeypatch.setattr(saude_da_malha, "_porta_aberta", lambda _porta: False)
+        sinal = next(s for s in saude_da_malha.coletar(date(2026, 9, 17)) if "8933" in s.titulo)
+        assert sinal.grave
+
+    def test_portas_abertas_nao_geram_sinal(self, diario: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        gravar(diario, "2026-09-17", calibration_planning_permitted=False)
+        auditar(diario, "2026-09-17")
+        monkeypatch.setattr(saude_da_malha, "PORTAS_CRITICAS", ((8933, "Gateway MCP compartilhado"),))
+        monkeypatch.setattr(saude_da_malha, "_porta_aberta", lambda _porta: True)
+        assert saude_da_malha.coletar(date(2026, 9, 17)) == []
+
+
+class TestPendenciasRecorrentes:
+    """Mesma pendencia reabrindo no espelho, tres vezes, e defeito estrutural."""
+
+    def test_terceira_recorrencia_do_mesmo_nucleo_e_grave(self, diario: Path) -> None:
+        gravar(diario, "2026-09-17", calibration_planning_permitted=False)
+        auditar(diario, "2026-09-17")
+        pasta = saude_da_malha.PENDENCIAS / "vscode"
+        pasta.mkdir(parents=True)
+        for nome in (
+            "2026-09-01-recorrencia-debugmcp-type.md",
+            "2026-09-02-debugmcp-type-divergente.md",
+            "2026-09-03-recorrencia-debugmcp-streamablehttp.md",
+        ):
+            (pasta / nome).write_text("pendencia", encoding="utf-8")
+        sinal = next(s for s in saude_da_malha.coletar(date(2026, 9, 17)) if "debugmcp" in s.titulo)
+        assert sinal.grave
+        assert "3 arquivos" in sinal.detalhe
+
+    def test_sem_recorrencia_nao_gera_sinal(self, diario: Path) -> None:
+        gravar(diario, "2026-09-17", calibration_planning_permitted=False)
+        auditar(diario, "2026-09-17")
+        pasta = saude_da_malha.PENDENCIAS / "vscode"
+        pasta.mkdir(parents=True)
+        for nome in ("2026-09-01-recorrencia-debugmcp-type.md", "2026-09-02-outro-problema.md"):
+            (pasta / nome).write_text("pendencia", encoding="utf-8")
+        assert saude_da_malha.coletar(date(2026, 9, 17)) == []
 
 
 def test_malha_saudavel_nao_inventa_sinal(diario: Path) -> None:
