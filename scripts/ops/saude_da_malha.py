@@ -31,6 +31,7 @@ from datetime import date, timedelta
 import json
 import os
 from pathlib import Path
+import re
 import socket
 import subprocess
 
@@ -60,6 +61,8 @@ GATEWAY_REPAIR_SCRIPT = RAIZ.parent / "scripts" / "ops" / "Repair-SharedMcpGatew
 PENDENCIAS = RAIZ.parent / "pendencias"
 LIMIAR_RECORRENCIA_PENDENCIA = 3
 JANELA_RECORRENCIA_PENDENCIA_DIAS = 30
+_CAMPO_ESTADO_PENDENCIA = re.compile(r"^-?\s*\*\*Estado:\*\*\s*(?P<valor>.*)$", re.MULTILINE | re.IGNORECASE)
+_ESTADOS_ENCERRAMENTO_ESTRUTURAL = frozenset({"reparada", "recusada"})
 _QUALIFICADORES_PENDENCIA = frozenset(
     {
         "recorrencia",
@@ -247,6 +250,29 @@ def _medido_do_alvo(alvo: dict[str, object], ancora: str | None) -> int | None:
     return candidatas[-1][1]
 
 
+def _sinal_limite_alvo(nome: str, alvo: object, ancora: str | None) -> Sinal | None:
+    if not isinstance(alvo, dict):
+        return None
+    teto = alvo.get("teto")
+    medido = _medido_do_alvo(alvo, ancora)
+    if not isinstance(teto, int) or isinstance(teto, bool) or teto <= 0 or medido is None:
+        return None
+    ocupacao = medido / teto * 100
+    if ocupacao < OCUPACAO_GRAVE_PCT:
+        return None
+    unidade = alvo.get("unidade")
+    unidade = unidade if isinstance(unidade, str) else "?"
+    return Sinal(
+        grave=True,
+        titulo=f"Teto de contexto a {ocupacao:.1f}% em {nome}",
+        detalhe=(
+            f"Medido {medido}/{teto} {unidade} na ancora medido_em {ancora}. "
+            "O teto e cap duro verificado por teste na raiz; a proxima adicao quebra o portao."
+        ),
+        acao="Comprimir o arquivo ou relocar bloco para anexo antes de crescer; conferir o teste de limites da raiz.",
+    )
+
+
 def _sinais_limites() -> list[Sinal]:
     """Alvo a >=90% do teto duro de contexto: a proxima edicao quebra o portao."""
     if not LIMITE_CONTEXTO.is_file():
@@ -271,27 +297,9 @@ def _sinais_limites() -> list[Sinal]:
         return []
     saida: list[Sinal] = []
     for nome, alvo in alvos.items():
-        if not isinstance(alvo, dict):
-            continue
-        teto = alvo.get("teto")
-        medido = _medido_do_alvo(alvo, ancora)
-        if not isinstance(teto, int) or isinstance(teto, bool) or teto <= 0 or medido is None:
-            continue
-        ocupacao = medido / teto * 100
-        if ocupacao >= OCUPACAO_GRAVE_PCT:
-            unidade = alvo.get("unidade")
-            unidade = unidade if isinstance(unidade, str) else "?"
-            saida.append(
-                Sinal(
-                    grave=True,
-                    titulo=f"Teto de contexto a {ocupacao:.1f}% em {nome}",
-                    detalhe=(
-                        f"Medido {medido}/{teto} {unidade} na ancora medido_em {ancora}. "
-                        "O teto e cap duro verificado por teste na raiz; a proxima adicao quebra o portao."
-                    ),
-                    acao="Comprimir o arquivo ou relocar bloco para anexo antes de crescer; conferir o teste de limites da raiz.",
-                )
-            )
+        sinal = _sinal_limite_alvo(nome, alvo, ancora)
+        if sinal is not None:
+            saida.append(sinal)
     return saida
 
 
@@ -360,13 +368,35 @@ def _dentro_da_janela(nome: str, limite: date) -> bool:
     return data_arq is None or data_arq >= limite
 
 
+def _estado_pendencia(arquivo: Path) -> str:
+    """Primeira palavra do campo `- **Estado:**` no registro, ou vazio."""
+    try:
+        texto = arquivo.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    achado = _CAMPO_ESTADO_PENDENCIA.search(texto)
+    if not achado:
+        return ""
+    bruto = achado.group("valor").strip().lstrip("*_`")
+    if not bruto:
+        return ""
+    return bruto.split(",")[0].split()[0].rstrip(".,;:—-").lower()
+
+
+def _grupo_recorrente_ativo(arquivos: list[Path]) -> bool:
+    """Recorrencia ativa: >= limiar na janela e ultimo registro nao encerrou na fonte."""
+    if len(arquivos) < LIMIAR_RECORRENCIA_PENDENCIA:
+        return False
+    return _estado_pendencia(arquivos[-1]) not in _ESTADOS_ENCERRAMENTO_ESTRUTURAL
+
+
 def _sinais_pendencias(hoje: date | None = None) -> list[Sinal]:
     """Terceira reincidencia do mesmo nucleo no mesmo condutor: sair do espelho para a fonte."""
     if not PENDENCIAS.is_dir():
         return []
     hoje = hoje or date.today()
     limite = hoje - timedelta(days=JANELA_RECORRENCIA_PENDENCIA_DIAS)
-    grupos: dict[tuple[str, str], list[str]] = {}
+    grupos: dict[tuple[str, str], list[Path]] = {}
     try:
         for pasta in sorted(PENDENCIAS.iterdir()):
             if not pasta.is_dir():
@@ -374,7 +404,7 @@ def _sinais_pendencias(hoje: date | None = None) -> list[Sinal]:
             for arquivo in sorted(pasta.glob("*.md")):
                 if not _dentro_da_janela(arquivo.name, limite):
                     continue
-                grupos.setdefault((pasta.name, _nucleo_pendencia(arquivo.name)), []).append(arquivo.name)
+                grupos.setdefault((pasta.name, _nucleo_pendencia(arquivo.name)), []).append(arquivo)
     except OSError as erro:
         return [
             Sinal(
@@ -384,8 +414,9 @@ def _sinais_pendencias(hoje: date | None = None) -> list[Sinal]:
             )
         ]
     saida: list[Sinal] = []
-    for (dono, nucleo), nomes in sorted(grupos.items()):
-        if len(nomes) >= LIMIAR_RECORRENCIA_PENDENCIA:
+    for (dono, nucleo), arquivos in sorted(grupos.items()):
+        if _grupo_recorrente_ativo(arquivos):
+            nomes = [a.name for a in arquivos]
             saida.append(
                 Sinal(
                     grave=True,

@@ -3,7 +3,7 @@ title: "Memoria Coletiva e Acumulada - @chico (SOTA v8.0 GOLD)"
 type: memory
 status: active
 owner: site-governance
-updated_at: 2026-12-27
+updated_at: 2026-12-29
 ---
 
 <!-- prettier-ignore -->
@@ -13,6 +13,15 @@ updated_at: 2026-12-27
 
 ## Marcos Consolidados
 
+- **2026-12-29:** Onda 1 VegaML (`9e28c910`: 4330 pseudo-rotulos + calibracao
+  `3996fb8e5cac` + adapter `strategy_posture`); deps Python/JS + SonarLint
+  FGS/RAG/MCP (`175905fe`); `SOTA_SUITE_WORKERS=3` e tipo `data` no
+  `commit-msg` (`fa9e137f`); correcoes `provenance_gate` `:linha`, skip
+  `test_laya_fase4_predict` e guardas `saude_da_malha` (`65ae3488`); fix race
+  LSP do Pyrefly (`pyrefly.lspPath`), compressao Shannon de `GEMINI.md`
+  (`2628->2167 B`, `77.4%`) e encerramento estrutural de `debugmcp`
+  (`reparada` + leitura de `Estado` em `saude_da_malha`); feedback Tier 0
+  `seq 122=9.7` (proatividade/adendo) e `seq 123=10.0`.
 - **2026-12-27:** Elevacao deps Python/npm (`fastapi>=0.169.0`,
   `regex>=2026.12.28`, `typer>=0.30.1`, `edge-tts>=7.4.3`, `laya>=0.7.0`,
   `types-defusedxml/PyYAML 20261226`, `vega@^6.4.5`, `vega-embed@^8.0.1`;

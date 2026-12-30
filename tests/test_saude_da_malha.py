@@ -370,6 +370,47 @@ class TestPendenciasRecorrentes:
             (pasta / nome).write_text("pendencia", encoding="utf-8")
         assert saude_da_malha.coletar(date(2026, 9, 17)) == []
 
+    def test_recorrencia_encerrada_com_reparada_na_fonte_nao_gera_alarme(self, diario: Path) -> None:
+        gravar(diario, "2026-09-17", calibration_planning_permitted=False)
+        auditar(diario, "2026-09-17")
+        pasta = saude_da_malha.PENDENCIAS / "vscode"
+        pasta.mkdir(parents=True)
+        for nome, estado in (
+            ("2026-09-01-recorrencia-debugmcp-type.md", "resolvida — espelho."),
+            ("2026-09-02-debugmcp-type-divergente.md", "resolvida — espelho."),
+            ("2026-09-03-recorrencia-debugmcp-streamablehttp.md", "reparada — corrigido na fonte unica."),
+        ):
+            (pasta / nome).write_text(f"- **Estado:** {estado}\n", encoding="utf-8")
+        assert saude_da_malha.coletar(date(2026, 9, 17)) == []
+
+    def test_recorrencia_apenas_resolvida_no_espelho_continua_grave(self, diario: Path) -> None:
+        gravar(diario, "2026-09-17", calibration_planning_permitted=False)
+        auditar(diario, "2026-09-17")
+        pasta = saude_da_malha.PENDENCIAS / "vscode"
+        pasta.mkdir(parents=True)
+        for nome in (
+            "2026-09-01-recorrencia-debugmcp-type.md",
+            "2026-09-02-debugmcp-type-divergente.md",
+            "2026-09-03-recorrencia-debugmcp-streamablehttp.md",
+        ):
+            (pasta / nome).write_text("- **Estado:** resolvida — reaplicado no espelho.\n", encoding="utf-8")
+        sinal = next(s for s in saude_da_malha.coletar(date(2026, 9, 17)) if "debugmcp" in s.titulo)
+        assert sinal.grave
+
+    def test_regressao_apos_reparada_rearma_alarme(self, diario: Path) -> None:
+        gravar(diario, "2026-09-17", calibration_planning_permitted=False)
+        auditar(diario, "2026-09-17")
+        pasta = saude_da_malha.PENDENCIAS / "vscode"
+        pasta.mkdir(parents=True)
+        for nome, estado in (
+            ("2026-09-01-recorrencia-debugmcp-type.md", "resolvida — espelho."),
+            ("2026-09-02-debugmcp-type-divergente.md", "reparada — corrigido na fonte unica."),
+            ("2026-09-05-recorrencia-debugmcp-streamablehttp.md", "aberta — voltou a divergir."),
+        ):
+            (pasta / nome).write_text(f"- **Estado:** {estado}\n", encoding="utf-8")
+        sinal = next(s for s in saude_da_malha.coletar(date(2026, 9, 17)) if "debugmcp" in s.titulo)
+        assert sinal.grave
+
 
 def test_malha_saudavel_nao_inventa_sinal(diario: Path) -> None:
     """Lastro e auditoria do dia, portao fechado: lista vazia."""
