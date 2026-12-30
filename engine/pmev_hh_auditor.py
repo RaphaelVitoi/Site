@@ -143,7 +143,7 @@ _SEAT_RE: Final[re.Pattern[str]] = re.compile(
     re.MULTILINE,
 )
 _DEALT_TO_RE: Final[re.Pattern[str]] = re.compile(
-    r"^Dealt to (?P<name>.+?)\s+\[(?P<cards>[2-9TJQKAshdc ]{4,6})\]",
+    r"^Dealt to (?P<name>.+?)\s+\[(?P<cards>[2-9TJQKAshdc ]{4,6})\][ \t]*$",
     re.MULTILINE,
 )
 _ANTE_RE: Final[re.Pattern[str]] = re.compile(r":\s*posts (?:the )?ante (?:[$€£]?)([\d,]+(?:\.\d+)?)")
@@ -185,7 +185,7 @@ _HRC_BB_ANTE_RE: Final[re.Pattern[str]] = re.compile(
     r"\b(?:bb|bb[\s_-]*ante|big[\s_-]*blind(?:[\s_-]*ante)?|bigblind)\b",
     re.IGNORECASE,
 )
-_DEALT_ANY_CARDS_RE: Final[re.Pattern[str]] = re.compile(r"^Dealt to .+?\[([^\]]+)\]", re.MULTILINE)
+_DEALT_ANY_CARDS_RE: Final[re.Pattern[str]] = re.compile(r"^Dealt to .+\[([^\]]+)\][ \t]*$", re.MULTILINE)
 _SUMMARY_HEADER_RE: Final[re.Pattern[str]] = re.compile(
     r"^(?:PokerStars|GGPoker)?\s*Tournament #(?P<tourney>[\w-]+)[^\n]*",
     re.MULTILINE,
@@ -1169,11 +1169,12 @@ def _fingerprint_records(records: list[SanitizedHandRecord]) -> str:
 
 
 def _validate_raw_text(raw_text: str) -> str:
-    if not raw_text or not raw_text.strip():
+    stripped_bom = raw_text.lstrip("\ufeff")
+    if not stripped_bom or not stripped_bom.strip():
         raise ValueError(_UNSUPPORTED_MSG)
     if len(raw_text.encode("utf-8")) > MAX_PAYLOAD_BYTES:
         raise ValueError(_PAYLOAD_LIMIT_MSG)
-    return raw_text.replace("\r\n", "\n")
+    return stripped_bom.replace("\r\n", "\n")
 
 
 def parse_hh_batch(raw_text: str, *, max_hands: int = MAX_HANDS_PER_BATCH) -> ParsedBatchResult:

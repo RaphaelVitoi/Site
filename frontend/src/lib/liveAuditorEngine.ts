@@ -515,7 +515,9 @@ function auditSingleHand(hand: SanitizedHandRecord, cache: Map<string, number[]>
     reduced.mode === 'cluster_exact_n10' && hand.regimeSeal === 'EXACT_ICM_STATE'
       ? 'EXACT_FIELD_CLUSTER_N10'
       : hand.regimeSeal;
-  const pmevRef = fgsApplied && fgsEv !== null ? roundTo(fgsEv, 4) : actionEvs[optimalAction];
+  // Convencao uniforme (Patch 04): pmev_t_dollars e sempre o EV pos-decisao da acao otima
+  // deterministica (ja incorporando drift FGS d=1 no ramo FOLD); fgs_ev_t_dollars preserva o pre-decisao.
+  const pmevRef = actionEvs[optimalAction];
 
   return {
     hand_index: hand.handIndex,

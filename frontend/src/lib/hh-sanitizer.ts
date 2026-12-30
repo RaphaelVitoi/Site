@@ -129,7 +129,7 @@ const BLINDS_RE = /\((?:[$€£]?)([\d,]+(?:\.\d+)?)\/(?:[$€£]?)([\d,]+(?:\.\
 const TABLE_RE = /^Table ['"]([^'"]+)['"]\s+(\d+)-max(?:\s+Seat #(\d+) is the button)?/m;
 const SEAT_RE =
   /^Seat (\d+):\s*(.+?)\s+\((?:[$€£]?)([\d,]+(?:\.\d+)?)(?:\s+in chips)?(?:,\s*(?:[$€£]?)([\d,]+(?:\.\d+)?)\s*bounty)?\)/gm;
-const DEALT_TO_RE = /^Dealt to (.+?)\s+\[([2-9TJQKAshdc ]{4,6})\]/m;
+const DEALT_TO_RE = /^Dealt to (.+?)\s+\[([2-9TJQKAshdc ]{4,6})\][ \t]*$/m;
 const SB_RE = /:\s*posts small blind (?:[$€£]?)([\d,]+(?:\.\d+)?)/;
 const BB_RE = /:\s*posts big blind (?:[$€£]?)([\d,]+(?:\.\d+)?)/;
 const TOTAL_POT_RE = /^Total pot (?:[$€£]?)([\d,]+(?:\.\d+)?)/m;
@@ -143,7 +143,7 @@ const OUTLIER_HEADER_RE =
 const HRC_NON_NLHE_RE =
   /(?:(?<![a-z0-9])6\+(?![a-z0-9])|\b(?:omaha|plo\d*|short[\s_-]*deck|cash|ring|spin(?:_?and_?go)?|shootout|zoom|aof|all[\s_-]*in[\s_-]*or[\s_-]*fold|stud|razz|draw|horse|mixed|fixed[\s_-]*limit|pot[\s_-]*limit|limit[\s_-]*hold|match[\s_-]*round)\b)/i;
 const HRC_BB_ANTE_RE = /\b(?:bb|bb[\s_-]*ante|big[\s_-]*blind(?:[\s_-]*ante)?|bigblind)\b/i;
-const DEALT_ANY_CARDS_RE = /^Dealt to .+?\[([^\]]+)\]/m;
+const DEALT_ANY_CARDS_RE = /^Dealt to .+\[([^\]]+)\][ \t]*$/m;
 const ANTE_ALL_RE = /:\s*posts (?:the )?ante (?:[$€£]?)([\d,]+(?:\.\d+)?)/g;
 
 const SCOPE_REASON_LABELS: Readonly<Record<string, string>> = {
@@ -422,10 +422,11 @@ export function sha256HexSync(input: string): string {
 }
 
 function validateRawText(rawText: string): string {
-  if (!rawText || !rawText.trim()) throw new Error(UNSUPPORTED_MSG);
+  const withoutBom = rawText.replace(/^\uFEFF/, '');
+  if (!withoutBom || !withoutBom.trim()) throw new Error(UNSUPPORTED_MSG);
   const byteLen = utf8Bytes(rawText).byteLength;
   if (byteLen > MAX_AUDITOR_FILE_BYTES) throw new Error(PAYLOAD_LIMIT_MSG);
-  return rawText.replaceAll('\r\n', '\n');
+  return withoutBom.replaceAll('\r\n', '\n');
 }
 
 function extractTournamentSummary(text: string): TournamentSummary | null {

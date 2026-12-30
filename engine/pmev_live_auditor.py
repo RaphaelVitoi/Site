@@ -448,11 +448,10 @@ def _audit_single_hand(
         {"seat_label": hand.seat_labels[i], "stack_bb": round(hand.stacks[i] / max(hand.big_blind, 1e-6), 2)}
         for i in range(min(len(hand.stacks), 9))
     ]
-    pmev_ref = (
-        float(state["fgs_ev"])
-        if state["fgs_applied"] and state["fgs_ev"] is not None
-        else round(action_evs[optimal_action], 4)
-    )
+    # Convencao uniforme (Patch 04): ``pmev_t_dollars`` e sempre o EV pos-decisao
+    # da acao otima deterministica (que ja incorpora o drift FGS d=1 no ramo FOLD);
+    # ``fgs_ev_t_dollars`` preserva o valor pre-decisao do estado FGS d=1.
+    pmev_ref = round(action_evs[optimal_action], 4)
 
     effective_seal = (
         IcmRegimeSeal.EXACT_FIELD_CLUSTER_N10.value
