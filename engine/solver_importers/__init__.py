@@ -7,6 +7,7 @@ Suporta: DeepSolver, GTOWizard, Monker Solver, HRC Pro e PioSolver.
 from engine.solver_importers.base import BaseSolverImporter
 from engine.solver_importers.deep_solver import DeepSolverImporter
 from engine.solver_importers.gtowizard import GTOWizardImporter
+from engine.solver_importers.hrc_evidence import construir_par_de_evidencia
 from engine.solver_importers.hrc_pro import HRCProImporter
 from engine.solver_importers.monker import MonkerSolverImporter
 from engine.solver_importers.pio_solver import PioSolverImporter
@@ -20,4 +21,5 @@ __all__ = [
     "HRCProImporter",
     "PioSolverImporter",
     "UniversalSolverImporter",
+    "construir_par_de_evidencia",
 ]

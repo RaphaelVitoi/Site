@@ -1700,6 +1700,291 @@ def execute_git_sync(
     _nx.console.print("[bold green][SUCESSO] Repositorio perfeitamente sincronizado com o remote.[/]\n")
 
 
+def _run_repo_script(script_rel: str, args: list[str]) -> None:
+    """Executa script Python do repositorio e propaga exatamente seu codigo de saida."""
+    script_path = _nx.BASE_DIR / script_rel
+    if not script_path.is_file():
+        _nx.console.print(f"[bold red][ERRO] Script ausente: {script_path}[/]")
+        raise typer.Exit(1)
+    res = _nx.subprocess.run([_nx.sys.executable, str(script_path), *args], cwd=str(_nx.BASE_DIR), check=False)
+    if res.returncode != 0:
+        raise typer.Exit(res.returncode)
+
+
+def _read_json_dict(path: Path, label: str) -> dict[str, Any]:
+    if not path.is_file():
+        _nx.sys.stderr.write(f"[ERRO] {label} ausente: {path}\n")
+        raise typer.Exit(1)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError) as exc:
+        _nx.sys.stderr.write(f"[ERRO] {label} ilegivel/corrompido ({path}): {exc}\n")
+        raise typer.Exit(1) from exc
+    if not isinstance(data, dict):
+        _nx.sys.stderr.write(f"[ERRO] {label} deve ser um objeto JSON: {path}\n")
+        raise typer.Exit(1)
+    return data
+
+
+def _count_jsonl_lines(path: Path) -> tuple[int, int]:
+    if not path.is_file():
+        _nx.sys.stderr.write(f"[ERRO] Canario ausente: {path}\n")
+        raise typer.Exit(1)
+    valid = 0
+    invalid = 0
+    for raw_line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+            if isinstance(obj, dict):
+                valid += 1
+            else:
+                invalid += 1
+        except json.JSONDecodeError:
+            invalid += 1
+    return valid, invalid
+
+
+def _provenance_summary(pair: dict[str, Any]) -> dict[str, Any]:
+    summary: dict[str, Any] = {}
+    eligible = True
+    for side in ("chipEv", "icmEv"):
+        prov = pair.get(side, {}).get("provenance", {})
+        side_status: dict[str, str] = {}
+        for field in ("build", "eNash", "eNashUnit"):
+            kind = str(prov.get(field, {}).get("kind", "missing"))
+            side_status[field] = kind
+            if kind != "read":
+                eligible = False
+        summary[side] = side_status
+    summary["reproducible_eligible"] = eligible
+    return summary
+
+
+@ops_app.command("vegaml-status")
+def vegaml_status(
+    json_output: bool = typer.Option(False, "--json", help="Emite saida estruturada em JSON puro."),
+    calibration: Path = typer.Option(
+        Path("data/vegaml_calibration.json"), "--calibration", help="Caminho da calibracao JSON."
+    ),
+    bands: Path = typer.Option(
+        Path("data/vegaml_review_bands.json"), "--bands", help="Caminho das bandas de revisao JSON."
+    ),
+    canary: Path = typer.Option(
+        Path("data/laya_teacher_canary.jsonl"), "--canary", help="Caminho do JSONL do canario Laya."
+    ),
+):
+    """Inspeciona (somente leitura) o estado de calibracao vegaml e do canario Laya."""
+    cal_path = calibration if calibration.is_absolute() else _nx.BASE_DIR / calibration
+    bands_path = bands if bands.is_absolute() else _nx.BASE_DIR / bands
+    canary_path = canary if canary.is_absolute() else _nx.BASE_DIR / canary
+
+    cal_data = _read_json_dict(cal_path, "Calibration JSON")
+    bands_data = _read_json_dict(bands_path, "Review bands JSON")
+    canary_valid, canary_invalid = _count_jsonl_lines(canary_path)
+
+    questions = cal_data.get("questions")
+    band_questions = cal_data.get("band", {}).get("questions") if isinstance(cal_data.get("band"), dict) else None
+    bands_file_questions = bands_data.get("questions")
+    if (
+        not isinstance(questions, dict)
+        or not isinstance(band_questions, dict)
+        or not isinstance(bands_file_questions, dict)
+    ):
+        _nx.sys.stderr.write("[ERRO] Estrutura inesperada em vegaml_calibration.json ou vegaml_review_bands.json.\n")
+        raise typer.Exit(1)
+
+    certified_qids = sorted(
+        qid for qid, meta in band_questions.items() if isinstance(meta, dict) and meta.get("reachable") is True
+    )
+    payload: dict[str, Any] = {
+        "version": cal_data.get("version"),
+        "checksum": cal_data.get("checksum"),
+        "alpha": cal_data.get("alpha"),
+        "total_questions": len(questions),
+        "band_questions_count": len(band_questions),
+        "review_bands_file_count": len(bands_file_questions),
+        "certified_count": len(certified_qids),
+        "certified_qids": certified_qids,
+        "full_review_qids_count": len(questions) - len(certified_qids),
+        "canary_valid_lines": canary_valid,
+        "canary_invalid_lines": canary_invalid,
+    }
+
+    if json_output:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return
+
+    table = Table(title="Status Vegaml / Laya Canary", box=box.ROUNDED)
+    table.add_column("Metrica", style="cyan")
+    table.add_column("Valor", style="white")
+    table.add_row("version", str(payload["version"]))
+    table.add_row("checksum", str(payload["checksum"]))
+    table.add_row("alpha", str(payload["alpha"]))
+    table.add_row("QIDs calibradas", str(payload["total_questions"]))
+    table.add_row("QIDs certificadas (reachable)", f"{payload['certified_count']}/{payload['total_questions']}")
+    table.add_row("QIDs em revisao total", str(payload["full_review_qids_count"]))
+    table.add_row("Thresholds (review_bands.json)", str(payload["review_bands_file_count"]))
+    table.add_row("Linhas canario (validas / invalidas)", f"{canary_valid} / {canary_invalid}")
+    table.add_row("Certificadas", ", ".join(certified_qids) if certified_qids else "-")
+    _nx.console.print(table)
+
+
+@ops_app.command("vegaml-calibrate")
+def vegaml_calibrate(
+    data: list[str] | None = typer.Option(
+        None, "--data", help="Um ou mais JSONL rotulados (default: data/laya_teacher_canary.jsonl)."
+    ),
+    include_gold: bool = typer.Option(
+        False, "--include-gold", help="Funde data/vegaml_pseudo_*.jsonl e data/vegaml_gold_*.jsonl."
+    ),
+    out: str | None = typer.Option(None, "--out", help="Destino da Calibration JSON."),
+    bands_out: str | None = typer.Option(None, "--bands-out", help="Espelho das bandas p/ gate Laya."),
+    alpha: float | None = typer.Option(None, "--alpha", help="Miscoverage do conjunto conformal."),
+    min_examples: int | None = typer.Option(None, "--min-examples", help="Minimo de exemplos rotulados por questao."),
+    target_precision: float | None = typer.Option(
+        None, "--target-precision", help="Precisao alvo (mutuamente exclusivo com --review-rate)."
+    ),
+    review_rate: float | None = typer.Option(None, "--review-rate", help="Fracao fixa de trafego enviada a revisao."),
+    max_review_rate: float | None = typer.Option(None, "--max-review-rate", help="Taxa maxima de revisao."),
+):
+    """Encaminha calibracao conformal vegaml para scripts/vegaml_calibrate.py."""
+    if target_precision is not None and review_rate is not None:
+        _nx.sys.stderr.write("[ERRO] --target-precision e --review-rate sao mutuamente exclusivos.\n")
+        raise typer.Exit(1)
+
+    args: list[str] = []
+    if data:
+        args.extend(["--data", *data])
+    if include_gold:
+        args.append("--include-gold")
+    for flag, val in (
+        ("--out", out),
+        ("--bands-out", bands_out),
+        ("--alpha", alpha),
+        ("--min-examples", min_examples),
+        ("--target-precision", target_precision),
+        ("--review-rate", review_rate),
+        ("--max-review-rate", max_review_rate),
+    ):
+        if val is not None:
+            args.extend([flag, str(val)])
+    _run_repo_script("scripts/vegaml_calibrate.py", args)
+
+
+@ops_app.command("vegaml-finetune")
+def vegaml_finetune(
+    stage: str = typer.Argument(..., help="Estagio do pipeline: extract | train | eval"),
+    data: str = typer.Option(..., "--data", help="JSONL rotulado (formato do canario)."),
+    qid: str = typer.Option(..., "--qid", help="Question choice a adaptar."),
+    batch: int | None = typer.Option(None, "--batch", help="Tamanho do batch."),
+    gate_batch: int | None = typer.Option(None, "--gate-batch", help="Tamanho do batch de gate."),
+    gate_weight: float | None = typer.Option(None, "--gate-weight", help="Peso da perda de gate."),
+    rank: int | None = typer.Option(None, "--rank", help="Rank do adapter."),
+    lr: float | None = typer.Option(None, "--lr", help="Learning rate."),
+    epochs: int | None = typer.Option(None, "--epochs", help="Numero de epocas."),
+    n_neg: int | None = typer.Option(None, "--n-neg", help="Numero de exemplos negativos."),
+    install: bool = typer.Option(
+        False, "--install", help="eval: grava adapter no snapshot local (opt-in; default False)."
+    ),
+):
+    """Encaminha fine-tune local vegaml para scripts/vegaml_finetune_local.py."""
+    if stage not in {"extract", "train", "eval"}:
+        _nx.sys.stderr.write(f"[ERRO] Estagio invalido '{stage}': use extract, train ou eval.\n")
+        raise typer.Exit(1)
+
+    args: list[str] = [stage, "--data", data, "--qid", qid]
+    for flag, val in (
+        ("--batch", batch),
+        ("--gate-batch", gate_batch),
+        ("--gate-weight", gate_weight),
+        ("--rank", rank),
+        ("--lr", lr),
+        ("--epochs", epochs),
+        ("--n-neg", n_neg),
+    ):
+        if val is not None:
+            args.extend([flag, str(val)])
+    if install:
+        args.append("--install")
+    _run_repo_script("scripts/vegaml_finetune_local.py", args)
+
+
+@ops_app.command("laya-canary")
+def laya_canary(
+    base_url: str | None = typer.Option(None, "--base-url", help="Endpoint OpenAI-compatible."),
+    model: str | None = typer.Option(None, "--model", help="Tag do modelo no servidor local."),
+    data: str | None = typer.Option(None, "--data", help="JSONL rotulado do canario."),
+    timeout: float | None = typer.Option(None, "--timeout", help="Timeout HTTP em segundos."),
+    min_agreement: float | None = typer.Option(None, "--min-agreement", help="Concordancia minima exigida."),
+    emit_seed: bool = typer.Option(False, "--emit-seed", help="Grava o template seed e sai."),
+):
+    """Encaminha canario do teacher Laya para scripts/laya_teacher_canary.py."""
+    args: list[str] = []
+    for flag, val in (
+        ("--base-url", base_url),
+        ("--model", model),
+        ("--data", data),
+        ("--timeout", timeout),
+        ("--min-agreement", min_agreement),
+    ):
+        if val is not None:
+            args.extend([flag, str(val)])
+    if emit_seed:
+        args.append("--emit-seed")
+    _run_repo_script("scripts/laya_teacher_canary.py", args)
+
+
+@ops_app.command("hrc-evidence")
+def hrc_evidence(
+    chip_ev: Path = typer.Option(..., "--chip-ev", help="Export HRC rodado em ChipEV (explicito)."),
+    icm_ev: Path = typer.Option(..., "--icm-ev", help="Export HRC rodado em ICMev (explicito)."),
+    context: Path = typer.Option(..., "--context", help="JSON com street, board, potBb e players."),
+    source: Path = typer.Option(..., "--source", help="JSON com documentSha256, figureIndex e nodeLabel."),
+    output: Path | None = typer.Option(None, "--output", "-o", help="Arquivo JSON de saida (padrao: stdout)."),
+    check: bool = typer.Option(False, "--check", help="Imprime diagnostico detalhado de procedencia em stderr."),
+):
+    """Constroi EvidencePair JSON (ChipEV x ICMev) a partir de dois exports explicitos do HRC."""
+    from engine.solver_importers import construir_par_de_evidencia
+
+    for label, path in (("chip-ev", chip_ev), ("icm-ev", icm_ev)):
+        if not path.is_file():
+            _nx.sys.stderr.write(f"[ERRO] Arquivo --{label} ausente: {path}\n")
+            raise typer.Exit(1)
+
+    ctx_data = _read_json_dict(context, "Context JSON")
+    src_data = _read_json_dict(source, "Source JSON")
+    missing_ctx = [k for k in ("street", "board", "potBb", "players") if k not in ctx_data]
+    missing_src = [k for k in ("documentSha256", "figureIndex", "nodeLabel") if k not in src_data]
+    if missing_ctx or missing_src:
+        _nx.sys.stderr.write(f"[ERRO] Chaves obrigatorias ausentes (context={missing_ctx}, source={missing_src}).\n")
+        raise typer.Exit(1)
+
+    try:
+        pair = construir_par_de_evidencia(
+            chip_ev_raw=chip_ev.read_text(encoding="utf-8-sig"),
+            icm_ev_raw=icm_ev.read_text(encoding="utf-8-sig"),
+            source=src_data,
+            context=ctx_data,
+        )
+    except ValueError as exc:
+        _nx.sys.stderr.write(f"[ERRO] {exc}\n")
+        raise typer.Exit(1) from exc
+
+    serialized = json.dumps(pair, indent=2, ensure_ascii=False)
+    if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(serialized + "\n", encoding="utf-8")
+    else:
+        print(serialized)
+
+    if check or output is not None:
+        summary = _provenance_summary(pair)
+        _nx.sys.stderr.write(f"[HRC-EVIDENCE] procedencia={json.dumps(summary, ensure_ascii=False)}\n")
+
+
 def register_ops_aliases(app: typer.Typer) -> None:
     app.command("chat")(chat_gemma)
     app.command("gate")(quality_gate)
