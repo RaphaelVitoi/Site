@@ -56,4 +56,5 @@ nao_verificado:
 
 - Os geradores `scripts/ops/ritual_2330_coleta.ps1` e `scripts/ops/Write-AgentCalibrationDailyEvidence.ps1` resolvem o destino com precedência: `NEXUS_PRIVATE_REPORTS_DIR` → `raiz-multiprojeto/relatorios/site-ops/agent-calibration/daily/` → fallback local `reports/agent-calibration/daily/`.
 - Arquivo histórico `2026-12-30` (`254` arquivos / `3.749 MB`) selado em `raiz-multiprojeto/relatorios/arquivo-site-90d/` (`MANIFEST_ARQUIVO_90D_2026_12_30.json`, commit `2ba4d7a2`).
-- Teto operacional congelado: **`scripts/ops/` mantido em `105` arquivos** (zero scripts novos criados para poda/retenção).
+- Teto operacional congelado: **`scripts/ops/` reduzido de `105` para `102` arquivos** (Onda 2, 2026-12-30: `3` scripts obsoletos arquivados blindados em `raiz-multiprojeto @ de880b32`).
+- Dois registros de `reports/` (`REGISTRO-2026-12-03-nexus-worker-read-only-cache-e-god-mode.md` e `REGISTRO-2026-12-07-recomendacoes-fechamento-e-impacto-avancado.md`) são retidos por contrato cross-repo (`test_divida_declarada.py` do repositório irmão `raiz-multiprojeto` → `mcp-nucleos-divergentes`).
