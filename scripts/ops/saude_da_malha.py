@@ -27,7 +27,7 @@ E a mesma regra do contrato de evidencia: "nao lido" nunca e "lido como zero".
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import json
 import os
 from pathlib import Path
@@ -61,6 +61,14 @@ GATEWAY_REPAIR_SCRIPT = RAIZ.parent / "scripts" / "ops" / "Repair-SharedMcpGatew
 PENDENCIAS = RAIZ.parent / "pendencias"
 LIMIAR_RECORRENCIA_PENDENCIA = 3
 JANELA_RECORRENCIA_PENDENCIA_DIAS = 30
+
+# Canario semanal da frota (pendencia virtus 2026-12-29, item 57): a sonda
+# `canario_semanal.py` grava selos `kind=canario` no ledger de despachos ja
+# existente (sem canal paralelo, sem backfill). O detector consome a idade do
+# ultimo selo VERDE por bot; cadencia semanal com tolerancia de 9 dias.
+CANARY_STAMPS = RAIZ / "data" / "hm2" / "orca_dispatch_stamps.jsonl"
+CANARY_BOTS = ("Virtus", "Sentinela", "Argus", "Artifex", "Ars", "Aeris", "Kunstwollen", "Fio")
+TOLERANCIA_CANARIO_DIAS = 9
 _CAMPO_ESTADO_PENDENCIA = re.compile(r"^-?\s*\*\*Estado:\*\*\s*(?P<valor>.*)$", re.MULTILINE | re.IGNORECASE)
 _ESTADOS_ENCERRAMENTO_ESTRUTURAL = frozenset({"reparada", "recusada"})
 _QUALIFICADORES_PENDENCIA = frozenset(
@@ -431,9 +439,122 @@ def _sinais_pendencias(hoje: date | None = None) -> list[Sinal]:
     return saida
 
 
+def _data_do_selo_canario(registro: dict[str, object]) -> date | None:
+    """Data do selo canario: `ts` ISO preferido; `t` epoch local como fallback."""
+    bruto = registro.get("ts")
+    if isinstance(bruto, str) and len(bruto) >= 10:
+        try:
+            return date.fromisoformat(bruto[:10])
+        except ValueError:
+            pass
+    epoch = registro.get("t")
+    if isinstance(epoch, (int, float)) and not isinstance(epoch, bool):
+        try:
+            return datetime.fromtimestamp(float(epoch)).date()
+        except (OSError, OverflowError, ValueError):
+            return None
+    return None
+
+
+def _sinais_canario(hoje: date | None = None) -> list[Sinal]:
+    """Ultimo canario verde por bot alem da tolerancia de 9 dias: grave fail-open.
+
+    Arquivo ausente e ausencia de escopo (checkout isolado, mesmo precedente
+    de `_sinais_limites`): nenhum sinal. Arquivo presente sem verde provavel
+    por bot e sinal grave -- nunca-verde tambem e idade infinita. Linha
+    corrompida ou arquivo ilegivel falha aberto como sinal grave unico.
+    Selos de despacho comuns (`request_id/t/eta_s`, sem `kind`) sao ignorados.
+    """
+    if not CANARY_STAMPS.is_file():
+        return []
+    hoje = hoje or date.today()
+    try:
+        texto = CANARY_STAMPS.read_text(encoding="utf-8", errors="replace")
+    except OSError as erro:
+        return [
+            Sinal(
+                grave=True,
+                titulo="Canario semanal ILEGIVEL",
+                detalhe=f"{_curto(CANARY_STAMPS)} presente mas nao pode ser lido: {erro}.",
+                acao="Reparar o ledger data/hm2/orca_dispatch_stamps.jsonl; nao lido nunca e lido como verde.",
+            )
+        ]
+    ultimo_verde: dict[str, date] = {}
+    corrompidas = 0
+    for linha in texto.splitlines():
+        if not linha.strip():
+            continue
+        try:
+            registro = json.loads(linha)
+        except (ValueError, TypeError):
+            corrompidas += 1
+            continue
+        if not isinstance(registro, dict):
+            corrompidas += 1
+            continue
+        if registro.get("kind") != "canario" or registro.get("status") != "verde":
+            continue
+        bot = registro.get("bot")
+        data_selo = _data_do_selo_canario(registro)
+        if isinstance(bot, str) and data_selo is not None and data_selo > ultimo_verde.get(bot, date.min):
+            ultimo_verde[bot] = data_selo
+    saida: list[Sinal] = []
+    if corrompidas:
+        saida.append(
+            Sinal(
+                grave=True,
+                titulo=f"Canario semanal com {corrompidas} linha(s) ILEGIVEL(is)",
+                detalhe=(
+                    f"{_curto(CANARY_STAMPS)} tem linhas que nao parseiam como JSON. "
+                    "A idade calculada ignora essas linhas; o arquivo rasgado nao prova verde."
+                ),
+                acao="Inspecionar as linhas corrompidas do ledger; append interrompido nao e backfill.",
+            )
+        )
+    for bot in CANARY_BOTS:
+        verde = ultimo_verde.get(bot)
+        if verde is None:
+            saida.append(
+                Sinal(
+                    grave=True,
+                    titulo=f"Canario semanal sem verde em {bot}",
+                    detalhe=(
+                        f"Nenhum selo canario verde de {bot} em {_curto(CANARY_STAMPS)}. "
+                        f"A tolerancia e {TOLERANCIA_CANARIO_DIAS} dias para a cadencia semanal; "
+                        "nunca-verde e idade infinita, nao ausencia de escopo."
+                    ),
+                    acao=(
+                        "Rodar a sonda real atras da flag explicita apos o gate M3 "
+                        "(Virtus/Sentinela/Ars); pin pago ou model not found e vermelho sem sonda paga."
+                    ),
+                )
+            )
+            continue
+        dias = (hoje - verde).days
+        if dias > TOLERANCIA_CANARIO_DIAS:
+            saida.append(
+                Sinal(
+                    grave=True,
+                    titulo=f"Canario semanal de {bot} sem verde ha {dias} dia(s)",
+                    detalhe=(
+                        f"Ultimo canario verde de {bot} em {verde}; tolerancia de "
+                        f"{TOLERANCIA_CANARIO_DIAS} dias excedida. Bot com pin invalido so e "
+                        "descoberto quando um job real falha -- e este o sinal que converte isso em numero."
+                    ),
+                    acao=(
+                        "Rodar a sonda real atras da flag explicita apos o gate M3 "
+                        "(Virtus/Sentinela/Ars); pin pago ou model not found e vermelho sem sonda paga."
+                    ),
+                )
+            )
+    return saida
+
+
 def _sinais_extras(hoje: date | None = None) -> list[Sinal]:
-    """Tudo que o detector le fora do lastro: tarefas, tetos, portas e pendencias."""
-    return _sinais_de_tarefas() + _sinais_limites() + _sinais_portas() + _sinais_pendencias(hoje)
+    """Tudo que o detector le fora do lastro: tarefas, tetos, portas, pendencias e canario."""
+    return (
+        _sinais_de_tarefas() + _sinais_limites() + _sinais_portas() + _sinais_pendencias(hoje) + _sinais_canario(hoje)
+    )
 
 
 def coletar(hoje: date | None = None) -> list[Sinal]:

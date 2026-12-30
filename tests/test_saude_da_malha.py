@@ -33,6 +33,7 @@ def fixture_diario(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(saude_da_malha, "PORTAS_CRITICAS", ())
     monkeypatch.setattr(saude_da_malha, "GATEWAY_REPAIR_SCRIPT", tmp_path / "Repair-SharedMcpGateway.ps1")
     monkeypatch.setattr(saude_da_malha, "PENDENCIAS", tmp_path / "pendencias")
+    monkeypatch.setattr(saude_da_malha, "CANARY_STAMPS", tmp_path / "stamps-ausente.jsonl")
     return pasta
 
 
