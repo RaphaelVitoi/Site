@@ -20,23 +20,6 @@ from llm.laya_bridge import (
 )
 
 
-def _cuda_disponivel() -> bool:
-    """Detecta CUDA (para skip de testes GPU-gated)."""
-    try:
-        import torch  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
-
-        return torch.cuda.is_available()
-    except Exception:  # pylint: disable=broad-except
-        return False
-
-
-def _allow_cpu_override() -> bool:
-    """True quando o arbitro Tier-0 ativou CHICO_LAYA_PREDICT_ALLOW_CPU=1."""
-    import os  # pylint: disable=import-outside-toplevel  # noqa: PLC0415
-
-    return os.environ.get("CHICO_LAYA_PREDICT_ALLOW_CPU", "0") == "1"
-
-
 class TestLayaPredictionContract:
     """Valida o dataclass LayaPrediction e sua provenia Secao 4."""
 
@@ -56,22 +39,44 @@ class TestLayaPredictionContract:
         }
         assert obrigatorios.issubset(fields), f"Campos faltando: {obrigatorios - fields}"
 
-    @pytest.mark.skipif(
-        (not _cuda_disponivel() and not _allow_cpu_override()),
-        reason="CUDA n\u00e3o dispon\u00edvel e override CPU n\u00e3o ativado \u2014 predict() usa fallback heur\u00edstico.",
-    )
-    def test_provenia_nivel_trained_model(self):
-        """Provenia da predict() deve usar implementation_level='trained-model'.
+    def test_provenia_nivel_trained_model(self, monkeypatch: pytest.MonkeyPatch):
+        """Valida contrato do pipeline trained-model com router injetado.
 
-        Apenas em host GPU (Tier 6 Edge AI) ou quando override CPU ativado.
-        Em CPU sem override, use test_provenia_fallback_primitive.
+        Exercita laya_predict() -> _invoke_router_predict() -> _construir_trained_prediction()
+        sem download de pesos; a homologacao com pesos reais em GPU pertence ao
+        sidecar / homologar_laya_gpu.py.
         """
+        monkeypatch.setenv("CHICO_LAYA_SERVICE_DISABLE", "1")
+        monkeypatch.setenv("CHICO_LAYA_PREDICT_ALLOW_CPU", "1")
+        monkeypatch.setenv("CHICO_FORCE_CPU_LAYA", "1")
+        monkeypatch.delenv("CHICO_LAYA_SERVICE_URL", raising=False)
+        monkeypatch.delenv("LAYA_SERVICE_URL", raising=False)
+
+        class _FakePredictRouter:
+            def predict(self, state, questions, *, model=None, max_len=None, **kwargs):
+                del state, questions, max_len, kwargs
+                return {
+                    "answers": {
+                        "guard": {"noul": 0.91, "confidence": 0.91},
+                        "triage": {"choice": "simple", "confidence": 0.87},
+                        "router": {"score": 0.25, "confidence": 0.84},
+                    },
+                    "routing": {"model": model or "laya-multilingual"},
+                    "usage": {"total_tokens": 12},
+                }
+
+        monkeypatch.setattr("llm.laya_bridge._obter_predict_router", lambda: _FakePredictRouter())
+
         pred = laya_predict("Teste de prova simples em portugu\u00eas.")
         assert pred.provenia.engine_id == "laya-s1-trained"
         assert pred.provenia.implementation_level == "trained-model"
         assert pred.provenia.runtime_used.startswith("transformers+torch")
         assert pred.provenia.weights_loaded is True
         assert pred.provenia.fallback_used is False
+        assert pred.noul == pytest.approx(0.91)
+        assert pred.choice == "simple"
+        assert pred.score == pytest.approx(0.25)
+        assert pred.n_tokens == 12
 
     def test_provenia_fallback_primitive(self):
         """Fallback deve usar implementation_level='primitive' e fallback_used=True."""

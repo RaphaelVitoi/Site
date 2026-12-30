@@ -291,6 +291,23 @@ def _collect_hex_shas(text: str, found: list[str], seen: set[str]) -> None:
             _append_unique(found, seen, sha)
 
 
+def _strip_trailing_line_ref(token: str) -> str:
+    is_win_drive = (
+        len(token) >= 3 and token[0].isascii() and token[0].isalpha() and token[1] == ":" and token[2] == "\\"
+    )
+    search_start = 3 if is_win_drive else 0
+    colon = token.find(":", search_start)
+    if colon == -1:
+        return token
+    suffix = token[colon + 1 :]
+    if suffix == "":
+        return token[:colon]
+    parts = suffix.split(":")
+    if 1 <= len(parts) <= 2 and all(p.isdigit() for p in parts):
+        return token[:colon]
+    return token
+
+
 def _is_valid_path_candidate(token: str) -> bool:
     if "/" not in token and "\\" not in token:
         return False
@@ -310,9 +327,10 @@ def _is_valid_path_candidate(token: str) -> bool:
 
 def _collect_path_literals(no_urls: str, found: list[str], seen: set[str]) -> None:
     for cand in _RE_PATH_TOKEN.findall(no_urls):
-        if not _is_valid_path_candidate(cand):
+        cleaned = _strip_trailing_line_ref(cand.rstrip(".,;)"))
+        if not _is_valid_path_candidate(cleaned):
             continue
-        cleaned = cand.rstrip(".,;:)")
+        cleaned = cleaned.rstrip(".,;:)")
         basename = cleaned.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
         if _RE_FILE_EXT.fullmatch(basename):
             _append_unique(found, seen, cleaned)

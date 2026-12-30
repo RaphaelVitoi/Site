@@ -31,6 +31,7 @@ def fixture_diario(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     # Sinais extras isolados por padrao: cada classe nova os liga explicitamente.
     monkeypatch.setattr(saude_da_malha, "LIMITE_CONTEXTO", tmp_path / "limites-ausente.json")
     monkeypatch.setattr(saude_da_malha, "PORTAS_CRITICAS", ())
+    monkeypatch.setattr(saude_da_malha, "GATEWAY_REPAIR_SCRIPT", tmp_path / "Repair-SharedMcpGateway.ps1")
     monkeypatch.setattr(saude_da_malha, "PENDENCIAS", tmp_path / "pendencias")
     return pasta
 
@@ -296,19 +297,36 @@ class TestLimitesDeContexto:
 class TestPortasCriticas:
     """Porta declarada sempre ativa e fechada e instrumento parado sem sinal."""
 
-    def test_porta_critica_fechada_e_grave(self, diario: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_porta_critica_fechada_e_grave(self, diario: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         gravar(diario, "2026-09-17", calibration_planning_permitted=False)
         auditar(diario, "2026-09-17")
+        (tmp_path / "Repair-SharedMcpGateway.ps1").write_text("# stub", encoding="utf-8")
         monkeypatch.setattr(saude_da_malha, "PORTAS_CRITICAS", ((8933, "Gateway MCP compartilhado"),))
         monkeypatch.setattr(saude_da_malha, "_porta_aberta", lambda _porta: False)
         sinal = next(s for s in saude_da_malha.coletar(date(2026, 9, 17)) if "8933" in s.titulo)
         assert sinal.grave
 
-    def test_portas_abertas_nao_geram_sinal(self, diario: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_portas_abertas_nao_geram_sinal(
+        self, diario: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        gravar(diario, "2026-09-17", calibration_planning_permitted=False)
+        auditar(diario, "2026-09-17")
+        (tmp_path / "Repair-SharedMcpGateway.ps1").write_text("# stub", encoding="utf-8")
+        monkeypatch.setattr(saude_da_malha, "PORTAS_CRITICAS", ((8933, "Gateway MCP compartilhado"),))
+        monkeypatch.setattr(saude_da_malha, "_porta_aberta", lambda _porta: True)
+        assert saude_da_malha.coletar(date(2026, 9, 17)) == []
+
+    def test_checkout_isolado_sem_marcador_nao_sonda_portas(
+        self, diario: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         gravar(diario, "2026-09-17", calibration_planning_permitted=False)
         auditar(diario, "2026-09-17")
         monkeypatch.setattr(saude_da_malha, "PORTAS_CRITICAS", ((8933, "Gateway MCP compartilhado"),))
-        monkeypatch.setattr(saude_da_malha, "_porta_aberta", lambda _porta: True)
+
+        def _nao_chamar(_porta: int) -> bool:
+            raise AssertionError("_porta_aberta nao deveria ser chamada sem marcador da raiz")
+
+        monkeypatch.setattr(saude_da_malha, "_porta_aberta", _nao_chamar)
         assert saude_da_malha.coletar(date(2026, 9, 17)) == []
 
 
@@ -336,6 +354,19 @@ class TestPendenciasRecorrentes:
         pasta = saude_da_malha.PENDENCIAS / "vscode"
         pasta.mkdir(parents=True)
         for nome in ("2026-09-01-recorrencia-debugmcp-type.md", "2026-09-02-outro-problema.md"):
+            (pasta / nome).write_text("pendencia", encoding="utf-8")
+        assert saude_da_malha.coletar(date(2026, 9, 17)) == []
+
+    def test_recorrencia_antiga_fora_da_janela_nao_gera_alarme_eterno(self, diario: Path) -> None:
+        gravar(diario, "2026-09-17", calibration_planning_permitted=False)
+        auditar(diario, "2026-09-17")
+        pasta = saude_da_malha.PENDENCIAS / "vscode"
+        pasta.mkdir(parents=True)
+        for nome in (
+            "2026-08-01-recorrencia-debugmcp-type.md",
+            "2026-08-02-debugmcp-type-divergente.md",
+            "2026-08-03-recorrencia-debugmcp-streamablehttp.md",
+        ):
             (pasta / nome).write_text("pendencia", encoding="utf-8")
         assert saude_da_malha.coletar(date(2026, 9, 17)) == []
 

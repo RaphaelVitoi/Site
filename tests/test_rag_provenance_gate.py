@@ -146,6 +146,26 @@ def test_extract_and_check_hard_literal_provenance() -> None:
 
 
 @pytest.mark.unit
+def test_extract_hard_literals_handles_line_refs_and_trailing_colon() -> None:
+    assert "engine/pmev_fgs.py" in extract_hard_literals("Veja engine/pmev_fgs.py:120 no log")
+    assert "tests/test_laya_fase4_predict.py" in extract_hard_literals(
+        "tests/test_laya_fase4_predict.py:59 permanece skipped"
+    )
+    assert "engine/pmev_fgs.py" in extract_hard_literals("Arquivo alterado: engine/pmev_fgs.py:")
+    win_path = r"C:\Users\rapha\Site\data\vegaml_calibration.json"
+    assert win_path in extract_hard_literals(f"{win_path}:10")
+
+    url_lits = extract_hard_literals("http://exemplo.com/a/b.py")
+    assert "http://exemplo.com/a/b.py" in url_lits
+    assert "exemplo.com/a/b.py" not in url_lits
+    assert "/a/b.py" not in url_lits
+
+    prefixed_lits = extract_hard_literals("path:engine/pmev_fgs.py")
+    assert "path:engine/pmev_fgs.py" not in prefixed_lits
+    assert "engine/pmev_fgs.py" not in prefixed_lits
+
+
+@pytest.mark.unit
 def test_shadow_mode_preserves_batch_and_monotonic_registry(tmp_path: Path) -> None:
     gate = _gate(tmp_path, "shadow")
     emb = DeterministicHashEmbedding(dim=32)

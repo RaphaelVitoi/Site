@@ -27,7 +27,7 @@ E a mesma regra do contrato de evidencia: "nao lido" nunca e "lido como zero".
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 import json
 import os
 from pathlib import Path
@@ -56,8 +56,10 @@ PORTAS_CRITICAS: tuple[tuple[int, str], ...] = (
     (8933, "Gateway MCP compartilhado"),
     (8931, "Playwright MCP"),
 )
+GATEWAY_REPAIR_SCRIPT = RAIZ.parent / "scripts" / "ops" / "Repair-SharedMcpGateway.ps1"
 PENDENCIAS = RAIZ.parent / "pendencias"
 LIMIAR_RECORRENCIA_PENDENCIA = 3
+JANELA_RECORRENCIA_PENDENCIA_DIAS = 30
 _QUALIFICADORES_PENDENCIA = frozenset(
     {
         "recorrencia",
@@ -304,6 +306,8 @@ def _porta_aberta(porta: int) -> bool:
 
 def _sinais_portas() -> list[Sinal]:
     """Porta declarada sempre ativa (gateway compartilhado) fechada e instrumento parado."""
+    if not GATEWAY_REPAIR_SCRIPT.is_file():
+        return []
     saida: list[Sinal] = []
     for porta, nome in PORTAS_CRITICAS:
         if _porta_aberta(porta):
@@ -341,16 +345,35 @@ def _nucleo_pendencia(nome: str) -> str:
     return nucleo or "-".join(tokens)
 
 
-def _sinais_pendencias() -> list[Sinal]:
+def _data_pendencia(nome: str) -> date | None:
+    stem = Path(nome).stem
+    if len(stem) >= 10 and stem[4] == "-" and stem[7] == "-":
+        try:
+            return date.fromisoformat(stem[:10])
+        except ValueError:
+            return None
+    return None
+
+
+def _dentro_da_janela(nome: str, limite: date) -> bool:
+    data_arq = _data_pendencia(nome)
+    return data_arq is None or data_arq >= limite
+
+
+def _sinais_pendencias(hoje: date | None = None) -> list[Sinal]:
     """Terceira reincidencia do mesmo nucleo no mesmo condutor: sair do espelho para a fonte."""
     if not PENDENCIAS.is_dir():
         return []
+    hoje = hoje or date.today()
+    limite = hoje - timedelta(days=JANELA_RECORRENCIA_PENDENCIA_DIAS)
     grupos: dict[tuple[str, str], list[str]] = {}
     try:
         for pasta in sorted(PENDENCIAS.iterdir()):
             if not pasta.is_dir():
                 continue
             for arquivo in sorted(pasta.glob("*.md")):
+                if not _dentro_da_janela(arquivo.name, limite):
+                    continue
                 grupos.setdefault((pasta.name, _nucleo_pendencia(arquivo.name)), []).append(arquivo.name)
     except OSError as erro:
         return [
@@ -377,9 +400,9 @@ def _sinais_pendencias() -> list[Sinal]:
     return saida
 
 
-def _sinais_extras() -> list[Sinal]:
+def _sinais_extras(hoje: date | None = None) -> list[Sinal]:
     """Tudo que o detector le fora do lastro: tarefas, tetos, portas e pendencias."""
-    return _sinais_de_tarefas() + _sinais_limites() + _sinais_portas() + _sinais_pendencias()
+    return _sinais_de_tarefas() + _sinais_limites() + _sinais_portas() + _sinais_pendencias(hoje)
 
 
 def coletar(hoje: date | None = None) -> list[Sinal]:
@@ -397,7 +420,7 @@ def coletar(hoje: date | None = None) -> list[Sinal]:
                 acao="pwsh scripts/ops/New-AgentCalibrationDailyEvidence.ps1",
             )
         )
-        return sinais + _sinais_extras()
+        return sinais + _sinais_extras(hoje)
 
     # 1. Ha quantos dias a AUDITORIA (que le o lastro) nao produz resultado.
     #
@@ -466,7 +489,7 @@ def coletar(hoje: date | None = None) -> list[Sinal]:
             )
         )
 
-    return sinais + _sinais_extras()
+    return sinais + _sinais_extras(hoje)
 
 
 def _sinais_de_tarefas() -> list[Sinal]:
