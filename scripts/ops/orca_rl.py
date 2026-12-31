@@ -455,7 +455,19 @@ def record_rl_event(
     # `recorded_at` e o instante do append: `timestamp` e do chamador e pode
     # vir identico em lote (medido em seq 120-125).
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
-    with ledger_path.open("a+b") as handle, _exclusive_lock(handle):
+    # Windows: `open("a+b")` pode levantar PermissionError enquanto outra thread
+    # segura o msvcrt.locking do byte 0 (lock e obrigatorio no SO). Retry curto
+    # fecha a race do teste concorrente sem afrouxar a secao critica.
+    handle: Any = None
+    for attempt in range(200):
+        try:
+            handle = ledger_path.open("a+b")
+            break
+        except PermissionError:
+            if attempt == 199:
+                raise
+            time.sleep(0.002 * (1 + attempt % 10))
+    with handle, _exclusive_lock(handle):
         handle.seek(0)
         existing, _corrupt = parse_jsonl_text(handle.read().decode("utf-8", errors="replace"))
         for ev in existing:

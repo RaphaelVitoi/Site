@@ -280,6 +280,66 @@ def _cell(row: Sequence[str], col_map: dict[str, int], key: str) -> str | None:
     return row[idx]
 
 
+def _empty_ingest_result(
+    delimiter: str,
+    *,
+    malformed_rows: int,
+    reasons: dict[str, int],
+) -> TourneyCsvIngestResult:
+    return TourneyCsvIngestResult(
+        rows=(),
+        rows_read=0,
+        rows_valid=0,
+        malformed_rows=malformed_rows,
+        malformed_reasons=reasons,
+        currencies_found=(),
+        mixed_currency_detected=False,
+        player_labels=(),
+        pii_tokens_redacted=0,
+        zero_pii_verified=True,
+        delimiter_used=delimiter,
+    )
+
+
+def _parse_csv_row(
+    raw_row: Sequence[str],
+    col_map: dict[str, int],
+) -> tuple[TournamentResultRecord, int, str] | str:
+    """Parseia uma linha do CSV -> (record, entries, currency) ou chave de motivo malformed."""
+    raw_buyin = _cell(raw_row, col_map, "buy_in")
+    raw_prize = _cell(raw_row, col_map, "prize")
+    if raw_buyin is None or raw_prize is None:
+        return "missing_required_cell"
+
+    try:
+        buyin_unit, rake_unit, curr_bi = _parse_buyin_and_rake(raw_buyin, _cell(raw_row, col_map, "rake"))
+        prize_val, curr_pr = _parse_money(raw_prize)
+        raw_bounty = _cell(raw_row, col_map, "bounty")
+        bounty_val = _parse_money(raw_bounty)[0] if raw_bounty and raw_bounty.strip() else 0.0
+        entries = _parse_optional_positive_int(_cell(raw_row, col_map, "entries"), 1, min_value=1)
+        field_size = _parse_optional_positive_int(_cell(raw_row, col_map, "field_size"), 180, min_value=2)
+        raw_curr = _cell(raw_row, col_map, "currency")
+        explicit_curr = _detect_currency(raw_curr) if raw_curr else None
+        currency = explicit_curr or curr_bi or curr_pr or "USD"
+
+        effective_buyin = buyin_unit * entries
+        effective_rake = rake_unit * entries
+        raw_date = _cell(raw_row, col_map, "date")
+        timestamp = raw_date.strip() if raw_date and raw_date.strip() else None
+
+        record = TournamentResultRecord(
+            buy_in=effective_buyin,
+            prize=prize_val,
+            bounty=bounty_val,
+            rake=effective_rake,
+            field_size=field_size,
+            timestamp=timestamp,
+        )
+    except ValueError as exc:
+        return str(exc) if str(exc) in {"empty_value", "non_numeric", "non_finite", "invalid_int"} else "invalid_record"
+    return record, entries, currency
+
+
 def ingest_tournament_csv(raw_csv: str) -> TourneyCsvIngestResult:
     """Ingere CSV PT4/HM3/SharkScope com anonimizacao imediata Zero-PII (``Player_1..K``)."""
     cleaned_csv = raw_csv.lstrip("\ufeff")
@@ -293,36 +353,12 @@ def ingest_tournament_csv(raw_csv: str) -> TourneyCsvIngestResult:
             break
 
     if headers is None:
-        return TourneyCsvIngestResult(
-            rows=(),
-            rows_read=0,
-            rows_valid=0,
-            malformed_rows=0,
-            malformed_reasons={"empty_csv": 1},
-            currencies_found=(),
-            mixed_currency_detected=False,
-            player_labels=(),
-            pii_tokens_redacted=0,
-            zero_pii_verified=True,
-            delimiter_used=delimiter,
-        )
+        return _empty_ingest_result(delimiter, malformed_rows=0, reasons={"empty_csv": 1})
 
     col_map = _build_column_map(headers)
     missing = [req for req in ("buy_in", "prize") if req not in col_map]
     if missing:
-        return TourneyCsvIngestResult(
-            rows=(),
-            rows_read=0,
-            rows_valid=0,
-            malformed_rows=1,
-            malformed_reasons={f"missing_column_{'_'.join(missing)}": 1},
-            currencies_found=(),
-            mixed_currency_detected=False,
-            player_labels=(),
-            pii_tokens_redacted=0,
-            zero_pii_verified=True,
-            delimiter_used=delimiter,
-        )
+        return _empty_ingest_result(delimiter, malformed_rows=1, reasons={f"missing_column_{'_'.join(missing)}": 1})
 
     player_map: dict[str, str] = {}
     currencies: set[str] = set()
@@ -336,46 +372,12 @@ def ingest_tournament_csv(raw_csv: str) -> TourneyCsvIngestResult:
             continue
         rows_read += 1
 
-        raw_buyin = _cell(raw_row, col_map, "buy_in")
-        raw_prize = _cell(raw_row, col_map, "prize")
-        if raw_buyin is None or raw_prize is None:
+        parsed = _parse_csv_row(raw_row, col_map)
+        if isinstance(parsed, str):
             malformed_rows += 1
-            _bump_reason(reasons, "missing_required_cell")
+            _bump_reason(reasons, parsed)
             continue
-
-        try:
-            buyin_unit, rake_unit, curr_bi = _parse_buyin_and_rake(raw_buyin, _cell(raw_row, col_map, "rake"))
-            prize_val, curr_pr = _parse_money(raw_prize)
-            raw_bounty = _cell(raw_row, col_map, "bounty")
-            bounty_val = _parse_money(raw_bounty)[0] if raw_bounty and raw_bounty.strip() else 0.0
-            entries = _parse_optional_positive_int(_cell(raw_row, col_map, "entries"), 1, min_value=1)
-            field_size = _parse_optional_positive_int(_cell(raw_row, col_map, "field_size"), 180, min_value=2)
-            raw_curr = _cell(raw_row, col_map, "currency")
-            explicit_curr = _detect_currency(raw_curr) if raw_curr else None
-            currency = explicit_curr or curr_bi or curr_pr or "USD"
-
-            effective_buyin = buyin_unit * entries
-            effective_rake = rake_unit * entries
-            raw_date = _cell(raw_row, col_map, "date")
-            timestamp = raw_date.strip() if raw_date and raw_date.strip() else None
-
-            record = TournamentResultRecord(
-                buy_in=effective_buyin,
-                prize=prize_val,
-                bounty=bounty_val,
-                rake=effective_rake,
-                field_size=field_size,
-                timestamp=timestamp,
-            )
-        except ValueError as exc:
-            malformed_rows += 1
-            err_key = (
-                str(exc)
-                if str(exc) in {"empty_value", "non_numeric", "non_finite", "invalid_int"}
-                else "invalid_record"
-            )
-            _bump_reason(reasons, err_key)
-            continue
+        record, entries, currency = parsed
 
         raw_player = (_cell(raw_row, col_map, "player") or "").strip()
         token_key = raw_player if raw_player else "__default_player__"
@@ -492,14 +494,16 @@ def analyze_b2b_tournament_csv(
             if ingest.mixed_currency_detected
             else "Nenhuma linha valida encontrada no CSV."
         )
+        if ingest.mixed_currency_detected:
+            blocked_currency = None
+        else:
+            blocked_currency = ingest.currencies_found[0] if ingest.currencies_found else None
         return B2bCopilotReport(
             zero_pii_verified=True,
             pii_tokens_redacted=ingest.pii_tokens_redacted,
             ingest_summary=ingest_summary,
             mixed_currency_blocked=ingest.mixed_currency_detected,
-            currency=None
-            if ingest.mixed_currency_detected
-            else (ingest.currencies_found[0] if ingest.currencies_found else None),
+            currency=blocked_currency,
             mode=mode_label,
             cusum_threshold_h=cfg.cusum_threshold_h,
             cusum_slack_k=cfg.cusum_slack_k,

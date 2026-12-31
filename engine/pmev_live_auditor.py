@@ -262,6 +262,14 @@ def _compute_pairwise_icm_state(
     }
 
 
+def _edge_shortstack_weight(stack_bb: float) -> float:
+    if stack_bb <= 12.0:
+        return 14.0
+    if stack_bb <= 18.0:
+        return 6.0
+    return 0.0
+
+
 def _decompose_axes(
     *,
     ev_loss_t: float,
@@ -281,9 +289,7 @@ def _decompose_axes(
         CausalAxis.BOUNTY_OFFSET.value: max(0.0, bounty_ev_t * 4.5) if is_pko else 0.0,
         CausalAxis.EDGE_COLLAPSE.value: max(
             0.0,
-            mdf_compression_pp * 0.55
-            + (14.0 if stack_bb <= 12.0 else (6.0 if stack_bb <= 18.0 else 0.0))
-            + (4.0 if spr <= 2.5 else 0.0),
+            mdf_compression_pp * 0.55 + _edge_shortstack_weight(stack_bb) + (4.0 if spr <= 2.5 else 0.0),
         ),
     }
     total_w = sum(raw_weights.values())
@@ -295,6 +301,117 @@ def _decompose_axes(
     t_map = {k: round(ev_loss_t * (v / total_w), 4) for k, v in raw_weights.items()}
     primary_key = max(raw_weights, key=lambda k: raw_weights[k])
     return t_map, pct_map, CausalAxis(primary_key)
+
+
+_IcmCache = dict[tuple[tuple[float, ...], tuple[float, ...]], list[float]]
+
+
+def _icm_ev_hero_gains(
+    red_stacks: list[float],
+    payouts: tuple[float, ...],
+    cache: _IcmCache,
+    h_idx: int,
+    v_idx: int,
+    amount: float,
+) -> float:
+    stacks = list(red_stacks)
+    stacks[h_idx] += amount
+    stacks[v_idx] = max(0.0, stacks[v_idx] - amount)
+    return _icm_with_cache(stacks, payouts, cache)[h_idx]
+
+
+def _icm_ev_hero_loses(
+    red_stacks: list[float],
+    payouts: tuple[float, ...],
+    cache: _IcmCache,
+    h_idx: int,
+    v_idx: int,
+    amount: float,
+) -> float:
+    stacks = list(red_stacks)
+    stacks[h_idx] = max(0.0, stacks[h_idx] - amount)
+    stacks[v_idx] += amount
+    return _icm_with_cache(stacks, payouts, cache)[h_idx]
+
+
+def _resolve_bounty_context(
+    hand: SanitizedHandRecord,
+    rp_hero: float,
+    equity_raw: float,
+) -> tuple[float, bool, float, float]:
+    """Eixo 3: Bounty Offset PKO (ativo apenas quando Hero cobre o vilao e ha bounty real).
+
+    Retorna (villain_bounty, bounty_active, bounty_rp_offset, bounty_ev_t).
+    """
+    hero_covers = hand.stacks[hand.hero_idx] >= hand.stacks[hand.primary_villain_idx]
+    villain_bounty = hand.bounties[hand.primary_villain_idx] if hand.primary_villain_idx < len(hand.bounties) else 0.0
+    bounty_active = hand.is_pko and hero_covers and villain_bounty > 0.0
+    bounty_rp_offset = (
+        min(max(0.0, rp_hero), (villain_bounty / max(hand.buyin_usd, 1.0)) * 12.0) if bounty_active else 0.0
+    )
+    bounty_ev_t = equity_raw * (villain_bounty * 0.5) if bounty_active else 0.0
+    return villain_bounty, bounty_active, bounty_rp_offset, bounty_ev_t
+
+
+def _fold_ev_with_orbit(
+    state: dict[str, Any],
+    hand: SanitizedHandRecord,
+    red_stacks: list[float],
+    payouts: tuple[float, ...],
+    cache: _IcmCache,
+    h_idx: int,
+    v_idx: int,
+    icm_ev: float,
+    stack_bb: float,
+) -> float:
+    """Fold paga o custo ja investido + atrito de orbita em stacks curtos (ou FGS quando disponivel)."""
+    fold_loss = min(red_stacks[h_idx], max(0.0, hand.hero_invested_chips))
+    fold_stacks = list(red_stacks)
+    fold_stacks[h_idx] = max(0.0, fold_stacks[h_idx] - fold_loss)
+    fold_stacks[v_idx] += fold_loss
+    ev_fold_base = _icm_with_cache(fold_stacks, payouts, cache)[h_idx]
+    if state["fgs_applied"] and state["fgs_ev"] is not None:
+        orbit_drift_t = min(0.0, float(state["fgs_ev"]) - icm_ev)
+    elif stack_bb < 15.0:
+        orbit_cost = (hand.small_blind + hand.big_blind + hand.ante * hand.table_player_count) / max(
+            2, hand.table_player_count
+        )
+        drift_stacks = list(fold_stacks)
+        drift_stacks[h_idx] = max(0.0, drift_stacks[h_idx] - orbit_cost)
+        drift_stacks[v_idx] += orbit_cost
+        ev_drift = _icm_with_cache(drift_stacks, payouts, cache)[h_idx]
+        orbit_drift_t = min(0.0, ev_drift - ev_fold_base) * (1.0 - stack_bb / 15.0)
+    else:
+        orbit_drift_t = 0.0
+    return ev_fold_base + orbit_drift_t
+
+
+def _build_causal_explanation(
+    hand: SanitizedHandRecord,
+    bf_hero: float,
+    effective_hero_rp: float,
+    rp_villain: float,
+    optimal_action: str,
+    ev_loss_t: float,
+    ev_loss_pct_bi: float,
+    mdf_compression_pp: float,
+    rio_penalty_eq: float,
+    bounty_ev_t: float,
+    bounty_active: bool,
+) -> str:
+    if ev_loss_t <= 1e-4:
+        return f"{hand.hero_action} alinhado a direcao otima deterministica (BF {bf_hero:.2f}, RP {effective_hero_rp:.1f}%)."
+    bounty_note = f"; bounty EV +{bounty_ev_t:.2f} T$" if bounty_active else ""
+    rio_note = (
+        f"; penalidade RIO -{rio_penalty_eq * 100.0:.1f} p.p. ({hand.active_players_in_pot} jogadores)"
+        if hand.active_players_in_pot >= 3
+        else ""
+    )
+    return (
+        f"BF {bf_hero:.2f} (RP Hero {effective_hero_rp:.1f}% vs Vilao {rp_villain:.1f}%) torna "
+        f"{hand.hero_action} -{ev_loss_t:.2f} T$ (-{ev_loss_pct_bi:.1f}% BI) vs {optimal_action}; "
+        f"compressao MDF {mdf_compression_pp:.1f} p.p.{rio_note}{bounty_note}."
+    )
 
 
 def _audit_single_hand(
@@ -316,17 +433,10 @@ def _audit_single_hand(
     rp_hero = premio_de_risco_canonico(bf_hero, pot_odds)
     rp_villain = premio_de_risco_canonico(bf_villain, pot_odds)
 
-    # Eixo 3: Bounty Offset PKO (ativo apenas quando Hero cobre o vilao e ha bounty real).
-    hero_covers = hand.stacks[hand.hero_idx] >= hand.stacks[hand.primary_villain_idx]
-    villain_bounty = hand.bounties[hand.primary_villain_idx] if hand.primary_villain_idx < len(hand.bounties) else 0.0
-    bounty_active = hand.is_pko and hero_covers and villain_bounty > 0.0
     equity_raw, equity_source = _resolve_hand_equity(hand)
-    bounty_rp_offset = (
-        min(max(0.0, rp_hero), (villain_bounty / max(hand.buyin_usd, 1.0)) * 12.0) if bounty_active else 0.0
-    )
+    _villain_bounty, bounty_active, bounty_rp_offset, bounty_ev_t = _resolve_bounty_context(hand, rp_hero, equity_raw)
     effective_hero_rp = max(0.0, rp_hero - bounty_rp_offset)
     risk_advantage_pp = rp_villain - effective_hero_rp
-    bounty_ev_t = equity_raw * (villain_bounty * 0.5) if bounty_active else 0.0
 
     # Eixo 2: RIO exponencial multiway.
     if hand.active_players_in_pot >= 3:
@@ -351,35 +461,9 @@ def _audit_single_hand(
     # Transicoes ICM reais para FOLD, CALL e RAISE_SHOVE.
     risk_call = min(eff_stack, max(hand.big_blind * 0.5, hand.bet_to_call_chips))
     pot_win_call = min(eff_stack, max(risk_call, hand.pot_chips * 0.65))
-    call_win_stacks = list(red_stacks)
-    call_win_stacks[h_idx] += pot_win_call
-    call_win_stacks[v_idx] = max(0.0, call_win_stacks[v_idx] - pot_win_call)
-    ev_call_win = _icm_with_cache(call_win_stacks, payouts, cache)[h_idx]
-
-    call_lose_stacks = list(red_stacks)
-    call_lose_stacks[h_idx] = max(0.0, call_lose_stacks[h_idx] - risk_call)
-    call_lose_stacks[v_idx] += risk_call
-    ev_call_lose = _icm_with_cache(call_lose_stacks, payouts, cache)[h_idx]
-
-    # Fold paga o custo ja investido + atrito de orbita em stacks curtos (ou FGS quando disponivel).
-    fold_loss = min(red_stacks[h_idx], max(0.0, hand.hero_invested_chips))
-    fold_stacks = list(red_stacks)
-    fold_stacks[h_idx] = max(0.0, fold_stacks[h_idx] - fold_loss)
-    fold_stacks[v_idx] += fold_loss
-    ev_fold_base = _icm_with_cache(fold_stacks, payouts, cache)[h_idx]
-    orbit_drift_t = 0.0
-    if state["fgs_applied"] and state["fgs_ev"] is not None:
-        orbit_drift_t = min(0.0, float(state["fgs_ev"]) - icm_ev)
-    elif stack_bb < 15.0:
-        orbit_cost = (hand.small_blind + hand.big_blind + hand.ante * hand.table_player_count) / max(
-            2, hand.table_player_count
-        )
-        drift_stacks = list(fold_stacks)
-        drift_stacks[h_idx] = max(0.0, drift_stacks[h_idx] - orbit_cost)
-        drift_stacks[v_idx] += orbit_cost
-        ev_drift = _icm_with_cache(drift_stacks, payouts, cache)[h_idx]
-        orbit_drift_t = min(0.0, ev_drift - ev_fold_base) * (1.0 - stack_bb / 15.0)
-    ev_fold_t = ev_fold_base + orbit_drift_t
+    ev_call_win = _icm_ev_hero_gains(red_stacks, payouts, cache, h_idx, v_idx, pot_win_call)
+    ev_call_lose = _icm_ev_hero_loses(red_stacks, payouts, cache, h_idx, v_idx, risk_call)
+    ev_fold_t = _fold_ev_with_orbit(state, hand, red_stacks, payouts, cache, h_idx, v_idx, icm_ev, stack_bb)
 
     rio_loss_t = max(0.0, (equity_raw - effective_equity) * max(0.0, ev_call_win - ev_call_lose))
     ev_call_t = (effective_equity * ev_call_win) + ((1.0 - effective_equity) * ev_call_lose) + bounty_ev_t
@@ -388,20 +472,9 @@ def _audit_single_hand(
     base_fe = 0.16 + 0.012 * max(0.0, rp_villain) + (0.06 if risk_advantage_pp > 5.0 else 0.0)
     fold_equity = min(0.72, max(0.12, base_fe / max(1.0, (hand.active_players_in_pot - 1) * 0.75)))
     shove_win_pot = min(eff_stack, max(hand.pot_chips, hand.big_blind * 1.5))
-    shove_fold_stacks = list(red_stacks)
-    shove_fold_stacks[h_idx] += shove_win_pot
-    shove_fold_stacks[v_idx] = max(0.0, shove_fold_stacks[v_idx] - shove_win_pot)
-    ev_shove_fold = _icm_with_cache(shove_fold_stacks, payouts, cache)[h_idx]
-
-    shove_win_stacks = list(red_stacks)
-    shove_win_stacks[h_idx] += eff_stack
-    shove_win_stacks[v_idx] = max(0.0, shove_win_stacks[v_idx] - eff_stack)
-    ev_shove_win = _icm_with_cache(shove_win_stacks, payouts, cache)[h_idx]
-
-    shove_lose_stacks = list(red_stacks)
-    shove_lose_stacks[h_idx] = max(0.0, shove_lose_stacks[h_idx] - eff_stack)
-    shove_lose_stacks[v_idx] += eff_stack
-    ev_shove_lose = _icm_with_cache(shove_lose_stacks, payouts, cache)[h_idx]
+    ev_shove_fold = _icm_ev_hero_gains(red_stacks, payouts, cache, h_idx, v_idx, shove_win_pot)
+    ev_shove_win = _icm_ev_hero_gains(red_stacks, payouts, cache, h_idx, v_idx, eff_stack)
+    ev_shove_lose = _icm_ev_hero_loses(red_stacks, payouts, cache, h_idx, v_idx, eff_stack)
 
     ev_shove_called = (effective_equity * ev_shove_win) + ((1.0 - effective_equity) * ev_shove_lose) + bounty_ev_t
     ev_raise_shove_t = (fold_equity * ev_shove_fold) + ((1.0 - fold_equity) * ev_shove_called)
@@ -429,20 +502,19 @@ def _audit_single_hand(
         is_pko=bounty_active,
     )
 
-    if ev_loss_t <= 1e-4:
-        explanation = f"{hand.hero_action} alinhado a direcao otima deterministica (BF {bf_hero:.2f}, RP {effective_hero_rp:.1f}%)."
-    else:
-        bounty_note = f"; bounty EV +{bounty_ev_t:.2f} T$" if bounty_active else ""
-        rio_note = (
-            f"; penalidade RIO -{rio_penalty_eq * 100.0:.1f} p.p. ({hand.active_players_in_pot} jogadores)"
-            if hand.active_players_in_pot >= 3
-            else ""
-        )
-        explanation = (
-            f"BF {bf_hero:.2f} (RP Hero {effective_hero_rp:.1f}% vs Vilao {rp_villain:.1f}%) torna "
-            f"{hand.hero_action} -{ev_loss_t:.2f} T$ (-{ev_loss_pct_bi:.1f}% BI) vs {optimal_action}; "
-            f"compressao MDF {mdf_compression_pp:.1f} p.p.{rio_note}{bounty_note}."
-        )
+    explanation = _build_causal_explanation(
+        hand=hand,
+        bf_hero=bf_hero,
+        effective_hero_rp=effective_hero_rp,
+        rp_villain=rp_villain,
+        optimal_action=optimal_action,
+        ev_loss_t=ev_loss_t,
+        ev_loss_pct_bi=ev_loss_pct_bi,
+        mdf_compression_pp=mdf_compression_pp,
+        rio_penalty_eq=rio_penalty_eq,
+        bounty_ev_t=bounty_ev_t,
+        bounty_active=bounty_active,
+    )
 
     normalized_stacks = [
         {"seat_label": hand.seat_labels[i], "stack_bb": round(hand.stacks[i] / max(hand.big_blind, 1e-6), 2)}
@@ -599,6 +671,8 @@ def audit_session(raw_text: str, *, max_hands: int = MAX_HANDS_PER_BATCH) -> dic
 
 def generate_synthetic_demo_session(n_hands: int = 16) -> str:
     """Gera sessao sintetica anonima realista (STT 9-max exata + MTT parcial) para teste/benchmark."""
+    _DEMO_RAISE_300_TO_600 = "raises 300 to 600"
+    _DEMO_CALL_600 = "calls 600"
     if n_hands < 1:
         return ""
     blocks: list[str] = []
@@ -610,11 +684,11 @@ def generate_synthetic_demo_session(n_hands: int = 16) -> str:
         (4800, 3200, 2500, 1700, 1300),
     ]
     hand_templates = [
-        ("As Td", "raises 300 to 600", "calls 600"),
-        ("Kd Qc", "raises 300 to 600", "calls 600"),
+        ("As Td", _DEMO_RAISE_300_TO_600, _DEMO_CALL_600),
+        ("Kd Qc", _DEMO_RAISE_300_TO_600, _DEMO_CALL_600),
         ("7c 2d", "raises 400 to 800", "calls 800"),
         ("Ah 9s", "raises 200 to 400", "folds"),
-        ("Jc Td", "raises 300 to 600", "calls 600"),
+        ("Jc Td", _DEMO_RAISE_300_TO_600, _DEMO_CALL_600),
         ("Qs 8h", "raises 250 to 500", "calls 500"),
     ]
     for idx in range(1, n_hands + 1):

@@ -74,8 +74,9 @@ def test_calibrated_mtt_presets_and_anti_timesfm_30_lock() -> None:
     with pytest.raises(TimesFMGovernanceError, match=r"TimesFM 3\.0|non-commercial|comercial|pesquisa"):
         assert_commercial_timesfm_model("timesfm-3.0-330m")
 
+    csv_payload = _build_valid_csv(10, 10)
     with pytest.raises(TimesFMGovernanceError, match=r"TimesFM 3\.0|non-commercial|comercial|pesquisa"):
-        analyze_b2b_tournament_csv(_build_valid_csv(10, 10), preferred_timesfm_model="timesfm-3.0-330m")
+        analyze_b2b_tournament_csv(csv_payload, preferred_timesfm_model="timesfm-3.0-330m")
 
 
 def test_csv_ingestor_zero_pii_compound_buyin_and_power() -> None:

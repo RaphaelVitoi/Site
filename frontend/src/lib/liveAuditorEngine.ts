@@ -187,7 +187,7 @@ function postflopAdjustment(cards: string, board: string): number {
   const suitCounts = new Map<string, number>();
   for (const s of [...heroSuits, ...boardSuits]) suitCounts.set(s, (suitCounts.get(s) ?? 0) + 1);
   const hasFlush = [...suitCounts.values()].some((cnt) => cnt >= 5);
-  const hasFlushDraw = [...suitCounts.values()].some((cnt) => cnt === 4) && boardRanks.length < 5;
+  const hasFlushDraw = [...suitCounts.values()].includes(4) && boardRanks.length < 5;
 
   if (hasFlush) return 0.34;
   if (maxMult >= 4) return 0.42;
@@ -203,12 +203,18 @@ function postflopAdjustment(cards: string, board: string): number {
   return -0.1;
 }
 
+function edgeShortstackWeight(stackBb: number): number {
+  if (stackBb <= 12) return 14;
+  if (stackBb <= 18) return 6;
+  return 0;
+}
+
 function resolveHandEquity(hand: SanitizedHandRecord): { eq: number; source: AuditLeakSpot['equity_source'] } {
   if (hand.hrcDeclaredEquity !== null) {
     return { eq: Math.max(0.01, Math.min(0.99, hand.hrcDeclaredEquity)), source: 'hrc_declared' };
   }
   const nPot = Math.max(2, hand.activePlayersInPot);
-  if (hand.heroCards && hand.heroCards.length === 4) {
+  if (hand.heroCards?.length === 4) {
     let eq = estimatePreflopHuEquity(hand.heroCards);
     if (hand.board.length >= 6) {
       eq = Math.max(0.05, Math.min(0.96, eq + postflopAdjustment(hand.heroCards, hand.board)));
@@ -252,6 +258,63 @@ function icmCached(stacks: number[], payouts: number[], cache: Map<string, numbe
   return ev;
 }
 
+function forcedPosts(
+  stacks: number[],
+  ante: number,
+  sbSeat: number,
+  sb: number,
+  bbSeat: number,
+  bb: number,
+): number[] {
+  return stacks.map((st, idx) => {
+    if (st <= 0) return 0;
+    let forced = ante;
+    if (idx === sbSeat) forced += sb;
+    else if (idx === bbSeat) forced += bb;
+    return Math.min(st, forced);
+  });
+}
+
+function showdownNextStacks(stacks: number[], posts: number[], pot: number, winner: number): number[] {
+  const nxt = stacks.map((st, i) => st - (posts[i] ?? 0));
+  nxt[winner] = (nxt[winner] ?? 0) + pot;
+  return nxt;
+}
+
+function clashNextStacks(stacks: number[], seatA: number, seatB: number, eff: number, aWins: boolean): number[] {
+  const nxt = [...stacks];
+  nxt[seatA] = (nxt[seatA] ?? 0) + (aWins ? eff : -eff);
+  nxt[seatB] = (nxt[seatB] ?? 0) + (aWins ? -eff : eff);
+  return nxt;
+}
+
+function fgsSeats(active: number[]): { sbSeat: number; bbSeat: number; opener: number } {
+  const btnSeat = active[0] ?? 0;
+  const sbSeat = active.length === 2 ? btnSeat : (active[1] ?? 1);
+  const bbSeat = active.length === 2 ? (active[1] ?? 1) : (active[2] ?? 2);
+  const opener = active.length === 2 ? sbSeat : btnSeat;
+  return { sbSeat, bbSeat, opener };
+}
+
+function addShowdownBranches(
+  stacks: number[],
+  n: number,
+  pPot: number,
+  posts: number[],
+  addBranch: (weight: number, nextStacks: number[]) => void,
+): void {
+  const pot = posts.reduce((a, b) => a + b, 0);
+  if (pot <= 0) {
+    addBranch(pPot, stacks);
+    return;
+  }
+  for (let winner = 0; winner < n; winner++) {
+    const contrib = posts[winner] ?? 0;
+    if (contrib <= 0) continue;
+    addBranch(pPot * (contrib / pot), showdownNextStacks(stacks, posts, pot, winner));
+  }
+}
+
 /**
  * Porte exato de FGS depth=1 (engine/pmev_fgs.py:_transition_branches) para 3-4 jogadores.
  * Martingala exata sem drift de fichas; soma das equidades conserva o prize pool.
@@ -273,10 +336,7 @@ function calculateFgsDepth1(
   }
   if (active.length <= 1) return icmCached(stacks, payouts, cache);
 
-  const btnSeat = active[0] ?? 0;
-  const sbSeat = active.length === 2 ? btnSeat : (active[1] ?? 1);
-  const bbSeat = active.length === 2 ? (active[1] ?? 1) : (active[2] ?? 2);
-  const opener = active.length === 2 ? sbSeat : btnSeat;
+  const { sbSeat, bbSeat, opener } = fgsSeats(active);
   const pPot = Math.max(0, 1 - pBvbClash - pBbDefend);
 
   const ev = new Array<number>(n).fill(0);
@@ -287,25 +347,7 @@ function calculateFgsDepth1(
   };
 
   if (pPot > 0) {
-    const posts = stacks.map((st, idx) => {
-      if (st <= 0) return 0;
-      let forced = ante;
-      if (idx === sbSeat) forced += sb;
-      else if (idx === bbSeat) forced += bb;
-      return Math.min(st, forced);
-    });
-    const pot = posts.reduce((a, b) => a + b, 0);
-    if (pot <= 0) {
-      addBranch(pPot, stacks);
-    } else {
-      for (let winner = 0; winner < n; winner++) {
-        const contrib = posts[winner] ?? 0;
-        if (contrib <= 0) continue;
-        const nxt = stacks.map((st, i) => st - (posts[i] ?? 0));
-        nxt[winner] = (nxt[winner] ?? 0) + pot;
-        addBranch(pPot * (contrib / pot), nxt);
-      }
-    }
+    addShowdownBranches(stacks, n, pPot, forcedPosts(stacks, ante, sbSeat, sb, bbSeat, bb), addBranch);
   }
 
   const addClash = (seatA: number, seatB: number, prob: number, cap: number) => {
@@ -315,15 +357,8 @@ function calculateFgsDepth1(
       addBranch(prob, stacks);
       return;
     }
-    const winA = [...stacks];
-    winA[seatA] = (winA[seatA] ?? 0) + eff;
-    winA[seatB] = (winA[seatB] ?? 0) - eff;
-    addBranch(0.5 * prob, winA);
-
-    const winB = [...stacks];
-    winB[seatA] = (winB[seatA] ?? 0) - eff;
-    winB[seatB] = (winB[seatB] ?? 0) + eff;
-    addBranch(0.5 * prob, winB);
+    addBranch(0.5 * prob, clashNextStacks(stacks, seatA, seatB, eff, true));
+    addBranch(0.5 * prob, clashNextStacks(stacks, seatA, seatB, eff, false));
   };
 
   addClash(sbSeat, bbSeat, pBvbClash, Math.max(sb + bb, 2.5 * bb));
@@ -343,6 +378,146 @@ function jandaVitoiDefense(pot: number, bet: number, bf: number): { mdfChipEv: n
   return { mdfChipEv: mdfChip, mdfPmev };
 }
 
+function icmEvHeroGains(
+  rStacks: number[],
+  payouts: number[],
+  cache: Map<string, number[]>,
+  hIdx: number,
+  vIdx: number,
+  amount: number,
+): number {
+  const stacks = [...rStacks];
+  stacks[hIdx] = (stacks[hIdx] ?? 0) + amount;
+  stacks[vIdx] = Math.max(0, (stacks[vIdx] ?? 0) - amount);
+  return icmCached(stacks, payouts, cache)[hIdx] ?? 0;
+}
+
+function icmEvHeroLoses(
+  rStacks: number[],
+  payouts: number[],
+  cache: Map<string, number[]>,
+  hIdx: number,
+  vIdx: number,
+  amount: number,
+): number {
+  const stacks = [...rStacks];
+  stacks[hIdx] = Math.max(0, (stacks[hIdx] ?? 0) - amount);
+  stacks[vIdx] = (stacks[vIdx] ?? 0) + amount;
+  return icmCached(stacks, payouts, cache)[hIdx] ?? 0;
+}
+
+function resolveBountyContext(
+  hand: SanitizedHandRecord,
+  rpHero: number,
+  equityRaw: number,
+): { bountyActive: boolean; bountyRpOffset: number; bountyEvT: number } {
+  const heroCovers = (hand.stacks[hand.heroIdx] ?? 0) >= (hand.stacks[hand.primaryVillainIdx] ?? 0);
+  const villainBounty = hand.bounties[hand.primaryVillainIdx] ?? 0;
+  const bountyActive = hand.isPko && heroCovers && villainBounty > 0;
+  const bountyRpOffset = bountyActive
+    ? Math.min(Math.max(0, rpHero), (villainBounty / Math.max(hand.buyinUsd, 1)) * 12)
+    : 0;
+  const bountyEvT = bountyActive ? equityRaw * (villainBounty * 0.5) : 0;
+  return { bountyActive, bountyRpOffset, bountyEvT };
+}
+
+interface FoldOrbitContext {
+  hand: SanitizedHandRecord;
+  rStacks: number[];
+  payouts: number[];
+  cache: Map<string, number[]>;
+  hIdx: number;
+  vIdx: number;
+  fgsApplied: boolean;
+  fgsEv: number | null;
+  icmEv: number;
+  stackBb: number;
+}
+
+function foldEvWithOrbit(ctx: FoldOrbitContext): number {
+  const { hand, rStacks, payouts, cache, hIdx, vIdx, fgsApplied, fgsEv, icmEv, stackBb } = ctx;
+  const foldLoss = Math.min(rStacks[hIdx] ?? 0, Math.max(0, hand.heroInvestedChips));
+  const foldStacks = [...rStacks];
+  foldStacks[hIdx] = Math.max(0, (foldStacks[hIdx] ?? 0) - foldLoss);
+  foldStacks[vIdx] = (foldStacks[vIdx] ?? 0) + foldLoss;
+  const evFoldBase = icmCached(foldStacks, payouts, cache)[hIdx] ?? 0;
+  if (fgsApplied && fgsEv !== null) {
+    return evFoldBase + Math.min(0, fgsEv - icmEv);
+  }
+  if (stackBb >= 15) return evFoldBase;
+  const orbitCost =
+    (hand.smallBlind + hand.bigBlind + hand.ante * hand.tablePlayerCount) / Math.max(2, hand.tablePlayerCount);
+  const driftStacks = [...foldStacks];
+  driftStacks[hIdx] = Math.max(0, (driftStacks[hIdx] ?? 0) - orbitCost);
+  driftStacks[vIdx] = (driftStacks[vIdx] ?? 0) + orbitCost;
+  const evDrift = icmCached(driftStacks, payouts, cache)[hIdx] ?? 0;
+  return evFoldBase + Math.min(0, evDrift - evFoldBase) * (1 - stackBb / 15);
+}
+
+interface CausalExplanationContext {
+  hand: SanitizedHandRecord;
+  bfHero: number;
+  effectiveHeroRp: number;
+  rpVillain: number;
+  optimalAction: HeroAction;
+  evLossT: number;
+  evLossPctBi: number;
+  mdfCompressionPp: number;
+  rioPenaltyEq: number;
+  bountyEvT: number;
+  bountyActive: boolean;
+}
+
+function buildCausalExplanation(ctx: CausalExplanationContext): string {
+  const {
+    hand,
+    bfHero,
+    effectiveHeroRp,
+    rpVillain,
+    optimalAction,
+    evLossT,
+    evLossPctBi,
+    mdfCompressionPp,
+    rioPenaltyEq,
+    bountyEvT,
+    bountyActive,
+  } = ctx;
+  if (evLossT <= 1e-4) {
+    return `${hand.heroAction} alinhado à direção ótima determinística (BF ${bfHero.toFixed(2)}, RP ${effectiveHeroRp.toFixed(1)}%).`;
+  }
+  const bountyNote = bountyActive ? `; bounty EV +${bountyEvT.toFixed(2)} T$` : '';
+  const rioNote =
+    hand.activePlayersInPot >= 3
+      ? `; penalidade RIO -${(rioPenaltyEq * 100).toFixed(1)} p.p. (${hand.activePlayersInPot} jogadores)`
+      : '';
+  return `BF ${bfHero.toFixed(2)} (RP Hero ${effectiveHeroRp.toFixed(1)}% vs Vilão ${rpVillain.toFixed(1)}%) torna ${hand.heroAction} -${evLossT.toFixed(2)} T$ (-${evLossPctBi.toFixed(1)}% BI) vs ${optimalAction}; compressão MDF ${mdfCompressionPp.toFixed(1)} p.p.${rioNote}${bountyNote}.`;
+}
+
+interface FgsState {
+  fgsEv: number | null;
+  fgsApplied: boolean;
+}
+
+function resolveFgsState(
+  hand: SanitizedHandRecord,
+  rStacks: number[],
+  payouts: number[],
+  cache: Map<string, number[]>,
+  reducedMode: string,
+  icmEv: number,
+  hIdx: number,
+): FgsState {
+  const eligible = rStacks.length >= 3 && rStacks.length <= 4 && hand.bigBlind > 0 && reducedMode === 'exact_mh';
+  if (!eligible) return { fgsEv: null, fgsApplied: false };
+  const fgsVec = calculateFgsDepth1(
+    rStacks,
+    payouts,
+    { sb: hand.smallBlind, bb: hand.bigBlind, ante: hand.ante, buttonIdx: hand.buttonIdx % rStacks.length },
+    cache,
+  );
+  return { fgsEv: fgsVec[hIdx] ?? icmEv, fgsApplied: true };
+}
+
 function auditSingleHand(hand: SanitizedHandRecord, cache: Map<string, number[]>): AuditLeakSpot {
   const reduced = reduceStacksDeterministic(hand.stacks, hand.heroIdx, hand.primaryVillainIdx);
   const rStacks = reduced.stacks;
@@ -357,18 +532,7 @@ function auditSingleHand(hand: SanitizedHandRecord, cache: Map<string, number[]>
   const icmEv = baseIcm[hIdx] ?? 0;
   const effStack = Math.min(rStacks[hIdx] ?? 0, rStacks[vIdx] ?? 0);
 
-  let fgsEv: number | null = null;
-  let fgsApplied = false;
-  if (rStacks.length >= 3 && rStacks.length <= 4 && hand.bigBlind > 0 && reduced.mode === 'exact_mh') {
-    const fgsVec = calculateFgsDepth1(
-      rStacks,
-      payouts,
-      { sb: hand.smallBlind, bb: hand.bigBlind, ante: hand.ante, buttonIdx: hand.buttonIdx % rStacks.length },
-      cache,
-    );
-    fgsEv = fgsVec[hIdx] ?? icmEv;
-    fgsApplied = true;
-  }
+  const { fgsEv, fgsApplied } = resolveFgsState(hand, rStacks, payouts, cache, reduced.mode, icmEv, hIdx);
 
   const winAllin = [...rStacks];
   winAllin[hIdx] = (winAllin[hIdx] ?? 0) + effStack;
@@ -394,14 +558,10 @@ function auditSingleHand(hand: SanitizedHandRecord, cache: Map<string, number[]>
   const rpHero = premioDeRiscoCanonico(bfHero, potOdds);
   const rpVillain = premioDeRiscoCanonico(bfVillain, potOdds);
 
-  const heroCovers = (hand.stacks[hand.heroIdx] ?? 0) >= (hand.stacks[hand.primaryVillainIdx] ?? 0);
-  const villainBounty = hand.bounties[hand.primaryVillainIdx] ?? 0;
-  const bountyActive = hand.isPko && heroCovers && villainBounty > 0;
   const { eq: equityRaw, source: equitySource } = resolveHandEquity(hand);
-  const bountyRpOffset = bountyActive ? Math.min(Math.max(0, rpHero), (villainBounty / Math.max(hand.buyinUsd, 1)) * 12) : 0;
+  const { bountyActive, bountyRpOffset, bountyEvT } = resolveBountyContext(hand, rpHero, equityRaw);
   const effectiveHeroRp = Math.max(0, rpHero - bountyRpOffset);
   const riskAdvantagePp = rpVillain - effectiveHeroRp;
-  const bountyEvT = bountyActive ? equityRaw * (villainBounty * 0.5) : 0;
 
   let rioPenaltyEq = 0;
   if (hand.activePlayersInPot >= 3) {
@@ -417,34 +577,9 @@ function auditSingleHand(hand: SanitizedHandRecord, cache: Map<string, number[]>
 
   const riskCall = Math.min(effStack, Math.max(hand.bigBlind * 0.5, hand.betToCallChips));
   const potWinCall = Math.min(effStack, Math.max(riskCall, hand.potChips * 0.65));
-
-  const callWinStacks = [...rStacks];
-  callWinStacks[hIdx] = (callWinStacks[hIdx] ?? 0) + potWinCall;
-  callWinStacks[vIdx] = Math.max(0, (callWinStacks[vIdx] ?? 0) - potWinCall);
-  const evCallWin = icmCached(callWinStacks, payouts, cache)[hIdx] ?? 0;
-
-  const callLoseStacks = [...rStacks];
-  callLoseStacks[hIdx] = Math.max(0, (callLoseStacks[hIdx] ?? 0) - riskCall);
-  callLoseStacks[vIdx] = (callLoseStacks[vIdx] ?? 0) + riskCall;
-  const evCallLose = icmCached(callLoseStacks, payouts, cache)[hIdx] ?? 0;
-
-  const foldLoss = Math.min(rStacks[hIdx] ?? 0, Math.max(0, hand.heroInvestedChips));
-  const foldStacks = [...rStacks];
-  foldStacks[hIdx] = Math.max(0, (foldStacks[hIdx] ?? 0) - foldLoss);
-  foldStacks[vIdx] = (foldStacks[vIdx] ?? 0) + foldLoss;
-  const evFoldBase = icmCached(foldStacks, payouts, cache)[hIdx] ?? 0;
-  let orbitDriftT = 0;
-  if (fgsApplied && fgsEv !== null) {
-    orbitDriftT = Math.min(0, fgsEv - icmEv);
-  } else if (stackBb < 15) {
-    const orbitCost = (hand.smallBlind + hand.bigBlind + hand.ante * hand.tablePlayerCount) / Math.max(2, hand.tablePlayerCount);
-    const driftStacks = [...foldStacks];
-    driftStacks[hIdx] = Math.max(0, (driftStacks[hIdx] ?? 0) - orbitCost);
-    driftStacks[vIdx] = (driftStacks[vIdx] ?? 0) + orbitCost;
-    const evDrift = icmCached(driftStacks, payouts, cache)[hIdx] ?? 0;
-    orbitDriftT = Math.min(0, evDrift - evFoldBase) * (1 - stackBb / 15);
-  }
-  const evFoldT = evFoldBase + orbitDriftT;
+  const evCallWin = icmEvHeroGains(rStacks, payouts, cache, hIdx, vIdx, potWinCall);
+  const evCallLose = icmEvHeroLoses(rStacks, payouts, cache, hIdx, vIdx, riskCall);
+  const evFoldT = foldEvWithOrbit({ hand, rStacks, payouts, cache, hIdx, vIdx, fgsApplied, fgsEv, icmEv, stackBb });
 
   const rioLossT = Math.max(0, (equityRaw - effectiveEquity) * Math.max(0, evCallWin - evCallLose));
   const evCallT = effectiveEquity * evCallWin + (1 - effectiveEquity) * evCallLose + bountyEvT;
@@ -452,10 +587,7 @@ function auditSingleHand(hand: SanitizedHandRecord, cache: Map<string, number[]>
   const baseFe = 0.16 + 0.012 * Math.max(0, rpVillain) + (riskAdvantagePp > 5 ? 0.06 : 0);
   const foldEquity = Math.min(0.72, Math.max(0.12, baseFe / Math.max(1, (hand.activePlayersInPot - 1) * 0.75)));
   const shoveWinPot = Math.min(effStack, Math.max(hand.potChips, hand.bigBlind * 1.5));
-  const shoveFoldStacks = [...rStacks];
-  shoveFoldStacks[hIdx] = (shoveFoldStacks[hIdx] ?? 0) + shoveWinPot;
-  shoveFoldStacks[vIdx] = Math.max(0, (shoveFoldStacks[vIdx] ?? 0) - shoveWinPot);
-  const evShoveFold = icmCached(shoveFoldStacks, payouts, cache)[hIdx] ?? 0;
+  const evShoveFold = icmEvHeroGains(rStacks, payouts, cache, hIdx, vIdx, shoveWinPot);
   const evShoveCalled = effectiveEquity * (evWinAllin[hIdx] ?? 0) + (1 - effectiveEquity) * (evLoseAllin[hIdx] ?? 0) + bountyEvT;
   const evRaiseShoveT = foldEquity * evShoveFold + (1 - foldEquity) * evShoveCalled;
 
@@ -472,7 +604,7 @@ function auditSingleHand(hand: SanitizedHandRecord, cache: Map<string, number[]>
   const evLossT = roundTo(Math.max(0, actionEvs[optimalAction] - heroEv), 4);
   const evLossPctBi = roundTo((evLossT / Math.max(hand.buyinUsd, 0.01)) * 100, 2);
 
-  const edgePenalty = mdfCompressionPp * 0.55 + (stackBb <= 12 ? 14 : stackBb <= 18 ? 6 : 0) + (spr <= 2.5 ? 4 : 0);
+  const edgePenalty = mdfCompressionPp * 0.55 + edgeShortstackWeight(stackBb) + (spr <= 2.5 ? 4 : 0);
   const rawWeights: Record<CausalAxis, number> = {
     risk_advantage: Math.max(0, Math.abs(effectiveHeroRp) * 0.8 + Math.abs(riskAdvantagePp) * 0.6),
     rio_multiway: hand.activePlayersInPot >= 3 ? Math.max(0, rioLossT * 18) : 0,
@@ -503,17 +635,19 @@ function auditSingleHand(hand: SanitizedHandRecord, cache: Map<string, number[]>
     edge_collapse: roundTo(evLossT * (rawWeights.edge_collapse / totalW), 4),
   };
 
-  let causalExplanation: string;
-  if (evLossT <= 1e-4) {
-    causalExplanation = `${hand.heroAction} alinhado à direção ótima determinística (BF ${bfHero.toFixed(2)}, RP ${effectiveHeroRp.toFixed(1)}%).`;
-  } else {
-    const bountyNote = bountyActive ? `; bounty EV +${bountyEvT.toFixed(2)} T$` : '';
-    const rioNote =
-      hand.activePlayersInPot >= 3
-        ? `; penalidade RIO -${(rioPenaltyEq * 100).toFixed(1)} p.p. (${hand.activePlayersInPot} jogadores)`
-        : '';
-    causalExplanation = `BF ${bfHero.toFixed(2)} (RP Hero ${effectiveHeroRp.toFixed(1)}% vs Vilão ${rpVillain.toFixed(1)}%) torna ${hand.heroAction} -${evLossT.toFixed(2)} T$ (-${evLossPctBi.toFixed(1)}% BI) vs ${optimalAction}; compressão MDF ${mdfCompressionPp.toFixed(1)} p.p.${rioNote}${bountyNote}.`;
-  }
+  const causalExplanation = buildCausalExplanation({
+    hand,
+    bfHero,
+    effectiveHeroRp,
+    rpVillain,
+    optimalAction,
+    evLossT,
+    evLossPctBi,
+    mdfCompressionPp,
+    rioPenaltyEq,
+    bountyEvT,
+    bountyActive,
+  });
 
   const effectiveSeal: IcmRegimeSeal =
     reduced.mode === 'cluster_exact_n10' && hand.regimeSeal === 'EXACT_ICM_STATE'

@@ -111,7 +111,10 @@ _UNWRAP_KEYS: tuple[str, ...] = ("choice", "score", "noul", "value", "answer", "
 _NOUL_TRUE = frozenset({"true", "1", "yes", "sim"})
 _NOUL_FALSE = frozenset({"false", "0", "no", "nao", "n\u00e3o"})
 _SCORE_PREFIX_RE = re.compile(r"^(\d+)\s*(?:[:.\-)]|$)")
-_FENCE_RE = re.compile(r"^\s*```(?:json)?\s*\n?(.*?)\n?\s*```\s*$", re.IGNORECASE | re.DOTALL)
+# Conteudo de fence JSON nao contem backtick: classe negada possessiva elimina o
+# backtracking do antigo `(.*?)\n?[ \t]*` (S8786). `.strip()` no consumidor absorve o
+# whitespace que passa a ficar dentro do grupo.
+_FENCE_RE = re.compile(r"^\s*+```(?:json)?([^`]*+)```[ \t]*$", re.IGNORECASE | re.DOTALL)
 _SYSTEM_PROMPT = (
     "Voce e um classificador de decisoes tipadas. Responda APENAS um objeto JSON plano "
     "mapeando cada chave de pergunta para um unico valor escalar puro (boolean, string ou int). "
@@ -205,6 +208,21 @@ def _coerce_noul(got: Any) -> bool | None:
     return None
 
 
+def _score_from_prefix(text: str) -> int | None:
+    match = _SCORE_PREFIX_RE.match(text)
+    return int(match.group(1)) if match else None
+
+
+def _score_from_criteria(text: str, criteria: Any) -> int | None:
+    if not isinstance(criteria, list):
+        return None
+    low = text.lower()
+    for idx, item in enumerate(criteria):
+        if str(item).strip().lower() == low:
+            return idx
+    return None
+
+
 def _coerce_score(got: Any, criteria: Any = None) -> int | None:
     if got is None or isinstance(got, bool):
         return None
@@ -212,18 +230,32 @@ def _coerce_score(got: Any, criteria: Any = None) -> int | None:
         return got
     if isinstance(got, float) and got.is_integer():
         return int(got)
-    if isinstance(got, str):
-        text = got.strip()
-        if not text:
-            return None
-        match = _SCORE_PREFIX_RE.match(text)
-        if match:
-            return int(match.group(1))
-        if isinstance(criteria, list):
-            low = text.lower()
-            for idx, item in enumerate(criteria):
-                if str(item).strip().lower() == low:
-                    return idx
+    if not isinstance(got, str):
+        return None
+    text = got.strip()
+    if not text:
+        return None
+    prefix_score = _score_from_prefix(text)
+    if prefix_score is not None:
+        return prefix_score
+    return _score_from_criteria(text, criteria)
+
+
+def _choice_from_criteria(text: str, criteria: dict[str, Any]) -> str | None:
+    if text in criteria:
+        return text
+    low = text.lower()
+    ci_matches = [k for k in criteria if k.lower() == low]
+    if len(ci_matches) == 1:
+        return ci_matches[0]
+    if ":" in text:
+        prefix = text.split(":", 1)[0].strip()
+        if prefix in criteria:
+            return prefix
+        prefix_low = prefix.lower()
+        prefix_matches = [k for k in criteria if k.lower() == prefix_low]
+        if len(prefix_matches) == 1:
+            return prefix_matches[0]
     return None
 
 
@@ -234,20 +266,9 @@ def _coerce_choice(got: Any, criteria: Any = None) -> str | None:
     if not text:
         return None
     if isinstance(criteria, dict):
-        if text in criteria:
-            return text
-        low = text.lower()
-        ci_matches = [str(k) for k in criteria if str(k).lower() == low]
-        if len(ci_matches) == 1:
-            return ci_matches[0]
-        if ":" in text:
-            prefix = text.split(":", 1)[0].strip()
-            if prefix in criteria:
-                return prefix
-            prefix_low = prefix.lower()
-            prefix_matches = [str(k) for k in criteria if str(k).lower() == prefix_low]
-            if len(prefix_matches) == 1:
-                return prefix_matches[0]
+        matched = _choice_from_criteria(text, criteria)
+        if matched is not None:
+            return matched
     return text
 
 
@@ -269,6 +290,27 @@ def _expected_match(qtype: str, expected: Any, got: Any, spec: dict[str, Any] | 
     return val is not None and val == expected
 
 
+def _canary_misses_for_error(row_id: str, expected: dict[str, Any], exc: Exception) -> list[str]:
+    return [f"{row_id}:{qid} esperado={exp!r} erro={exc}" for qid, exp in expected.items()]
+
+
+def _evaluate_canary_row(
+    row_id: str, questions: dict[str, Any], expected: dict[str, Any], answers: dict[str, Any]
+) -> tuple[int, int, list[str]]:
+    total = hits = 0
+    misses: list[str] = []
+    for qid, exp in expected.items():
+        qspec = questions[qid]
+        qtype = qspec["type"]
+        total += 1
+        got = answers.get(qid)
+        if _expected_match(qtype, exp, got, spec=qspec):
+            hits += 1
+        else:
+            misses.append(f"{row_id}:{qid} esperado={exp!r} obtido={got!r}")
+    return total, hits, misses
+
+
 def run_canary(args: argparse.Namespace) -> int:
     rows = [json.loads(line) for line in Path(args.data).read_text(encoding="utf-8").splitlines() if line.strip()]
     total = hits = errors = 0
@@ -283,21 +325,14 @@ def run_canary(args: argparse.Namespace) -> int:
         except Exception as exc:  # noqa: BLE001 - canario reporta falha de endpoint por linha
             errors += 1
             print(f"[ERRO] {row_id}: {exc}")
-            for qid, exp in expected.items():
-                total += 1
-                misses.append(f"{row_id}:{qid} esperado={exp!r} erro={exc}")
+            misses.extend(_canary_misses_for_error(row_id, expected, exc))
+            total += len(expected)
             continue
         latencies.append(out["latency_ms"])
-        answers = out["answers"]
-        for qid, exp in expected.items():
-            qspec = questions[qid]
-            qtype = qspec["type"]
-            total += 1
-            got = answers.get(qid)
-            if _expected_match(qtype, exp, got, spec=qspec):
-                hits += 1
-            else:
-                misses.append(f"{row_id}:{qid} esperado={exp!r} obtido={got!r}")
+        row_total, row_hits, row_misses = _evaluate_canary_row(row_id, questions, expected, out["answers"])
+        total += row_total
+        hits += row_hits
+        misses.extend(row_misses)
     agreement = hits / total if total else 0.0
     avg_ms = sum(latencies) / len(latencies) if latencies else 0.0
     print(f"canario: {hits}/{total} concordancias ({agreement:.1%}), erros={errors}, latencia media {avg_ms:.0f} ms")

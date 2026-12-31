@@ -301,6 +301,42 @@ def _run_lower_cusum(
     return max_s, s_t, alarm_idx
 
 
+def _insufficient_sample_report(
+    raw_rois: np.ndarray,
+    cfg: DriftDetectionConfig,
+    n_total: int,
+    expected_roi: float | None,
+    dd_bi: float,
+    watch_h: float,
+    power: PowerAssessment,
+) -> BankrollDriftReport:
+    min_required = (
+        cfg.min_sample_size
+        if expected_roi is not None
+        else max(cfg.min_sample_size, cfg.baseline_window + cfg.min_monitor_size)
+    )
+    obs_roi = float(np.mean(raw_rois)) if n_total > 0 else 0.0
+    base_roi = expected_roi if expected_roi is not None else obs_roi
+    return BankrollDriftReport(
+        status="INSUFFICIENT_SAMPLE",
+        n_total=n_total,
+        n_baseline=min(n_total, cfg.baseline_window),
+        n_monitored=0,
+        mode="known_expected_roi" if expected_roi is not None else "baseline_window_winsorized",
+        baseline_roi_pct=round(base_roi * 100.0, 2),
+        observed_roi_pct=round(obs_roi * 100.0, 2),
+        roi_delta_pp=round((obs_roi - base_roi) * 100.0, 2),
+        max_drawdown_bi=round(dd_bi, 2),
+        max_cusum_stat=0.0,
+        final_cusum_stat=0.0,
+        cusum_threshold_h=round(cfg.cusum_threshold_h, 4),
+        watch_threshold_h=round(watch_h, 4),
+        alarm_index=None,
+        power=power,
+        note=f"Fail-closed estatistico: N={n_total} < {min_required} insuficiente para afirmar drift de ROI.",
+    )
+
+
 def detect_bankroll_drift(
     records: Sequence[TournamentResultRecord],
     *,
@@ -330,26 +366,7 @@ def detect_bankroll_drift(
         else max(cfg.min_sample_size, cfg.baseline_window + cfg.min_monitor_size)
     )
     if n_total < min_required:
-        obs_roi = float(np.mean(raw_rois)) if n_total > 0 else 0.0
-        base_roi = expected_roi if expected_roi is not None else obs_roi
-        return BankrollDriftReport(
-            status="INSUFFICIENT_SAMPLE",
-            n_total=n_total,
-            n_baseline=min(n_total, cfg.baseline_window),
-            n_monitored=0,
-            mode="known_expected_roi" if expected_roi is not None else "baseline_window_winsorized",
-            baseline_roi_pct=round(base_roi * 100.0, 2),
-            observed_roi_pct=round(obs_roi * 100.0, 2),
-            roi_delta_pp=round((obs_roi - base_roi) * 100.0, 2),
-            max_drawdown_bi=round(dd_bi, 2),
-            max_cusum_stat=0.0,
-            final_cusum_stat=0.0,
-            cusum_threshold_h=round(cfg.cusum_threshold_h, 4),
-            watch_threshold_h=round(watch_h, 4),
-            alarm_index=None,
-            power=power,
-            note=f"Fail-closed estatistico: N={n_total} < {min_required} insuficiente para afirmar drift de ROI.",
-        )
+        return _insufficient_sample_report(raw_rois, cfg, n_total, expected_roi, dd_bi, watch_h, power)
 
     if expected_roi is not None:
         # Modo unbiased com ROI teorico conhecido: sem winsorizacao assimetrica.
@@ -497,6 +514,71 @@ def assert_commercial_timesfm_model(model_key: str) -> str:
     return canonical
 
 
+def _resolve_commercial_engine(
+    engine: TimesFMEngine | None,
+    canonical_key: str,
+    use_pretrained_weights: bool,
+) -> TimesFMEngine:
+    if engine is not None:
+        if engine.mode != ExecutionMode.COMMERCIAL_PRODUCTION:
+            raise TimesFMGovernanceError(
+                f"VIOLACAO DE LICENCA (bankroll_drift): engine fornecido em modo '{engine.mode.value}'."
+            )
+        assert_commercial_timesfm_model(engine.preferred_model_key)
+        return engine
+    active_engine = TimesFMEngine(
+        mode=ExecutionMode.COMMERCIAL_PRODUCTION,
+        preferred_model_key=canonical_key,
+    )
+    if use_pretrained_weights:
+        active_engine.load_pretrained_weights(local_files_only=True)
+    return active_engine
+
+
+def _forecast_causal_blocked(
+    active_engine: TimesFMEngine,
+    arr: np.ndarray,
+    horizon: int,
+) -> CommercialForecastBundle:
+    # Agregacao causal em blocos alinhados ao ultimo ponto observado t0, garantindo
+    # horizon_blocks <= 128 nativo do TimesFM 2.5 sem interpolacao inventada.
+    block_size = max(2, math.ceil(horizon / _MAX_DIRECT_HORIZON))
+    if horizon == 250:
+        block_size = 5
+    horizon_blocks = math.ceil(horizon / block_size)
+    n_blocks = arr.size // block_size
+    if n_blocks >= 4:
+        # Alinha o fim do ultimo bloco ao ultimo ponto observado (arr[-1]).
+        tail_idx = np.arange(arr.size - 1, -1, -block_size)[::-1]
+        block_series = arr[tail_idx]
+    else:
+        block_series = arr
+    res_b = active_engine.forecast_univariate(
+        series=block_series.tolist(),
+        horizon=horizon_blocks,
+        target_name="Bankroll_Cumulative_BI_Blocked",
+    )
+    # Reamostra linearmente os pontos de bloco para retornar exatamente `horizon` passos.
+    xp = np.arange(1, horizon_blocks + 1, dtype=np.float64) * block_size
+    x_eval = np.arange(1, horizon + 1, dtype=np.float64)
+    mean_i = np.interp(x_eval, xp, np.asarray(res_b.mean_prediction, dtype=np.float64))
+    q10_i = np.interp(x_eval, xp, np.asarray(res_b.quantile_10, dtype=np.float64))
+    q90_i = np.interp(x_eval, xp, np.asarray(res_b.quantile_90, dtype=np.float64))
+    return CommercialForecastBundle(
+        horizon_requested=horizon,
+        horizon_mode=f"causal_block_{block_size}",
+        block_size=block_size,
+        mean_prediction=[float(v) for v in mean_i],
+        quantile_10=[float(v) for v in q10_i],
+        quantile_90=[float(v) for v in q90_i],
+        model_used=res_b.model_used,
+        intended_model=res_b.intended_model,
+        inference_backend=BACKEND_PESOS if res_b.weights_loaded else BACKEND_ANALITICO,
+        weights_loaded=res_b.weights_loaded,
+        license_tier=res_b.license_tier,
+    )
+
+
 def forecast_bankroll_commercial(
     cumulative_bi_series: Sequence[float],
     horizon: int,
@@ -509,21 +591,7 @@ def forecast_bankroll_commercial(
     if horizon < 1:
         raise ValueError("horizon deve ser >= 1.")
     canonical_key = assert_commercial_timesfm_model(preferred_model_key)
-
-    if engine is not None:
-        if engine.mode != ExecutionMode.COMMERCIAL_PRODUCTION:
-            raise TimesFMGovernanceError(
-                f"VIOLACAO DE LICENCA (bankroll_drift): engine fornecido em modo '{engine.mode.value}'."
-            )
-        assert_commercial_timesfm_model(engine.preferred_model_key)
-        active_engine = engine
-    else:
-        active_engine = TimesFMEngine(
-            mode=ExecutionMode.COMMERCIAL_PRODUCTION,
-            preferred_model_key=canonical_key,
-        )
-        if use_pretrained_weights:
-            active_engine.load_pretrained_weights(local_files_only=True)
+    active_engine = _resolve_commercial_engine(engine, canonical_key, use_pretrained_weights)
 
     arr = np.asarray(cumulative_bi_series, dtype=np.float64)
     if arr.size < 4:
@@ -538,45 +606,7 @@ def forecast_bankroll_commercial(
         block_size = 1
         horizon_mode = "direct_step"
     else:
-        # Agregacao causal em blocos alinhados ao ultimo ponto observado t0, garantindo
-        # horizon_blocks <= 128 nativo do TimesFM 2.5 sem interpolacao inventada.
-        block_size = max(2, math.ceil(horizon / _MAX_DIRECT_HORIZON))
-        if horizon == 250:
-            block_size = 5
-        horizon_blocks = math.ceil(horizon / block_size)
-        n_blocks = arr.size // block_size
-        if n_blocks >= 4:
-            # Alinha o fim do ultimo bloco ao ultimo ponto observado (arr[-1]).
-            tail_idx = np.arange(arr.size - 1, -1, -block_size)[::-1]
-            block_series = arr[tail_idx]
-        else:
-            block_series = arr
-        res_b = active_engine.forecast_univariate(
-            series=block_series.tolist(),
-            horizon=horizon_blocks,
-            target_name="Bankroll_Cumulative_BI_Blocked",
-        )
-        # Reamostra linearmente os pontos de bloco para retornar exatamente `horizon` passos.
-        xp = np.arange(1, horizon_blocks + 1, dtype=np.float64) * block_size
-        x_eval = np.arange(1, horizon + 1, dtype=np.float64)
-        mean_i = np.interp(x_eval, xp, np.asarray(res_b.mean_prediction, dtype=np.float64))
-        q10_i = np.interp(x_eval, xp, np.asarray(res_b.quantile_10, dtype=np.float64))
-        q90_i = np.interp(x_eval, xp, np.asarray(res_b.quantile_90, dtype=np.float64))
-        horizon_mode = f"causal_block_{block_size}"
-        backend = BACKEND_PESOS if res_b.weights_loaded else BACKEND_ANALITICO
-        return CommercialForecastBundle(
-            horizon_requested=horizon,
-            horizon_mode=horizon_mode,
-            block_size=block_size,
-            mean_prediction=[float(v) for v in mean_i],
-            quantile_10=[float(v) for v in q10_i],
-            quantile_90=[float(v) for v in q90_i],
-            model_used=res_b.model_used,
-            intended_model=res_b.intended_model,
-            inference_backend=backend,
-            weights_loaded=res_b.weights_loaded,
-            license_tier=res_b.license_tier,
-        )
+        return _forecast_causal_blocked(active_engine, arr, horizon)
 
     backend = BACKEND_PESOS if res.weights_loaded else BACKEND_ANALITICO
     return CommercialForecastBundle(

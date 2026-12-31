@@ -35,16 +35,21 @@ def test_validate_train_args_bounds() -> None:
     vfl._validate_train_args(_make_args())
     vfl._validate_train_args(_make_args(label_smoothing=0.0, weight_decay=0.0, patience=0, epochs=1))
 
+    args_ls_neg = _make_args(label_smoothing=-0.01)
     with pytest.raises(ValueError, match="label_smoothing"):
-        vfl._validate_train_args(_make_args(label_smoothing=-0.01))
+        vfl._validate_train_args(args_ls_neg)
+    args_ls_pos = _make_args(label_smoothing=1.0)
     with pytest.raises(ValueError, match="label_smoothing"):
-        vfl._validate_train_args(_make_args(label_smoothing=1.0))
+        vfl._validate_train_args(args_ls_pos)
+    args_wd = _make_args(weight_decay=-0.1)
     with pytest.raises(ValueError, match="weight_decay"):
-        vfl._validate_train_args(_make_args(weight_decay=-0.1))
+        vfl._validate_train_args(args_wd)
+    args_pat = _make_args(patience=-1)
     with pytest.raises(ValueError, match="patience"):
-        vfl._validate_train_args(_make_args(patience=-1))
+        vfl._validate_train_args(args_pat)
+    args_ep = _make_args(epochs=0)
     with pytest.raises(ValueError, match="epochs"):
-        vfl._validate_train_args(_make_args(epochs=0))
+        vfl._validate_train_args(args_ep)
 
 
 def test_is_better_checkpoint_gate_floor_and_nll() -> None:

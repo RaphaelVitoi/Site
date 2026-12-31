@@ -57,6 +57,7 @@ uv pip install --python .venv\Scripts\python.exe --no-deps "git+https://github.c
 ## Suporte a agentes no Windows
 
 ### `codex` (OpenAI Codex CLI)
+
 - O shim npm `codex.cmd` funciona em `--version`, mas `dream_rsi/agents/codex.py`
   passa o prompt multi-linha inteiro como argumento de CLI (`-o <path> <prompt>`).
 - `run_pilot.py` resolve automaticamente o binario nativo `codex.exe` em
@@ -77,6 +78,7 @@ uv pip install --python .venv\Scripts\python.exe --no-deps "git+https://github.c
   `codex -p cli-focused` (`~/.codex/cli-focused.config.toml`) em uso interativo.
 
 ### `agy` (Antigravity CLI — adaptador fino sem fork)
+
 - `labs/dream_rsi/agy_agent.py` implementa `AgyAgent` aderente ao protocolo
   `dream_rsi.agents.base.Agent` usando o binario oficial `agy.exe` (`1.6.4`) em
   **conta unica** (`agy login`).

@@ -26,6 +26,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import hashlib
 import json
 import os
@@ -318,6 +319,58 @@ def _evaluate_valid_nll(engine: Any, va: Any, batch: int, device: str, j: int) -
     return total_nll / total_seen, total_hits / total_seen, gate_sum / total_seen
 
 
+@dataclass
+class _EpochContext:
+    """Insumos invariantes entre epocas do loop de treino (evita 14 parametros soltos)."""
+
+    engine: Any
+    tr: Any
+    neg: Any
+    args: argparse.Namespace
+    device: str
+    j: int
+    qt_pos: Any
+    trainable: list[Any]
+    label_smoothing: float
+    n: int
+
+
+def _train_one_epoch(
+    ctx: _EpochContext,
+    opt: Any,
+    sched: Any,
+    steps: int,
+    step: int,
+) -> tuple[float, int, int, int]:
+    """Uma epoca de treino sobre batches embaralhados -> (run_loss, hits, seen, step)."""
+    engine, tr, neg, args = ctx.engine, ctx.tr, ctx.neg, ctx.args
+    device, j, qt_pos = ctx.device, ctx.j, ctx.qt_pos
+    trainable, label_smoothing, n = ctx.trainable, ctx.label_smoothing, ctx.n
+    perm = torch.randperm(n)
+    negperm = torch.randperm(max(len(neg[3]), 1))
+    run, hits, seen = 0.0, 0, 0
+    for s in range(0, n - args.batch + 1, args.batch):
+        b = perm[s : s + args.batch]
+        feats, opts, mask, y = (tr[0][b].to(device), tr[1][b].to(device), tr[2][b].to(device), tr[3][b].to(device))
+        _, logits = up.engine_logits(engine, feats, opts, mask, qt_pos[: len(b)])
+        loss = F.cross_entropy(logits, y, label_smoothing=label_smoothing)
+        if len(neg[3]) > 1:
+            off = (s // args.batch * args.gate_batch) % max(len(neg[3]) - args.gate_batch, 1)
+            nb = negperm[off : off + args.gate_batch]
+            loss = loss + _gate_loss(engine, feats, opts, mask, qt_pos[: len(b)], neg, nb, j, device, args)
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(trainable, 1.0)
+        opt.step()
+        if step < steps:
+            sched.step()
+        step += 1
+        run += float(loss.detach()) * len(b)
+        hits += int((logits.argmax(-1) == y).sum())
+        seen += len(b)
+    return run, hits, seen, step
+
+
 def _train_epochs(
     engine: Any,
     tr: Any,
@@ -349,28 +402,8 @@ def _train_epochs(
 
     for ep in range(args.epochs):
         epochs_run = ep + 1
-        perm = torch.randperm(n)
-        negperm = torch.randperm(max(len(neg[3]), 1))
-        run, hits, seen = 0.0, 0, 0
-        for s in range(0, n - args.batch + 1, args.batch):
-            b = perm[s : s + args.batch]
-            feats, opts, mask, y = (tr[0][b].to(device), tr[1][b].to(device), tr[2][b].to(device), tr[3][b].to(device))
-            _, logits = up.engine_logits(engine, feats, opts, mask, qt_pos[: len(b)])
-            loss = F.cross_entropy(logits, y, label_smoothing=label_smoothing)
-            if len(neg[3]) > 1:
-                off = (s // args.batch * args.gate_batch) % max(len(neg[3]) - args.gate_batch, 1)
-                nb = negperm[off : off + args.gate_batch]
-                loss = loss + _gate_loss(engine, feats, opts, mask, qt_pos[: len(b)], neg, nb, j, device, args)
-            opt.zero_grad(set_to_none=True)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(trainable, 1.0)
-            opt.step()
-            if step < steps:
-                sched.step()
-            step += 1
-            run += float(loss.detach()) * len(b)
-            hits += int((logits.argmax(-1) == y).sum())
-            seen += len(b)
+        ctx = _EpochContext(engine, tr, neg, args, device, j, qt_pos, trainable, label_smoothing, n)
+        run, hits, seen, step = _train_one_epoch(ctx, opt, sched, steps, step)
 
         if va is None:
             up.log(f"epoch {epochs_run}: loss {run / seen:.4f} train acc {hits / seen:.4f}")

@@ -260,9 +260,10 @@ def _motivo_pre_despacho(
     if not eh_pin_gratis(pin):
         return MOTIVO_PIN_PAGO, f"pin {pin!r} nao e free/flat-fee; sonda paga proibida"
     if agente not in cache:
+        # provedor fora do ar e vermelho, nao crash
         try:
             cache[agente] = set(resolver(agente))
-        except Exception as exc:  # noqa: BLE001 -- provedor fora do ar e vermelho, nao crash
+        except Exception as exc:  # noqa: BLE001
             cache[agente] = None
             return MOTIVO_PROVEDOR_INDISPONIVEL, f"{type(exc).__name__}: {exc}"
     modelos = cache[agente]
@@ -308,6 +309,37 @@ def registrar_selo(
     return selo
 
 
+def _despachar_bot(
+    bot: str,
+    agente: str,
+    pin: str | None,
+    enviar: TransporteEnvio,
+    janela_ack_h: float,
+    instante: datetime,
+) -> tuple[ResultadoCanario, Mapping[str, object] | None]:
+    """Envia a sonda fire-and-forget; erro de envio vira vermelho nomeado."""
+    request_id = _novo_request_id()
+    token = f"{TOKEN_PREFIXO}{request_id}"
+    # erro de envio vira vermelho nomeado
+    try:
+        enviar(bot, token)
+    except Exception as exc:  # noqa: BLE001
+        return (
+            ResultadoCanario(
+                bot, agente, pin, STATUS_VERMELHO, MOTIVO_ERRO_DESPACHO, request_id, f"{type(exc).__name__}: {exc}"
+            ),
+            None,
+        )
+    prazo = instante.timestamp() + float(janela_ack_h) * 3600.0
+    resultado = ResultadoCanario(bot, agente, pin, STATUS_PENDENTE, MOTIVO_AGUARDANDO_ACK, request_id)
+    extras: Mapping[str, object] = {
+        "token": token,
+        "janela_ack_h": float(janela_ack_h),
+        "prazo_ack_ts": datetime.fromtimestamp(prazo, UTC).isoformat(timespec="seconds"),
+    }
+    return resultado, extras
+
+
 def executar(
     bots: Iterable[str] = FROTA,
     *,
@@ -344,22 +376,7 @@ def executar(
         elif not despachar:
             resultado = ResultadoCanario(bot, agente, pin, STATUS_PRONTA, MOTIVO_DRY_RUN)
         else:
-            request_id = _novo_request_id()
-            token = f"{TOKEN_PREFIXO}{request_id}"
-            try:
-                enviar(bot, token)
-            except Exception as exc:  # noqa: BLE001 -- erro de envio vira vermelho nomeado
-                resultado = ResultadoCanario(
-                    bot, agente, pin, STATUS_VERMELHO, MOTIVO_ERRO_DESPACHO, request_id, f"{type(exc).__name__}: {exc}"
-                )
-            else:
-                prazo = instante.timestamp() + float(janela_ack_h) * 3600.0
-                resultado = ResultadoCanario(bot, agente, pin, STATUS_PENDENTE, MOTIVO_AGUARDANDO_ACK, request_id)
-                extras = {
-                    "token": token,
-                    "janela_ack_h": float(janela_ack_h),
-                    "prazo_ack_ts": datetime.fromtimestamp(prazo, UTC).isoformat(timespec="seconds"),
-                }
+            resultado, extras = _despachar_bot(bot, agente, pin, enviar, janela_ack_h, instante)
         resultados.append(resultado)
         if despachar and gravar and resultado.request_id:
             registrar_selo(resultado, caminho_stamps, agora=instante, campos_extras=extras)
@@ -401,6 +418,54 @@ def _coletor_com_cache_inbox() -> TransporteColeta:
     return _coletar
 
 
+def _normalizar_textos(textos_brutos: str | Iterable[str] | None) -> str:
+    if isinstance(textos_brutos, Iterable) and not isinstance(textos_brutos, str):
+        return "\n".join(textos_brutos)
+    return textos_brutos or ""
+
+
+def _resolver_pendente(
+    selo: dict[str, object],
+    coletar: TransporteColeta,
+    janela_ack_h: float,
+    instante: datetime,
+) -> tuple[ResultadoCanario, bool]:
+    """Resolve um selo pendente -> (resultado, resolvido).
+
+    Token literal nos textos coletados -> verde. Sem token e prazo vencido ->
+    vermelho/sem_ack. Sem token dentro do prazo -> pendente (resolvido=False,
+    detalhe no resultado, nada e anexado ao ledger).
+    """
+    request_id = str(selo.get("request_id") or "")
+    bot = str(selo.get("bot") or "")
+    agente = str(selo.get("agente") or AGENTE_DO_BOT.get(bot, "opencode"))
+    pin = selo.get("pin")
+    pin_str = pin if isinstance(pin, str) else None
+    token = f"{TOKEN_PREFIXO}{request_id}"
+    prazo = _prazo_do_pendente(selo, janela_ack_h)
+    dentro_do_prazo = prazo is None or instante.timestamp() <= prazo
+    detalhe_erro = ""
+    # falha de leitura nao derruba a coleta
+    try:
+        textos_brutos = coletar(bot, request_id)
+    except Exception as exc:  # noqa: BLE001
+        textos = ""
+        detalhe_erro = f"{type(exc).__name__}: {exc}"
+    else:
+        textos = _normalizar_textos(textos_brutos)
+    if token in textos:
+        return ResultadoCanario(bot, agente, pin_str, STATUS_VERDE, MOTIVO_ACK_RECEBIDO, request_id), True
+    if dentro_do_prazo:
+        return (
+            ResultadoCanario(bot, agente, pin_str, STATUS_PENDENTE, MOTIVO_AGUARDANDO_ACK, request_id, detalhe_erro),
+            False,
+        )
+    return (
+        ResultadoCanario(bot, agente, pin_str, STATUS_VERMELHO, MOTIVO_SEM_ACK, request_id, detalhe_erro),
+        True,
+    )
+
+
 def fase_coletar(
     *,
     caminho_stamps: Path = orca_rl.DEFAULT_DISPATCH_STAMPS,
@@ -434,38 +499,9 @@ def fase_coletar(
         request_id = str(selo.get("request_id") or "")
         if not request_id or request_id in resolvidos:
             continue
-        bot = str(selo.get("bot") or "")
-        agente = str(selo.get("agente") or AGENTE_DO_BOT.get(bot, "opencode"))
-        pin = selo.get("pin")
-        pin_str = pin if isinstance(pin, str) else None
-        token = f"{TOKEN_PREFIXO}{request_id}"
-        prazo = _prazo_do_pendente(selo, janela_ack_h)
-        dentro_do_prazo = prazo is None or instante.timestamp() <= prazo
-        detalhe_erro = ""
-        try:
-            textos_brutos = coletar(bot, request_id)
-        except Exception as exc:  # noqa: BLE001 -- falha de leitura nao derruba a coleta
-            textos = ""
-            detalhe_erro = f"{type(exc).__name__}: {exc}"
-        else:
-            textos = (
-                "\n".join(textos_brutos)
-                if isinstance(textos_brutos, Iterable) and not isinstance(textos_brutos, str)
-                else str(textos_brutos or "")
-            )
-        if token in textos:
-            resultado = ResultadoCanario(bot, agente, pin_str, STATUS_VERDE, MOTIVO_ACK_RECEBIDO, request_id)
-        elif dentro_do_prazo:
-            resultados.append(
-                ResultadoCanario(bot, agente, pin_str, STATUS_PENDENTE, MOTIVO_AGUARDANDO_ACK, request_id, detalhe_erro)
-            )
-            continue
-        else:
-            resultado = ResultadoCanario(
-                bot, agente, pin_str, STATUS_VERMELHO, MOTIVO_SEM_ACK, request_id, detalhe_erro
-            )
+        resultado, resolvido = _resolver_pendente(selo, coletar, janela_ack_h, instante)
         resultados.append(resultado)
-        if gravar:
+        if resolvido and gravar:
             registrar_selo(resultado, caminho_stamps, agora=instante)
     return resultados
 

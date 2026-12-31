@@ -60,12 +60,9 @@ const AXIS_QUESTIONS: Readonly<Record<CausalAxis, string>> = {
 export function evaluateSocraticSpotClient(
   spot: AuditLeakSpot,
   studentAction: HeroAction,
-  studentRationale = '',
+  _studentRationale = '',
   override?: SocraticInvariantOverride,
 ): SocraticEvaluationResult {
-  const _rationaleTrimmed = studentRationale.trim();
-  void _rationaleTrimmed;
-
   const icmEqs = override?.tableIcmEquities ?? spot.table_icm_equities;
   const prizePool = override?.totalPrizePool ?? spot.total_prize_pool;
   const evLoss = override?.evLossTDollars ?? spot.ev_loss_t_dollars;

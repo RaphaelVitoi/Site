@@ -123,28 +123,53 @@ const SAFE_LABEL_RE = /^(?:Hero|Villain_\d+)$/;
 const ANY_HAND_START_RE = /^(?:PokerStars (?:Hand|Game) #|Poker Hand #|GGPoker Hand #)/;
 const HAND_SPLIT_RE = /(?=^(?:PokerStars (?:Hand|Game) #|Poker Hand #|GGPoker Hand #))/m;
 const PS_HEADER_RE =
-  /^PokerStars (?:Hand|Game) #(\d+):\s*Tournament #(\d+),\s*([^,\s]+(?:\+[^,\s]+)*)\s*(?:USD\s+|EUR\s+|GBP\s+)?([^\n]*)/m;
+  /^PokerStars (?:Hand|Game) #(\d+):\s*Tournament #(\d+),\s*([^,+\s]+(?:\+[^,+\s]+)*)\s*(?:USD|EUR|GBP)\s+([^\n]*)/m;
 const GG_HEADER_RE = /^(?:Poker Hand|GGPoker Hand) #([\w-]+):\s*Tournament #([\w-]+),\s*([^\n]*)/m;
-const BLINDS_RE = /\((?:[$€£]?)([\d,]+(?:\.\d+)?)\/(?:[$€£]?)([\d,]+(?:\.\d+)?)\)/;
+const BLINDS_RE = /\([$€£]?([\d,]+(?:\.\d+)?)\/[$€£]?([\d,]+(?:\.\d+)?)\)/;
 const TABLE_RE = /^Table ['"]([^'"]+)['"]\s+(\d+)-max(?:\s+Seat #(\d+) is the button)?/m;
+// Nome sem espaco/tab nas pontas + separador [ \t]+ explicito: fronteira deterministica
+// (S8786) sem estreitar a classe -- nicks hostis contem "(" e ")" (Reg Pro (BR)).
 const SEAT_RE =
-  /^Seat (\d+):\s*(.+?)\s+\((?:[$€£]?)([\d,]+(?:\.\d+)?)(?:\s+in chips)?(?:,\s*(?:[$€£]?)([\d,]+(?:\.\d+)?)\s*bounty)?\)/gm;
-const DEALT_TO_RE = /^Dealt to (.+?)\s+\[([2-9TJQKAshdc ]{4,6})\][ \t]*$/m;
-const SB_RE = /:\s*posts small blind (?:[$€£]?)([\d,]+(?:\.\d+)?)/;
-const BB_RE = /:\s*posts big blind (?:[$€£]?)([\d,]+(?:\.\d+)?)/;
-const TOTAL_POT_RE = /^Total pot (?:[$€£]?)([\d,]+(?:\.\d+)?)/m;
+  /^Seat (\d+):\s*([^ \t](?:.*?[^ \t])?)[ \t]+\([$€£]?([\d,]+(?:\.\d+)?)(?:\s+in chips)?(?:,\s*[$€£]?([\d,]+(?:\.\d+)?)\s*bounty)?\)/gm;
+// Nome termina em nao-espaco: nicks hostis contem "[" ("[TAG]User_Secret_999") e as
+// cartas "[As Td]" tem espaco interno; fronteira deterministica evita backtracking (S8786).
+const DEALT_TO_RE = /^Dealt to ([^ \t]|.+?[^ \t])[ \t]+\[([2-9TJQKAshdc ]{4,6})\][ \t]*$/m;
+const SB_RE = /:\s*posts small blind [$€£]?([\d,]+(?:\.\d+)?)/;
+const BB_RE = /:\s*posts big blind [$€£]?([\d,]+(?:\.\d+)?)/;
+const TOTAL_POT_RE = /^Total pot [$€£]?([\d,]+(?:\.\d+)?)/m;
 const PKO_TAG_RE = /\b(?:bounty|pko|knockout)\b/i;
 const MYSTERY_BOUNTY_RE = /(?:^|[^a-z0-9])mystery(?:[\s_-]+bounty)?(?=$|[^a-z0-9])/i;
 const BB_ANTE_HEADER_RE = /\b(?:bb[\s_-]*ante|big[\s_-]+blind[\s_-]+ante)\b/i;
 const BB_ANTE_POST_RE = /:\s*posts\s+(?:the\s+)?(?:big\s+blind|bb)\s+ante\b/i;
 const NLHE_GAME_RE = /\b(?:hold'?em\s+no\s+limit|no\s+limit\s+(?:texas\s+)?hold'?em)\b/i;
-const OUTLIER_HEADER_RE =
-  /(?:(?<![a-z0-9])6\+(?![a-z0-9])|\b(?:zoom\s+tournament|match\s+round|shootout|spin\s*&\s*go|spin\s+and\s+go|jackpot|hyper[\s-]*lottery|all[\s-]*in\s+or\s+fold|aof|battle\s+royale|flip\s*&\s*go|flip\s+and\s+go|short\s*deck|omaha|plo\d*|pot\s+limit|fixed\s+limit|stud|razz|draw|horse|8[\s-]*game|mixed|badugi|courchevel|showtime|tempest|fusion|swap\s+hold'?em|split\s+hold'?em)\b)/i;
-const HRC_NON_NLHE_RE =
-  /(?:(?<![a-z0-9])6\+(?![a-z0-9])|\b(?:omaha|plo\d*|short[\s_-]*deck|cash|ring|spin(?:_?and_?go)?|shootout|zoom|aof|all[\s_-]*in[\s_-]*or[\s_-]*fold|stud|razz|draw|horse|mixed|fixed[\s_-]*limit|pot[\s_-]*limit|limit[\s_-]*hold|match[\s_-]*round)\b)/i;
-const HRC_BB_ANTE_RE = /\b(?:bb|bb[\s_-]*ante|big[\s_-]*blind(?:[\s_-]*ante)?|bigblind)\b/i;
-const DEALT_ANY_CARDS_RE = /^Dealt to .+\[([^\]]+)\][ \t]*$/m;
-const ANTE_ALL_RE = /:\s*posts (?:the )?ante (?:[$€£]?)([\d,]+(?:\.\d+)?)/g;
+// Alternacao original de OUTLIER_HEADER_RE particionada em regexes de baixa complexidade
+// (S5843: 112 -> <=20 por padrao); mesma semantica: 6+ com lookaround ou palavras com \b.
+const OUTLIER_HEADER_RES: readonly RegExp[] = [
+  /(?<![a-z0-9])6\+(?![a-z0-9])/i,
+  /\b(?:zoom\s+tournament|match\s+round|shootout)\b/i,
+  /\b(?:spin\s*&\s*go|spin\s+and\s+go|jackpot)\b/i,
+  /\b(?:hyper[\s-]*lottery|all[\s-]*in\s+or\s+fold|aof)\b/i,
+  /\b(?:battle\s+royale|flip\s*&\s*go|flip\s+and\s+go)\b/i,
+  /\b(?:short\s*deck|omaha|plo\d*)\b/i,
+  /\b(?:pot\s+limit|fixed\s+limit|stud)\b/i,
+  /\b(?:razz|draw|horse)\b/i,
+  /\b(?:8[\s-]*game|mixed|badugi)\b/i,
+  /\b(?:courchevel|showtime|tempest)\b/i,
+  /\b(?:fusion|swap\s+hold'?em|split\s+hold'?em)\b/i,
+];
+const HRC_NON_NLHE_RES: readonly RegExp[] = [
+  /(?<![a-z0-9])6\+(?![a-z0-9])/i,
+  /\b(?:omaha|plo\d*|short[\s_-]*deck)\b/i,
+  /\b(?:cash|ring|spin(?:_?and_?go)?)\b/i,
+  /\b(?:shootout|zoom|aof)\b/i,
+  /\b(?:all[\s_-]*in[\s_-]*or[\s_-]*fold|stud)\b/i,
+  /\b(?:razz|draw|horse)\b/i,
+  /\b(?:mixed|fixed[\s_-]*limit|match[\s_-]*round)\b/i,
+  /\b(?:pot[\s_-]*limit|limit[\s_-]*hold)\b/i,
+];
+const HRC_BB_ANTE_RE = /\b(?:bb|bb[\s_-]*ante|big[\s_-]*blind(?:[\s_-]*ante)?)\b/i;
+const DEALT_ANY_CARDS_RE = /^Dealt to (?:[^ \t]|.+?[^ \t])[ \t]+\[([^\]]+)\][ \t]*$/m;
+const ANTE_ALL_RE = /:\s*posts (?:the )?ante [$€£]?([\d,]+(?:\.\d+)?)/g;
 
 const SCOPE_REASON_LABELS: Readonly<Record<string, string>> = {
   unsupported_mystery_bounty: 'Mystery Bounty',
@@ -173,7 +198,7 @@ function classifyTextScopeViolation(block: string, summaryHeader: string | null)
   if (!PS_HEADER_RE.test(firstLine) && !GG_HEADER_RE.test(firstLine)) {
     return 'unsupported_non_nlhe_mtt';
   }
-  if (OUTLIER_HEADER_RE.test(firstLine) || !NLHE_GAME_RE.test(firstLine)) {
+  if (OUTLIER_HEADER_RES.some((re) => re.test(firstLine)) || !NLHE_GAME_RE.test(firstLine)) {
     return 'unsupported_non_nlhe_mtt';
   }
   return null;
@@ -220,7 +245,7 @@ function classifyHrcScopeViolation(obj: Record<string, unknown>): string | null 
     return 'unsupported_bb_ante';
   }
 
-  if (metaStrings.some((v) => HRC_NON_NLHE_RE.test(v))) {
+  if (metaStrings.some((v) => HRC_NON_NLHE_RES.some((re) => re.test(v)))) {
     return 'unsupported_non_nlhe_mtt';
   }
 
@@ -233,10 +258,11 @@ function classifyHrcScopeViolation(obj: Record<string, unknown>): string | null 
 
   return null;
 }
-const SUMMARY_HEADER_RE = /^(?:PokerStars|GGPoker)?\s*Tournament #([\w-]+)[^\n]*/m;
-const SUMMARY_POOL_RE = /^Total Prize Pool:\s*(?:[$€£]?)([\d,]+(?:\.\d+)?)/m;
+const SUMMARY_HEADER_RE = /^(?:PokerStars|GGPoker)?[ \t]*Tournament #([\w-]+)[^\n]*/m;
+const SUMMARY_POOL_RE = /^Total Prize Pool:\s*[$€£]?([\d,]+(?:\.\d+)?)/m;
 const SUMMARY_CHIPS_RE = /^Total Chips:\s*([\d,]+(?:\.\d+)?)/m;
-const SUMMARY_PAID_RE = /^[ \t]*(\d+):\s*[^,\r\n]+,\s*[$€£]([\d,]+(?:\.\d+)?)(?:\s+(?:USD|EUR|GBP))?(?:\s+\([\d.]+%\))?$/gm;
+const SUMMARY_PAID_RE =
+  /^[ \t]*(\d+):[ \t]*[^,\r\n \t][^,\r\n]*,[ \t]*[$€£]([\d,]+(?:\.\d+)?)(?:\s+[A-Z]{3})?(?:\s+\([\d.]+%\))?$/gm;
 const VALID_POSITIONS = new Set(['BTN', 'SB', 'BB', 'UTG', 'MP', 'HJ', 'CO']);
 const VALID_ACTIONS = new Set<HeroAction>(['FOLD', 'CALL', 'RAISE_SHOVE']);
 const VALID_STREETS = new Set<StreetName>(['preflop', 'flop', 'turn', 'river']);
@@ -325,22 +351,22 @@ function utf8Bytes(input: string): Uint8Array {
   }
   const out: number[] = [];
   for (let i = 0; i < input.length; i++) {
-    let code = input.charCodeAt(i);
+    const code = input.codePointAt(i) ?? 0;
     if (code < 0x80) {
       out.push(code);
     } else if (code < 0x800) {
       out.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
-    } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < input.length) {
-      const next = input.charCodeAt(++i);
-      code = 0x10000 + (((code - 0xd800) << 10) | (next - 0xdc00));
+    } else if (code < 0x10000) {
+      out.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+    } else {
+      // par de surrogates consumido inteiro: avanca a segunda unidade UTF-16.
       out.push(
         0xf0 | (code >> 18),
         0x80 | ((code >> 12) & 0x3f),
         0x80 | ((code >> 6) & 0x3f),
         0x80 | (code & 0x3f),
       );
-    } else {
-      out.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+      i++;
     }
   }
   return new Uint8Array(out);
@@ -423,7 +449,7 @@ export function sha256HexSync(input: string): string {
 
 function validateRawText(rawText: string): string {
   const withoutBom = rawText.replace(/^\uFEFF/, '');
-  if (!withoutBom || !withoutBom.trim()) throw new Error(UNSUPPORTED_MSG);
+  if (!withoutBom?.trim()) throw new Error(UNSUPPORTED_MSG);
   const byteLen = utf8Bytes(rawText).byteLength;
   if (byteLen > MAX_AUDITOR_FILE_BYTES) throw new Error(PAYLOAD_LIMIT_MSG);
   return withoutBom.replaceAll('\r\n', '\n');
@@ -492,10 +518,37 @@ function buildNameMap(
   return { nameMap, seatLabels, redactedCount };
 }
 
+function isChatLine(line: string): boolean {
+  // Equivalente linear de `^[^\r\n:]+said,\s*"[^\r\n]*"[ \t]*$` (S8786): existe "said,"
+  // precedido de prefixo nao-vazio sem ":", seguido de aspas abertas e de aspas fechando a linha.
+  const trimmed = line.replace(/[ \t]+$/, '');
+  if (!trimmed.endsWith('"')) return false;
+  const colonIdx = line.indexOf(':');
+  let searchFrom = 0;
+  for (;;) {
+    const p = line.indexOf('said,', searchFrom);
+    if (p === -1) return false;
+    searchFrom = p + 1;
+    if (p === 0 || (colonIdx !== -1 && colonIdx < p)) continue;
+    const tail = line.slice(p + 5);
+    const strippedTail = tail.replace(/^\s+/, '');
+    if (!strippedTail.startsWith('"')) continue;
+    const openingIdx = p + 5 + (tail.length - strippedTail.length);
+    if (openingIdx < trimmed.length - 1) return true;
+  }
+}
+
+function redactChatLines(block: string): string {
+  if (!block.includes('said,')) return block;
+  return block
+    .split('\n')
+    .map((ln) => (isChatLine(ln) ? '[chat redacted]' : ln))
+    .join('\n');
+}
+
 function sanitizeBlockNames(block: string, nameMap: Map<string, string>): string {
-  let sanitized = block
-    .replace(/^[^\r\n:]+said,\s*".*"[ \t]*$/gm, '[chat redacted]')
-    .replace(/^([ \t]*\d+:\s*)([^,\r\n]+)(,.*)$/gm, '$1Redacted$3')
+  let sanitized = redactChatLines(block)
+    .replace(/^([ \t]*\d+:[ \t]*)([^,\r\n \t][^,\r\n]*)(,.*)$/gm, '$1Redacted$3')
     .replace(/(Hand #|Game #)[\w-]+/g, '$1REDACTED')
     .replace(/(Tournament #)[\w-]+/g, '$1REDACTED');
   const sortedNames = [...nameMap.keys()].sort((a, b) => b.length - a.length);
@@ -508,6 +561,95 @@ function sanitizeBlockNames(block: string, nameMap: Map<string, string>): string
   return sanitized;
 }
 
+interface TextRegimeResult {
+  regimeSeal: IcmRegimeSeal;
+  exclusionReason: string | null;
+  structureId: string | null;
+  payouts: number[];
+  buyinUsd: number;
+}
+
+function trySummaryCompleteRegime(
+  summary: TournamentSummary | null,
+  tourneyId: string | null,
+  totalStack: number,
+  nAlive: number,
+  buyinUsd: number,
+): TextRegimeResult | null {
+  if (
+    summary === null ||
+    summary.fullPrizes.length === 0 ||
+    summary.declaredTotalChips === null ||
+    !(summary.tournamentId === null || tourneyId === null || summary.tournamentId === tourneyId)
+  ) {
+    return null;
+  }
+  const tol = Math.max(1, 0.005 * summary.declaredTotalChips);
+  if (Math.abs(totalStack - summary.declaredTotalChips) <= tol && nAlive >= 2) {
+    return {
+      regimeSeal: 'EXACT_ICM_STATE',
+      exclusionReason: null,
+      structureId: 'summary-complete',
+      payouts: summary.fullPrizes.slice(0, nAlive),
+      buyinUsd,
+    };
+  }
+  return null;
+}
+
+function tryInlineCompleteField(
+  preCardsText: string,
+  totalStack: number,
+  nAlive: number,
+  buyinUsd: number,
+): TextRegimeResult | null {
+  const inlineChips = /Total Chips:\s*([\d,]+(?:\.\d+)?)/i.exec(preCardsText);
+  const inlinePayouts = /Payouts:\s*\[([^\]]+)\]/i.exec(preCardsText);
+  if (!inlineChips?.[1] || !inlinePayouts?.[1] || nAlive < 2) return null;
+  const declared = parseAmount(inlineChips[1]);
+  const parsedPayouts = inlinePayouts[1]
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => parseAmount(s));
+  const tol = Math.max(1, 0.005 * declared);
+  if (parsedPayouts.length > 0 && Math.abs(totalStack - declared) <= tol) {
+    return {
+      regimeSeal: 'EXACT_ICM_STATE',
+      exclusionReason: null,
+      structureId: 'inline-complete-field',
+      payouts: parsedPayouts.slice(0, nAlive),
+      buyinUsd,
+    };
+  }
+  return null;
+}
+
+function tryCanonicalStructure(
+  sourceFormat: SourceFormat,
+  buyinToken: string,
+  tableMax: number,
+  totalStack: number,
+  nAlive: number,
+  buyinUsd: number,
+): TextRegimeResult | null {
+  if (sourceFormat !== 'pokerstars' || !buyinToken) return null;
+  const st = CANONICAL_STRUCTURES.find((item) => item.buyin === buyinToken && item.tableMax === tableMax);
+  if (!st) return null;
+  const expectedTotal = st.field * st.startingStack;
+  const tol = Math.max(1, 0.001 * expectedTotal);
+  if (Math.abs(totalStack - expectedTotal) <= tol && nAlive >= 2) {
+    return {
+      regimeSeal: 'EXACT_ICM_STATE',
+      exclusionReason: null,
+      structureId: st.id,
+      payouts: st.payoutFractions.slice(0, nAlive).map((f) => f * st.referencePrizePool),
+      buyinUsd,
+    };
+  }
+  return null;
+}
+
 function resolveTextRegime(
   sourceFormat: SourceFormat,
   buyinToken: string,
@@ -516,72 +658,17 @@ function resolveTextRegime(
   tourneyId: string | null,
   summary: TournamentSummary | null,
   preCardsText: string,
-): {
-  regimeSeal: IcmRegimeSeal;
-  exclusionReason: string | null;
-  structureId: string | null;
-  payouts: number[];
-  buyinUsd: number;
-} {
+): TextRegimeResult {
   const totalStack = stacks.reduce((a, b) => a + b, 0);
   const nAlive = stacks.length;
   const buyinUsd = parseBuyinUsd(buyinToken);
 
-  if (
-    summary !== null &&
-    summary.fullPrizes.length > 0 &&
-    summary.declaredTotalChips !== null &&
-    (summary.tournamentId === null || tourneyId === null || summary.tournamentId === tourneyId)
-  ) {
-    const tol = Math.max(1, 0.005 * summary.declaredTotalChips);
-    if (Math.abs(totalStack - summary.declaredTotalChips) <= tol && nAlive >= 2) {
-      return {
-        regimeSeal: 'EXACT_ICM_STATE',
-        exclusionReason: null,
-        structureId: 'summary-complete',
-        payouts: summary.fullPrizes.slice(0, nAlive),
-        buyinUsd,
-      };
-    }
-  }
-
-  const inlineChips = /Total Chips:\s*([\d,]+(?:\.\d+)?)/i.exec(preCardsText);
-  const inlinePayouts = /Payouts:\s*\[([^\]]+)\]/i.exec(preCardsText);
-  if (inlineChips?.[1] && inlinePayouts?.[1] && nAlive >= 2) {
-    const declared = parseAmount(inlineChips[1]);
-    const parsedPayouts = inlinePayouts[1]
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((s) => parseAmount(s));
-    const tol = Math.max(1, 0.005 * declared);
-    if (parsedPayouts.length > 0 && Math.abs(totalStack - declared) <= tol) {
-      return {
-        regimeSeal: 'EXACT_ICM_STATE',
-        exclusionReason: null,
-        structureId: 'inline-complete-field',
-        payouts: parsedPayouts.slice(0, nAlive),
-        buyinUsd,
-      };
-    }
-  }
-
-  if (sourceFormat === 'pokerstars' && buyinToken) {
-    const st = CANONICAL_STRUCTURES.find((item) => item.buyin === buyinToken && item.tableMax === tableMax);
-    if (st) {
-      const expectedTotal = st.field * st.startingStack;
-      const tol = Math.max(1, 0.001 * expectedTotal);
-      if (Math.abs(totalStack - expectedTotal) <= tol && nAlive >= 2) {
-        return {
-          regimeSeal: 'EXACT_ICM_STATE',
-          exclusionReason: null,
-          structureId: st.id,
-          payouts: st.payoutFractions.slice(0, nAlive).map((f) => f * st.referencePrizePool),
-          buyinUsd,
-        };
-      }
-    }
-  }
+  const summaryResult = trySummaryCompleteRegime(summary, tourneyId, totalStack, nAlive, buyinUsd);
+  if (summaryResult !== null) return summaryResult;
+  const inlineResult = tryInlineCompleteField(preCardsText, totalStack, nAlive, buyinUsd);
+  if (inlineResult !== null) return inlineResult;
+  const canonicalResult = tryCanonicalStructure(sourceFormat, buyinToken, tableMax, totalStack, nAlive, buyinUsd);
+  if (canonicalResult !== null) return canonicalResult;
 
   return {
     regimeSeal: 'PARTIAL_FIELD_ESTIMATE',
@@ -616,6 +703,51 @@ function extractStreetAndBoard(postHole: string): { street: StreetName; board: s
   return { street, board };
 }
 
+function resolveRaiseAmount(act: string, bb: number): number {
+  const toM = /to\s+([\d,]+(?:\.\d+)?)/.exec(act);
+  if (toM?.[1]) return parseAmount(toM[1]);
+  const amtM = /([\d,]+(?:\.\d+)?)/.exec(act);
+  if (amtM?.[1]) return parseAmount(amtM[1]);
+  return bb * 2;
+}
+
+interface HeroActionState {
+  heroAction: HeroAction;
+  heroInvested: number;
+  currentBet: number;
+  potEstimate: number;
+  activeActors: Set<string>;
+  foldedActors: Set<string>;
+}
+
+function applyActionLine(state: HeroActionState, actor: string, isHero: boolean, act: string, bb: number): void {
+  if (act.startsWith('folds')) {
+    state.foldedActors.add(actor);
+    if (isHero) state.heroAction = 'FOLD';
+  } else if (act.startsWith('calls')) {
+    state.activeActors.add(actor);
+    const amtM = /([\d,]+(?:\.\d+)?)/.exec(act);
+    const amt = amtM?.[1] ? parseAmount(amtM[1]) : bb;
+    state.potEstimate += amt;
+    if (isHero) {
+      state.heroAction = 'CALL';
+      state.heroInvested += amt;
+    }
+  } else if (act.startsWith('raises') || act.startsWith('bets')) {
+    state.activeActors.add(actor);
+    const amt = resolveRaiseAmount(act, bb);
+    state.potEstimate += Math.max(0, amt - state.currentBet) + state.currentBet * 0.25;
+    state.currentBet = Math.max(state.currentBet, amt);
+    if (isHero) {
+      state.heroAction = 'RAISE_SHOVE';
+      state.heroInvested = Math.max(state.heroInvested, amt);
+    }
+  } else if (act.startsWith('checks')) {
+    state.activeActors.add(actor);
+    if (isHero && state.heroAction === 'FOLD') state.heroAction = 'CALL';
+  }
+}
+
 function extractHeroAction(
   postHole: string,
   heroRawName: string,
@@ -632,12 +764,14 @@ function extractHeroAction(
   activePlayersInPot: number;
 } {
   const body = postHole.split('*** SUMMARY ***', 1)[0] ?? '';
-  let heroAction: HeroAction = 'FOLD';
-  let heroInvested = ante;
-  let currentBet = bb;
-  let potEstimate = sb + bb + ante * stacks.length;
-  const activeActors = new Set<string>();
-  const foldedActors = new Set<string>();
+  const state: HeroActionState = {
+    heroAction: 'FOLD',
+    heroInvested: ante,
+    currentBet: bb,
+    potEstimate: sb + bb + ante * stacks.length,
+    activeActors: new Set<string>(),
+    foldedActors: new Set<string>(),
+  };
 
   for (const rawLine of body.split('\n')) {
     const ln = rawLine.trim();
@@ -646,61 +780,53 @@ function extractHeroAction(
     if (sep < 0) continue;
     const actor = ln.slice(0, sep).trim();
     const act = ln.slice(sep + 1).trim().toLowerCase();
-    const isHero = actor === heroRawName;
-
-    if (act.startsWith('folds')) {
-      foldedActors.add(actor);
-      if (isHero) heroAction = 'FOLD';
-    } else if (act.startsWith('calls')) {
-      activeActors.add(actor);
-      const amtM = /([\d,]+(?:\.\d+)?)/.exec(act);
-      const amt = amtM?.[1] ? parseAmount(amtM[1]) : bb;
-      potEstimate += amt;
-      if (isHero) {
-        heroAction = 'CALL';
-        heroInvested += amt;
-      }
-    } else if (act.startsWith('raises') || act.startsWith('bets')) {
-      activeActors.add(actor);
-      const toM = /to\s+([\d,]+(?:\.\d+)?)/.exec(act);
-      const amtM = /([\d,]+(?:\.\d+)?)/.exec(act);
-      const amt = toM?.[1] ? parseAmount(toM[1]) : amtM?.[1] ? parseAmount(amtM[1]) : bb * 2;
-      potEstimate += Math.max(0, amt - currentBet) + currentBet * 0.25;
-      currentBet = Math.max(currentBet, amt);
-      if (isHero) {
-        heroAction = 'RAISE_SHOVE';
-        heroInvested = Math.max(heroInvested, amt);
-      }
-    } else if (act.startsWith('checks')) {
-      activeActors.add(actor);
-      if (isHero && heroAction === 'FOLD') heroAction = 'CALL';
-    }
+    applyActionLine(state, actor, actor === heroRawName, act, bb);
   }
 
   const potM = TOTAL_POT_RE.exec(postHole);
   if (potM?.[1]) {
     const parsedPot = parseAmount(potM[1]);
-    if (parsedPot > 0) potEstimate = parsedPot;
+    if (parsedPot > 0) state.potEstimate = parsedPot;
   }
 
   const heroStack = stacks[heroIdx] ?? bb * 10;
-  const betToCall = Math.min(heroStack, Math.max(bb * 0.5, currentBet - Math.min(heroInvested, currentBet * 0.5)));
-  const nonFolded = Math.max(2, stacks.length - foldedActors.size);
-  const activeInPot = Math.max(2, Math.min(stacks.length, activeActors.size >= 2 ? activeActors.size : Math.min(nonFolded, 3)));
+  const betToCall = Math.min(heroStack, Math.max(bb * 0.5, state.currentBet - Math.min(state.heroInvested, state.currentBet * 0.5)));
+  const nonFolded = Math.max(2, stacks.length - state.foldedActors.size);
+  const activeInPot = Math.max(2, Math.min(stacks.length, state.activeActors.size >= 2 ? state.activeActors.size : Math.min(nonFolded, 3)));
   return {
-    heroAction,
-    potChips: Math.max(bb, potEstimate),
+    heroAction: state.heroAction,
+    potChips: Math.max(bb, state.potEstimate),
     betToCallChips: Math.max(bb * 0.5, betToCall),
-    heroInvestedChips: Math.min(heroStack, heroInvested),
+    heroInvestedChips: Math.min(heroStack, state.heroInvested),
     activePlayersInPot: activeInPot,
   };
 }
 
-function parseSingleTextHand(
-  block: string,
-  handIndex: number,
-  summary: TournamentSummary | null,
-): { record: SanitizedHandRecord; sanitizedBlock: string; redactedCount: number; violation: null } | { violation: string } {
+function resolveTextBlinds(headerRest: string, preCards: string): { sb: number; bb: number } {
+  const blindsM = BLINDS_RE.exec(headerRest);
+  if (blindsM?.[1] && blindsM?.[2]) {
+    return { sb: parseAmount(blindsM[1]), bb: parseAmount(blindsM[2]) };
+  }
+  const sbM = SB_RE.exec(preCards);
+  const bbM = BB_RE.exec(preCards);
+  return {
+    sb: sbM?.[1] ? parseAmount(sbM[1]) : 0.5,
+    bb: bbM?.[1] ? parseAmount(bbM[1]) : 1,
+  };
+}
+
+interface TextHandContext {
+  sourceFormat: SourceFormat;
+  headerRest: string;
+  buyinToken: string;
+  tourneyId: string | null;
+  preCards: string;
+  postHole: string;
+  tableM: RegExpExecArray;
+  seatMatches: RegExpMatchArray[];
+}
+
+function prepareTextHand(block: string, summary: TournamentSummary | null): TextHandContext | { violation: string } {
   const scopeViolation = classifyTextScopeViolation(block, summary?.summaryHeader ?? null);
   if (scopeViolation !== null) return { violation: scopeViolation };
 
@@ -726,11 +852,26 @@ function parseSingleTextHand(
   const tableM = TABLE_RE.exec(preCards);
   const seatMatches = [...preCards.matchAll(SEAT_RE)];
   if (!tableM || seatMatches.length < 2) return { violation: 'unsupported_non_nlhe_mtt' };
+  return { sourceFormat, headerRest, buyinToken, tourneyId, preCards, postHole, tableM, seatMatches };
+}
 
-  const dealtM = postHole ? DEALT_TO_RE.exec(postHole) : null;
-  const heroRawName = dealtM?.[1]?.trim() ?? null;
-  const heroCards = normalizeCards(dealtM?.[2]);
+interface CollectedSeats {
+  nameMap: Map<string, string>;
+  seatLabels: string[];
+  stacks: number[];
+  seatNums: number[];
+  bounties: number[];
+  isPko: boolean;
+  redactedCount: number;
+  aliveIdx: number[];
+}
 
+function collectTextSeats(
+  seatMatches: RegExpMatchArray[],
+  heroRawName: string | null,
+  headerRest: string,
+  buyinToken: string,
+): CollectedSeats | null {
   const { nameMap, seatLabels: rawLabels, redactedCount } = buildNameMap(seatMatches, heroRawName);
   const stacksAll = seatMatches.map((m) => parseAmount(m[3] ?? '0'));
   const seatNumsAll = seatMatches.map((m) => Number(m[1]));
@@ -741,32 +882,60 @@ function parseSingleTextHand(
   for (let i = 0; i < stacksAll.length; i++) {
     if ((stacksAll[i] ?? 0) > 0) aliveIdx.push(i);
   }
-  if (aliveIdx.length < 2) return { violation: 'unsupported_non_nlhe_mtt' };
+  if (aliveIdx.length < 2) return null;
 
-  const stacks = aliveIdx.map((i) => stacksAll[i] ?? 0);
-  const seatNums = aliveIdx.map((i) => seatNumsAll[i] ?? 1);
-  const seatLabels = aliveIdx.map((i) => rawLabels[i] ?? 'Villain_1');
-  const bounties = aliveIdx.map((i) => bountiesAll[i] ?? 0);
+  return {
+    nameMap,
+    seatLabels: aliveIdx.map((i) => rawLabels[i] ?? 'Villain_1'),
+    stacks: aliveIdx.map((i) => stacksAll[i] ?? 0),
+    seatNums: aliveIdx.map((i) => seatNumsAll[i] ?? 1),
+    bounties: aliveIdx.map((i) => bountiesAll[i] ?? 0),
+    isPko,
+    redactedCount,
+    aliveIdx,
+  };
+}
 
-  const tableMax = Number(tableM[2] ?? stacks.length);
+function resolveButtonHeroPositions(
+  stacks: number[],
+  seatNums: number[],
+  seatLabels: string[],
+  tableM: RegExpExecArray,
+): { buttonIdx: number; heroIdx: number; primaryVillainIdx: number } {
   const btnSeat = tableM[3] ? Number(tableM[3]) : (seatNums[0] ?? 1);
-  const foundBtn = seatNums.indexOf(btnSeat);
-  const buttonIdx = foundBtn >= 0 ? foundBtn : 0;
-  const foundHero = seatLabels.indexOf('Hero');
-  const heroIdx = foundHero >= 0 ? foundHero : 0;
-
+  const buttonIdx = Math.max(0, seatNums.indexOf(btnSeat));
+  const heroIdx = Math.max(0, seatLabels.indexOf('Hero'));
   let primaryVillainIdx = heroIdx === 0 ? 1 : 0;
   for (let i = 0; i < stacks.length; i++) {
     if (i === heroIdx) continue;
     if ((stacks[i] ?? 0) > (stacks[primaryVillainIdx] ?? -1)) primaryVillainIdx = i;
   }
+  return { buttonIdx, heroIdx, primaryVillainIdx };
+}
 
-  const blindsM = BLINDS_RE.exec(headerRest);
-  const sbM = SB_RE.exec(preCards);
-  const bbM = BB_RE.exec(preCards);
+function parseSingleTextHand(
+  block: string,
+  handIndex: number,
+  summary: TournamentSummary | null,
+): { record: SanitizedHandRecord; sanitizedBlock: string; redactedCount: number; violation: null } | { violation: string } {
+  const prepared = prepareTextHand(block, summary);
+  if ('violation' in prepared) return prepared;
+  const { sourceFormat, headerRest, buyinToken, tourneyId, preCards, postHole, tableM, seatMatches } = prepared;
+
+  const dealtM = postHole ? DEALT_TO_RE.exec(postHole) : null;
+  const heroRawName = dealtM?.[1]?.trim() ?? null;
+  const heroCards = normalizeCards(dealtM?.[2]);
+
+  const seats = collectTextSeats(seatMatches, heroRawName, headerRest, buyinToken);
+  if (seats === null) return { violation: 'unsupported_non_nlhe_mtt' };
+  const { nameMap, seatLabels, stacks, seatNums, bounties, isPko, redactedCount, aliveIdx } = seats;
+
+  const tableMax = Number(tableM[2] ?? stacks.length);
+  const { buttonIdx, heroIdx, primaryVillainIdx } = resolveButtonHeroPositions(stacks, seatNums, seatLabels, tableM);
+
   const anteMatches = [...preCards.matchAll(ANTE_ALL_RE)];
-  const sb = blindsM?.[1] ? parseAmount(blindsM[1]) : sbM?.[1] ? parseAmount(sbM[1]) : 0.5;
-  let bb = blindsM?.[2] ? parseAmount(blindsM[2]) : bbM?.[1] ? parseAmount(bbM[1]) : 1;
+  const { sb, bb: resolvedBb } = resolveTextBlinds(headerRest, preCards);
+  let bb = resolvedBb;
   if (bb <= 0) bb = 1;
   const ante = anteMatches[0]?.[1] ? parseAmount(anteMatches[0][1]) : 0;
   if (anteMatches.length === 1 && stacks.length >= 3 && ante >= 0.5 * bb) {
@@ -831,6 +1000,100 @@ function parseHrcPrizes(raw: unknown): number[] {
   return [];
 }
 
+function hrcStringField(obj: Record<string, unknown>, key: string, fallback: string): string {
+  const v = obj[key];
+  return typeof v === 'string' ? v : fallback;
+}
+
+function resolveHrcAction(obj: Record<string, unknown>): HeroAction {
+  const rawAction = hrcStringField(obj, 'hero_action', 'CALL').toUpperCase() as HeroAction;
+  return VALID_ACTIONS.has(rawAction) ? rawAction : 'CALL';
+}
+
+function resolveHrcEquity(obj: Record<string, unknown>): number | null {
+  const rawEq = obj['hero_equity'];
+  return typeof rawEq === 'number' && Number.isFinite(rawEq) ? Math.max(0.01, Math.min(0.99, rawEq)) : null;
+}
+
+function resolveHrcBuyinUsd(obj: Record<string, unknown>, payouts: number[], nPlayers: number): number {
+  const buyinRaw = obj['buyin_usd'];
+  if (typeof buyinRaw === 'number' && Number.isFinite(buyinRaw)) return Math.max(0.5, buyinRaw);
+  const poolSum = payouts.reduce((a, b) => a + b, 0);
+  if (poolSum > 0) return Math.max(1, Number((poolSum / Math.max(nPlayers, 1)).toFixed(2)));
+  return 10;
+}
+
+interface HrcRegimeResult {
+  regimeSeal: IcmRegimeSeal;
+  exclusionReason: string | null;
+  payouts: number[];
+}
+
+function resolveHrcRegime(
+  payouts: number[],
+  totalChips: number,
+  declaredChips: number | null,
+  nPlayers: number,
+): HrcRegimeResult {
+  if (payouts.length === 0) {
+    return { regimeSeal: 'PARTIAL_FIELD_ESTIMATE', exclusionReason: 'missing_payout_structure', payouts: [] };
+  }
+  if (declaredChips !== null && Math.abs(totalChips - declaredChips) > Math.max(1, 0.01 * declaredChips)) {
+    return { regimeSeal: 'PARTIAL_FIELD_ESTIMATE', exclusionReason: 'incomplete_field_chip_mismatch', payouts: [] };
+  }
+  const regimeSeal: IcmRegimeSeal = nPlayers <= 10 ? 'EXACT_ICM_STATE' : 'EXACT_FIELD_CLUSTER_N10';
+  return { regimeSeal, exclusionReason: null, payouts };
+}
+
+function hrcBounties(rawBounties: unknown, nPlayers: number): number[] {
+  if (Array.isArray(rawBounties) && rawBounties.length === nPlayers) {
+    return rawBounties.map((b) => Math.max(0, Number(b) || 0));
+  }
+  return new Array<number>(nPlayers).fill(0);
+}
+
+function hrcCardsAndBoard(obj: Record<string, unknown>): { heroCards: string | null; board: string } {
+  return {
+    heroCards: typeof obj['hero_cards'] === 'string' ? normalizeCards(obj['hero_cards']) : null,
+    board: typeof obj['board'] === 'string' ? (normalizeCards(obj['board']) ?? '') : '',
+  };
+}
+
+function hrcStreet(obj: Record<string, unknown>): StreetName {
+  const raw = hrcStringField(obj, 'street', 'preflop').toLowerCase() as StreetName;
+  return VALID_STREETS.has(raw) ? raw : 'preflop';
+}
+
+function hrcExactPayouts(payouts: number[], regimeSeal: IcmRegimeSeal, limit: number): number[] {
+  return regimeSeal === 'EXACT_ICM_STATE' || regimeSeal === 'EXACT_FIELD_CLUSTER_N10' ? payouts.slice(0, limit) : [];
+}
+
+function hrcStructureId(regimeSeal: IcmRegimeSeal, kind: 'hrc-native' | 'hrc-explicit'): string | null {
+  return regimeSeal === 'EXACT_ICM_STATE' || regimeSeal === 'EXACT_FIELD_CLUSTER_N10' ? kind : null;
+}
+
+function hrcInvestedChips(obj: Record<string, unknown>, ante: number): number {
+  return Math.max(0, Number(obj['hero_invested'] ?? ante) || 0);
+}
+
+function hrcRedactedFlag(obj: Record<string, unknown>): number {
+  return obj['player_names'] || obj['account_id'] ? 1 : 0;
+}
+
+function reconcileHrcScale(rawTable: number[], rawOther: number[], declaredChips: number | null): number {
+  if (declaredChips === null || rawTable.length === 0) return 1;
+  const sumTable = rawTable.reduce((a, b) => a + b, 0);
+  const sumOther = rawOther.reduce((a, b) => a + b, 0);
+  return Math.abs(sumTable / 100 + sumOther - declaredChips) < Math.abs(sumTable + sumOther - declaredChips) ? 100 : 1;
+}
+
+function hrcNativeBlinds(rawBlinds: number[], scale: number): { sb: number; bb: number; ante: number } {
+  const bb = rawBlinds[0] && rawBlinds[0] > 0 ? rawBlinds[0] / scale : 1;
+  const sb = rawBlinds[1] && rawBlinds[1] >= 0 ? rawBlinds[1] / scale : bb * 0.5;
+  const ante = rawBlinds[2] && rawBlinds[2] >= 0 ? rawBlinds[2] / scale : 0;
+  return { sb, bb, ante };
+}
+
 function parseHrcNativeSpot(obj: Record<string, unknown>, handIndex: number): { record: SanitizedHandRecord; redactedCount: number } {
   const handdata = (obj['handdata'] ?? {}) as Record<string, unknown>;
   const eqmodel = (obj['eqmodel'] ?? {}) as Record<string, unknown>;
@@ -840,71 +1103,36 @@ function parseHrcNativeSpot(obj: Record<string, unknown>, handIndex: number): { 
   const structure = (eqmodel['structure'] ?? {}) as Record<string, unknown>;
   const declaredChips = typeof structure['chips'] === 'number' && Number.isFinite(structure['chips']) ? structure['chips'] : null;
 
-  let scale = 1;
-  if (declaredChips !== null && rawTable.length > 0) {
-    const sumTable = rawTable.reduce((a, b) => a + b, 0);
-    const sumOther = rawOther.reduce((a, b) => a + b, 0);
-    if (Math.abs(sumTable / 100 + sumOther - declaredChips) < Math.abs(sumTable + sumOther - declaredChips)) {
-      scale = 100;
-    }
-  }
-
+  const scale = reconcileHrcScale(rawTable, rawOther, declaredChips);
   const tableStacks = rawTable.map((s) => s / scale).filter((s) => Number.isFinite(s) && s > 0);
   const otherStacks = rawOther.filter((s) => Number.isFinite(s) && s > 0);
   const allStacks = [...tableStacks, ...otherStacks];
   if (allStacks.length < 2) throw new Error('Spot HRC inválido: menos de 2 stacks ativos.');
 
-  const bb = rawBlinds[0] && rawBlinds[0] > 0 ? rawBlinds[0] / scale : 1;
-  const sb = rawBlinds[1] && rawBlinds[1] >= 0 ? rawBlinds[1] / scale : bb * 0.5;
-  const ante = rawBlinds[2] && rawBlinds[2] >= 0 ? rawBlinds[2] / scale : 0;
-
-  let payouts = parseHrcPrizes(structure['prizes']);
-  let regimeSeal: IcmRegimeSeal = 'EXACT_ICM_STATE';
-  let exclusionReason: string | null = null;
-  if (payouts.length === 0) {
-    regimeSeal = 'PARTIAL_FIELD_ESTIMATE';
-    exclusionReason = 'missing_payout_structure';
-  } else if (declaredChips !== null) {
-    const sumAll = allStacks.reduce((a, b) => a + b, 0);
-    if (Math.abs(sumAll - declaredChips) > Math.max(1, 0.01 * declaredChips)) {
-      regimeSeal = 'PARTIAL_FIELD_ESTIMATE';
-      exclusionReason = 'incomplete_field_chip_mismatch';
-      payouts = [];
-    }
-  }
-  if (regimeSeal === 'EXACT_ICM_STATE' && allStacks.length > 10) {
-    regimeSeal = 'EXACT_FIELD_CLUSTER_N10';
-  }
+  const { sb, bb, ante } = hrcNativeBlinds(rawBlinds, scale);
+  const regime = resolveHrcRegime(
+    parseHrcPrizes(structure['prizes']),
+    allStacks.reduce((a, b) => a + b, 0),
+    declaredChips,
+    allStacks.length,
+  );
 
   const tableCount = tableStacks.length;
   const seatLabels = allStacks.map((_, i) => (i === 0 ? 'Hero' : `Villain_${i}`));
-  const rawBounties = eqmodel['bounties'] ?? obj['bounties'];
-  const bounties =
-    Array.isArray(rawBounties) && rawBounties.length === allStacks.length
-      ? rawBounties.map((b) => Math.max(0, Number(b) || 0))
-      : allStacks.map(() => 0);
-  const isPko = String(eqmodel['id'] ?? '').toLowerCase() === 'pko' || bounties.some((b) => b > 0);
+  const bounties = hrcBounties(eqmodel['bounties'] ?? obj['bounties'], allStacks.length);
+  const isPko = hrcStringField(eqmodel, 'id', '').toLowerCase() === 'pko' || bounties.some((b) => b > 0);
 
-  const rawAction = String(obj['hero_action'] ?? 'CALL').toUpperCase() as HeroAction;
-  const heroAction: HeroAction = VALID_ACTIONS.has(rawAction) ? rawAction : 'CALL';
-  const rawEq = obj['hero_equity'];
-  const hrcEq = typeof rawEq === 'number' && Number.isFinite(rawEq) ? Math.max(0.01, Math.min(0.99, rawEq)) : null;
-  const buyinRaw = obj['buyin_usd'];
-  const poolSum = payouts.reduce((a, b) => a + b, 0);
-  const buyinUsd =
-    typeof buyinRaw === 'number' && Number.isFinite(buyinRaw)
-      ? Math.max(0.5, buyinRaw)
-      : poolSum > 0
-        ? Math.max(1, Number((poolSum / allStacks.length).toFixed(2)))
-        : 10;
-  const rawStreet = String(obj['street'] ?? 'preflop').toLowerCase() as StreetName;
+  const heroAction: HeroAction = resolveHrcAction(obj);
+  const hrcEq = resolveHrcEquity(obj);
+  const buyinUsd = resolveHrcBuyinUsd(obj, regime.payouts, allStacks.length);
+  const { heroCards, board } = hrcCardsAndBoard(obj);
 
   const record: SanitizedHandRecord = {
     handIndex,
     sourceFormat: 'hrc',
-    regimeSeal,
-    exclusionReason,
-    structureId: regimeSeal === 'EXACT_ICM_STATE' || regimeSeal === 'EXACT_FIELD_CLUSTER_N10' ? 'hrc-native' : null,
+    regimeSeal: regime.regimeSeal,
+    exclusionReason: regime.exclusionReason,
+    structureId: hrcStructureId(regime.regimeSeal, 'hrc-native'),
     buyinUsd,
     isPko,
     smallBlind: sb,
@@ -919,20 +1147,64 @@ function parseHrcNativeSpot(obj: Record<string, unknown>, handIndex: number): { 
     primaryVillainIdx: 1,
     heroPosition: positionForSeat(0, 0, tableCount),
     villainPosition: positionForSeat(1, 0, tableCount),
-    payouts: regimeSeal === 'EXACT_ICM_STATE' || regimeSeal === 'EXACT_FIELD_CLUSTER_N10' ? payouts.slice(0, allStacks.length) : [],
+    payouts: hrcExactPayouts(regime.payouts, regime.regimeSeal, allStacks.length),
     bounties,
-    heroCards: typeof obj['hero_cards'] === 'string' ? normalizeCards(obj['hero_cards']) : null,
-    board: typeof obj['board'] === 'string' ? (normalizeCards(obj['board']) ?? '') : '',
-    street: VALID_STREETS.has(rawStreet) ? rawStreet : 'preflop',
+    heroCards,
+    board,
+    street: hrcStreet(obj),
     activePlayersInPot: Math.max(2, Math.min(tableCount, Number(obj['active_players'] ?? 2) || 2)),
     potChips: Math.max(bb, Number(obj['pot'] ?? sb + bb + ante * tableCount) || bb),
     betToCallChips: Math.max(bb * 0.5, Number(obj['bet_to_call'] ?? Math.min(allStacks[0] ?? bb, bb * 2.5)) || bb),
-    heroInvestedChips: Math.max(0, Number(obj['hero_invested'] ?? ante) || 0),
+    heroInvestedChips: hrcInvestedChips(obj, ante),
     heroAction,
     hrcDeclaredEquity: hrcEq,
   };
-  const redactedCount = obj['player_names'] || obj['account_id'] ? 1 : 0;
-  return { record, redactedCount };
+  return { record, redactedCount: hrcRedactedFlag(obj) };
+}
+
+function hrcSimpleBlinds(obj: Record<string, unknown>): { sb: number; bb: number; ante: number } {
+  const blinds = obj['blinds'];
+  let sb: number;
+  let bb: number;
+  let ante: number;
+  if (Array.isArray(blinds) && blinds.length >= 2) {
+    sb = Number(blinds[0]) || 0.5;
+    bb = Number(blinds[1]) || 1;
+    ante = Number(blinds[2] ?? 0) || 0;
+  } else {
+    sb = Number(obj['sb'] ?? 0.5) || 0.5;
+    bb = Number(obj['bb'] ?? 1) || 1;
+    ante = Number(obj['ante'] ?? 0) || 0;
+  }
+  if (bb <= 0) bb = 1;
+  return { sb, bb, ante };
+}
+
+function hrcSimpleVillainIdx(obj: Record<string, unknown>, heroIdx: number, n: number): number {
+  let villainIdx = Math.trunc(Number(obj['villain_idx'] ?? (heroIdx === 0 ? 1 : 0)) || 0);
+  if (villainIdx === heroIdx || villainIdx < 0 || villainIdx >= n) villainIdx = (heroIdx + 1) % n;
+  return villainIdx;
+}
+
+function hrcCountRedactedKeys(obj: Record<string, unknown>): number {
+  let redactedCount = 0;
+  if (Array.isArray(obj['player_names'])) {
+    redactedCount += obj['player_names'].filter((nm) => typeof nm === 'string' && !SAFE_LABEL_RE.test(nm)).length;
+  }
+  if (Array.isArray(obj['players'])) redactedCount += obj['players'].length;
+  for (const key of ['account_id', 'player_id', 'nick', 'screen_name']) {
+    if (key in obj) redactedCount++;
+  }
+  return redactedCount;
+}
+
+function hrcSeatLabels(n: number, heroIdx: number): string[] {
+  let vCount = 0;
+  return Array.from({ length: n }, (_, i) => (i === heroIdx ? 'Hero' : `Villain_${++vCount}`));
+}
+
+function hrcPosition(posRaw: string, seatIdx: number, buttonIdx: number, n: number): string {
+  return VALID_POSITIONS.has(posRaw) ? posRaw : positionForSeat(seatIdx, buttonIdx, n);
 }
 
 function parseHrcSimpleSpot(obj: Record<string, unknown>, handIndex: number): { record: SanitizedHandRecord; redactedCount: number } {
@@ -944,91 +1216,39 @@ function parseHrcSimpleSpot(obj: Record<string, unknown>, handIndex: number): { 
   if (stacks.some((s) => !Number.isFinite(s) || s <= 0)) {
     throw new Error('Stacks HRC devem ser finitos e positivos.');
   }
-
-  let payouts = parseHrcPrizes(obj['payouts']);
   const declaredChips = typeof obj['total_chips'] === 'number' && Number.isFinite(obj['total_chips']) ? obj['total_chips'] : null;
+  const regime = resolveHrcRegime(
+    parseHrcPrizes(obj['payouts']),
+    stacks.reduce((a, b) => a + b, 0),
+    declaredChips,
+    stacks.length,
+  );
 
-  let regimeSeal: IcmRegimeSeal = 'EXACT_ICM_STATE';
-  let exclusionReason: string | null = null;
-  if (payouts.length === 0) {
-    regimeSeal = 'PARTIAL_FIELD_ESTIMATE';
-    exclusionReason = 'missing_payout_structure';
-  } else if (declaredChips !== null) {
-    const sum = stacks.reduce((a, b) => a + b, 0);
-    if (Math.abs(sum - declaredChips) > Math.max(1, 0.01 * declaredChips)) {
-      regimeSeal = 'PARTIAL_FIELD_ESTIMATE';
-      exclusionReason = 'incomplete_field_chip_mismatch';
-      payouts = [];
-    }
-  }
-  if (regimeSeal === 'EXACT_ICM_STATE' && stacks.length > 10) {
-    regimeSeal = 'EXACT_FIELD_CLUSTER_N10';
-  }
-
-  const blinds = obj['blinds'];
-  let sb = 0.5;
-  let bb = 1;
-  let ante = 0;
-  if (Array.isArray(blinds) && blinds.length >= 2) {
-    sb = Number(blinds[0]) || 0.5;
-    bb = Number(blinds[1]) || 1;
-    ante = Number(blinds[2] ?? 0) || 0;
-  } else {
-    sb = Number(obj['sb'] ?? 0.5) || 0.5;
-    bb = Number(obj['bb'] ?? 1) || 1;
-    ante = Number(obj['ante'] ?? 0) || 0;
-  }
-  if (bb <= 0) bb = 1;
-
+  const { sb, bb, ante } = hrcSimpleBlinds(obj);
   const n = stacks.length;
   const heroIdx = Math.max(0, Math.min(n - 1, Math.trunc(Number(obj['hero_idx'] ?? 0) || 0)));
-  let villainIdx = Math.trunc(Number(obj['villain_idx'] ?? (heroIdx === 0 ? 1 : 0)) || 0);
-  if (villainIdx === heroIdx || villainIdx < 0 || villainIdx >= n) villainIdx = (heroIdx + 1) % n;
+  const villainIdx = hrcSimpleVillainIdx(obj, heroIdx, n);
   const buttonIdx = (((Math.trunc(Number(obj['button_idx'] ?? 0) || 0)) % n) + n) % n;
 
-  let redactedCount = 0;
-  if (Array.isArray(obj['player_names'])) {
-    redactedCount += obj['player_names'].filter((nm) => typeof nm === 'string' && !SAFE_LABEL_RE.test(nm)).length;
-  }
-  if (Array.isArray(obj['players'])) redactedCount += obj['players'].length;
-  for (const key of ['account_id', 'player_id', 'nick', 'screen_name']) {
-    if (key in obj) redactedCount++;
-  }
-
-  let vCount = 0;
-  const seatLabels = stacks.map((_, i) => (i === heroIdx ? 'Hero' : `Villain_${++vCount}`));
-  const rawBounties = obj['bounties'];
-  const bounties =
-    Array.isArray(rawBounties) && rawBounties.length === n
-      ? rawBounties.map((b) => Math.max(0, Number(b) || 0))
-      : stacks.map(() => 0);
+  const redactedCount = hrcCountRedactedKeys(obj);
+  const seatLabels = hrcSeatLabels(n, heroIdx);
+  const bounties = hrcBounties(obj['bounties'], n);
   const isPko = Boolean(obj['is_pko']) || bounties.some((b) => b > 0);
 
-  const heroPosRaw = String(obj['hero_position'] ?? '').toUpperCase();
-  const villainPosRaw = String(obj['villain_position'] ?? '').toUpperCase();
-  const heroPosition = VALID_POSITIONS.has(heroPosRaw) ? heroPosRaw : positionForSeat(heroIdx, buttonIdx, n);
-  const villainPosition = VALID_POSITIONS.has(villainPosRaw) ? villainPosRaw : positionForSeat(villainIdx, buttonIdx, n);
+  const heroPosition = hrcPosition(hrcStringField(obj, 'hero_position', '').toUpperCase(), heroIdx, buttonIdx, n);
+  const villainPosition = hrcPosition(hrcStringField(obj, 'villain_position', '').toUpperCase(), villainIdx, buttonIdx, n);
 
-  const rawAction = String(obj['hero_action'] ?? 'CALL').toUpperCase() as HeroAction;
-  const heroAction: HeroAction = VALID_ACTIONS.has(rawAction) ? rawAction : 'CALL';
-  const rawEq = obj['hero_equity'];
-  const hrcEq = typeof rawEq === 'number' && Number.isFinite(rawEq) ? Math.max(0.01, Math.min(0.99, rawEq)) : null;
-  const buyinRaw = obj['buyin_usd'];
-  const poolSum = payouts.reduce((a, b) => a + b, 0);
-  const buyinUsd =
-    typeof buyinRaw === 'number' && Number.isFinite(buyinRaw)
-      ? Math.max(0.5, buyinRaw)
-      : poolSum > 0
-        ? Math.max(1, Number((poolSum / n).toFixed(2)))
-        : 10;
-  const rawStreet = String(obj['street'] ?? 'preflop').toLowerCase() as StreetName;
+  const heroAction: HeroAction = resolveHrcAction(obj);
+  const hrcEq = resolveHrcEquity(obj);
+  const buyinUsd = resolveHrcBuyinUsd(obj, regime.payouts, n);
+  const { heroCards, board } = hrcCardsAndBoard(obj);
 
   const record: SanitizedHandRecord = {
     handIndex,
     sourceFormat: 'hrc',
-    regimeSeal,
-    exclusionReason,
-    structureId: regimeSeal === 'EXACT_ICM_STATE' || regimeSeal === 'EXACT_FIELD_CLUSTER_N10' ? 'hrc-explicit' : null,
+    regimeSeal: regime.regimeSeal,
+    exclusionReason: regime.exclusionReason,
+    structureId: hrcStructureId(regime.regimeSeal, 'hrc-explicit'),
     buyinUsd,
     isPko,
     smallBlind: sb,
@@ -1043,15 +1263,15 @@ function parseHrcSimpleSpot(obj: Record<string, unknown>, handIndex: number): { 
     primaryVillainIdx: villainIdx,
     heroPosition,
     villainPosition,
-    payouts: regimeSeal === 'EXACT_ICM_STATE' || regimeSeal === 'EXACT_FIELD_CLUSTER_N10' ? payouts.slice(0, n) : [],
+    payouts: hrcExactPayouts(regime.payouts, regime.regimeSeal, n),
     bounties,
-    heroCards: typeof obj['hero_cards'] === 'string' ? normalizeCards(obj['hero_cards']) : null,
-    board: typeof obj['board'] === 'string' ? (normalizeCards(obj['board']) ?? '') : '',
-    street: VALID_STREETS.has(rawStreet) ? rawStreet : 'preflop',
+    heroCards,
+    board,
+    street: hrcStreet(obj),
     activePlayersInPot: Math.max(2, Math.min(n, Number(obj['active_players'] ?? 2) || 2)),
     potChips: Math.max(bb, Number(obj['pot'] ?? sb + bb + ante * n) || bb),
     betToCallChips: Math.max(bb * 0.5, Number(obj['bet_to_call'] ?? Math.min(stacks[heroIdx] ?? bb, bb * 2.5)) || bb),
-    heroInvestedChips: Math.max(0, Number(obj['hero_invested'] ?? ante) || 0),
+    heroInvestedChips: hrcInvestedChips(obj, ante),
     heroAction,
     hrcDeclaredEquity: hrcEq,
   };
@@ -1083,6 +1303,26 @@ function fingerprintRecords(records: SanitizedHandRecord[]): string {
   return sha256HexSync(JSON.stringify(canonical));
 }
 
+function extractHrcItems(parsed: unknown): unknown[] {
+  if (
+    typeof parsed === 'object' &&
+    parsed !== null &&
+    !Array.isArray(parsed) &&
+    Array.isArray((parsed as Record<string, unknown>)['spots'])
+  ) {
+    return (parsed as Record<string, unknown>)['spots'] as unknown[];
+  }
+  if (Array.isArray(parsed)) return parsed;
+  if (typeof parsed === 'object' && parsed !== null) return [parsed];
+  throw new Error(UNSUPPORTED_MSG);
+}
+
+function parseHrcSpot(recObj: Record<string, unknown>, handIndex: number): { record: SanitizedHandRecord; redactedCount: number } {
+  if ('handdata' in recObj && 'eqmodel' in recObj) return parseHrcNativeSpot(recObj, handIndex);
+  if ('stacks' in recObj) return parseHrcSimpleSpot(recObj, handIndex);
+  throw new Error(UNSUPPORTED_MSG);
+}
+
 function parseHrcJsonBatch(rawText: string, maxHands: number): ParsedBatchResult {
   let parsed: unknown;
   try {
@@ -1090,16 +1330,7 @@ function parseHrcJsonBatch(rawText: string, maxHands: number): ParsedBatchResult
   } catch {
     throw new Error(UNSUPPORTED_MSG);
   }
-  let items: unknown[];
-  if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) && Array.isArray((parsed as Record<string, unknown>)['spots'])) {
-    items = (parsed as Record<string, unknown>)['spots'] as unknown[];
-  } else if (Array.isArray(parsed)) {
-    items = parsed;
-  } else if (typeof parsed === 'object' && parsed !== null) {
-    items = [parsed];
-  } else {
-    throw new Error(UNSUPPORTED_MSG);
-  }
+  const items = extractHrcItems(parsed);
 
   const records: SanitizedHandRecord[] = [];
   const outOfScopeCounts: Record<string, number> = {};
@@ -1112,18 +1343,9 @@ function parseHrcJsonBatch(rawText: string, maxHands: number): ParsedBatchResult
       outOfScopeCounts[violation] = (outOfScopeCounts[violation] ?? 0) + 1;
       continue;
     }
-    const nextIdx = records.length + 1;
-    if ('handdata' in recObj && 'eqmodel' in recObj) {
-      const res = parseHrcNativeSpot(recObj, nextIdx);
-      records.push(res.record);
-      totalRedacted += res.redactedCount;
-    } else if ('stacks' in recObj) {
-      const res = parseHrcSimpleSpot(recObj, nextIdx);
-      records.push(res.record);
-      totalRedacted += res.redactedCount;
-    } else {
-      throw new Error(UNSUPPORTED_MSG);
-    }
+    const res = parseHrcSpot(recObj, records.length + 1);
+    records.push(res.record);
+    totalRedacted += res.redactedCount;
   }
   const excludedTotal = Object.values(outOfScopeCounts).reduce((a, b) => a + b, 0);
   if (records.length === 0) {
@@ -1143,41 +1365,47 @@ function parseHrcJsonBatch(rawText: string, maxHands: number): ParsedBatchResult
   };
 }
 
+function parseHrcTextBlock(block: string, handIndex: number): { record: SanitizedHandRecord; redactedCount: number } | null {
+  const stacksM = /Stacks:\s*\[?([0-9.,\s]+)\]?/i.exec(block);
+  if (!stacksM?.[1]) return null;
+  const payoutsM = /Payouts:\s*\[?([0-9.,\s]+)\]?/i.exec(block);
+  const blindsM = /Blinds:\s*([\d.]+)\s*\/\s*([\d.]+)(?:\s*\/\s*([\d.]+))?/i.exec(block);
+  const actionM = /Action:\s*(FOLD|CALL|RAISE_SHOVE|SHOVE|PUSH|RAISE)/i.exec(block);
+  const cardsM = /Hero(?:Cards)?:\s*([2-9TJQKAshdc ]{4,5})/i.exec(block);
+  const eqM = /Equity:\s*([\d.]+)/i.exec(block);
+  const potM = /Pot:\s*([\d.]+)/i.exec(block);
+  const callM = /(?:ToCall|Call):\s*([\d.]+)/i.exec(block);
+  const rawAct = (actionM?.[1] ?? 'CALL').toUpperCase();
+  const normAct = rawAct === 'SHOVE' || rawAct === 'PUSH' || rawAct === 'RAISE' ? 'RAISE_SHOVE' : rawAct;
+  const spot: Record<string, unknown> = {
+    stacks: stacksM[1].split(',').map((s) => s.trim()).filter(Boolean).map(parseAmount),
+    payouts: payoutsM?.[1] ? payoutsM[1].split(',').map((s) => s.trim()).filter(Boolean).map(parseAmount) : [],
+    sb: blindsM?.[1] ? Number(blindsM[1]) : 0.5,
+    bb: blindsM?.[2] ? Number(blindsM[2]) : 1,
+    ante: blindsM?.[3] ? Number(blindsM[3]) : 0,
+    hero_action: normAct,
+  };
+  if (cardsM?.[1]) spot['hero_cards'] = cardsM[1].trim();
+  if (eqM?.[1]) {
+    const v = Number(eqM[1]);
+    spot['hero_equity'] = v > 1 ? v / 100 : v;
+  }
+  if (potM?.[1]) spot['pot'] = Number(potM[1]);
+  if (callM?.[1]) spot['bet_to_call'] = Number(callM[1]);
+  const redactedHere = /Players:|Names:/i.test(block) ? 1 : 0;
+  const res = parseHrcSimpleSpot(spot, handIndex);
+  return { record: res.record, redactedCount: redactedHere + res.redactedCount };
+}
+
 function parseHrcTextBatch(rawText: string, maxHands: number): ParsedBatchResult {
   const blocks = rawText.split(/\n\s*---+\s*\n/).map((b) => b.trim()).filter(Boolean);
   const records: SanitizedHandRecord[] = [];
   let totalRedacted = 0;
   for (const [idx, block] of blocks.slice(0, maxHands).entries()) {
-    const stacksM = /Stacks:\s*\[?([0-9.,\s]+)\]?/i.exec(block);
-    if (!stacksM?.[1]) continue;
-    const payoutsM = /Payouts:\s*\[?([0-9.,\s]+)\]?/i.exec(block);
-    const blindsM = /Blinds:\s*([\d.]+)\s*\/\s*([\d.]+)(?:\s*\/\s*([\d.]+))?/i.exec(block);
-    const actionM = /Action:\s*(FOLD|CALL|RAISE_SHOVE|SHOVE|PUSH|RAISE)/i.exec(block);
-    const cardsM = /Hero(?:Cards)?:\s*([2-9TJQKAshdc ]{4,5})/i.exec(block);
-    const eqM = /Equity:\s*([\d.]+)/i.exec(block);
-    const potM = /Pot:\s*([\d.]+)/i.exec(block);
-    const callM = /(?:ToCall|Call):\s*([\d.]+)/i.exec(block);
-    const rawAct = (actionM?.[1] ?? 'CALL').toUpperCase();
-    const normAct = rawAct === 'SHOVE' || rawAct === 'PUSH' || rawAct === 'RAISE' ? 'RAISE_SHOVE' : rawAct;
-    const spot: Record<string, unknown> = {
-      stacks: stacksM[1].split(',').map((s) => s.trim()).filter(Boolean).map(parseAmount),
-      payouts: payoutsM?.[1] ? payoutsM[1].split(',').map((s) => s.trim()).filter(Boolean).map(parseAmount) : [],
-      sb: blindsM?.[1] ? Number(blindsM[1]) : 0.5,
-      bb: blindsM?.[2] ? Number(blindsM[2]) : 1,
-      ante: blindsM?.[3] ? Number(blindsM[3]) : 0,
-      hero_action: normAct,
-    };
-    if (cardsM?.[1]) spot['hero_cards'] = cardsM[1].trim();
-    if (eqM?.[1]) {
-      const v = Number(eqM[1]);
-      spot['hero_equity'] = v > 1 ? v / 100 : v;
-    }
-    if (potM?.[1]) spot['pot'] = Number(potM[1]);
-    if (callM?.[1]) spot['bet_to_call'] = Number(callM[1]);
-    if (/Players:|Names:/i.test(block)) totalRedacted++;
-    const res = parseHrcSimpleSpot(spot, idx + 1);
-    records.push(res.record);
-    totalRedacted += res.redactedCount;
+    const parsedBlock = parseHrcTextBlock(block, idx + 1);
+    if (parsedBlock === null) continue;
+    records.push(parsedBlock.record);
+    totalRedacted += parsedBlock.redactedCount;
   }
   if (records.length === 0) throw new Error(UNSUPPORTED_MSG);
   return {

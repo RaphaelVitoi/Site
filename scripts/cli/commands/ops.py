@@ -1877,7 +1877,7 @@ def vegaml_calibrate(
 
 @ops_app.command("vegaml-finetune")
 def vegaml_finetune(
-    stage: str = typer.Argument(..., help="Estagio do pipeline: extract | train | eval"),
+    stage: str = typer.Argument(..., help="Estagio do pipeline: extract | train | eval"),  # noqa: S107  # Record-Id: registro-2026-12-31-auditoria-sonar-complexidade-e-dependencias
     data: str = typer.Option(..., "--data", help="JSONL rotulado (formato do canario)."),
     qid: str = typer.Option(..., "--qid", help="Question choice a adaptar."),
     batch: int | None = typer.Option(None, "--batch", help="Tamanho do batch."),
@@ -2052,6 +2052,28 @@ def _print_mcp_acl_table(results: list[dict[str, Any]], unclassified: list[str],
         _nx.console.print(f"[yellow][AVISO] Tools sem regra explicita: {', '.join(unclassified)}[/]")
 
 
+def _emit_single_acl_verdict(
+    tool: str,
+    decision: str,
+    reason: str,
+    explicit: bool,
+    acl_path: Path,
+    json_output: bool,
+) -> None:
+    single_payload: dict[str, Any] = {
+        "tool": tool,
+        "decision": decision,
+        "reason": reason,
+        "explicit": explicit,
+        "acl_path": str(acl_path),
+    }
+    if json_output:
+        print(json.dumps(single_payload, indent=2, ensure_ascii=False))
+    else:
+        origin = "explicit" if explicit else "default"
+        _nx.console.print(f"[bold]{escape(tool)}[/]: {decision} ({origin}) -- {escape(reason)}")
+
+
 @ops_app.command("mcp-acl-check")
 def mcp_acl_check(
     acl: Path = typer.Option(Path("data/mcp_tool_acl.json"), "--acl", help="Caminho da politica ACL MCP JSON."),
@@ -2071,18 +2093,7 @@ def mcp_acl_check(
 
     if tool is not None:
         decision, reason, explicit = _avaliar_acl_detalhado(tool, policy=policy)
-        single_payload: dict[str, Any] = {
-            "tool": tool,
-            "decision": decision,
-            "reason": reason,
-            "explicit": explicit,
-            "acl_path": str(acl_path),
-        }
-        if json_output:
-            print(json.dumps(single_payload, indent=2, ensure_ascii=False))
-        else:
-            origin = "explicit" if explicit else "default"
-            _nx.console.print(f"[bold]{escape(tool)}[/]: {decision} ({origin}) -- {escape(reason)}")
+        _emit_single_acl_verdict(tool, decision, reason, explicit, acl_path, json_output)
         return
 
     discovered = _descobrir_ferramentas_mcp_repo(_nx.BASE_DIR)

@@ -168,9 +168,23 @@ function isFiniteInRange(val: unknown, min: number, max: number): val is number 
 	return typeof val === 'number' && Number.isFinite(val) && val >= min && val <= max;
 }
 
-function validateLeakItem(item: unknown): LiveAuditorPdfLeak | null {
-	if (typeof item !== 'object' || item === null || Array.isArray(item)) return null;
-	const rec = item as Record<string, unknown>;
+interface ValidatedLeakCore {
+	handIndex: number;
+	heroPos: string;
+	heroAct: string;
+	optAct: string;
+	primaryAxis: string;
+	bf: number;
+	heroRp: number;
+	vilRp: number;
+	evLossT: number;
+	evLossBi: number;
+	stackBb: number;
+	activePot: number;
+	rawSeats: string[];
+}
+
+function validateLeakCoreFields(rec: Record<string, unknown>): ValidatedLeakCore | null {
 	const handIndex = rec['hand_index'];
 	const heroPos = rec['hero_position'];
 	const heroAct = rec['hero_action'];
@@ -201,7 +215,29 @@ function validateLeakItem(item: unknown): LiveAuditorPdfLeak | null {
 	if (!rawSeats.every((s): s is string => typeof s === 'string' && ANONYMOUS_SEAT_LABEL_RE.test(s))) {
 		return null;
 	}
+	return {
+		handIndex: handIndex as number,
+		heroPos,
+		heroAct,
+		optAct,
+		primaryAxis,
+		bf: bf as number,
+		heroRp: heroRp as number,
+		vilRp: vilRp as number,
+		evLossT: evLossT as number,
+		evLossBi: evLossBi as number,
+		stackBb: stackBb as number,
+		activePot: activePot as number,
+		rawSeats,
+	};
+}
 
+function validateLeakOptionalFields(rec: Record<string, unknown>): {
+	regimeSeal: string;
+	rawEqSrc: unknown;
+	rawFgs: boolean | undefined;
+	rawMdfComp: number | undefined;
+} | null {
 	const rawSeal = rec['regime_seal'];
 	const regimeSeal = rawSeal === undefined ? 'EXACT_ICM_STATE' : rawSeal;
 	if (typeof regimeSeal !== 'string' || !AUDITOR_REGIME_SEALS.has(regimeSeal)) return null;
@@ -214,25 +250,84 @@ function validateLeakItem(item: unknown): LiveAuditorPdfLeak | null {
 
 	const rawMdfComp = rec['mdf_compression_pp'];
 	if (rawMdfComp !== undefined && !isFiniteInRange(rawMdfComp, 0, 100)) return null;
+	return { regimeSeal, rawEqSrc, rawFgs: rawFgs as boolean | undefined, rawMdfComp: rawMdfComp as number | undefined };
+}
+
+function validateLeakItem(item: unknown): LiveAuditorPdfLeak | null {
+	if (typeof item !== 'object' || item === null || Array.isArray(item)) return null;
+	const rec = item as Record<string, unknown>;
+	const core = validateLeakCoreFields(rec);
+	if (core === null) return null;
+	const opt = validateLeakOptionalFields(rec);
+	if (opt === null) return null;
 
 	return {
-		hand_index: handIndex,
-		regime_seal: regimeSeal as LiveAuditorPdfLeak['regime_seal'],
-		hero_position: heroPos,
-		hero_action: heroAct,
-		optimal_action: optAct,
-		primary_axis: primaryAxis,
-		bubble_factor: bf,
-		hero_rp_pct: heroRp,
-		villain_rp_pct: vilRp,
-		ev_loss_t_dollars: evLossT,
-		ev_loss_pct_buyin: evLossBi,
-		hero_stack_bb: stackBb,
-		active_players_in_pot: activePot,
-		seat_labels: rawSeats,
-		...(rawEqSrc !== undefined ? { equity_source: rawEqSrc as NonNullable<LiveAuditorPdfLeak['equity_source']> } : {}),
-		...(rawFgs !== undefined ? { fgs_applied: rawFgs } : {}),
-		...(rawMdfComp !== undefined ? { mdf_compression_pp: rawMdfComp } : {}),
+		hand_index: core.handIndex,
+		regime_seal: opt.regimeSeal as LiveAuditorPdfLeak['regime_seal'],
+		hero_position: core.heroPos,
+		hero_action: core.heroAct,
+		optimal_action: core.optAct,
+		primary_axis: core.primaryAxis,
+		bubble_factor: core.bf,
+		hero_rp_pct: core.heroRp,
+		villain_rp_pct: core.vilRp,
+		ev_loss_t_dollars: core.evLossT,
+		ev_loss_pct_buyin: core.evLossBi,
+		hero_stack_bb: core.stackBb,
+		active_players_in_pot: core.activePot,
+		seat_labels: core.rawSeats,
+		...(opt.rawEqSrc !== undefined
+			? { equity_source: opt.rawEqSrc as NonNullable<LiveAuditorPdfLeak['equity_source']> }
+			: {}),
+		...(opt.rawFgs !== undefined ? { fgs_applied: opt.rawFgs } : {}),
+		...(opt.rawMdfComp !== undefined ? { mdf_compression_pp: opt.rawMdfComp } : {}),
+	};
+}
+
+function validateFunnelFields(f: Record<string, unknown>): {
+	maosLidas: number;
+	maosSanitizadas: number;
+	maosIcmExato: number;
+	fieldParcial: number;
+	tempoMs: number;
+	clusterN10: number;
+	cenarioAssumido: number;
+	foraEscopo: number;
+} | null {
+	const maosLidas = f['maos_lidas'];
+	const maosSanitizadas = f['maos_sanitizadas'];
+	const maosIcmExato = f['maos_icm_exato'];
+	const fieldParcial = f['maos_excluidas_field_parcial'];
+	const tempoMs = f['tempo_ms'];
+	if (
+		!isFiniteInRange(maosLidas, 0, 100_000) ||
+		!isFiniteInRange(maosSanitizadas, 0, 100_000) ||
+		!isFiniteInRange(maosIcmExato, 0, 100_000) ||
+		!isFiniteInRange(fieldParcial, 0, 100_000) ||
+		!isFiniteInRange(tempoMs, 0, 600_000)
+	) {
+		return null;
+	}
+
+	const clusterN10 = f['maos_icm_cluster_n10'] === undefined ? 0 : f['maos_icm_cluster_n10'];
+	const cenarioAssumido = f['maos_cenario_assumido'] === undefined ? 0 : f['maos_cenario_assumido'];
+	const foraEscopo = f['maos_excluidas_fora_escopo'] === undefined ? 0 : f['maos_excluidas_fora_escopo'];
+	if (
+		!isFiniteInRange(clusterN10, 0, 100_000) ||
+		!isFiniteInRange(cenarioAssumido, 0, 100_000) ||
+		!isFiniteInRange(foraEscopo, 0, 100_000)
+	) {
+		return null;
+	}
+	return {
+		maosLidas: maosLidas as number,
+		maosSanitizadas: maosSanitizadas as number,
+		maosIcmExato: maosIcmExato as number,
+		fieldParcial: fieldParcial as number,
+		tempoMs: tempoMs as number,
+		clusterN10: clusterN10 as number,
+		cenarioAssumido: cenarioAssumido as number,
+		foraEscopo: foraEscopo as number,
 	};
 }
 
@@ -257,26 +352,8 @@ export function validarParametrosDoAuditorPdf(body: unknown): LiveAuditorPdfPayl
 	if (!Array.isArray(rawLeaks) || rawLeaks.length > 10) return null;
 
 	const f = rawFunnel as Record<string, unknown>;
-	if (
-		!isFiniteInRange(f['maos_lidas'], 0, 100_000) ||
-		!isFiniteInRange(f['maos_sanitizadas'], 0, 100_000) ||
-		!isFiniteInRange(f['maos_icm_exato'], 0, 100_000) ||
-		!isFiniteInRange(f['maos_excluidas_field_parcial'], 0, 100_000) ||
-		!isFiniteInRange(f['tempo_ms'], 0, 600_000)
-	) {
-		return null;
-	}
-
-	const clusterN10 = f['maos_icm_cluster_n10'] === undefined ? 0 : f['maos_icm_cluster_n10'];
-	const cenarioAssumido = f['maos_cenario_assumido'] === undefined ? 0 : f['maos_cenario_assumido'];
-	const foraEscopo = f['maos_excluidas_fora_escopo'] === undefined ? 0 : f['maos_excluidas_fora_escopo'];
-	if (
-		!isFiniteInRange(clusterN10, 0, 100_000) ||
-		!isFiniteInRange(cenarioAssumido, 0, 100_000) ||
-		!isFiniteInRange(foraEscopo, 0, 100_000)
-	) {
-		return null;
-	}
+	const funnel = validateFunnelFields(f);
+	if (funnel === null) return null;
 
 	const topLeaks: LiveAuditorPdfLeak[] = [];
 	for (const item of rawLeaks) {
@@ -290,14 +367,14 @@ export function validarParametrosDoAuditorPdf(body: unknown): LiveAuditorPdfPayl
 		session_hash: sessionHash,
 		source_format: sourceFormat as 'pokerstars' | 'ggpoker' | 'hrc',
 		funnel: {
-			maos_lidas: f['maos_lidas'],
-			maos_sanitizadas: f['maos_sanitizadas'],
-			maos_icm_exato: f['maos_icm_exato'],
-			maos_icm_cluster_n10: clusterN10,
-			maos_cenario_assumido: cenarioAssumido,
-			maos_excluidas_field_parcial: f['maos_excluidas_field_parcial'],
-			maos_excluidas_fora_escopo: foraEscopo,
-			tempo_ms: f['tempo_ms'],
+			maos_lidas: funnel.maosLidas,
+			maos_sanitizadas: funnel.maosSanitizadas,
+			maos_icm_exato: funnel.maosIcmExato,
+			maos_icm_cluster_n10: funnel.clusterN10,
+			maos_cenario_assumido: funnel.cenarioAssumido,
+			maos_excluidas_field_parcial: funnel.fieldParcial,
+			maos_excluidas_fora_escopo: funnel.foraEscopo,
+			tempo_ms: funnel.tempoMs,
 		},
 		total_ev_loss_t_dollars: totalEvLossT,
 		total_ev_loss_pct_buyin: totalEvLossBi,

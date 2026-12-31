@@ -126,6 +126,13 @@ export function B2bVarianceCopilot() {
     [h9StacksRaw, h9PayoutsRaw, h9EntrantStack, h9NetContribution, h9HasRake, h9HasBounty, h9HasOverlay, h9LargeField],
   );
 
+  let h9BadgeLabel = 'ENTRADAS INVÁLIDAS';
+  if (!h9Result.outsideConservativeScope && h9Result.conserved) {
+    h9BadgeLabel = `CONSERVADO (res=${h9Result.conservationResidual.toExponential(1)})`;
+  } else if (h9Result.outsideConservativeScope) {
+    h9BadgeLabel = 'FORA DA HIPÓTESE BASE H9';
+  }
+
   const displayedBackend: B2bForecastBackend = timesfmOverride?.backend ?? activeAnalysis?.forecastBackend ?? 'stationary_bootstrap';
   const displayedCqr = timesfmOverride?.cqrApplied ?? activeAnalysis?.asymmetricCqrApplied ?? false;
   const displayedBands = useMemo(() => {
@@ -288,6 +295,7 @@ export function B2bVarianceCopilot() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-950/70 px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-emerald-200 uppercase">
                 <i className="fa-solid fa-shield-halved" aria-hidden="true" />
+                {' '}
                 Zero-PII · Player_1..K
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-800/90 px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-slate-200 uppercase">
@@ -397,7 +405,10 @@ export function B2bVarianceCopilot() {
             )}
 
             {!ingest.mixedCurrencyDetected && ingest.playerLabels.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar jogador anonimizado">
+              <fieldset
+                className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0"
+                aria-label="Filtrar jogador anonimizado"
+              >
                 <button
                   type="button"
                   onClick={() => setSelectedPlayer('ALL')}
@@ -423,7 +434,7 @@ export function B2bVarianceCopilot() {
                     {label}
                   </button>
                 ))}
-              </div>
+              </fieldset>
             )}
           </div>
         )}
@@ -544,11 +555,11 @@ export function B2bVarianceCopilot() {
             </div>
 
             {exportStatus && (
-              <p role="status" className="m-0 font-mono text-xs text-slate-300">{exportStatus}</p>
+              <output className="m-0 block font-mono text-xs text-slate-300">{exportStatus}</output>
             )}
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] text-left font-mono text-xs">
+              <table className="w-full min-w-170 text-left font-mono text-xs">
                 <thead className="border-b border-white/10 text-[10px] text-slate-400 uppercase">
                   <tr>
                     <th className="py-2 pr-3">Jogador</th>
@@ -609,17 +620,13 @@ export function B2bVarianceCopilot() {
                 : 'border-amber-400/40 bg-amber-950/50 text-amber-200'
             }`}
           >
-            {h9Result.outsideConservativeScope
-              ? 'FORA DA HIPÓTESE BASE H9'
-              : h9Result.conserved
-                ? `CONSERVADO (res=${h9Result.conservationResidual.toExponential(1)})`
-                : 'ENTRADAS INVÁLIDAS'}
+            {h9BadgeLabel}
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block text-[10px] font-mono text-slate-400 uppercase">
-            Stacks Incumbentes
+            Stacks Incumbentes{' '}
             <input
               type="text"
               value={h9StacksRaw}
@@ -628,7 +635,7 @@ export function B2bVarianceCopilot() {
             />
           </label>
           <label className="block text-[10px] font-mono text-slate-400 uppercase">
-            Payouts Atuais
+            Payouts Atuais{' '}
             <input
               type="text"
               value={h9PayoutsRaw}
@@ -637,7 +644,7 @@ export function B2bVarianceCopilot() {
             />
           </label>
           <label className="block text-[10px] font-mono text-slate-400 uppercase">
-            Stack Entrante
+            Stack Entrante{' '}
             <input
               type="number"
               min={1}
@@ -647,7 +654,7 @@ export function B2bVarianceCopilot() {
             />
           </label>
           <label className="block text-[10px] font-mono text-slate-400 uppercase">
-            Contribuição Líquida ($)
+            Contribuição Líquida ($){' '}
             <input
               type="number"
               min={0}

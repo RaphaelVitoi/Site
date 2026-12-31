@@ -394,8 +394,7 @@ export function LiveAuditorContent() {
             </div>
 
             {report.out_of_scope_notices.count > 0 && (
-              <div
-                role="status"
+              <output
                 className="flex items-start gap-3 rounded-2xl border border-rose-400/35 bg-rose-950/60 px-4 py-3 text-xs text-rose-100"
               >
                 <i className="fa-solid fa-triangle-exclamation mt-0.5 text-rose-300" aria-hidden="true" />
@@ -409,7 +408,7 @@ export function LiveAuditorContent() {
                       .join(' · ')}
                   </span>
                 </div>
-              </div>
+              </output>
             )}
 
             {(report.partial_field_notices.count > 0 || report.assumed_scenario_meta.active) && (
@@ -513,9 +512,7 @@ export function LiveAuditorContent() {
             </div>
 
             {pdfStatus && (
-              <p className="m-0 text-xs font-mono text-text-muted" role="status">
-                {pdfStatus}
-              </p>
+              <output className="m-0 block text-xs font-mono text-text-muted">{pdfStatus}</output>
             )}
           </section>
 
@@ -531,7 +528,10 @@ export function LiveAuditorContent() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por eixo causal">
+              <fieldset
+                className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0"
+                aria-label="Filtrar por eixo causal"
+              >
                 <FilterButton active={axisFilter === 'all'} onClick={() => setAxisFilter('all')}>
                   Todos ({report.top_leaks.length})
                 </FilterButton>
@@ -543,7 +543,7 @@ export function LiveAuditorContent() {
                     </FilterButton>
                   );
                 })}
-              </div>
+              </fieldset>
             </div>
 
             {filteredLeaks.length === 0 ? (

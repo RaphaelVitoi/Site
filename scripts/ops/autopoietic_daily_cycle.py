@@ -200,6 +200,105 @@ def _parse_event_timestamp(rec: dict[str, Any]) -> datetime | None:
     return parsed
 
 
+def _resolve_ref_now(now: datetime | None) -> datetime:
+    if now is None:
+        return datetime.now(UTC)
+    if now.tzinfo is None:
+        return now.replace(tzinfo=UTC)
+    return now
+
+
+def _partition_freshness(
+    elegiveis: list[dict[str, Any]],
+    ref_now: datetime,
+) -> tuple[list[dict[str, Any]], str, int, int, datetime | None]:
+    """Dimensao temporal ORTOGONAL a taxonomia: so entra aqui quem ja passou pelos filtros causais.
+
+    Era datada = ao menos um elegivel com carimbo parseavel; sem isso o modo
+    ordinal preserva a janela historica. Retorna
+    (janela, freshness_mode, expirados_por_idade, sem_timestamp_elegiveis, ultimo_valido_ts).
+    """
+    has_dated = any(_parse_event_timestamp(rec) is not None for rec in elegiveis)
+    expirados_por_idade = 0
+    sem_timestamp_elegiveis = 0
+    ultimo_valido_ts: datetime | None = None
+    if not has_dated:
+        return elegiveis[-ORCA_RL_JANELA_RECENTE:], "ordinal_only", 0, 0, None
+
+    freshness_mode = "temporal_14d"
+    frescos: list[dict[str, Any]] = []
+    cutoff_segundos = ORCA_RL_MAX_IDADE_DIAS * 86_400
+    for rec in elegiveis:
+        ts = _parse_event_timestamp(rec)
+        if ts is None:
+            sem_timestamp_elegiveis += 1
+            # Fail-closed contra injecao de linha sem data numa era ja
+            # datada: despacho MEDIDO sem carimbo nao conta como evidencia
+            # fresca (fica fora da janela); despacho NULO sem carimbo
+            # permanece no denominador como falha para nao esconder buraco.
+            if rec.get("actual_s") is None:
+                frescos.append(rec)
+            continue
+        if rec.get("actual_s") is not None and (ultimo_valido_ts is None or ts > ultimo_valido_ts):
+            ultimo_valido_ts = ts
+        # Clock skew para o futuro nao gera idade negativa.
+        idade_segundos = max(0.0, (ref_now - ts).total_seconds())
+        if idade_segundos > cutoff_segundos:
+            expirados_por_idade += 1
+        else:
+            frescos.append(rec)
+    return (
+        frescos[-ORCA_RL_JANELA_RECENTE:],
+        freshness_mode,
+        expirados_por_idade,
+        sem_timestamp_elegiveis,
+        ultimo_valido_ts,
+    )
+
+
+def _rl_stats_por_bot(janela: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    # Um bot sem evento ha dias nao aparece na janela global: o recorte por bot
+    # nomeia quem alimenta e quem nao alimenta o sinal de calibracao.
+    por_bot: dict[str, dict[str, Any]] = {}
+    for rec in janela:
+        nome = str(rec.get("bot") or "desconhecido")
+        stats_bot = por_bot.setdefault(nome, {"n": 0, "valid": 0})
+        stats_bot["n"] += 1
+        if rec.get("actual_s") is not None:
+            stats_bot["valid"] += 1
+    for stats_bot in por_bot.values():
+        stats_bot["null_rate"] = round((stats_bot["n"] - stats_bot["valid"]) / stats_bot["n"], 4)
+    return por_bot
+
+
+def _append_rl_failure_reason(
+    reasons: list[str],
+    *,
+    freshness_mode: str,
+    valid: int,
+    medidos: int,
+    null_rate: float | None,
+    expirados_por_idade: int,
+    ultimo_despacho_valido_idade_dias: float | None,
+) -> None:
+    # Sinal existia no historico mas envelheceu fora da janela viva: motivo
+    # proprio (orca_rl_stale) para nao confundir com coleta incompleta.
+    if freshness_mode == "temporal_14d" and valid == 0 and medidos == 0 and expirados_por_idade > 0:
+        reasons.append(
+            f"orca_rl_stale(valid=0/min={ORCA_RL_MIN_VALID_N}, "
+            f"expirados={expirados_por_idade}, max_idade_dias={ORCA_RL_MAX_IDADE_DIAS}, "
+            f"ultimo_valido_idade_dias={ultimo_despacho_valido_idade_dias})"
+        )
+    else:
+        taxa = "sem medicao" if null_rate is None else f"{null_rate:.2f}"
+        trecho_expirados = f", expirados={expirados_por_idade}" if expirados_por_idade > 0 else ""
+        reasons.append(
+            f"orca_rl_incomplete(valid={valid}/min={ORCA_RL_MIN_VALID_N}, "
+            f"null_rate={taxa}/max={ORCA_RL_MAX_NULL_RATE:.2f}, "
+            f"janela={medidos}{trecho_expirados})"
+        )
+
+
 def _evaluate_orca_rl_ledger(
     root: Path,
     reasons: list[str],
@@ -211,12 +310,7 @@ def _evaluate_orca_rl_ledger(
     `now` injeta o relogio (testes deterministicos); quando ausente usa o
     relogio real em UTC. Carimbo naive em `now` e assumido UTC.
     """
-    if now is None:
-        ref_now = datetime.now(UTC)
-    elif now.tzinfo is None:
-        ref_now = now.replace(tzinfo=UTC)
-    else:
-        ref_now = now
+    ref_now = _resolve_ref_now(now)
     ledger_path = root / "data" / "orca_rl_ledger.jsonl"
     rl_stats: dict[str, Any] = {
         "present": ledger_path.is_file(),
@@ -242,40 +336,10 @@ def _evaluate_orca_rl_ledger(
     # pode empurrar para fora os despachos que o portao precisa julgar.
     first_b2_seq = _first_b2_sequence(registros)
     elegiveis = [rec for rec in registros if not _is_lavra_manual(rec) and not _is_legado_sem_motivo(rec, first_b2_seq)]
-    # A dimensao temporal e ORTOGONAL a taxonomia: so entra aqui quem ja
-    # passou pelos filtros causais. Era datada = ao menos um elegivel com
-    # carimbo parseavel; sem isso o modo ordinal preserva a janela historica.
-    has_dated = any(_parse_event_timestamp(rec) is not None for rec in elegiveis)
-    expirados_por_idade = 0
-    sem_timestamp_elegiveis = 0
-    ultimo_valido_ts: datetime | None = None
-    if has_dated:
-        freshness_mode = "temporal_14d"
-        frescos: list[dict[str, Any]] = []
-        cutoff_segundos = ORCA_RL_MAX_IDADE_DIAS * 86_400
-        for rec in elegiveis:
-            ts = _parse_event_timestamp(rec)
-            if ts is None:
-                sem_timestamp_elegiveis += 1
-                # Fail-closed contra injecao de linha sem data numa era ja
-                # datada: despacho MEDIDO sem carimbo nao conta como evidencia
-                # fresca (fica fora da janela); despacho NULO sem carimbo
-                # permanece no denominador como falha para nao esconder buraco.
-                if rec.get("actual_s") is None:
-                    frescos.append(rec)
-                continue
-            if rec.get("actual_s") is not None and (ultimo_valido_ts is None or ts > ultimo_valido_ts):
-                ultimo_valido_ts = ts
-            # Clock skew para o futuro nao gera idade negativa.
-            idade_segundos = max(0.0, (ref_now - ts).total_seconds())
-            if idade_segundos > cutoff_segundos:
-                expirados_por_idade += 1
-            else:
-                frescos.append(rec)
-        janela = frescos[-ORCA_RL_JANELA_RECENTE:]
-    else:
-        freshness_mode = "ordinal_only"
-        janela = elegiveis[-ORCA_RL_JANELA_RECENTE:]
+
+    janela, freshness_mode, expirados_por_idade, sem_timestamp_elegiveis, ultimo_valido_ts = _partition_freshness(
+        elegiveis, ref_now
+    )
     medidos = len(janela)
     valid = sum(1 for rec in janela if rec.get("actual_s") is not None)
     if ultimo_valido_ts is not None:
@@ -288,17 +352,7 @@ def _evaluate_orca_rl_ledger(
     lavra_manual = sum(1 for rec in registros[-ORCA_RL_JANELA_RECENTE:] if _is_lavra_manual(rec))
     legado_sem_motivo = sum(1 for rec in registros if _is_legado_sem_motivo(rec, first_b2_seq))
     null_rate = round((medidos - valid) / medidos, 4) if medidos > 0 else None
-    # Um bot sem evento ha dias nao aparece na janela global: o recorte por bot
-    # nomeia quem alimenta e quem nao alimenta o sinal de calibracao.
-    por_bot: dict[str, dict[str, Any]] = {}
-    for rec in janela:
-        nome = str(rec.get("bot") or "desconhecido")
-        stats_bot = por_bot.setdefault(nome, {"n": 0, "valid": 0})
-        stats_bot["n"] += 1
-        if rec.get("actual_s") is not None:
-            stats_bot["valid"] += 1
-    for stats_bot in por_bot.values():
-        stats_bot["null_rate"] = round((stats_bot["n"] - stats_bot["valid"]) / stats_bot["n"], 4)
+    por_bot = _rl_stats_por_bot(janela)
     rl_stats.update(
         {
             "total": len(linhas[-ORCA_RL_JANELA_RECENTE:]),
@@ -321,22 +375,15 @@ def _evaluate_orca_rl_ledger(
     # Sem evidencia medida (medidos=0) NAO passa: ausencia de despacho no
     # recorte e ausencia de prova, nao prova de saude.
     if valid < ORCA_RL_MIN_VALID_N or (null_rate is not None and null_rate > ORCA_RL_MAX_NULL_RATE):
-        # Sinal existia no historico mas envelheceu fora da janela viva: motivo
-        # proprio (orca_rl_stale) para nao confundir com coleta incompleta.
-        if freshness_mode == "temporal_14d" and valid == 0 and medidos == 0 and expirados_por_idade > 0:
-            reasons.append(
-                f"orca_rl_stale(valid=0/min={ORCA_RL_MIN_VALID_N}, "
-                f"expirados={expirados_por_idade}, max_idade_dias={ORCA_RL_MAX_IDADE_DIAS}, "
-                f"ultimo_valido_idade_dias={ultimo_despacho_valido_idade_dias})"
-            )
-        else:
-            taxa = "sem medicao" if null_rate is None else f"{null_rate:.2f}"
-            trecho_expirados = f", expirados={expirados_por_idade}" if expirados_por_idade > 0 else ""
-            reasons.append(
-                f"orca_rl_incomplete(valid={valid}/min={ORCA_RL_MIN_VALID_N}, "
-                f"null_rate={taxa}/max={ORCA_RL_MAX_NULL_RATE:.2f}, "
-                f"janela={medidos}{trecho_expirados})"
-            )
+        _append_rl_failure_reason(
+            reasons,
+            freshness_mode=freshness_mode,
+            valid=valid,
+            medidos=medidos,
+            null_rate=null_rate,
+            expirados_por_idade=expirados_por_idade,
+            ultimo_despacho_valido_idade_dias=ultimo_despacho_valido_idade_dias,
+        )
     return rl_stats
 
 

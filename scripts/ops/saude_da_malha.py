@@ -38,6 +38,7 @@ import subprocess
 RAIZ = Path(__file__).resolve().parents[2]
 DIARIO = RAIZ / "reports" / "agent-calibration" / "daily"
 _DIARIO_PADRAO = DIARIO
+_PADRAO_GLOB_DIARIO = "????-??-??.json"
 _SUBPATH_PRIVADO = Path("site-ops") / "agent-calibration" / "daily"
 
 
@@ -47,11 +48,11 @@ def resolver_diario(raiz: Path = RAIZ) -> Path:
     env_dir = os.environ.get("NEXUS_PRIVATE_REPORTS_DIR", "").strip()
     if env_dir:
         candidato = Path(env_dir) / _SUBPATH_PRIVADO
-        if any(candidato.glob("????-??-??.json")) or not local.is_dir():
+        if any(candidato.glob(_PADRAO_GLOB_DIARIO)) or not local.is_dir():
             return candidato
         return local
     privado = raiz.parent / "relatorios" / _SUBPATH_PRIVADO
-    if privado.is_dir() and any(privado.glob("????-??-??.json")):
+    if privado.is_dir() and any(privado.glob(_PADRAO_GLOB_DIARIO)):
         return privado
     return local
 
@@ -97,7 +98,7 @@ except ImportError:  # pragma: no cover - invocacao direta `python scripts/ops/s
 
 CANARY_STAMPS = RAIZ / "data" / "hm2" / "orca_dispatch_stamps.jsonl"
 TOLERANCIA_CANARIO_DIAS = 9
-_CAMPO_ESTADO_PENDENCIA = re.compile(r"^-?\s*\*\*Estado:\*\*\s*(?P<valor>.*)$", re.MULTILINE | re.IGNORECASE)
+_CAMPO_ESTADO_PENDENCIA = re.compile(r"^-?[ \t]*\*\*Estado:\*\*[ \t]*(?P<valor>.*)$", re.MULTILINE | re.IGNORECASE)
 _ESTADOS_ENCERRAMENTO_ESTRUTURAL = frozenset({"reparada", "recusada"})
 _QUALIFICADORES_PENDENCIA = frozenset(
     {
@@ -164,7 +165,7 @@ def _ultimo_lastro() -> tuple[date | None, dict | None]:
     diario = _diario_ativo()
     if not diario.is_dir():
         return None, None
-    candidatos = sorted(diario.glob("????-??-??.json"), reverse=True)
+    candidatos = sorted(diario.glob(_PADRAO_GLOB_DIARIO), reverse=True)
     for arquivo in candidatos:
         try:
             return date.fromisoformat(arquivo.stem), json.loads(arquivo.read_text(encoding="utf-8"))
@@ -486,6 +487,61 @@ def _data_do_selo_canario(registro: dict[str, object]) -> date | None:
     return None
 
 
+def _ultimo_verde_por_bot(texto: str) -> tuple[dict[str, date], int]:
+    """Ultimo selo canario verde por bot; linhas nao-parseaveis contadas a parte."""
+    ultimo_verde: dict[str, date] = {}
+    corrompidas = 0
+    for linha in texto.splitlines():
+        if not linha.strip():
+            continue
+        try:
+            registro = json.loads(linha)
+        except (ValueError, TypeError):
+            corrompidas += 1
+            continue
+        if not isinstance(registro, dict):
+            corrompidas += 1
+            continue
+        if registro.get("kind") != "canario" or registro.get("status") != "verde":
+            continue
+        bot = registro.get("bot")
+        data_selo = _data_do_selo_canario(registro)
+        if isinstance(bot, str) and data_selo is not None and data_selo > ultimo_verde.get(bot, date.min):
+            ultimo_verde[bot] = data_selo
+    return ultimo_verde, corrompidas
+
+
+def _sinal_canario_bot(bot: str, verde: date | None, hoje: date) -> Sinal | None:
+    acao = (
+        "Rodar a sonda real atras da flag explicita apos o gate M3 "
+        "(Virtus/Sentinela/Ars); pin pago ou model not found e vermelho sem sonda paga."
+    )
+    if verde is None:
+        return Sinal(
+            grave=True,
+            titulo=f"Canario semanal sem verde em {bot}",
+            detalhe=(
+                f"Nenhum selo canario verde de {bot} em {_curto(CANARY_STAMPS)}. "
+                f"A tolerancia e {TOLERANCIA_CANARIO_DIAS} dias para a cadencia semanal; "
+                "nunca-verde e idade infinita, nao ausencia de escopo."
+            ),
+            acao=acao,
+        )
+    dias = (hoje - verde).days
+    if dias > TOLERANCIA_CANARIO_DIAS:
+        return Sinal(
+            grave=True,
+            titulo=f"Canario semanal de {bot} sem verde ha {dias} dia(s)",
+            detalhe=(
+                f"Ultimo canario verde de {bot} em {verde}; tolerancia de "
+                f"{TOLERANCIA_CANARIO_DIAS} dias excedida. Bot com pin invalido so e "
+                "descoberto quando um job real falha -- e este o sinal que converte isso em numero."
+            ),
+            acao=acao,
+        )
+    return None
+
+
 def _sinais_canario(hoje: date | None = None) -> list[Sinal]:
     """Ultimo canario verde por bot alem da tolerancia de 9 dias: grave fail-open.
 
@@ -509,25 +565,7 @@ def _sinais_canario(hoje: date | None = None) -> list[Sinal]:
                 acao="Reparar o ledger data/hm2/orca_dispatch_stamps.jsonl; nao lido nunca e lido como verde.",
             )
         ]
-    ultimo_verde: dict[str, date] = {}
-    corrompidas = 0
-    for linha in texto.splitlines():
-        if not linha.strip():
-            continue
-        try:
-            registro = json.loads(linha)
-        except (ValueError, TypeError):
-            corrompidas += 1
-            continue
-        if not isinstance(registro, dict):
-            corrompidas += 1
-            continue
-        if registro.get("kind") != "canario" or registro.get("status") != "verde":
-            continue
-        bot = registro.get("bot")
-        data_selo = _data_do_selo_canario(registro)
-        if isinstance(bot, str) and data_selo is not None and data_selo > ultimo_verde.get(bot, date.min):
-            ultimo_verde[bot] = data_selo
+    ultimo_verde, corrompidas = _ultimo_verde_por_bot(texto)
     saida: list[Sinal] = []
     if corrompidas:
         saida.append(
@@ -542,41 +580,9 @@ def _sinais_canario(hoje: date | None = None) -> list[Sinal]:
             )
         )
     for bot in CANARY_BOTS:
-        verde = ultimo_verde.get(bot)
-        if verde is None:
-            saida.append(
-                Sinal(
-                    grave=True,
-                    titulo=f"Canario semanal sem verde em {bot}",
-                    detalhe=(
-                        f"Nenhum selo canario verde de {bot} em {_curto(CANARY_STAMPS)}. "
-                        f"A tolerancia e {TOLERANCIA_CANARIO_DIAS} dias para a cadencia semanal; "
-                        "nunca-verde e idade infinita, nao ausencia de escopo."
-                    ),
-                    acao=(
-                        "Rodar a sonda real atras da flag explicita apos o gate M3 "
-                        "(Virtus/Sentinela/Ars); pin pago ou model not found e vermelho sem sonda paga."
-                    ),
-                )
-            )
-            continue
-        dias = (hoje - verde).days
-        if dias > TOLERANCIA_CANARIO_DIAS:
-            saida.append(
-                Sinal(
-                    grave=True,
-                    titulo=f"Canario semanal de {bot} sem verde ha {dias} dia(s)",
-                    detalhe=(
-                        f"Ultimo canario verde de {bot} em {verde}; tolerancia de "
-                        f"{TOLERANCIA_CANARIO_DIAS} dias excedida. Bot com pin invalido so e "
-                        "descoberto quando um job real falha -- e este o sinal que converte isso em numero."
-                    ),
-                    acao=(
-                        "Rodar a sonda real atras da flag explicita apos o gate M3 "
-                        "(Virtus/Sentinela/Ars); pin pago ou model not found e vermelho sem sonda paga."
-                    ),
-                )
-            )
+        sinal = _sinal_canario_bot(bot, ultimo_verde.get(bot), hoje)
+        if sinal is not None:
+            saida.append(sinal)
     return saida
 
 
