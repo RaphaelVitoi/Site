@@ -699,3 +699,28 @@ Total pot 1800 | Rake 0
                 assert ts_s[flk] == pytest.approx(py_s[flk], abs=1e-3), (
                     f"sample {idx} spot[{flk}]: ts={ts_s[flk]} vs py={py_s[flk]}"
                 )
+
+
+@pytest.mark.pmev
+@pytest.mark.unit
+def test_pokerstars_header_without_currency_code_matches_python_and_ts_contract() -> None:
+    """Paridade Python <-> TS: cabecalho PokerStars sem USD/EUR/GBP (ex.: $9.20+$0.80, Freeroll ou 500+50)."""
+    exact_raw = PS_STT_EXACT.replace("$9.20+$0.80 USD", "$9.20+$0.80", 1)
+    exact_res = parse_hh_batch(exact_raw)
+    assert exact_res.source_format == SourceFormat.POKERSTARS
+    assert len(exact_res.sanitized_hands) == 1
+    assert exact_res.out_of_scope_excluded == 0
+    assert exact_res.sanitized_hands[0].regime_seal == IcmRegimeSeal.EXACT_ICM_STATE
+    exact_report = audit_session(exact_raw)
+    assert exact_report["source_format"] == "pokerstars"
+    assert exact_report["funnel"]["maos_icm_exato"] == 1
+    assert exact_report["funnel"]["maos_excluidas_field_parcial"] == 0
+
+    for replacement, expected_buyin in (("Freeroll", 10.0), ("500+50", 550.0)):
+        raw = PS_STT_EXACT.replace("$9.20+$0.80 USD", replacement, 1)
+        res = parse_hh_batch(raw)
+        assert res.source_format == SourceFormat.POKERSTARS
+        assert len(res.sanitized_hands) == 1
+        assert res.out_of_scope_excluded == 0
+        assert res.sanitized_hands[0].regime_seal == IcmRegimeSeal.PARTIAL_FIELD_ESTIMATE
+        assert res.sanitized_hands[0].buyin_usd == pytest.approx(expected_buyin)

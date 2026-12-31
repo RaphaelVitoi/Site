@@ -1876,8 +1876,8 @@ def vegaml_calibrate(
 
 
 @ops_app.command("vegaml-finetune")
-def vegaml_finetune(
-    stage: str = typer.Argument(..., help="Estagio do pipeline: extract | train | eval"),  # noqa: S107  # Record-Id: registro-2026-12-31-auditoria-sonar-complexidade-e-dependencias
+def vegaml_finetune(  # NOSONAR - CLI Typer expoe flags diretamente na assinatura (python:S107)
+    stage: str = typer.Argument(..., help="Estagio do pipeline: extract | train | eval"),
     data: str = typer.Option(..., "--data", help="JSONL rotulado (formato do canario)."),
     qid: str = typer.Option(..., "--qid", help="Question choice a adaptar."),
     batch: int | None = typer.Option(None, "--batch", help="Tamanho do batch."),

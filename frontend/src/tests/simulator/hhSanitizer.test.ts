@@ -210,4 +210,26 @@ Total pot 300 | Rake 0`;
       unsupported_non_nlhe_mtt: 3,
     });
   });
+
+  it('aceita cabeçalho PokerStars sem código de moeda explícito (paridade com Python)', () => {
+    const noCurrency = PS_EXACT.replace('$9.20+$0.80 USD', '$9.20+$0.80');
+    const freeroll = PS_EXACT.replace('$9.20+$0.80 USD', 'Freeroll');
+    const playMoney = PS_EXACT.replace('$9.20+$0.80 USD', '500+50');
+    expect(noCurrency).not.toContain('USD');
+    expect(freeroll).not.toContain('USD');
+    expect(playMoney).not.toContain('USD');
+
+    const rNoCurr = sanitizeAndParseHandHistory(noCurrency);
+    const rFree = sanitizeAndParseHandHistory(freeroll);
+    const rPlay = sanitizeAndParseHandHistory(playMoney);
+    expect(rNoCurr.sanitizedHands).toHaveLength(1);
+    expect(rNoCurr.outOfScopeExcluded).toBe(0);
+    expect(rNoCurr.sanitizedHands[0].regimeSeal).toBe('EXACT_ICM_STATE');
+    expect(rFree.sanitizedHands).toHaveLength(1);
+    expect(rFree.outOfScopeExcluded).toBe(0);
+    expect(rFree.sanitizedHands[0].regimeSeal).toBe('PARTIAL_FIELD_ESTIMATE');
+    expect(rPlay.sanitizedHands).toHaveLength(1);
+    expect(rPlay.outOfScopeExcluded).toBe(0);
+    expect(rPlay.sanitizedHands[0].regimeSeal).toBe('PARTIAL_FIELD_ESTIMATE');
+  });
 });

@@ -123,7 +123,7 @@ const SAFE_LABEL_RE = /^(?:Hero|Villain_\d+)$/;
 const ANY_HAND_START_RE = /^(?:PokerStars (?:Hand|Game) #|Poker Hand #|GGPoker Hand #)/;
 const HAND_SPLIT_RE = /(?=^(?:PokerStars (?:Hand|Game) #|Poker Hand #|GGPoker Hand #))/m;
 const PS_HEADER_RE =
-  /^PokerStars (?:Hand|Game) #(\d+):\s*Tournament #(\d+),\s*([^,+\s]+(?:\+[^,+\s]+)*)\s*(?:USD|EUR|GBP)\s+([^\n]*)/m;
+  /^PokerStars (?:Hand|Game) #(\d+):[ \t]*Tournament #(\d+),[ \t]*([^,+\s]+(?:\+[^,+\s]+)*)[ \t]+(?:(?:USD|EUR|GBP)[ \t]+)?([^\n]*)/m;
 const GG_HEADER_RE = /^(?:Poker Hand|GGPoker Hand) #([\w-]+):\s*Tournament #([\w-]+),\s*([^\n]*)/m;
 const BLINDS_RE = /\([$€£]?([\d,]+(?:\.\d+)?)\/[$€£]?([\d,]+(?:\.\d+)?)\)/;
 const TABLE_RE = /^Table ['"]([^'"]+)['"]\s+(\d+)-max(?:\s+Seat #(\d+) is the button)?/m;

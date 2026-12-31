@@ -111,10 +111,6 @@ _UNWRAP_KEYS: tuple[str, ...] = ("choice", "score", "noul", "value", "answer", "
 _NOUL_TRUE = frozenset({"true", "1", "yes", "sim"})
 _NOUL_FALSE = frozenset({"false", "0", "no", "nao", "n\u00e3o"})
 _SCORE_PREFIX_RE = re.compile(r"^(\d+)\s*(?:[:.\-)]|$)")
-# Conteudo de fence JSON nao contem backtick: classe negada possessiva elimina o
-# backtracking do antigo `(.*?)\n?[ \t]*` (S8786). `.strip()` no consumidor absorve o
-# whitespace que passa a ficar dentro do grupo.
-_FENCE_RE = re.compile(r"^\s*+```(?:json)?([^`]*+)```[ \t]*$", re.IGNORECASE | re.DOTALL)
 _SYSTEM_PROMPT = (
     "Voce e um classificador de decisoes tipadas. Responda APENAS um objeto JSON plano "
     "mapeando cada chave de pergunta para um unico valor escalar puro (boolean, string ou int). "
@@ -142,8 +138,14 @@ def _schema_desc(questions: dict[str, Any]) -> dict[str, Any]:
 
 
 def _strip_markdown_fences(content: str) -> str:
-    match = _FENCE_RE.match(content)
-    return match.group(1).strip() if match else content.strip()
+    """Remove fence externo ``` / ```json em O(n), tolerando CRLF, linhas extras e crase interna."""
+    text = content.strip()
+    if not text.startswith("```") or not text.endswith("```") or len(text) < 6:
+        return text
+    inner = text[3:-3]
+    if inner[:4].lower() == "json" and (len(inner) == 4 or inner[4].isspace()):
+        inner = inner[4:]
+    return inner.strip()
 
 
 def call_teacher(base_url: str, model: str, state: str, questions: dict[str, Any], timeout: float) -> dict[str, Any]:

@@ -204,3 +204,19 @@ def test_call_teacher_system_prompt_has_anti_echo_and_scalar_example() -> None:
     assert len(example) >= 3
     for val in example.values():
         assert isinstance(val, (bool, str, int))
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        '```json\n{"a": 1}\n```\n',
+        '```json\n{"a": 1}\n```\n\n',
+        '```json\r\n{"a": 1}\r\n```\r\n',
+        '```JSON\n{"a": 1}\n```\n  ',
+        '```json\n{"note": "`backtick`"}\n```',
+        '```\n{"a": 1}\n```',
+    ],
+)
+def test_strip_markdown_fences_handles_crlf_extra_newlines_and_inner_backticks(raw: str) -> None:
+    parsed = json.loads(canary._strip_markdown_fences(raw))
+    assert isinstance(parsed, dict)

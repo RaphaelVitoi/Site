@@ -122,8 +122,8 @@ _HAND_SPLIT_RE: Final[re.Pattern[str]] = re.compile(
     re.MULTILINE,
 )
 _PS_HEADER_RE: Final[re.Pattern[str]] = re.compile(
-    r"^PokerStars (?:Hand|Game) #(?P<hand_id>\d+):\s*Tournament #(?P<tourney>\d+),\s*"
-    r"(?P<buyin>[^,\s]+(?:\+[^,\s]+)*)\s*(?:USD\s+|EUR\s+|GBP\s+)?"
+    r"^PokerStars (?:Hand|Game) #(?P<hand_id>\d+):[ \t]*+Tournament #(?P<tourney>\d+),[ \t]*+"
+    r"(?P<buyin>[^,+\s]++(?:\+[^,+\s]++)*+)[ \t]++(?:(?:USD|EUR|GBP)[ \t]++)?"
     r"(?P<rest>[^\n]*)",
     re.MULTILINE,
 )
