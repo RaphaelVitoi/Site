@@ -105,7 +105,7 @@
     "katex": "^0.19.1",
     "postcss-selector-parser": "^6.1.5",
     "minimatch": "^11.0.31",
-    "glob": "^14.0.4",
+    "glob": "^15.0.20",
     "deepmerge": "^4.3.1"
   },
   "allowScripts": {
