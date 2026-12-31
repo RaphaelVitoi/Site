@@ -1,0 +1,194 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-31",
+  "default_policy": "allow",
+  "precedence": ["block", "needs_approval", "allow", "default_policy"],
+  "rules": [
+    {
+      "pattern": "delegate_pmev_to_jules",
+      "scope": "exact",
+      "decision": "block",
+      "reason": "Google Jules retired by Tier 0 decision; automated delegation blocked."
+    },
+    {
+      "pattern": "get_jules_task_status",
+      "scope": "exact",
+      "decision": "block",
+      "reason": "Google Jules retired by Tier 0 decision; status polling blocked."
+    },
+    {
+      "pattern": "jules_create_session",
+      "scope": "exact",
+      "decision": "block",
+      "reason": "Legacy Google Jules session creation blocked in autonomous runtime."
+    },
+    {
+      "pattern": "jules_approve_plan",
+      "scope": "exact",
+      "decision": "block",
+      "reason": "Legacy Google Jules plan approval blocked in autonomous runtime."
+    },
+    {
+      "pattern": "start_new_jules_task",
+      "scope": "exact",
+      "decision": "block",
+      "reason": "Legacy Google Jules task launcher blocked in autonomous runtime."
+    },
+    {
+      "pattern": "jules_",
+      "scope": "prefix",
+      "decision": "block",
+      "reason": "All legacy jules_* tools are blocked by Tier 0 retirement policy."
+    },
+    {
+      "pattern": "execute_sota_task",
+      "scope": "exact",
+      "decision": "needs_approval",
+      "reason": "Dispatches task execution via PowerShell do.ps1 (side-effectful)."
+    },
+    {
+      "pattern": "cm_run_code",
+      "scope": "exact",
+      "decision": "needs_approval",
+      "reason": "Executes dynamic Python script inside Code Mode sandbox."
+    },
+    {
+      "pattern": "ok_register_canonical_artifact",
+      "scope": "exact",
+      "decision": "needs_approval",
+      "reason": "Mutates canonical bi-temporal artifact registry."
+    },
+    {
+      "pattern": "ok_record_human_feedback",
+      "scope": "exact",
+      "decision": "needs_approval",
+      "reason": "Records human feedback and backpropagates returns into PER."
+    },
+    {
+      "pattern": "ok_run_slow_loop_cycle",
+      "scope": "exact",
+      "decision": "needs_approval",
+      "reason": "Triggers offline recalibration and state crystallization cycle."
+    },
+    {
+      "pattern": "delete_file",
+      "scope": "exact",
+      "decision": "needs_approval",
+      "reason": "Destructive filesystem deletion requires explicit approval."
+    },
+    {
+      "pattern": "run_sql",
+      "scope": "exact",
+      "decision": "needs_approval",
+      "reason": "Arbitrary SQL execution requires explicit approval."
+    },
+    {
+      "pattern": "execute_sql",
+      "scope": "exact",
+      "decision": "needs_approval",
+      "reason": "Arbitrary SQL execution requires explicit approval."
+    },
+    {
+      "pattern": "list_sota_tasks",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only query of pending SOTA tasks."
+    },
+    {
+      "pattern": "get_chrysalis_health",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only loopback health check for Chrysalis."
+    },
+    {
+      "pattern": "list_chrysalis_apps",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only listing of Chrysalis Store apps."
+    },
+    {
+      "pattern": "probe_chrysalis_capabilities",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only capability probe for Chrysalis."
+    },
+    {
+      "pattern": "validate_chrysalis_edit",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Validates edit plan with optimistic revision without mutating files."
+    },
+    {
+      "pattern": "compact_chrysalis_summary",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Pure JSON compaction summary generator."
+    },
+    {
+      "pattern": "ok_bootstrap_run_context",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only O(1) run context bootstrap and skill routing."
+    },
+    {
+      "pattern": "ok_resolve_serial",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only O(1) artifact lookup with SHA-256 verification."
+    },
+    {
+      "pattern": "ok_search_bucket_semantic",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only semantic search partitioned by bucket."
+    },
+    {
+      "pattern": "ok_evaluate_node_checkpoint",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Deterministic node checkpoint evaluation gate."
+    },
+    {
+      "pattern": "cm_search_tools",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only Code Mode tool discovery."
+    },
+    {
+      "pattern": "cm_describe_tools",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only Code Mode tool schema inspection."
+    },
+    {
+      "pattern": "cm_slice_document",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only bounded document slicing inside workspace roots."
+    },
+    {
+      "pattern": "view_file",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only file inspection."
+    },
+    {
+      "pattern": "read_file",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only file inspection."
+    },
+    {
+      "pattern": "list_directory",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only directory listing."
+    },
+    {
+      "pattern": "search_code",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only code search."
+    }
+  ]
+}

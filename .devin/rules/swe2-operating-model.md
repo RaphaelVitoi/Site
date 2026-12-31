@@ -62,3 +62,8 @@ vence.
   antes.
 - Commits seguem o invariante do `CLAUDE.md` §0 (SHA, assinatura Tier,
   propósito).
+- **Sessões automáticas / agendadas Devin (API v3 / MCP `devin_session_create`):**
+  incluir `idempotency_key` determinístico (ex.: hash truncado de
+  `org_id + task_key + janela_data`), tratar HTTP `409` como sessão já em
+  andamento sem abrir duplicata, e enviar `memory_enabled: false` por padrão em
+  schedules/automações (opt-in explícito apenas em sessões interativas).

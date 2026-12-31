@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import os
 from pathlib import Path
@@ -1983,6 +1984,138 @@ def hrc_evidence(
     if check or output is not None:
         summary = _provenance_summary(pair)
         _nx.sys.stderr.write(f"[HRC-EVIDENCE] procedencia={json.dumps(summary, ensure_ascii=False)}\n")
+
+
+_MCP_TOOL_SOURCES: tuple[str, ...] = (
+    "mcp-bridge/server.py",
+    "control_plane/mcp_tools.py",
+    "code_mode/mcp_tools.py",
+)
+
+
+def _extrair_nome_tool_decorator(dec: ast.expr, fallback_name: str) -> str | None:
+    """Retorna o nome da tool se o decorator for *.tool(...), senao None."""
+    if isinstance(dec, ast.Call):
+        func = dec.func
+        if isinstance(func, ast.Attribute) and func.attr == "tool":
+            for kw in dec.keywords:
+                if kw.arg == "name" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
+                    return kw.value.value
+            return fallback_name
+    elif isinstance(dec, ast.Attribute) and dec.attr == "tool":
+        return fallback_name
+    return None
+
+
+def _descobrir_ferramentas_mcp_repo(base_dir: Path) -> list[tuple[str, str]]:
+    """Extrai (source, tool_name) via AST sem importar modulos com efeitos colaterais."""
+    descobertas: list[tuple[str, str]] = []
+    for rel in _MCP_TOOL_SOURCES:
+        alvo = base_dir / rel
+        if not alvo.is_file():
+            continue
+        tree = ast.parse(alvo.read_text(encoding="utf-8"), filename=str(alvo))
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            for dec in node.decorator_list:
+                nome = _extrair_nome_tool_decorator(dec, node.name)
+                if nome is not None:
+                    descobertas.append((rel, nome))
+                    break
+    return descobertas
+
+
+def _print_mcp_acl_table(results: list[dict[str, Any]], unclassified: list[str], policy_path: Path) -> None:
+    table = Table(title=f"Auditoria ACL MCP ({policy_path.name})", box=box.ROUNDED)
+    table.add_column("Servidor", style="cyan")
+    table.add_column("Tool", style="white")
+    table.add_column("Decisao", style="bold")
+    table.add_column("Origem", style="dim")
+    table.add_column("Motivo", style="white")
+    color_map = {"allow": "green", "needs_approval": "yellow", "block": "red"}
+    for row in results:
+        dec = str(row["decision"])
+        color = color_map.get(dec, "white")
+        origin = "explicit" if row["explicit"] else "default"
+        table.add_row(str(row["source"]), str(row["tool"]), f"[{color}]{dec}[/]", origin, str(row["reason"]))
+    _nx.console.print(table)
+    if unclassified:
+        _nx.console.print(f"[yellow][AVISO] Tools sem regra explicita: {', '.join(unclassified)}[/]")
+
+
+@ops_app.command("mcp-acl-check")
+def mcp_acl_check(
+    acl: Path = typer.Option(Path("data/mcp_tool_acl.json"), "--acl", help="Caminho da politica ACL MCP JSON."),
+    tool: str | None = typer.Option(None, "--tool", help="Testa uma ferramenta especifica contra a ACL."),
+    json_output: bool = typer.Option(False, "--json", help="Emite saida estruturada em JSON puro."),
+    strict: bool = typer.Option(False, "--strict", help="Falha se existir tool descoberta sem regra explicita."),
+):
+    """Valida data/mcp_tool_acl.json e audita tools de mcp-bridge, control_plane e code_mode."""
+    from llm.mcp_tool_interceptor import _avaliar_acl_detalhado, carregar_politica_acl_mcp
+
+    acl_path = acl if acl.is_absolute() else _nx.BASE_DIR / acl
+    try:
+        policy = carregar_politica_acl_mcp(acl_path=acl_path)
+    except ValueError as exc:
+        _nx.sys.stderr.write(f"[ERRO] {exc}\n")
+        raise typer.Exit(1) from exc
+
+    if tool is not None:
+        decision, reason, explicit = _avaliar_acl_detalhado(tool, policy=policy)
+        single_payload: dict[str, Any] = {
+            "tool": tool,
+            "decision": decision,
+            "reason": reason,
+            "explicit": explicit,
+            "acl_path": str(acl_path),
+        }
+        if json_output:
+            print(json.dumps(single_payload, indent=2, ensure_ascii=False))
+        else:
+            origin = "explicit" if explicit else "default"
+            _nx.console.print(f"[bold]{escape(tool)}[/]: {decision} ({origin}) -- {escape(reason)}")
+        return
+
+    discovered = _descobrir_ferramentas_mcp_repo(_nx.BASE_DIR)
+    buckets: dict[str, list[str]] = {"allow": [], "needs_approval": [], "block": []}
+    unclassified: list[str] = []
+    results: list[dict[str, Any]] = []
+
+    for source, tool_name in discovered:
+        decision, reason, explicit = _avaliar_acl_detalhado(tool_name, policy=policy)
+        buckets.setdefault(decision, []).append(tool_name)
+        if not explicit:
+            unclassified.append(tool_name)
+        results.append(
+            {
+                "source": source,
+                "tool": tool_name,
+                "decision": decision,
+                "reason": reason,
+                "explicit": explicit,
+            }
+        )
+
+    payload: dict[str, Any] = {
+        "schema_version": policy["schema_version"],
+        "default_policy": policy["default_policy"],
+        "rules_count": len(policy["rules"]),
+        "total_discovered": len(discovered),
+        "allow": buckets["allow"],
+        "needs_approval": buckets["needs_approval"],
+        "block": buckets["block"],
+        "unclassified": unclassified,
+        "tools": results,
+    }
+    if json_output:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+    else:
+        _print_mcp_acl_table(results, unclassified, acl_path)
+
+    if strict and unclassified:
+        _nx.sys.stderr.write(f"[ERRO] Modo --strict: {len(unclassified)} tool(s) sem regra explicita.\n")
+        raise typer.Exit(1)
 
 
 def register_ops_aliases(app: typer.Typer) -> None:
