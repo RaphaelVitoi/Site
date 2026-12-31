@@ -114,6 +114,36 @@ def test_vegaml_finetune_never_passes_install_by_default(monkeypatch: pytest.Mon
     assert install_res.exit_code == 0
     assert "--install" in calls[1]
 
+    reg_res = runner.invoke(
+        ops_app,
+        [
+            "vegaml-finetune",
+            "train",
+            "--data",
+            "d.jsonl",
+            "--qid",
+            "domain_bucket",
+            "--weight-decay",
+            "0.05",
+            "--label-smoothing",
+            "0.1",
+            "--patience",
+            "2",
+            "--seed",
+            "7",
+        ],
+    )
+    assert reg_res.exit_code == 0
+    reg_cmd = calls[2]
+    assert "--weight-decay" in reg_cmd
+    assert "0.05" in reg_cmd
+    assert "--label-smoothing" in reg_cmd
+    assert "0.1" in reg_cmd
+    assert "--patience" in reg_cmd
+    assert "2" in reg_cmd
+    assert "--seed" in reg_cmd
+    assert "7" in reg_cmd
+
 
 def test_laya_canary_passthrough_and_exit_code(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[list[str]] = []

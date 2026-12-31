@@ -1886,6 +1886,10 @@ def vegaml_finetune(
     rank: int | None = typer.Option(None, "--rank", help="Rank do adapter."),
     lr: float | None = typer.Option(None, "--lr", help="Learning rate."),
     epochs: int | None = typer.Option(None, "--epochs", help="Numero de epocas."),
+    weight_decay: float | None = typer.Option(None, "--weight-decay", help="Weight decay do AdamW."),
+    label_smoothing: float | None = typer.Option(None, "--label-smoothing", help="Label smoothing na CE de treino."),
+    patience: int | None = typer.Option(None, "--patience", help="Early stopping por valid_nll (0=desligado)."),
+    seed: int | None = typer.Option(None, "--seed", help="Semente deterministica de treino."),
     n_neg: int | None = typer.Option(None, "--n-neg", help="Numero de exemplos negativos."),
     install: bool = typer.Option(
         False, "--install", help="eval: grava adapter no snapshot local (opt-in; default False)."
@@ -1904,6 +1908,10 @@ def vegaml_finetune(
         ("--rank", rank),
         ("--lr", lr),
         ("--epochs", epochs),
+        ("--weight-decay", weight_decay),
+        ("--label-smoothing", label_smoothing),
+        ("--patience", patience),
+        ("--seed", seed),
         ("--n-neg", n_neg),
     ):
         if val is not None:

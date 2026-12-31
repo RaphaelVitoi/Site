@@ -164,3 +164,43 @@ def test_run_canary_counts_timeout_errors_in_denominator(
     assert "1/2 concordancias (50.0%)" in stdout
     assert "erros=1" in stdout
     assert "row-timeout:urgent" in stdout
+
+
+def test_call_teacher_system_prompt_has_anti_echo_and_scalar_example() -> None:
+    captured: dict[str, object] = {}
+
+    def fake_urlopen(req: object, timeout: float = 0.0) -> MagicMock:
+        raw_data = getattr(req, "data", b"")
+        captured["payload"] = json.loads(raw_data.decode("utf-8"))
+        captured["timeout"] = timeout
+        mock_body = {"choices": [{"message": {"content": '{"elimination_risk": true}'}}]}
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = json.dumps(mock_body).encode("utf-8")
+        mock_resp.__enter__.return_value = mock_resp
+        return mock_resp
+
+    with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+        canary.call_teacher(
+            base_url="http://127.0.0.1:11434/v1",
+            model="qwen2.5-coder:7b",
+            state="spot",
+            questions={"elimination_risk": {"type": "noul", "instructions": "r", "criteria": {"true": "t"}}},
+            timeout=10.0,
+        )
+
+    payload = captured["payload"]
+    assert isinstance(payload, dict)
+    sys_content = payload["messages"][0]["content"]
+    assert isinstance(sys_content, str)
+    for forbidden in ("type", "instructions", "options", "valid_indices"):
+        assert forbidden in sys_content
+    assert "NUNCA" in sys_content
+
+    marker = "Exemplo de saida valida: "
+    assert marker in sys_content
+    example_str = sys_content.split(marker, 1)[1].rstrip(".")
+    example = json.loads(example_str)
+    assert isinstance(example, dict)
+    assert len(example) >= 3
+    for val in example.values():
+        assert isinstance(val, (bool, str, int))

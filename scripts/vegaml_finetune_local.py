@@ -243,15 +243,112 @@ def _gate_loss(engine: Any, feats, opts, mask, pos_qt, neg, nb, j: int, device: 
     )
 
 
-def _train_epochs(engine: Any, tr, neg, args, opt, sched, steps: int, device: str, j: int) -> None:
-    """Loop de treino sobre features cacheadas: CE no task + gate loss nos negativos."""
+def _validate_train_args(args: argparse.Namespace) -> None:
+    """Valida hiperparametros de regularizacao e early-stopping (fail-closed)."""
+    if not (0.0 <= args.label_smoothing < 1.0):
+        raise ValueError(f"label_smoothing deve estar em [0.0, 1.0), recebido {args.label_smoothing!r}")
+    if args.weight_decay < 0.0:
+        raise ValueError(f"weight_decay deve ser >= 0.0, recebido {args.weight_decay!r}")
+    if args.patience < 0:
+        raise ValueError(f"patience deve ser >= 0, recebido {args.patience!r}")
+    if args.epochs < 1:
+        raise ValueError(f"epochs deve ser >= 1, recebido {args.epochs!r}")
+
+
+def _is_better_checkpoint(
+    cand_nll: float,
+    cand_gate: float,
+    best_nll: float | None,
+    best_gate: float | None,
+    *,
+    gate_floor: float = 0.5,
+) -> bool:
+    """Prefere gate >= gate_floor; dentro da mesma faixa de gate, prefere menor valid_nll."""
+    if best_nll is None or best_gate is None:
+        return True
+    cand_ok = cand_gate >= gate_floor
+    best_ok = best_gate >= gate_floor
+    if cand_ok != best_ok:
+        return cand_ok
+    return cand_nll < best_nll
+
+
+def _restore_adapter_state(engine: Any, j: int, state: dict[str, Any]) -> None:
+    """Restaura os pesos salvos de adapter_state(engine, j) no adapter j."""
+    from vegaml._common import ADAPTER_TARGETS, _target_parent  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+
+    with torch.no_grad():
+        for path in ADAPTER_TARGETS:
+            parent, idx = _target_parent(engine, path)
+            mod = parent[idx]
+            mod.lora_A[j].copy_(state[path + ".lora_A"].to(mod.lora_A[j].device, dtype=mod.lora_A[j].dtype))
+            mod.lora_B[j].copy_(state[path + ".lora_B"].to(mod.lora_B[j].device, dtype=mod.lora_B[j].dtype))
+        gate_state = {k[5:]: v for k, v in state.items() if k.startswith("gate.")}
+        engine.gate_nets[j].load_state_dict(gate_state)
+
+
+def _evaluate_valid_nll(engine: Any, va: Any, batch: int, device: str, j: int) -> tuple[float, float, float]:
+    """Avalia (valid_nll, valid_acc, valid_mean_gate) sem label smoothing sobre logits crus."""
     from vegaml._common import QTYPES  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+
+    was_training = bool(getattr(engine, "training", False))
+    engine.eval()
+    feats, opts, mask, y = va
+    total_nll = 0.0
+    total_hits = 0
+    total_seen = 0
+    gate_sum = 0.0
+    with torch.no_grad():
+        for s in range(0, len(y), batch):
+            f = feats[s : s + batch].to(device)
+            o = opts[s : s + batch].to(device)
+            m = mask[s : s + batch].to(device)
+            yb = y[s : s + batch].to(device)
+            qt = torch.full((len(f),), QTYPES["choice"], device=device)
+            out, logits = up.engine_logits(engine, f, o, m, qt)
+            nll = F.cross_entropy(logits, yb, reduction="sum")
+            total_nll += float(nll.detach())
+            total_hits += int((logits.argmax(-1) == yb).sum())
+            gate_sum += float(out["gates"][:, j].sum().detach())
+            total_seen += len(f)
+    if was_training:
+        engine.train()
+    if total_seen == 0:
+        return float("inf"), 0.0, 0.0
+    return total_nll / total_seen, total_hits / total_seen, gate_sum / total_seen
+
+
+def _train_epochs(
+    engine: Any,
+    tr: Any,
+    neg: Any,
+    args: argparse.Namespace,
+    opt: Any,
+    sched: Any,
+    steps: int,
+    device: str,
+    j: int,
+    va: Any | None = None,
+) -> dict[str, Any]:
+    """Loop de treino sobre features cacheadas com label smoothing e early-stopping por valid_nll."""
+    from vegaml._common import QTYPES, adapter_state  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
 
     qt_pos = torch.full((args.batch,), QTYPES["choice"], device=device)
     trainable = [p for p in engine.parameters() if p.requires_grad]
+    label_smoothing = float(getattr(args, "label_smoothing", 0.0))
+    patience = int(getattr(args, "patience", 0))
     n = len(tr[3])
     step = 0
+    best_nll: float | None = None
+    best_acc = 0.0
+    best_gate: float | None = None
+    best_epoch = 0
+    best_state: dict[str, Any] | None = None
+    no_improve = 0
+    epochs_run = 0
+
     for ep in range(args.epochs):
+        epochs_run = ep + 1
         perm = torch.randperm(n)
         negperm = torch.randperm(max(len(neg[3]), 1))
         run, hits, seen = 0.0, 0, 0
@@ -259,7 +356,7 @@ def _train_epochs(engine: Any, tr, neg, args, opt, sched, steps: int, device: st
             b = perm[s : s + args.batch]
             feats, opts, mask, y = (tr[0][b].to(device), tr[1][b].to(device), tr[2][b].to(device), tr[3][b].to(device))
             _, logits = up.engine_logits(engine, feats, opts, mask, qt_pos[: len(b)])
-            loss = F.cross_entropy(logits, y)
+            loss = F.cross_entropy(logits, y, label_smoothing=label_smoothing)
             if len(neg[3]) > 1:
                 off = (s // args.batch * args.gate_batch) % max(len(neg[3]) - args.gate_batch, 1)
                 nb = negperm[off : off + args.gate_batch]
@@ -274,7 +371,38 @@ def _train_epochs(engine: Any, tr, neg, args, opt, sched, steps: int, device: st
             run += float(loss.detach()) * len(b)
             hits += int((logits.argmax(-1) == y).sum())
             seen += len(b)
-        up.log(f"epoch {ep + 1}: loss {run / seen:.4f} train acc {hits / seen:.4f}")
+
+        if va is None:
+            up.log(f"epoch {epochs_run}: loss {run / seen:.4f} train acc {hits / seen:.4f}")
+            continue
+
+        val_nll, val_acc, val_gate = _evaluate_valid_nll(engine, va, args.batch, device, j)
+        improved = _is_better_checkpoint(val_nll, val_gate, best_nll, best_gate)
+        if improved:
+            best_nll = val_nll
+            best_acc = val_acc
+            best_gate = val_gate
+            best_epoch = epochs_run
+            best_state = {k: v.detach().cpu().clone() for k, v in adapter_state(engine, j).items()}
+            no_improve = 0
+        else:
+            no_improve += 1
+        up.log(
+            f"epoch {epochs_run}: loss {run / seen:.4f} train acc {hits / seen:.4f} "
+            f"| valid nll {val_nll:.4f} acc {val_acc:.4f} gate {val_gate:.3f}" + (" *" if improved else "")
+        )
+        if patience > 0 and no_improve >= patience:
+            up.log(f"early stop na epoca {epochs_run} (best epoch {best_epoch}, valid nll {best_nll:.4f})")
+            break
+
+    return {
+        "best_epoch": best_epoch,
+        "best_valid_nll": best_nll,
+        "best_valid_acc": best_acc,
+        "best_valid_gate": best_gate,
+        "epochs_run": epochs_run,
+        "best_state": best_state,
+    }
 
 
 def _collect_adapter_metrics(engine: Any, split, batch: int, device: str, j: int):
@@ -297,10 +425,15 @@ def _collect_adapter_metrics(engine: Any, split, batch: int, device: str, j: int
 
 
 def stage_train(args) -> None:
+    _validate_train_args(args)
     _question, _splits, _neg = _prepare(args)
     cache = WORK / f"features-{args.qid}-0.8b"
     up.CACHE = str(cache)
     device = "cpu"
+
+    seed = int(getattr(args, "seed", 42))
+    torch.manual_seed(seed)
+    np.random.seed(seed)
 
     from safetensors.torch import save_file
     import vegaml
@@ -327,12 +460,19 @@ def stage_train(args) -> None:
     tr, va, neg = up.load_split("train"), up.load_split("valid"), up.load_split("neg")
     up.log(f"train {len(tr[3])}, valid {len(va[3])}, neg {len(neg[3])}")
 
-    opt = torch.optim.AdamW(trainable, lr=args.lr, weight_decay=0.01)
+    weight_decay = float(getattr(args, "weight_decay", 0.01))
+    opt = torch.optim.AdamW(trainable, lr=args.lr, weight_decay=weight_decay)
     n = len(tr[3])
     steps = max(1, n // args.batch) * args.epochs
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps)
     engine.train()
-    _train_epochs(engine, tr, neg, args, opt, sched, steps, device, j)
+    summary = _train_epochs(engine, tr, neg, args, opt, sched, steps, device, j, va=va)
+
+    if args.patience > 0 and summary["best_state"] is not None:
+        _restore_adapter_state(engine, j, summary["best_state"])
+        up.log(
+            f"restored best checkpoint from epoch {summary['best_epoch']} (valid nll {summary['best_valid_nll']:.4f})"
+        )
 
     engine.eval()
     lv, pv, gv, yv = _collect_adapter_metrics(engine, va, args.batch, device, j)
@@ -361,6 +501,13 @@ def stage_train(args) -> None:
         "base_engine_sha256": base_sha,
         "adapter_params": int(sum(p.numel() for p in trainable)),
         "valid_accuracy": acc,
+        "valid_nll": summary["best_valid_nll"],
+        "best_epoch": summary["best_epoch"],
+        "epochs_run": summary["epochs_run"],
+        "label_smoothing": float(getattr(args, "label_smoothing", 0.0)),
+        "weight_decay": weight_decay,
+        "patience": int(getattr(args, "patience", 0)),
+        "seed": seed,
         "gate_stats": {"mean_gate": float(gv.mean()), "open_frac": float((gv >= 0.5).mean())},
     }
     _meta_path(args).write_text(json.dumps(meta, indent=1), encoding="utf-8")
@@ -452,6 +599,10 @@ def main() -> None:
     ap.add_argument("--rank", type=int, default=32)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--epochs", type=int, default=3)
+    ap.add_argument("--weight-decay", type=float, default=0.01)
+    ap.add_argument("--label-smoothing", type=float, default=0.0)
+    ap.add_argument("--patience", type=int, default=0, help="early stopping por valid_nll (0=desligado)")
+    ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--n-neg", type=int, default=2000)
     ap.add_argument("--install", action="store_true", help="eval: grava adapter no snapshot local do checkpoint")
     args = ap.parse_args()

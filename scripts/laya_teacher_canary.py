@@ -112,6 +112,14 @@ _NOUL_TRUE = frozenset({"true", "1", "yes", "sim"})
 _NOUL_FALSE = frozenset({"false", "0", "no", "nao", "n\u00e3o"})
 _SCORE_PREFIX_RE = re.compile(r"^(\d+)\s*(?:[:.\-)]|$)")
 _FENCE_RE = re.compile(r"^\s*```(?:json)?\s*\n?(.*?)\n?\s*```\s*$", re.IGNORECASE | re.DOTALL)
+_SYSTEM_PROMPT = (
+    "Voce e um classificador de decisoes tipadas. Responda APENAS um objeto JSON plano "
+    "mapeando cada chave de pergunta para um unico valor escalar puro (boolean, string ou int). "
+    "Para 'noul' use true ou false; para 'choice' use exatamente uma das chaves de options; "
+    "para 'score' use o indice numerico inteiro da lista valid_indices. "
+    "NUNCA copie, ecoe ou aninhe as chaves type, instructions, options ou valid_indices na resposta. "
+    'Exemplo de saida valida: {"elimination_risk": true, "board_texture": "dry", "complexity_score": 1}.'
+)
 
 
 def _schema_desc(questions: dict[str, Any]) -> dict[str, Any]:
@@ -144,12 +152,7 @@ def call_teacher(base_url: str, model: str, state: str, questions: dict[str, Any
         "messages": [
             {
                 "role": "system",
-                "content": (
-                    "Voce e um classificador de decisoes tipadas. Responda APENAS um objeto JSON "
-                    "mapeando cada chave de pergunta para a opcao correta. Para 'noul' use true/false; "
-                    "para 'choice' use exatamente uma das chaves de options; para 'score' use o "
-                    "indice numerico do nivel na lista."
-                ),
+                "content": _SYSTEM_PROMPT,
             },
             {
                 "role": "user",
