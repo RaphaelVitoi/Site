@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import re
 import sys
 import time
 from typing import Any
@@ -106,14 +107,32 @@ _SEED_ROWS: list[dict[str, Any]] = [
 ]
 
 
+_UNWRAP_KEYS: tuple[str, ...] = ("choice", "score", "noul", "value", "answer", "label", "option", "index")
+_NOUL_TRUE = frozenset({"true", "1", "yes", "sim"})
+_NOUL_FALSE = frozenset({"false", "0", "no", "nao", "n\u00e3o"})
+_SCORE_PREFIX_RE = re.compile(r"^(\d+)\s*(?:[:.\-)]|$)")
+_FENCE_RE = re.compile(r"^\s*```(?:json)?\s*\n?(.*?)\n?\s*```\s*$", re.IGNORECASE | re.DOTALL)
+
+
 def _schema_desc(questions: dict[str, Any]) -> dict[str, Any]:
-    return {
-        qid: {
+    out: dict[str, Any] = {}
+    for qid, spec in questions.items():
+        qtype = spec.get("type")
+        criteria = spec.get("criteria")
+        entry: dict[str, Any] = {
+            "type": qtype,
             "instructions": spec.get("instructions"),
-            "options": spec["criteria"] if isinstance(spec.get("criteria"), dict) else spec.get("criteria"),
+            "options": criteria,
         }
-        for qid, spec in questions.items()
-    }
+        if qtype == "score" and isinstance(criteria, list):
+            entry["valid_indices"] = list(range(len(criteria)))
+        out[qid] = entry
+    return out
+
+
+def _strip_markdown_fences(content: str) -> str:
+    match = _FENCE_RE.match(content)
+    return match.group(1).strip() if match else content.strip()
 
 
 def call_teacher(base_url: str, model: str, state: str, questions: dict[str, Any], timeout: float) -> dict[str, Any]:
@@ -149,49 +168,136 @@ def call_teacher(base_url: str, model: str, state: str, questions: dict[str, Any
         body = json.loads(resp.read().decode("utf-8"))
     latency_ms = (time.perf_counter() - inicio) * 1000.0
     content = body["choices"][0]["message"]["content"]
-    parsed = json.loads(content)
+    cleaned = _strip_markdown_fences(content) if isinstance(content, str) else content
+    parsed = json.loads(cleaned)
     return {"answers": parsed if isinstance(parsed, dict) else {}, "latency_ms": latency_ms}
 
 
-def _expected_match(qtype: str, expected: Any, got: Any) -> bool:
+def _unwrap_answer(qtype: str, got: Any) -> Any:
+    if not isinstance(got, dict):
+        return got
+    if qtype in got:
+        return got[qtype]
+    for key in _UNWRAP_KEYS:
+        if key in got:
+            return got[key]
+    if len(got) == 1:
+        return next(iter(got.values()))
+    return None
+
+
+def _coerce_noul(got: Any) -> bool | None:
+    if got is None:
+        return None
+    if isinstance(got, bool):
+        return got
+    if isinstance(got, (int, float)) and got in (0, 1):
+        return bool(got)
+    if isinstance(got, str):
+        norm = got.strip().lower()
+        if norm in _NOUL_TRUE:
+            return True
+        if norm in _NOUL_FALSE:
+            return False
+    return None
+
+
+def _coerce_score(got: Any, criteria: Any = None) -> int | None:
+    if got is None or isinstance(got, bool):
+        return None
+    if isinstance(got, int):
+        return got
+    if isinstance(got, float) and got.is_integer():
+        return int(got)
+    if isinstance(got, str):
+        text = got.strip()
+        if not text:
+            return None
+        match = _SCORE_PREFIX_RE.match(text)
+        if match:
+            return int(match.group(1))
+        if isinstance(criteria, list):
+            low = text.lower()
+            for idx, item in enumerate(criteria):
+                if str(item).strip().lower() == low:
+                    return idx
+    return None
+
+
+def _coerce_choice(got: Any, criteria: Any = None) -> str | None:
+    if got is None or isinstance(got, (bool, dict, list, tuple, set)):
+        return None
+    text = str(got).strip()
+    if not text:
+        return None
+    if isinstance(criteria, dict):
+        if text in criteria:
+            return text
+        low = text.lower()
+        ci_matches = [str(k) for k in criteria if str(k).lower() == low]
+        if len(ci_matches) == 1:
+            return ci_matches[0]
+        if ":" in text:
+            prefix = text.split(":", 1)[0].strip()
+            if prefix in criteria:
+                return prefix
+            prefix_low = prefix.lower()
+            prefix_matches = [str(k) for k in criteria if str(k).lower() == prefix_low]
+            if len(prefix_matches) == 1:
+                return prefix_matches[0]
+    return text
+
+
+def _expected_match(qtype: str, expected: Any, got: Any, spec: dict[str, Any] | None = None) -> bool:
+    val = _unwrap_answer(qtype, got)
+    criteria = spec.get("criteria") if isinstance(spec, dict) else None
     if qtype == "noul":
-        return bool(got) is bool(expected)
+        parsed_noul = _coerce_noul(val)
+        return parsed_noul is not None and parsed_noul is bool(expected)
     if qtype == "choice":
-        return str(got).strip() == str(expected).strip()
+        parsed_choice = _coerce_choice(val, criteria)
+        return parsed_choice is not None and parsed_choice == str(expected).strip()
     if qtype == "score":
+        parsed_score = _coerce_score(val, criteria)
         try:
-            return int(float(got)) == int(float(expected))
+            return parsed_score is not None and parsed_score == int(expected)
         except (TypeError, ValueError):
             return False
-    return got == expected
+    return val is not None and val == expected
 
 
 def run_canary(args: argparse.Namespace) -> int:
     rows = [json.loads(line) for line in Path(args.data).read_text(encoding="utf-8").splitlines() if line.strip()]
-    total = hits = 0
+    total = hits = errors = 0
     latencies: list[float] = []
     misses: list[str] = []
     for row in rows:
+        row_id = row.get("id", "?")
         questions = row["questions"]
         expected = row.get("expected", {})
         try:
             out = call_teacher(args.base_url, args.model, row["state"], questions, args.timeout)
         except Exception as exc:  # noqa: BLE001 - canario reporta falha de endpoint por linha
-            print(f"[ERRO] {row.get('id', '?')}: {exc}")
+            errors += 1
+            print(f"[ERRO] {row_id}: {exc}")
+            for qid, exp in expected.items():
+                total += 1
+                misses.append(f"{row_id}:{qid} esperado={exp!r} erro={exc}")
             continue
         latencies.append(out["latency_ms"])
         answers = out["answers"]
         for qid, exp in expected.items():
-            qtype = questions[qid]["type"]
+            qspec = questions[qid]
+            qtype = qspec["type"]
             total += 1
             got = answers.get(qid)
-            if _expected_match(qtype, exp, got):
+            if _expected_match(qtype, exp, got, spec=qspec):
                 hits += 1
             else:
-                misses.append(f"{row.get('id', '?')}:{qid} esperado={exp!r} obtido={got!r}")
+                misses.append(f"{row_id}:{qid} esperado={exp!r} obtido={got!r}")
     agreement = hits / total if total else 0.0
     avg_ms = sum(latencies) / len(latencies) if latencies else 0.0
-    print(f"canario: {hits}/{total} concordancias ({agreement:.1%}), latencia media {avg_ms:.0f} ms")
+    print(f"canario: {hits}/{total} concordancias ({agreement:.1%}), erros={errors}, latencia media {avg_ms:.0f} ms")
     for miss in misses:
         print(f"  MISS {miss}")
     ok = agreement >= args.min_agreement and total > 0
