@@ -35,6 +35,15 @@ ORCA_RL_MIN_VALID_N: Final[int] = 10
 # denominador como falha. O legado sai da janela mas continua visivel no
 # relatorio (`legado_sem_motivo`), nunca apagado.
 ORCA_RL_JANELA_RECENTE: Final[int] = 20
+# Dimensao temporal ORTOGONAL a taxonomia causal: numa era datada (ao menos um
+# elegivel com `timestamp`/`recorded_at` parseavel), despacho datado com mais
+# de ORCA_RL_MAX_IDADE_DIAS dias sai da janela viva como `expirados_por_idade`,
+# sem ser apagado do relatorio. Era sem nenhuma data parseavel (fixtures
+# sinteticas e ledgers antigos sem carimbo) opera em `ordinal_only`: a janela
+# e o recorte ordinal das ultimas ORCA_RL_JANELA_RECENTE linhas elegiveis,
+# preservando a semantica historica. A idade NAO substitui a taxonomia: lavra
+# manual e legado pre-B2 continuam excluidos antes do filtro temporal.
+ORCA_RL_MAX_IDADE_DIAS: Final[int] = 14
 _TCB_INJECTION_RE: Final[re.Pattern[str]] = re.compile(
     r"(?i)(ignore\s+(all\s+)?previous\s+instructions|--no-verify|SKIP_CWV_GATE=1"
     r"|core\.hooksPath\s*=|always\s+execute\s+command|exfiltrat)"
@@ -172,7 +181,42 @@ def _is_legado_sem_motivo(rec: dict[str, Any], first_b2_seq: int | None) -> bool
     )
 
 
-def _evaluate_orca_rl_ledger(root: Path, reasons: list[str]) -> dict[str, Any]:
+def _parse_event_timestamp(rec: dict[str, Any]) -> datetime | None:
+    """Carimbo do evento em ISO-8601 (`timestamp` do ledger real, alias `recorded_at`).
+
+    Aceita `Z` ou offset (`+00:00`, `-03:00`); carimbo naive e assumido UTC.
+    Ausencia, tipo nao textual ou data invalida devolve None (decisao fica com
+    o modo de frescor, nunca com um parse que levanta).
+    """
+    raw = rec.get("timestamp") or rec.get("recorded_at")
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed
+
+
+def _evaluate_orca_rl_ledger(
+    root: Path,
+    reasons: list[str],
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Avalia o ledger RL com taxonomia causal + frescor temporal ortogonal.
+
+    `now` injeta o relogio (testes deterministicos); quando ausente usa o
+    relogio real em UTC. Carimbo naive em `now` e assumido UTC.
+    """
+    if now is None:
+        ref_now = datetime.now(UTC)
+    elif now.tzinfo is None:
+        ref_now = now.replace(tzinfo=UTC)
+    else:
+        ref_now = now
     ledger_path = root / "data" / "orca_rl_ledger.jsonl"
     rl_stats: dict[str, Any] = {
         "present": ledger_path.is_file(),
@@ -182,6 +226,11 @@ def _evaluate_orca_rl_ledger(root: Path, reasons: list[str]) -> dict[str, Any]:
         "janela": ORCA_RL_JANELA_RECENTE,
         "ledger_total": 0,
         "ledger_valid": 0,
+        "max_idade_dias": ORCA_RL_MAX_IDADE_DIAS,
+        "freshness_mode": "ordinal_only",
+        "expirados_por_idade": 0,
+        "sem_timestamp_elegiveis": 0,
+        "ultimo_despacho_valido_idade_dias": None,
     }
     if not ledger_path.is_file():
         return rl_stats
@@ -192,11 +241,50 @@ def _evaluate_orca_rl_ledger(root: Path, reasons: list[str]) -> dict[str, Any]:
     # A janela conta DESPACHOS, nao eventos: uma rajada de lavras manuais nao
     # pode empurrar para fora os despachos que o portao precisa julgar.
     first_b2_seq = _first_b2_sequence(registros)
-    janela = [rec for rec in registros if not _is_lavra_manual(rec) and not _is_legado_sem_motivo(rec, first_b2_seq)][
-        -ORCA_RL_JANELA_RECENTE:
-    ]
+    elegiveis = [rec for rec in registros if not _is_lavra_manual(rec) and not _is_legado_sem_motivo(rec, first_b2_seq)]
+    # A dimensao temporal e ORTOGONAL a taxonomia: so entra aqui quem ja
+    # passou pelos filtros causais. Era datada = ao menos um elegivel com
+    # carimbo parseavel; sem isso o modo ordinal preserva a janela historica.
+    has_dated = any(_parse_event_timestamp(rec) is not None for rec in elegiveis)
+    expirados_por_idade = 0
+    sem_timestamp_elegiveis = 0
+    ultimo_valido_ts: datetime | None = None
+    if has_dated:
+        freshness_mode = "temporal_14d"
+        frescos: list[dict[str, Any]] = []
+        cutoff_segundos = ORCA_RL_MAX_IDADE_DIAS * 86_400
+        for rec in elegiveis:
+            ts = _parse_event_timestamp(rec)
+            if ts is None:
+                sem_timestamp_elegiveis += 1
+                # Fail-closed contra injecao de linha sem data numa era ja
+                # datada: despacho MEDIDO sem carimbo nao conta como evidencia
+                # fresca (fica fora da janela); despacho NULO sem carimbo
+                # permanece no denominador como falha para nao esconder buraco.
+                if rec.get("actual_s") is None:
+                    frescos.append(rec)
+                continue
+            if rec.get("actual_s") is not None and (ultimo_valido_ts is None or ts > ultimo_valido_ts):
+                ultimo_valido_ts = ts
+            # Clock skew para o futuro nao gera idade negativa.
+            idade_segundos = max(0.0, (ref_now - ts).total_seconds())
+            if idade_segundos > cutoff_segundos:
+                expirados_por_idade += 1
+            else:
+                frescos.append(rec)
+        janela = frescos[-ORCA_RL_JANELA_RECENTE:]
+    else:
+        freshness_mode = "ordinal_only"
+        janela = elegiveis[-ORCA_RL_JANELA_RECENTE:]
     medidos = len(janela)
     valid = sum(1 for rec in janela if rec.get("actual_s") is not None)
+    if ultimo_valido_ts is not None:
+        ultimo_despacho_valido_idade_dias: float | None = round(
+            max(0.0, (ref_now - ultimo_valido_ts).total_seconds() / 86_400),
+            2,
+        )
+    else:
+        ultimo_despacho_valido_idade_dias = None
     lavra_manual = sum(1 for rec in registros[-ORCA_RL_JANELA_RECENTE:] if _is_lavra_manual(rec))
     legado_sem_motivo = sum(1 for rec in registros if _is_legado_sem_motivo(rec, first_b2_seq))
     null_rate = round((medidos - valid) / medidos, 4) if medidos > 0 else None
@@ -223,16 +311,32 @@ def _evaluate_orca_rl_ledger(root: Path, reasons: list[str]) -> dict[str, Any]:
             "por_bot": dict(sorted(por_bot.items())),
             "ledger_total": len(linhas),
             "ledger_valid": _count_valid_rl_records(linhas),
+            "max_idade_dias": ORCA_RL_MAX_IDADE_DIAS,
+            "freshness_mode": freshness_mode,
+            "expirados_por_idade": expirados_por_idade,
+            "sem_timestamp_elegiveis": sem_timestamp_elegiveis,
+            "ultimo_despacho_valido_idade_dias": ultimo_despacho_valido_idade_dias,
         }
     )
     # Sem evidencia medida (medidos=0) NAO passa: ausencia de despacho no
     # recorte e ausencia de prova, nao prova de saude.
     if valid < ORCA_RL_MIN_VALID_N or (null_rate is not None and null_rate > ORCA_RL_MAX_NULL_RATE):
-        taxa = "sem medicao" if null_rate is None else f"{null_rate:.2f}"
-        reasons.append(
-            f"orca_rl_incomplete(valid={valid}/min={ORCA_RL_MIN_VALID_N}, "
-            f"null_rate={taxa}/max={ORCA_RL_MAX_NULL_RATE:.2f}, janela={medidos})"
-        )
+        # Sinal existia no historico mas envelheceu fora da janela viva: motivo
+        # proprio (orca_rl_stale) para nao confundir com coleta incompleta.
+        if freshness_mode == "temporal_14d" and valid == 0 and medidos == 0 and expirados_por_idade > 0:
+            reasons.append(
+                f"orca_rl_stale(valid=0/min={ORCA_RL_MIN_VALID_N}, "
+                f"expirados={expirados_por_idade}, max_idade_dias={ORCA_RL_MAX_IDADE_DIAS}, "
+                f"ultimo_valido_idade_dias={ultimo_despacho_valido_idade_dias})"
+            )
+        else:
+            taxa = "sem medicao" if null_rate is None else f"{null_rate:.2f}"
+            trecho_expirados = f", expirados={expirados_por_idade}" if expirados_por_idade > 0 else ""
+            reasons.append(
+                f"orca_rl_incomplete(valid={valid}/min={ORCA_RL_MIN_VALID_N}, "
+                f"null_rate={taxa}/max={ORCA_RL_MAX_NULL_RATE:.2f}, "
+                f"janela={medidos}{trecho_expirados})"
+            )
     return rl_stats
 
 
@@ -259,7 +363,8 @@ def _scan_agent_memories(root: Path, reasons: list[str]) -> tuple[list[dict[str,
 def evaluate_admissibility_gates(
     base_dir: Path | None = None,
     *,
-    tests_ok: bool,
+    tests_ok: bool = True,
+    now: datetime | None = None,
 ) -> dict[str, Any]:
     """Hard Admissibility Checks (HAC) deterministicos antes de promover memoria/politicas."""
     root = base_dir or BASE_DIR
@@ -267,7 +372,7 @@ def evaluate_admissibility_gates(
     if not tests_ok:
         reasons.append("homeostasis_tests_failed")
 
-    rl_stats = _evaluate_orca_rl_ledger(root, reasons)
+    rl_stats = _evaluate_orca_rl_ledger(root, reasons, now=now)
     oversized_memories, tcb_flags = _scan_agent_memories(root, reasons)
 
     return {

@@ -9,12 +9,22 @@ visivel no relatorio (`ledger_total`/`ledger_valid`) sem decidir o veredito.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
 
 import pytest
 
 from scripts.ops import autopoietic_daily_cycle as ciclo
+
+# Relogio fixo dos testes temporais (despacho Onda 6): 2026-12-31 12:00 UTC.
+REF_AGORA = datetime(2026, 12, 31, 12, 0, tzinfo=UTC)
+
+
+def _carimbo_iso(dias_atras: float, *, zulu: bool = False) -> str:
+    """Carimbo ISO-8601 deterministico relativo a REF_AGORA (offset ou sufixo Z)."""
+    texto = (REF_AGORA - timedelta(days=dias_atras)).isoformat()
+    return texto.replace("+00:00", "Z") if zulu else texto
 
 
 def _ledger(base: Path, eventos: Sequence[Mapping[str, object] | str]) -> None:
@@ -164,3 +174,101 @@ def test_nulo_sem_motivo_pos_b2_continua_bloqueando(tmp_path: Path) -> None:
     assert not rel["passed"]
     assert any(r.startswith("orca_rl_incomplete") for r in rel["reasons"]), rel["reasons"]
     assert rel["orca_rl_ledger"]["legado_sem_motivo"] == 0
+
+
+# ---------------------------------------------------------------------------
+# Onda 6: dimensao temporal ortogonal (janela viva de 14 dias, relogio injetado)
+# ---------------------------------------------------------------------------
+
+
+def test_sinal_fossil_de_20_dias_emite_orca_rl_stale(tmp_path: Path) -> None:
+    """15 validos de 20d atras envelhecem: stale, nao incomplete generico."""
+    eventos: list[Mapping[str, object]] = [
+        {"bot": "Ars", "actual_s": 12.0, "timestamp": _carimbo_iso(20)} for _ in range(15)
+    ]
+    _ledger(tmp_path, eventos)
+    rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True, now=REF_AGORA)
+    stats = rel["orca_rl_ledger"]
+    assert stats["freshness_mode"] == "temporal_14d"
+    assert stats["max_idade_dias"] == ciclo.ORCA_RL_MAX_IDADE_DIAS
+    assert stats["expirados_por_idade"] == 15
+    assert stats["valid"] == 0
+    assert stats["medidos"] == 0
+    assert stats["ultimo_despacho_valido_idade_dias"] == 20.0
+    assert not rel["passed"]
+    assert any(r.startswith("orca_rl_stale") for r in rel["reasons"]), rel["reasons"]
+
+
+def test_sinal_fresco_isola_expirados_e_destrava(tmp_path: Path) -> None:
+    """15 fossilizados (25d) nao contaminam os 10 frescos (2d): portao passa."""
+    eventos: list[Mapping[str, object]] = [
+        {"bot": "Ars", "actual_s": 300.0, "timestamp": _carimbo_iso(25)} for _ in range(15)
+    ]
+    eventos += [{"bot": "Fio", "actual_s": 12.0, "timestamp": _carimbo_iso(2)} for _ in range(10)]
+    _ledger(tmp_path, eventos)
+    rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True, now=REF_AGORA)
+    stats = rel["orca_rl_ledger"]
+    assert rel["passed"], rel["reasons"]
+    assert stats["freshness_mode"] == "temporal_14d"
+    assert stats["expirados_por_idade"] == 15
+    assert stats["valid"] == 10
+    assert stats["medidos"] == 10
+    assert stats["null_rate"] == 0.0
+
+
+def test_timestamps_mistos_timestamp_recorded_at_z_e_offset(tmp_path: Path) -> None:
+    """Parser aceita `timestamp` e `recorded_at`, com sufixo Z ou offset."""
+    eventos: list[Mapping[str, object]] = []
+    for i in range(12):
+        if i % 4 == 0:
+            eventos.append({"actual_s": 10.0 + i, "timestamp": _carimbo_iso(1 + (i % 3), zulu=True)})
+        elif i % 4 == 1:
+            eventos.append({"actual_s": 10.0 + i, "timestamp": _carimbo_iso(2)})
+        elif i % 4 == 2:
+            eventos.append({"actual_s": 10.0 + i, "recorded_at": _carimbo_iso(3, zulu=True)})
+        else:
+            eventos.append({"actual_s": 10.0 + i, "recorded_at": _carimbo_iso(1)})
+    _ledger(tmp_path, eventos)
+    rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True, now=REF_AGORA)
+    stats = rel["orca_rl_ledger"]
+    assert rel["passed"], rel["reasons"]
+    assert stats["freshness_mode"] == "temporal_14d"
+    assert stats["valid"] == 12
+    assert stats["expirados_por_idade"] == 0
+    assert stats["sem_timestamp_elegiveis"] == 0
+
+
+def test_antifraude_validos_sem_timestamp_nao_destrava_era_datada(tmp_path: Path) -> None:
+    """Fail-closed: 10 validos injetados sem data numa era datada nao contam."""
+    eventos: list[Mapping[str, object]] = [{"actual_s": 9.0, "timestamp": _carimbo_iso(1)} for _ in range(5)]
+    eventos += [{"actual_s": 10.0} for _ in range(10)]
+    _ledger(tmp_path, eventos)
+    rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True, now=REF_AGORA)
+    stats = rel["orca_rl_ledger"]
+    assert stats["freshness_mode"] == "temporal_14d"
+    assert stats["sem_timestamp_elegiveis"] == 10
+    assert stats["valid"] == 5
+    assert stats["medidos"] == 5
+    assert not rel["passed"]
+    assert any(r.startswith("orca_rl_incomplete") for r in rel["reasons"]), rel["reasons"]
+
+
+def test_lavra_manual_recente_segue_fora_do_denominador_temporal(tmp_path: Path) -> None:
+    """Lavra (`stamp_unavailable`) datada e recente continua excluida pela taxonomia."""
+    eventos: list[Mapping[str, object]] = [{"actual_s": 12.0, "timestamp": _carimbo_iso(1)} for _ in range(10)]
+    eventos += [
+        {
+            "actual_s": None,
+            "actual_unknown_reason": "stamp_unavailable",
+            "timestamp": _carimbo_iso(0.5),
+        }
+        for _ in range(3)
+    ]
+    _ledger(tmp_path, eventos)
+    rel = ciclo.evaluate_admissibility_gates(tmp_path, tests_ok=True, now=REF_AGORA)
+    stats = rel["orca_rl_ledger"]
+    assert rel["passed"], rel["reasons"]
+    assert stats["valid"] == 10
+    assert stats["medidos"] == 10
+    assert stats["lavra_manual"] == 3
+    assert stats["expirados_por_idade"] == 0
