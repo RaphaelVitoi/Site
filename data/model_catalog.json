@@ -282,6 +282,16 @@
           "fonte": "data/agent_identities.json"
         },
         {
+          "nome": "Muse Ember Free",
+          "tipo": "condutor",
+          "modelo": "muse-ember-1.1-free",
+          "identidade": "Muse Ember Free",
+          "status": "vigente",
+          "subtier": "1b",
+          "preferencia": "Harness OpenCode (id de provedor opencode/muse-ember-1.1-free) — execucao agentica supervisionada e operacoes da Equipe Orca; Tier 1b, registrado pelo Tier 0 em 2026-12-31 apos o item 57 (canario semanal 8/8); assina noreply@opencode.ai",
+          "fonte": "data/agent_identities.json"
+        },
+        {
           "nome": "VirtusOrca",
           "tipo": "bot",
           "modelo": "indeterminado",
