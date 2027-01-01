@@ -224,6 +224,12 @@ def test_autores_de_sistema_tier0_e_dependabot_sao_permitidos() -> None:
     assert tier0["passed"] is True
     assert tier0["reason"] == "allowed_system_author"
     assert tier0["status"] == "sistema"
+    # Edits pela web UI do GitHub usam @users.noreply.github.com; historico antigo, raphael@vitoi.com.
+    for email in ("raphael@vitoi.com", "123456+RaphaelVitoi@users.noreply.github.com"):
+        assert gate.evaluate_identity_status(catalogo, "Raphael Vitoi", author_email=email)["passed"] is True
+    tier0_errado = gate.evaluate_identity_status(catalogo, "Raphael Vitoi", author_email="outro@exemplo.com")
+    assert tier0_errado["passed"] is False
+    assert tier0_errado["reason"] == "system_author_email_mismatch"
 
     dep = gate.evaluate_identity_status(
         catalogo, "dependabot[bot]", author_email="49699333+dependabot[bot]@users.noreply.github.com"

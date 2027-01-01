@@ -404,6 +404,7 @@
     {
       "nome": "Raphael Vitoi",
       "email": "raphavitoi@gmail.com",
+      "emails": ["raphavitoi@gmail.com", "raphael@vitoi.com", "@users.noreply.github.com"],
       "papel": "Tier 0",
       "motivo": "Autor humano soberano; commits diretos do Tier 0 sao legitimos e nao pertencem ao catalogo de agentes."
     },

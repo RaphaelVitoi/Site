@@ -32,7 +32,10 @@ def test_real_repository_memory_manifest_passes() -> None:
     assert main(["--check", "--json"]) == 0
 
 
-def test_manifest_detects_tampering_missing_and_unmanifested_files(tmp_path: Path) -> None:
+def test_manifest_detects_tampering_missing_and_unmanifested_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(HMAC_KEY_ENV, raising=False)
     mem_dir = tmp_path / "memory" / "project"
     mem_dir.mkdir(parents=True)
     note = mem_dir / "note.md"
@@ -124,7 +127,8 @@ def test_manifest_generation_requires_explicit_human_approval(tmp_path: Path) ->
     assert all(e["approved_by"] == "RaphaelVitoi" for e in manifest["entries"])
 
 
-def test_manifest_detects_untracked_file_in_git_repository(tmp_path: Path) -> None:
+def test_manifest_detects_untracked_file_in_git_repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(HMAC_KEY_ENV, raising=False)
     mem_dir = tmp_path / "memory" / "project"
     mem_dir.mkdir(parents=True)
     (mem_dir / "note.md").write_text("# Nota\n", encoding="utf-8")
@@ -273,8 +277,9 @@ def _git(repo: Path, *args: str) -> None:
     )
 
 
-def test_auto_carimbo_no_mesmo_commit_exige_hmac(tmp_path: Path) -> None:
+def test_auto_carimbo_no_mesmo_commit_exige_hmac(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Editar memoria e regenerar o selo no mesmo commit, sem HMAC, reprova pelo diff-base."""
+    monkeypatch.delenv(HMAC_KEY_ENV, raising=False)
     mem_dir = tmp_path / "memory" / "project"
     mem_dir.mkdir(parents=True)
     note = mem_dir / "note.md"

@@ -146,8 +146,14 @@ def evaluate_identity_status(
         sistema = next((i for i in catalog.get("autores_sistema", []) if str(i.get("nome", "")) == name), None)
         if sistema is None:
             return {"passed": False, "checked": False, "reason": "author_not_canonical"}
-        expected_email = str(sistema.get("email", "")).strip().lower()
-        if author_email and expected_email and author_email.strip().lower() != expected_email:
+        aceitos = [
+            str(e).strip().lower() for e in (sistema.get("emails") or [sistema.get("email", "")]) if str(e).strip()
+        ]
+        candidato = author_email.strip().lower()
+        # Entrada iniciada por '@' casa por dominio (ex.: web UI do GitHub
+        # com endereco `<id>+RaphaelVitoi@users.noreply.github.com`).
+        dominio_aceito = any(aceito.startswith("@") and candidato.endswith(aceito) for aceito in aceitos)
+        if candidato and aceitos and candidato not in aceitos and not dominio_aceito:
             return {
                 "passed": False,
                 "checked": True,
