@@ -635,5 +635,5 @@ class ControlPlaneService:
             "p95_ms": round(float(np.percentile(arr, 95)), 3),
             "mean_ms": round(float(np.mean(arr)), 3),
             "max_ms": round(float(np.max(arr)), 3),
-            "meets_kpi_p95_le_120ms": bool(float(np.percentile(arr, 95)) <= 120.0),
+            "meets_kpi_p95_le_120ms": float(np.percentile(arr, 95)) <= 120.0,
         }

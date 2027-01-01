@@ -82,6 +82,16 @@ jobs:
           uv run --python "${{ matrix.python-version }}" ruff check .
           uv run --python "${{ matrix.python-version }}" ruff format --check .
 
+      - name: 🔬 Pyrefly Static Typecheck (Python 3.12)
+        if: matrix.python-version == '3.12'
+        run: |
+          # Sobrescreve os caminhos Windows do pyrefly.toml para o venv Linux do runner.
+          uv run --python "3.12" pyrefly check \
+            --python-interpreter-path .venv/bin/python \
+            --site-packages-path .venv/lib/python3.12/site-packages \
+            --python-platform linux \
+            --python-version 3.12
+
       # MEDIDO EM 2026-09-08: tests/test_cwv_gate_truthfulness.py invoca
       # `node scripts/ops/lighthouse_cwv_audit.mjs`, e este job so rodava
       # `uv sync`. Sem node_modules o extrator nao carrega e 12 testes falham

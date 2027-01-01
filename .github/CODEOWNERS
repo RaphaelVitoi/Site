@@ -1,0 +1,11 @@
+# Proprietario canonico (Tier 0)
+* @RaphaelVitoi
+
+# Superficies criticas de seguranca, CI e governanca
+/.github/workflows/ @RaphaelVitoi
+/data/mcp_tool_acl.json @RaphaelVitoi
+/llm/mcp_tool_interceptor.py @RaphaelVitoi
+/code_mode/ @RaphaelVitoi
+/memory/ @RaphaelVitoi
+/.claude/agent-memory/ @RaphaelVitoi
+/SECURITY.md @RaphaelVitoi

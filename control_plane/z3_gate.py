@@ -286,7 +286,7 @@ class _BuiltinLinearGate:
 
     @classmethod
     def check(cls, spec: Z3ConstraintSpec) -> Z3GateResult:
-        var_types = {v.name: v.var_type for v in spec.variables}
+        var_types: dict[str, str] = {v.name: v.var_type for v in spec.variables}
         tagged_disjunctions: list[tuple[str, _CnfClause]] = []
         for clause in spec.clauses:
             for disj in _to_cnf_atoms(clause.expr):
@@ -570,7 +570,7 @@ class Z3ConstraintGate:
         if not spec.clauses:
             return Z3GateResult(status=Z3Status.SKIPPED, engine="none")
 
-        var_types = {v.name: v.var_type for v in spec.variables}
+        var_types: dict[str, str] = {v.name: v.var_type for v in spec.variables}
         try:
             for clause in spec.clauses:
                 _validate_ast_node(clause.expr, var_types)

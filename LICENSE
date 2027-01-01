@@ -1,0 +1,33 @@
+Proprietary — All Rights Reserved (Source-Available for Inspection)
+
+Copyright (c) 2026-2027 Raphael Vitoi. All rights reserved.
+
+1. Scope and Ownership
+   This repository contains proprietary source code, mathematical models
+   (including PMev/ICM research engines), benchmarks, documentation, and
+   brand assets (including MasterPiece) owned exclusively by Raphael Vitoi.
+
+2. Permitted Uses
+   Viewing the source code on GitHub and creating personal forks strictly
+   as permitted by the GitHub Terms of Service for inspection, review, or
+   authorized contribution to RaphaelVitoi/Site are permitted.
+
+3. Restrictions
+   Except as expressly granted in writing by the copyright holder, no
+   permission is granted to copy, redistribute, sublicense, publish,
+   commercialize, deploy in production, train external models on, or
+   create derivative works from this repository or any portion thereof.
+
+4. Third-Party Components
+   Third-party libraries, packages, and open-source dependencies
+   referenced or locked in this repository (e.g., under MIT, Apache-2.0,
+   BSD, or ISC licenses) remain the property of their respective authors
+   and are governed by their own upstream license terms.
+
+5. No Warranty
+   THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY
+   CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM, OUT OF, OR IN
+   CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN IT.

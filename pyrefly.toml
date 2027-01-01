@@ -32,7 +32,7 @@
 # nenhuma (medido: 4092 ms contra 2145 ms). Excluir nao basta; e preciso dizer
 # o que entra.
 project-includes = [
-    "engine", "core", "utils", "api", "agents", "llm", "database", "worker",
+    "engine", "core", "control_plane", "code_mode", "utils", "api", "agents", "llm", "database", "worker",
     "scripts", "monitoring", "governance", "conductor", "tools", "cli",
 ]
 
