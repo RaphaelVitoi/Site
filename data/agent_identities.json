@@ -399,5 +399,19 @@
     ],
     "fonte": "Site/CLAUDE.md §0 e Site/data/agent_identities.json (decisao Tier 0, 2026-11-25)",
     "validacao": "commit-msg: se ha Co-authored-by, o autor primario deve ser executor e o co-autor orquestrador; as duas identidades devem existir no catalogo"
-  }
+  },
+  "autores_sistema": [
+    {
+      "nome": "Raphael Vitoi",
+      "email": "raphavitoi@gmail.com",
+      "papel": "Tier 0",
+      "motivo": "Autor humano soberano; commits diretos do Tier 0 sao legitimos e nao pertencem ao catalogo de agentes."
+    },
+    {
+      "nome": "dependabot[bot]",
+      "email": "49699333+dependabot[bot]@users.noreply.github.com",
+      "papel": "bot de dependencias do GitHub",
+      "motivo": "PRs automatizados de atualizacao de dependencias; identidade nativa do GitHub."
+    }
+  ]
 }

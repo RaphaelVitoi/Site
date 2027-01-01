@@ -141,7 +141,28 @@ def evaluate_identity_status(
         return {"passed": False, "checked": False, "reason": "author_unavailable"}
     entry = next((i for i in catalog.get("canonicas", []) if str(i.get("nome", "")) == name), None)
     if entry is None:
-        return {"passed": False, "checked": False, "reason": "author_not_canonical"}
+        # `canonicas` lista apenas agentes. Tier 0 (humano) e bots nativos do GitHub
+        # vivem em `autores_sistema` na mesma fonte unica, com nome + e-mail exatos.
+        sistema = next((i for i in catalog.get("autores_sistema", []) if str(i.get("nome", "")) == name), None)
+        if sistema is None:
+            return {"passed": False, "checked": False, "reason": "author_not_canonical"}
+        expected_email = str(sistema.get("email", "")).strip().lower()
+        if author_email and expected_email and author_email.strip().lower() != expected_email:
+            return {
+                "passed": False,
+                "checked": True,
+                "author": name,
+                "status": "sistema",
+                "reason": "system_author_email_mismatch",
+            }
+        return {
+            "passed": True,
+            "checked": True,
+            "author": name,
+            "status": "sistema",
+            "papel": str(sistema.get("papel", "")),
+            "reason": "allowed_system_author",
+        }
     status = str(entry.get("status", ""))
     scope = [str(s) for s in (entry.get("allowed_scope") or [])]
     if status == "retired" or scope == ["historical_attribution_only"]:
@@ -221,12 +242,19 @@ def evaluate_commit_series(catalog: Mapping[str, Any], commits: list[dict[str, s
 
 
 def _commits_from_range(
-    rev_range: str, cwd: str | None = None, env: Mapping[str, str] | None = None
+    rev_range: str,
+    cwd: str | None = None,
+    env: Mapping[str, str] | None = None,
+    max_count: int | None = None,
 ) -> list[dict[str, str]]:
     """Le commits de um intervalo git (`A..B`, `HEAD~1..HEAD`, `HEAD`)."""
     fmt = "%H%x00%an%x00%ae%x00%B%x1e"
+    cmd = ["git", "log"]
+    if max_count is not None:
+        cmd.append(f"--max-count={max_count}")
+    cmd.extend([f"--format={fmt}", rev_range])
     proc = subprocess.run(
-        ["git", "log", f"--format={fmt}", rev_range],
+        cmd,
         cwd=cwd,
         env=dict(env) if env is not None else None,
         capture_output=True,
@@ -270,8 +298,11 @@ def main(argv: list[str] | None = None) -> int:
         if rev.split("..")[0].strip("0") == "":
             rev = "HEAD~1..HEAD"  # push de branch novo: before = 0000...0
         commits = _commits_from_range(rev)
-        if not commits and ".." in rev:
-            commits = _commits_from_range("HEAD")
+        if not commits:
+            # workflow_dispatch, schedule, force-push ou historico raso: a base nao
+            # resolve. Avalia APENAS o commit de HEAD (--max-count=1) -- nunca
+            # `git log HEAD` sem limite, que varreria todo o historico do repo.
+            commits = _commits_from_range("HEAD", max_count=1)
         if not commits:
             result = {"passed": False, "checked": 0, "reason": "empty_commit_range", "range": args.rev_range}
         else:

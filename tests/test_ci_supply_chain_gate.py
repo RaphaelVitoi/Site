@@ -215,3 +215,65 @@ def test_cli_range_le_commits_do_repositorio_temporario(tmp_path: Path) -> None:
         json.loads((RAIZ / "data" / "agent_identities.json").read_text(encoding="utf-8")), commits
     )
     assert serie["passed"] is False
+
+
+def test_autores_de_sistema_tier0_e_dependabot_sao_permitidos() -> None:
+    """`canonicas` lista so agentes; Tier 0 humano e Dependabot moram em `autores_sistema`."""
+    catalogo = json.loads((RAIZ / "data" / "agent_identities.json").read_text(encoding="utf-8"))
+    tier0 = gate.evaluate_identity_status(catalogo, "Raphael Vitoi", author_email="raphavitoi@gmail.com")
+    assert tier0["passed"] is True
+    assert tier0["reason"] == "allowed_system_author"
+    assert tier0["status"] == "sistema"
+
+    dep = gate.evaluate_identity_status(
+        catalogo, "dependabot[bot]", author_email="49699333+dependabot[bot]@users.noreply.github.com"
+    )
+    assert dep["passed"] is True
+    assert dep["reason"] == "allowed_system_author"
+
+    dep_errado = gate.evaluate_identity_status(catalogo, "dependabot[bot]", author_email="raphavitoi@gmail.com")
+    assert dep_errado["passed"] is False
+    assert dep_errado["reason"] == "system_author_email_mismatch"
+
+    # Nome de agente nao pode usar o e-mail do Tier 0 para burlar a checagem.
+    agente = gate.evaluate_identity_status(catalogo, "Tinsel Alpha Free", author_email="raphavitoi@gmail.com")
+    assert agente["passed"] is False
+    assert agente["reason"] == "author_email_mismatch"
+
+
+def test_fallback_de_range_avalia_apenas_o_head_e_nao_o_historico(tmp_path: Path, monkeypatch) -> None:
+    """Quando a base nao resolve, o fallback e `--max-count=1 HEAD`, nunca `git log HEAD`."""
+    import os
+    import subprocess
+
+    ambiente = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+    def git(*args: str) -> None:
+        subprocess.run(
+            ["git", "-c", "user.name=Test", "-c", "user.email=test@local", *args],
+            cwd=tmp_path,
+            env=ambiente,
+            check=True,
+            capture_output=True,
+        )
+
+    git("init", "-q")
+    autores = (
+        ("google-labs-jules[bot]", "noreply@test.local"),
+        ("Fulano de Tal", "noreply@test.local"),
+        ("Gemini 4 Helium", "noreply@google.com"),
+    )
+    for idx, (autor, email) in enumerate(autores):
+        (tmp_path / "a.txt").write_text(f"{idx}\n", encoding="utf-8")
+        git("add", "a.txt")
+        git("commit", "-q", "-m", f"commit {idx}", "--author", f"{autor} <{email}>")
+
+    head = gate._commits_from_range("HEAD", cwd=str(tmp_path), env=ambiente, max_count=1)
+    assert len(head) == 1
+    assert head[0]["author"] == "Gemini 4 Helium"
+
+    monkeypatch.chdir(tmp_path)
+    identidades = str(RAIZ / "data" / "agent_identities.json")
+    zeros = "0" * 40
+    assert gate.main(["--identities", identidades, "--range", f"{zeros}..{zeros}"]) == 0
+    assert gate.main(["--identities", identidades, "--range", "base-inexistente..HEAD"]) == 0

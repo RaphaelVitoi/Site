@@ -5,8 +5,8 @@
     ".claude/agent-memory"
   ],
   "file_count": 46,
-  "seal_algorithm": "sha256",
-  "manifest_sha256": "fb025d8a631ee03077a632d6510d8d41cf05b13bd45a7edf8cb2863f49c27389",
+  "seal_algorithm": "hmac-sha256",
+  "manifest_sha256": "51e1b607ee1354ddb185c9d426f1979ad47277e1a3dcf44ea2528b90bc236d32",
   "entries": [
     {
       "path": ".claude/agent-memory/bolt/MEMORY.md",

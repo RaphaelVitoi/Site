@@ -50,6 +50,10 @@ jobs:
     name: 🐍 Python Lint & Pytest Matrix
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Chave HMAC do manifesto de memoria: disponivel aos testes do matrix e ao
+    # gate de memoria, nunca ao codigo versionado nem a agentes sem o secret.
+    env:
+      MEMORY_MANIFEST_HMAC_KEY: ${{ secrets.MEMORY_MANIFEST_HMAC_KEY }}
     strategy:
       fail-fast: false
       matrix:
@@ -64,6 +68,9 @@ jobs:
           # com o default (depth 1) o `git log A..B` nao resolve e o gate reprova
           # por `empty_commit_range` em todo push.
           fetch-depth: 0
+          # Em PR, checkout do HEAD da PR (nao do merge sintetico) -- o autor do
+          # merge sintetico e GitHub <noreply@github.com>, que nao e autor real.
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
 
       - name: ⚡ Setup Astral uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -231,6 +238,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: [python-test-and-lint, frontend-build-and-typecheck]
+    env:
+      MEMORY_MANIFEST_HMAC_KEY: ${{ secrets.MEMORY_MANIFEST_HMAC_KEY }}
 
     steps:
       - name: 📥 Checkout Codebase
@@ -240,6 +249,7 @@ jobs:
           # `git diff base...HEAD` nao resolve e o gate reprova por
           # `diff_base_unresolved` (medido na run 53151404111).
           fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
 
       - name: 🔗 Initialize and Validate Pinned Submodules
         run: |
@@ -351,6 +361,8 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ "$EVENT" = "pull_request" ]; then
+            # Garante que o SHA base esteja disponivel mesmo em checkout de PR vindo de fork.
+            git fetch --no-tags origin "$PR_BASE" 2>/dev/null || true
             RANGE="${PR_BASE}..HEAD"
           else
             RANGE="${BEFORE}..${AFTER}"
