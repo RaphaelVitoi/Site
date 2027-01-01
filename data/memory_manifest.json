@@ -5,7 +5,8 @@
     ".claude/agent-memory"
   ],
   "file_count": 46,
-  "manifest_sha256": "03307c1004cb2d727692d14b5180b3f84e0cf9f5634edeb75b0bdf7d0ddb9f29",
+  "seal_algorithm": "sha256",
+  "manifest_sha256": "3c2b37724388161d435d11067d6c0c0a7fafff3ef4303274ff038f350991c9dc",
   "entries": [
     {
       "path": ".claude/agent-memory/bolt/MEMORY.md",
@@ -44,8 +45,8 @@
     },
     {
       "path": ".claude/agent-memory/tinsel-alpha/MEMORY.md",
-      "sha256": "4d15a6929904124e87b46674f8c648da7cdd9c52c34f99a32218e9751c4224fe",
-      "bytes": 6322,
+      "sha256": "7fdc09e9f8fa713618ce138eb6b0a377d9a31c9341df42ed09d7a80dd0139c7c",
+      "bytes": 6897,
       "trust_tier": "tier0_human",
       "approved_by": "RaphaelVitoi"
     },

@@ -289,6 +289,12 @@ jobs:
           printf 'Workflow versionado: %s\n' "${WORKFLOWS[@]}"
           uv run --no-project --python 3.12 --with actionlint-py actionlint "${WORKFLOWS[@]}"
 
+      # P1.1 (2027-01-01): a imagem do backend Docker --network=none e construida
+      # aqui uma unica vez por corrida, para que `docker_image_available` tenha um
+      # alvo real e o argv de `code_mode/sandbox.py` seja exercitavel no runner.
+      - name: 🔨 Build Code Mode Sandbox Image (--network=none)
+        run: python scripts/ops/build_sandbox_image.py
+
       - name: 🔒 SOTA LaTeX Integrity Gate Check
         run: |
           # --no-project --python 3.12: mesmo motivo do passo do actionlint
@@ -318,3 +324,14 @@ jobs:
           name: sbom-cyclonedx-1.5-${{ github.sha }}
           path: sbom-cyclonedx-1.5.json
           retention-days: 30
+
+      # P2.3: status/allowed_scope do catalogo de identidades tem consumidor de
+      # enforcement no CI -- identidades retired nao assinam commits novos e
+      # standby exige supervised_executor.
+      - name: 🔐 Identity Status & Scope Enforcement Gate
+        env:
+          COMMIT_AUTHOR: ${{ github.event.head_commit.author.name }}
+        run: |
+          uv run --no-project --python 3.12 python scripts/validation/ci_supply_chain_gate.py \
+            --identities data/agent_identities.json \
+            --author "$COMMIT_AUTHOR"

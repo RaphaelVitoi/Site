@@ -22,7 +22,7 @@
       "enunciado": "Mediação do Resíduo de Kim",
       "baseline": "Modelo Kim (2025)",
       "criterio_falsificacao": "$\\beta_{\\text{stack}}$ não atenua com $\\mathbf{Z}_{\\text{PMev}}$ ($p > 0,05$)",
-      "onde_testar": "Regressão OLS local",
+      "onde_testar": "Painel estrutural sintético ICM com controle nulo (microdados externos de Kim 2025 pendentes)",
       "estado_evidencia": "evidencia_reproduzivel",
       "implementacoes": [
         "engine/pmev_kim_mediation.py",
@@ -150,7 +150,7 @@
       "enunciado": "Insolvência de Pot Odds",
       "baseline": "Decisão Linear",
       "criterio_falsificacao": "Decisões por Odds têm desempenho idêntico",
-      "onde_testar": "Estudo cego com pros",
+      "onde_testar": "Confronto computacional OOS 3-4p vs FGS(d=1) (estudo cego com pros externo pendente)",
       "estado_evidencia": "evidencia_reproduzivel",
       "implementacoes": [
         "engine/pmev_pot_odds_insolvency.py",

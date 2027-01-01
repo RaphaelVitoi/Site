@@ -548,7 +548,9 @@ class DockerContainerBackend:
             cmd.extend(["-v", f"{host_path}:{container_path}:ro"])
         for key, value in sorted((extra_env or {}).items()):
             cmd.extend(["-e", f"{key}={value}"])
-        cmd.extend([self.config.docker_image, "python3", "-I", "-B", f"/work/{script_name}"])
+        # Dockerfile.sandbox declara ENTRYPOINT ["python3", "-I", "-B"]: repetir o
+        # interpretador no comando faz o Python abrir "python3" como arquivo-script.
+        cmd.extend([self.config.docker_image, f"/work/{script_name}"])
         return cmd
 
     def ensure_ready(self) -> None:

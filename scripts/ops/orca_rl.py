@@ -412,6 +412,19 @@ def _max_sequence(events: list[dict[str, Any]]) -> int:
     return best
 
 
+def _evidencia_substancial(evidence: object) -> list[Any]:
+    """Conta apenas itens de evidencia com conteudo, nao strings em branco ou containers vazios."""
+    if not isinstance(evidence, list):
+        return []
+    return [
+        item
+        for item in evidence
+        if (isinstance(item, str) and bool(item.strip()))
+        or (isinstance(item, (Mapping, list)) and bool(item))
+        or (not isinstance(item, (str, Mapping, list)) and item is not None)
+    ]
+
+
 def validate_devolutorio_contract(response: Mapping[str, Any] | None) -> tuple[bool, bool, list[str]]:
     """Valida deterministicamente o schema do devolutorio de um despacho."""
     if not isinstance(response, Mapping):
@@ -432,7 +445,7 @@ def validate_devolutorio_contract(response: Mapping[str, Any] | None) -> tuple[b
     evidence = response.get("evidence")
     if not isinstance(evidence, list):
         errors.append("evidence_not_list")
-    elif verdict != "blocked" and len(evidence) == 0:
+    elif verdict != "blocked" and not _evidencia_substancial(evidence):
         errors.append("empty_evidence")
     return not errors, devolutorio_present, errors
 
@@ -458,8 +471,7 @@ def record_task_dispatch_event(
     payload = response if isinstance(response, Mapping) else {}
     raw_verdict = str(payload.get("verdict") or "").strip().lower()
     verdict = raw_verdict if raw_verdict in _VERDICT_SCORES else "fail"
-    raw_evidence = payload.get("evidence")
-    evidence_count = len(raw_evidence) if isinstance(raw_evidence, list) else 0
+    evidence_count = len(_evidencia_substancial(payload.get("evidence")))
     note = "" if contract_valid else "contract_errors=" + ",".join(errors)
     sig = RLSignalInput(
         bot=bot,
@@ -471,7 +483,7 @@ def record_task_dispatch_event(
         eta_source=eta_source,
         actual_s=round(float(actual_s), 4),
         evidence_count=evidence_count,
-        not_verified_declared=True,
+        not_verified_declared=devolutorio_present,
         contract_valid=contract_valid,
         devolutorio_present=devolutorio_present,
         correction_note=note,

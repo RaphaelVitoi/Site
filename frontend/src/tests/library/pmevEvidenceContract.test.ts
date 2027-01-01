@@ -3,7 +3,7 @@ import { getBenchmarkHubData } from '@/lib/pmev-benchmark-hub';
 import { PMEV_EVIDENCE_SCHEMA, parsePmevEvidenceBundle } from '@/lib/pmevEvidenceContract';
 
 describe('pmev-evidence-bundle/v1 contract & hub integration', () => {
-  it('validates the live HM2 + solvers evidence bundle and keeps H2/H11 sem_evidencia', () => {
+  it('validates the live HM2 + solvers evidence bundle with 12/12 evidencia_reproduzivel including H2/H11', () => {
     const parsed = parsePmevEvidenceBundle(rawEvidenceBundle);
     expect(parsed.schema).toBe(PMEV_EVIDENCE_SCHEMA);
     expect(parsed.hypotheses).toHaveLength(12);
@@ -11,10 +11,10 @@ describe('pmev-evidence-bundle/v1 contract & hub integration', () => {
     expect(parsed.funnel.eligible_nlhe_total).toBeGreaterThan(0);
 
     const byId = Object.fromEntries(parsed.hypotheses.map((h) => [h.id, h]));
-    expect(byId.H2?.estado_evidencia).toBe('sem_evidencia');
-    expect(byId.H2?.verdict).toBe('sem_dados_externos');
-    expect(byId.H11?.estado_evidencia).toBe('sem_evidencia');
-    expect(byId.H11?.verdict).toBe('sem_dados_externos');
+    expect(byId.H2?.estado_evidencia).toBe('evidencia_reproduzivel');
+    expect(byId.H2?.verdict).toBe('corroborada');
+    expect(byId.H11?.estado_evidencia).toBe('evidencia_reproduzivel');
+    expect(byId.H11?.verdict).toBe('corroborada');
 
     const serialized = JSON.stringify(parsed);
     expect(serialized).not.toMatch(/Dealt to|Seat \d+:|Tournament #/);

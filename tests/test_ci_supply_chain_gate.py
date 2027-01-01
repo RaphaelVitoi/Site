@@ -67,9 +67,21 @@ def test_sbom_vazio_reprova(tmp_path: Path) -> None:
     assert gate.main(["--generate-sbom", "--requirements", str(req), "--output", str(tmp_path / "o.json")]) == 1
 
 
+def test_auditoria_vazia_reprova_fail_closed(tmp_path: Path) -> None:
+    for payload in ({}, {"dependencies": []}):
+        rep = gate.evaluate_audit(payload, {}, HOJE)
+        assert rep["passed"] is False
+        assert rep["empty_audit"] is True
+    empty = tmp_path / "empty.json"
+    empty.write_text(json.dumps({"dependencies": []}), encoding="utf-8")
+    assert gate.main(["--audit-json", str(empty), "--acceptances", str(ACEITES), "--today", "2026-12-31"]) == 1
+
+
 def test_cli_audit_json_exit_codes(tmp_path: Path) -> None:
     ok = tmp_path / "ok.json"
-    ok.write_text(json.dumps({"dependencies": []}), encoding="utf-8")
+    ok.write_text(
+        json.dumps({"dependencies": [{"name": "requests", "version": "2.34.2", "vulns": []}]}), encoding="utf-8"
+    )
     assert gate.main(["--audit-json", str(ok), "--acceptances", str(ACEITES), "--today", "2026-12-31"]) == 0
     bad = tmp_path / "bad.json"
     bad.write_text(json.dumps(_audit("x", "1", "CVE-9")), encoding="utf-8")
@@ -83,3 +95,29 @@ def test_identidades_tem_status_e_escopo_validos() -> None:
         assert ident["status"] in {"active", "standby", "retired"}, ident["nome"]
         assert ident["allowed_scope"], ident["nome"]
         assert all(isinstance(s, str) and s for s in ident["allowed_scope"]), ident["nome"]
+
+
+def test_enforcement_de_status_e_allowed_scope_do_autor() -> None:
+    catalogo = json.loads((RAIZ / "data" / "agent_identities.json").read_text(encoding="utf-8"))
+    retired = gate.evaluate_identity_status(catalogo, "google-labs-jules[bot]")
+    assert retired["passed"] is False
+    assert retired["reason"] == "retired_identity_cannot_author_commits"
+
+    standby = gate.evaluate_identity_status(catalogo, "Tinsel Alpha Free")
+    assert standby["passed"] is True
+    assert standby["status"] == "standby"
+
+    sem_supervisao = gate.evaluate_identity_status(
+        {"canonicas": [{"nome": "X", "status": "standby", "allowed_scope": ["solo"]}]}, "X"
+    )
+    assert sem_supervisao["passed"] is False
+    assert sem_supervisao["reason"] == "standby_requires_supervised_executor_scope"
+
+    assert gate.evaluate_identity_status(catalogo, "")["checked"] is False
+    assert (
+        gate.main(["--identities", str(RAIZ / "data" / "agent_identities.json"), "--author", "Tinsel Alpha Free"]) == 0
+    )
+    assert (
+        gate.main(["--identities", str(RAIZ / "data" / "agent_identities.json"), "--author", "google-labs-jules[bot]"])
+        == 1
+    )

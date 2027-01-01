@@ -1,8 +1,11 @@
-"""Signed SHA-256 integrity manifest and anti-poisoning gate for persistent memory files.
+"""SHA-256 integrity manifest (optionally HMAC-signed) and anti-poisoning gate for persistent memory files.
 
-Covers tracked files under `memory/` and `.claude/agent-memory/` without modifying
-them. Enforces:
-1. Tamper detection (hash mismatch, missing file, unmanifested new file, manifest seal).
+Covers files under `memory/` and `.claude/agent-memory/` without modifying them.
+Enforces:
+1. Tamper detection (hash mismatch, missing file, unmanifested new file, manifest
+   seal). The default seal is an unkeyed SHA-256 over entries: it detects file
+   corruption and drift, NOT a malicious rewrite of the manifest itself. To anchor
+   the seal cryptographically, set `MEMORY_MANIFEST_HMAC_KEY` (HMAC-SHA256).
 2. Promotion barrier preventing `quarantined_external` content from entering
    protected memory directories without explicit human approval.
 3. Static anti-poisoning scan against hidden Unicode bidi/zero-width obfuscation
@@ -13,12 +16,17 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
 from typing import Any
+
+HMAC_KEY_ENV = "MEMORY_MANIFEST_HMAC_KEY"
+VALID_SEAL_ALGORITHMS: frozenset[str] = frozenset({"sha256", "hmac-sha256"})
 
 SITE_ROOT = Path(__file__).resolve().parent.parent
 MEMORY_ROOTS: tuple[str, ...] = ("memory", ".claude/agent-memory")
@@ -63,8 +71,11 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
 
 
-def _compute_manifest_seal(entries: list[dict[str, Any]]) -> str:
-    return _sha256_bytes(_canonical_json(entries).encode("utf-8"))
+def _compute_manifest_seal(entries: list[dict[str, Any]], hmac_key: str | None = None) -> str:
+    payload = _canonical_json(entries).encode("utf-8")
+    if hmac_key:
+        return hmac.new(hmac_key.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+    return _sha256_bytes(payload)
 
 
 def _classify_trust_tier(rel_path: str) -> str:
@@ -115,18 +126,27 @@ def scan_memory_content(rel_path: str, content: str) -> list[str]:
 
 
 def _list_memory_files(repo_root: Path) -> list[str]:
-    """List tracked memory files via git ls-files, falling back to filesystem walk outside git."""
+    """List tracked + untracked non-ignored memory files via git, with filesystem fallback."""
+    found: set[str] = set()
+    git_ok = False
     if (repo_root / ".git").exists():
-        res = subprocess.run(
+        git_ok = True
+        for args in (
             ["git", "ls-files", "-z", *MEMORY_ROOTS],
-            cwd=str(repo_root),
-            capture_output=True,
-            check=False,
-        )
-        if res.returncode == 0:
-            raw_items = [item.decode("utf-8", errors="surrogateescape") for item in res.stdout.split(b"\x00") if item]
-            return sorted(p.replace("\\", "/") for p in raw_items if (repo_root / p).is_file())
-    found: list[str] = []
+            ["git", "ls-files", "-z", "--others", "--exclude-standard", *MEMORY_ROOTS],
+        ):
+            res = subprocess.run(args, cwd=str(repo_root), capture_output=True, check=False)
+            if res.returncode != 0:
+                git_ok = False
+                continue
+            for item in res.stdout.split(b"\x00"):
+                if not item:
+                    continue
+                rel = item.decode("utf-8", errors="surrogateescape").replace("\\", "/")
+                if (repo_root / rel).is_file():
+                    found.add(rel)
+        if git_ok:
+            return sorted(found)
     for root_rel in MEMORY_ROOTS:
         root_dir = repo_root / root_rel
         if not root_dir.is_dir():
@@ -136,16 +156,23 @@ def _list_memory_files(repo_root: Path) -> list[str]:
                 continue
             if "__pycache__" in fp.parts or fp.suffix == ".pyc":
                 continue
-            found.append(fp.relative_to(repo_root).as_posix())
+            found.add(fp.relative_to(repo_root).as_posix())
     return sorted(found)
 
 
 def generate_manifest(
     repo_root: Path = SITE_ROOT,
     *,
-    approved_by: str = "RaphaelVitoi",
+    approved_by: str | None = None,
+    hmac_key: str | None = None,
 ) -> dict[str, Any]:
-    """Build deterministic integrity manifest covering all memory files."""
+    """Build deterministic integrity manifest covering all memory files.
+
+    `approved_by` must be supplied explicitly so generation never silently stamps
+    a human authority on entries. An `hmac_key` upgrades the seal to HMAC-SHA256.
+    """
+    if not approved_by or not approved_by.strip():
+        raise ValueError("generate_manifest exige approved_by explicito (autoridade humana)")
     entries: list[dict[str, Any]] = []
     for rel_path in _list_memory_files(repo_root):
         full_path = repo_root / rel_path
@@ -164,7 +191,8 @@ def generate_manifest(
         "schema_version": MANIFEST_SCHEMA_VERSION,
         "roots": list(MEMORY_ROOTS),
         "file_count": len(entries),
-        "manifest_sha256": _compute_manifest_seal(entries),
+        "seal_algorithm": "hmac-sha256" if hmac_key else "sha256",
+        "manifest_sha256": _compute_manifest_seal(entries, hmac_key),
         "entries": entries,
     }
 
@@ -241,8 +269,14 @@ def verify_manifest(
             "findings": {},
         }
 
+    seal_algorithm = str(manifest.get("seal_algorithm", "sha256"))
+    key = os.environ.get(HMAC_KEY_ENV)
+    if seal_algorithm not in VALID_SEAL_ALGORITHMS:
+        violations.append(f"invalid_seal_algorithm:{seal_algorithm}")
+    if seal_algorithm == "hmac-sha256" and not key:
+        violations.append("hmac_key_missing")
     expected_seal = str(manifest.get("manifest_sha256", ""))
-    actual_seal = _compute_manifest_seal(entries)
+    actual_seal = _compute_manifest_seal(entries, key if seal_algorithm == "hmac-sha256" else None)
     if actual_seal != expected_seal:
         violations.append("manifest_seal_mismatch")
 
@@ -266,6 +300,7 @@ def verify_manifest(
         "passed": not violations,
         "manifest_path": str(target_manifest),
         "file_count": len(manifest_paths),
+        "seal_algorithm": seal_algorithm,
         "manifest_sha256": actual_seal,
         "violations": violations,
         "findings": findings,
@@ -279,6 +314,7 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--generate", action="store_true", help="Generate/refresh manifest JSON.")
     parser.add_argument("--root", type=Path, default=SITE_ROOT, help="Repository root path.")
     parser.add_argument("--manifest", type=Path, default=None, help="Override manifest JSON path.")
+    parser.add_argument("--approved-by", default=None, help="Autoridade humana que aprova o manifesto (obrigatorio).")
     parser.add_argument("--json", action="store_true", help="Emit structured JSON output.")
     args = parser.parse_args(argv)
 
@@ -287,7 +323,9 @@ def main(argv: list[str] | None = None) -> int:
     manifest_path: Path = (args.manifest or default_path).resolve()
 
     if args.generate:
-        manifest = generate_manifest(repo_root)
+        if not args.approved_by or not args.approved_by.strip():
+            parser.error("--generate exige --approved-by explicito")
+        manifest = generate_manifest(repo_root, approved_by=args.approved_by, hmac_key=os.environ.get(HMAC_KEY_ENV))
         manifest_path.parent.mkdir(parents=True, exist_ok=True)
         manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
         if args.json:

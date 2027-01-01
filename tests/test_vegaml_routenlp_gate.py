@@ -45,6 +45,7 @@ def test_promote_qids_fail_closed_and_protects_boolean_baseline() -> None:
             "confidence": 0.95,
             "ece_before": 0.0893,
             "ece_after": 0.0520,
+            "n_samples": 520,
             "threshold": 0.92,
         },
         "board_texture": {
@@ -52,12 +53,14 @@ def test_promote_qids_fail_closed_and_protects_boolean_baseline() -> None:
             "confidence": 0.95,
             "ece_before": 0.0746,
             "ece_after": 0.0600,
+            "n_samples": 520,
         },
         "complexity_score": {
             "precision_lb": 0.97,
             "confidence": 0.95,
             "ece_before": 0.05,
             "ece_after": 0.08,
+            "n_samples": 520,
         },
     }
     res = loop.promote_qids_fail_closed(base_cal, base_bands, candidates)
@@ -81,12 +84,45 @@ def test_promote_qids_fail_closed_and_protects_boolean_baseline() -> None:
                 "confidence": 0.95,
                 "ece_before": 0.11,
                 "ece_after": 0.10,
+                "n_samples": 520,
             }
         },
     )
     assert reg["gate_passed"] is False
     assert reg["protected_boolean_regressions"] == ["secret_leak_risk"]
     assert reg["calibration"]["band"]["questions"]["secret_leak_risk"]["reachable"] is True
+
+
+def test_promote_qids_rejects_phantom_qid_missing_ece_and_missing_sample_size() -> None:
+    base_cal = json.loads(Path("data/vegaml_calibration.json").read_text(encoding="utf-8"))
+    base_bands = json.loads(Path("data/vegaml_review_bands.json").read_text(encoding="utf-8"))
+    valid = {"precision_lb": 0.961, "confidence": 0.95, "ece_before": 0.09, "ece_after": 0.05, "n_samples": 520}
+    res = loop.promote_qids_fail_closed(
+        base_cal,
+        base_bands,
+        {
+            "phantom_qid": valid,
+            "domain_bucket": {**valid, "ece_before": None, "ece_after": None},
+            "board_texture": {k: v for k, v in valid.items() if k != "n_samples"},
+        },
+    )
+    assert res["gate_passed"] is True
+    assert res["promoted_qids"] == []
+    reasons = {r["qid"]: r["reasons"] for r in res["rolled_back_qids"]}
+    assert reasons == {
+        "phantom_qid": "qid_absent_from_baseline",
+        "domain_bucket": "ece_metrics_missing",
+        "board_texture": "sample_size_missing",
+    }
+    assert res["calibration"]["band"]["questions"]["domain_bucket"]["route"] == "full_review"
+    assert "phantom_qid" not in res["calibration"]["band"]["questions"]
+
+    # Protected boolean with missing ECE fails the gate fail-closed.
+    reg = loop.promote_qids_fail_closed(
+        base_cal, base_bands, {"secret_leak_risk": {k: v for k, v in valid.items() if k != "ece_after"}}
+    )
+    assert reg["gate_passed"] is False
+    assert reg["protected_boolean_regressions"] == ["secret_leak_risk"]
 
 
 def test_vegaml_monitor_health_detects_psi_drift(tmp_path: Path) -> None:

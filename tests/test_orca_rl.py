@@ -903,3 +903,36 @@ def test_ten_task_dispatches_pass_temporal_14d_gate_and_isolate_diagnostics(tmp_
     assert gate["orca_rl_ledger"]["freshness_mode"] == "temporal_14d"
     assert gate["orca_rl_ledger"]["valid"] >= 10
     assert gate["passed"] is True
+
+
+def test_devolutorio_contract_rejects_blank_evidence_and_fabricated_declaration(tmp_path: Path) -> None:
+    ok_blank, _, errs = orca_rl.validate_devolutorio_contract(
+        {"verdict": "pass", "devolutorio": "ok", "evidence": ["  ", ""]}
+    )
+    assert ok_blank is False
+    assert "empty_evidence" in errs
+
+    ledger = tmp_path / "blank_rl.jsonl"
+    rec = orca_rl.record_task_dispatch_event(
+        bot="Argus",
+        request_id="req_blank_evidence",
+        tier="L1",
+        actual_s=10.0,
+        response={"verdict": "pass", "devolutorio": "resumo", "evidence": ["  ", ""]},
+        ledger_path=ledger,
+    )
+    assert rec["contract_valid"] is False
+    assert rec["evidence_count"] == 0
+    assert rec["not_verified_declared"] is True  # devolutorio presente, evidencia vazia
+
+    rec_no_dev = orca_rl.record_task_dispatch_event(
+        bot="Argus",
+        request_id="req_no_devolutorio",
+        tier="L1",
+        actual_s=10.0,
+        response={"verdict": "pass", "evidence": ["evidencia real"]},
+        ledger_path=ledger,
+    )
+    assert rec_no_dev["contract_valid"] is False
+    assert rec_no_dev["not_verified_declared"] is False
+    assert rec_no_dev["dimensions"]["evidence_rigor"] < 0.7

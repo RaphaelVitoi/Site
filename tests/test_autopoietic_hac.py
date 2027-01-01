@@ -288,10 +288,24 @@ def _registro_hipoteses(base: Path, estados: list[str]) -> None:
 
 def test_roi_economia_agrega_por_condutor_na_janela_de_14d(tmp_path: Path) -> None:
     eventos: list[Mapping[str, object]] = [
-        {"bot": "Ars", "actual_s": 10.0, "tokens": 100, "cost_usd": 0.5, "timestamp": _carimbo_iso(1)},
-        {"bot": "Ars", "actual_s": 20.0, "total_tokens": 300, "cost_usd": 0.25, "timestamp": _carimbo_iso(3)},
-        {"bot": "Fio", "actual_s": None, "timestamp": _carimbo_iso(2)},
-        {"bot": "Ars", "actual_s": 99.0, "tokens": 999, "timestamp": _carimbo_iso(30)},
+        {
+            "bot": "Ars",
+            "origin_conductor": "opencode",
+            "actual_s": 10.0,
+            "tokens": 100,
+            "cost_usd": 0.5,
+            "timestamp": _carimbo_iso(1),
+        },
+        {
+            "bot": "Ars",
+            "origin_conductor": "opencode",
+            "actual_s": 20.0,
+            "total_tokens": 300,
+            "cost_usd": 0.25,
+            "timestamp": _carimbo_iso(3),
+        },
+        {"bot": "Fio", "origin_conductor": "orca-bot", "actual_s": None, "timestamp": _carimbo_iso(2)},
+        {"bot": "Ars", "origin_conductor": "opencode", "actual_s": 99.0, "tokens": 999, "timestamp": _carimbo_iso(30)},
     ]
     _ledger(tmp_path, eventos)
     roi = ciclo.compute_roi_economia(tmp_path, now=REF_AGORA)
@@ -301,8 +315,32 @@ def test_roi_economia_agrega_por_condutor_na_janela_de_14d(tmp_path: Path) -> No
     assert roi["mean_actual_s_14d"] == 15.0
     assert roi["total_tokens_14d"] == 400
     assert roi["total_cost_usd_14d"] == 0.75
-    assert roi["by_conductor"]["Ars"]["mean_actual_s"] == 15.0
-    assert roi["by_conductor"]["Fio"]["mean_actual_s"] is None
+    assert set(roi["by_conductor"]) == {"opencode", "orca-bot"}
+    assert roi["by_conductor"]["opencode"]["mean_actual_s"] == 15.0
+    assert roi["by_conductor"]["orca-bot"]["mean_actual_s"] is None
+
+
+def test_roi_economia_nao_fabrica_tokens_ou_custo_ausentes_do_ledger_real(tmp_path: Path) -> None:
+    eventos: list[Mapping[str, object]] = [
+        {
+            "bot": "Ars",
+            "origin_conductor": "opencode",
+            "actual_s": 12.5,
+            "evidence_count": 5,
+            "not_verified_declared": True,
+            "contract_valid": True,
+            "devolutorio_present": True,
+            "timestamp": _carimbo_iso(1),
+        }
+    ]
+    _ledger(tmp_path, eventos)
+    roi = ciclo.compute_roi_economia(tmp_path, now=REF_AGORA)
+    assert roi["dispatches_14d"] == 1
+    assert roi["mean_actual_s_14d"] == 12.5
+    assert roi["total_tokens_14d"] is None
+    assert roi["total_cost_usd_14d"] is None
+    assert roi["by_conductor"]["opencode"]["total_tokens"] is None
+    assert roi["by_conductor"]["opencode"]["total_cost_usd"] is None
 
 
 def test_roi_economia_razao_de_hipoteses(tmp_path: Path) -> None:

@@ -3,10 +3,19 @@
   "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
   "features": {
     "ghcr.io/devcontainers/features/node:1": { "version": "24" },
-    "ghcr.io/devcontainers/features/rust:1": { "version": "1.97.1", "profile": "minimal", "targets": "wasm32-unknown-unknown" }
+    "ghcr.io/devcontainers/features/rust:1": {
+      "version": "1.97.1",
+      "profile": "minimal",
+      "targets": "wasm32-unknown-unknown"
+    }
   },
-  "containerEnv": { "UV_PYTHON": "3.12" },
-  "onCreateCommand": "pip install --user uv && cargo install wasm-pack --version 0.15.0 --locked",
+  "containerEnv": {
+    "UV_PYTHON": "3.12",
+    "SOTA_CI_PYTHON_MATRIX": "3.12,3.13,3.15",
+    "SOTA_CI_NODE_FRONTEND_JOB": "24",
+    "SOTA_CI_NODE_PYTHON_JOB": "22"
+  },
+  "onCreateCommand": "pip install --user uv && uv python install 3.13 3.15 && cargo install wasm-pack --version 0.15.0 --locked",
   "postCreateCommand": "uv sync --frozen --extra dev --extra control-plane --extra llm-sdks --extra pmev-data --python 3.12 && npm ci",
   "customizations": {
     "vscode": { "extensions": ["ms-python.python", "charliermarsh.ruff", "dbaeumer.vscode-eslint"] }

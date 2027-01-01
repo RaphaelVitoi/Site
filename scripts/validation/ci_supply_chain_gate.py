@@ -11,6 +11,7 @@ Fail-closed: CVE reportada so passa se (pacote, versao, id) casar com um aceite
 from __future__ import annotations
 
 import argparse
+from collections.abc import Mapping
 from datetime import UTC, date, datetime
 import json
 from pathlib import Path
@@ -43,7 +44,18 @@ def evaluate_audit(audit: dict[str, Any], acceptances: dict[tuple[str, str, str]
     accepted: list[str] = []
     expired: list[str] = []
     unaccepted: list[str] = []
-    for dep in audit.get("dependencies", []):
+    deps = audit.get("dependencies")
+    if not isinstance(deps, list) or not deps:
+        # Uma auditoria sem dependencias e evidencia ausente, nao aprovacao:
+        # pip-audit pode ter falhado ou exportado um requirements vazio.
+        return {
+            "accepted_cves": [],
+            "expired_acceptances": [],
+            "unaccepted_cves": [],
+            "empty_audit": True,
+            "passed": False,
+        }
+    for dep in deps:
         name, version = _norm(str(dep.get("name", ""))), str(dep.get("version", ""))
         for vuln in dep.get("vulns", []):
             ids = [str(vuln.get("id", "")), *[str(a) for a in vuln.get("aliases", [])]]
@@ -61,6 +73,7 @@ def evaluate_audit(audit: dict[str, Any], acceptances: dict[tuple[str, str, str]
         "accepted_cves": sorted(accepted),
         "expired_acceptances": sorted(expired),
         "unaccepted_cves": sorted(unaccepted),
+        "empty_audit": False,
         "passed": not expired and not unaccepted,
     }
 
@@ -93,6 +106,53 @@ def build_sbom(components: list[tuple[str, str]], commit: str = "") -> dict[str,
     }
 
 
+def evaluate_identity_status(catalog: Mapping[str, Any], author: str = "") -> dict[str, Any]:
+    """Enforce status/allowed_scope de identidades canonicas para autoria de commits."""
+    name = author.strip()
+    if not name:
+        return {"passed": True, "checked": False, "reason": "author_unavailable"}
+    entry = next((i for i in catalog.get("canonicas", []) if str(i.get("nome", "")) == name), None)
+    if entry is None:
+        return {"passed": True, "checked": False, "reason": "author_not_canonical"}
+    status = str(entry.get("status", ""))
+    scope = [str(s) for s in (entry.get("allowed_scope") or [])]
+    if status == "retired" or scope == ["historical_attribution_only"]:
+        return {
+            "passed": False,
+            "checked": True,
+            "author": name,
+            "status": status,
+            "allowed_scope": scope,
+            "reason": "retired_identity_cannot_author_commits",
+        }
+    if status not in {"active", "standby"} or not scope:
+        return {
+            "passed": False,
+            "checked": True,
+            "author": name,
+            "status": status,
+            "allowed_scope": scope,
+            "reason": "invalid_status_or_scope",
+        }
+    if status == "standby" and "supervised_executor" not in scope:
+        return {
+            "passed": False,
+            "checked": True,
+            "author": name,
+            "status": status,
+            "allowed_scope": scope,
+            "reason": "standby_requires_supervised_executor_scope",
+        }
+    return {
+        "passed": True,
+        "checked": True,
+        "author": name,
+        "status": status,
+        "allowed_scope": scope,
+        "reason": "allowed",
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--audit-json", type=Path)
@@ -102,7 +162,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--requirements", type=Path)
     ap.add_argument("--output", type=Path)
     ap.add_argument("--commit", default="")
+    ap.add_argument("--identities", type=Path, default=Path("data/agent_identities.json"))
+    ap.add_argument("--author", default=None, help="Autor do commit a conferir contra status/allowed_scope")
     args = ap.parse_args(argv)
+
+    if args.author is not None:
+        catalog = json.loads(args.identities.read_text(encoding="utf-8"))
+        result = evaluate_identity_status(catalog, args.author)
+        print(json.dumps(result, indent=2))
+        return 0 if result["passed"] else 1
 
     if args.generate_sbom:
         if not args.requirements or not args.output:

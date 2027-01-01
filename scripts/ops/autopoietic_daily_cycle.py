@@ -411,29 +411,49 @@ def compute_roi_economia(
             ts = _parse_event_timestamp(rec)
             if ts is None or max(0.0, (ref_now - ts).total_seconds()) > cutoff:
                 continue
-            nome = str(rec.get("bot") or "desconhecido")
+            # O ledger Orca RL e agnostico ao condutor Tier 1: o agregado economico
+            # deve agrupar por quem despachou (origin_conductor), nao pelo bot executor.
+            nome = str(rec.get("origin_conductor") or "desconhecido")
             ent = por_condutor.setdefault(
-                nome, {"dispatches": 0, "valid_dispatches": 0, "_soma_s": 0.0, "total_tokens": 0, "total_cost_usd": 0.0}
+                nome,
+                {
+                    "dispatches": 0,
+                    "valid_dispatches": 0,
+                    "_soma_s": 0.0,
+                    "total_tokens": 0,
+                    "total_cost_usd": 0.0,
+                    "_tokens_present": False,
+                    "_cost_present": False,
+                },
             )
             ent["dispatches"] += 1
             actual = rec.get("actual_s")
             if isinstance(actual, (int, float)) and not isinstance(actual, bool):
                 ent["valid_dispatches"] += 1
                 ent["_soma_s"] += float(actual)
-            tok = rec.get("total_tokens", rec.get("tokens", 0))
-            cost = rec.get("cost_usd", 0.0)
-            ent["total_tokens"] += int(tok) if isinstance(tok, (int, float)) and not isinstance(tok, bool) else 0
-            ent["total_cost_usd"] += (
-                float(cost) if isinstance(cost, (int, float)) and not isinstance(cost, bool) else 0.0
-            )
+            tok = rec.get("total_tokens", rec.get("tokens"))
+            if isinstance(tok, (int, float)) and not isinstance(tok, bool):
+                ent["total_tokens"] += int(tok)
+                ent["_tokens_present"] = True
+            cost = rec.get("cost_usd")
+            if isinstance(cost, (int, float)) and not isinstance(cost, bool):
+                ent["total_cost_usd"] += float(cost)
+                ent["_cost_present"] = True
     total_d = sum(e["dispatches"] for e in por_condutor.values())
     total_v = sum(e["valid_dispatches"] for e in por_condutor.values())
     soma_s = sum(e["_soma_s"] for e in por_condutor.values())
     for ent in por_condutor.values():
         soma = ent.pop("_soma_s")
+        tokens_present = ent.pop("_tokens_present")
+        cost_present = ent.pop("_cost_present")
         ent["mean_actual_s"] = round(soma / ent["valid_dispatches"], 4) if ent["valid_dispatches"] else None
-        ent["total_cost_usd"] = round(ent["total_cost_usd"], 6)
-    hip = {"reproducible": 0, "total": 0, "ratio": None}
+        ent["total_tokens"] = ent["total_tokens"] if tokens_present else None
+        ent["total_cost_usd"] = round(ent["total_cost_usd"], 6) if cost_present else None
+    tokens_present_any = any(e["total_tokens"] is not None for e in por_condutor.values())
+    cost_present_any = any(e["total_cost_usd"] is not None for e in por_condutor.values())
+    tokens_14d = sum(e["total_tokens"] or 0 for e in por_condutor.values())
+    cost_14d = sum(e["total_cost_usd"] or 0 for e in por_condutor.values())
+    hip: dict[str, int | float | None] = {"reproducible": 0, "total": 0, "ratio": None}
     reg = root / "data" / "pmev_hypotheses.json"
     if reg.is_file():
         try:
@@ -448,8 +468,8 @@ def compute_roi_economia(
         "dispatches_14d": total_d,
         "valid_dispatches_14d": total_v,
         "mean_actual_s_14d": round(soma_s / total_v, 4) if total_v else None,
-        "total_tokens_14d": sum(e["total_tokens"] for e in por_condutor.values()),
-        "total_cost_usd_14d": round(sum(e["total_cost_usd"] for e in por_condutor.values()), 6),
+        "total_tokens_14d": tokens_14d if tokens_present_any else None,
+        "total_cost_usd_14d": round(cost_14d, 6) if cost_present_any else None,
         "by_conductor": dict(sorted(por_condutor.items())),
         "hypotheses": hip,
     }

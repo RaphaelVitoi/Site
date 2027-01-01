@@ -215,21 +215,34 @@ def promote_qids_fail_closed(
     rolled_back: list[dict[str, str]] = []
     regression_blocked: list[str] = []
 
+    base_qids = set(baseline_calibration.get("questions") or {})
+
     for qid, metrics in sorted(candidate_metrics.items()):
         plb = float(metrics.get("precision_lb") or 0.0)
         conf = float(metrics.get("confidence") or 0.0)
         raw_eb = metrics.get("ece_before")
         raw_ea = metrics.get("ece_after")
-        ece_before = 1.0 if raw_eb is None else float(raw_eb)
-        ece_after = 1.0 if raw_ea is None else float(raw_ea)
+        raw_n = metrics.get("n_samples", metrics.get("n_auto", metrics.get("n")))
+        try:
+            n_samples = int(raw_n) if raw_n is not None else 0
+        except (TypeError, ValueError):
+            n_samples = 0
         threshold = metrics.get("threshold")
         reasons: list[str] = []
+        if qid not in base_qids:
+            reasons.append("qid_absent_from_baseline")
         if plb < target_precision:
             reasons.append(f"precision_lb({plb:.4f})<{target_precision:.2f}")
         if conf < confidence:
             reasons.append(f"confidence({conf:.2f})<{confidence:.2f}")
-        if ece_after > ece_before:
-            reasons.append(f"ece_regressed({ece_after:.4f}>{ece_before:.4f})")
+        if raw_eb is None or raw_ea is None:
+            reasons.append("ece_metrics_missing")
+        else:
+            ece_before, ece_after = float(raw_eb), float(raw_ea)
+            if ece_after > ece_before:
+                reasons.append(f"ece_regressed({ece_after:.4f}>{ece_before:.4f})")
+        if n_samples <= 0:
+            reasons.append("sample_size_missing")
 
         if reasons:
             if qid in protected_booleans:
@@ -237,7 +250,7 @@ def promote_qids_fail_closed(
             rolled_back.append({"qid": qid, "reasons": ";".join(reasons)})
             # Keep baseline for protected QIDs; otherwise mark full_review in calibration band metadata
             # and keep vegaml_review_bands.json threshold schema strictly numeric (float).
-            if qid not in protected_booleans:
+            if qid in base_qids and qid not in protected_booleans:
                 new_cal.setdefault("band", {}).setdefault("questions", {}).setdefault(qid, {})
                 new_cal["band"]["questions"][qid]["reachable"] = False
                 new_cal["band"]["questions"][qid]["route"] = "full_review"

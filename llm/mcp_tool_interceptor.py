@@ -192,17 +192,18 @@ def carregar_politica_acl_mcp(acl_path: Path | None = None) -> dict[str, Any]:
 
 
 def _strict_autonomy_enabled(fail_closed_unlisted: bool) -> bool:
-    """Indica se tools nao listadas devem ser bloqueadas em autonomia estrita."""
-    if fail_closed_unlisted:
-        return True
-    return os.getenv("MCP_ACL_STRICT_AUTONOMY", "").strip().lower() in {"1", "true", "yes"}
+    """Indica se tools nao listadas devem ser bloqueadas (padrao fail-closed)."""
+    env = os.getenv("MCP_ACL_STRICT_AUTONOMY", "").strip().lower()
+    if env in {"0", "false", "no", "off"}:
+        return False
+    return fail_closed_unlisted or env in {"1", "true", "yes"}
 
 
 def _avaliar_acl_detalhado(
     tool_name: str,
     policy: dict[str, Any] | None = None,
     acl_path: Path | None = None,
-    fail_closed_unlisted: bool = False,
+    fail_closed_unlisted: bool = True,
 ) -> tuple[str, str, bool]:
     """Avalia uma ferramenta contra a ACL com precedencia block > needs_approval > allow."""
     politica = _validar_politica_acl(policy) if policy is not None else _carregar_politica_acl_cached(acl_path=acl_path)
@@ -237,7 +238,7 @@ def avaliar_acl_ferramenta(
     tool_name: str,
     policy: dict[str, Any] | None = None,
     acl_path: Path | None = None,
-    fail_closed_unlisted: bool = False,
+    fail_closed_unlisted: bool = True,
 ) -> tuple[str, str]:
     """Retorna (decision, reason) para uma ferramenta segundo a ACL MCP."""
     decision, reason, _ = _avaliar_acl_detalhado(
@@ -391,7 +392,7 @@ def _aplicar_acl_em_ferramentas(
     tools: list[dict[str, Any]],
     policy: dict[str, Any],
     allow_needs_approval: bool,
-    fail_closed_unlisted: bool = False,
+    fail_closed_unlisted: bool = True,
 ) -> tuple[list[dict[str, Any]], tuple[str, ...], tuple[str, ...]]:
     """Filtra tools pela ACL antes da poda S1 (block nunca retorna)."""
     autorizadas: list[dict[str, Any]] = []
@@ -427,7 +428,7 @@ def interceptar_e_podar_ferramentas_s1(
     acl_path: Path | None = None,
     allow_needs_approval: bool = False,
     enforce_acl: bool = True,
-    fail_closed_unlisted: bool = False,
+    fail_closed_unlisted: bool = True,
 ) -> tuple[list[dict[str, Any]], ToolPruningTelemetry]:
     """Intercepta e poda dinamicamente ferramentas irrelevantes para o prompt atual.
 

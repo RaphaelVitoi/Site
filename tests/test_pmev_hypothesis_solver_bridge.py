@@ -83,3 +83,27 @@ def test_evaluate_all_hypotheses_integra_solvers_e_respeita_sem_evidencia(tmp_pa
     # H6 verifica paridade PDHG vs HiGHS LP + EFE bayesiano
     assert by_id["H6"]["pdhg_vs_highs_parity"]["abs_diff"] < 1e-4
     assert by_id["H6"]["bayesian_epistemic_efe"]["epistemic_gain_bits"] >= 0.0
+
+
+@pytest.mark.unit
+def test_registro_hipoteses_espelha_estado_e_regime_do_bundle() -> None:
+    """O registro H1-H12 e o bundle exibido no frontend nao podem divergir em estado/regime."""
+    root = Path(__file__).resolve().parent.parent
+    registro = json.loads((root / "data" / "pmev_hypotheses.json").read_text(encoding="utf-8"))["hipoteses"]
+    bundle = json.loads((root / "data" / "pmev_evidence_bundle.v1.json").read_text(encoding="utf-8"))["hypotheses"]
+    by_reg = {h["id"]: h for h in registro}
+    by_bun = {h["id"]: h for h in bundle}
+    assert set(by_reg) == set(by_bun)
+    assert len(by_reg) == 12
+    for hid in by_reg:
+        assert by_reg[hid]["estado_evidencia"] == by_bun[hid]["estado_evidencia"], hid
+    # H2/H11: regime computacional executado + ressalva explicita da evidencia externa pendente.
+    assert "sintético" in by_reg["H2"]["onde_testar"]
+    assert "pendentes" in by_reg["H2"]["onde_testar"]
+    assert "computacional OOS" in by_reg["H11"]["onde_testar"]
+    assert "pendente" in by_reg["H11"]["onde_testar"]
+    assert by_bun["H2"]["verdict"] == "corroborada"
+    assert by_bun["H11"]["verdict"] == "corroborada"
+    assert "Kim (2025)" in by_reg["H2"]["nota"]
+    assert "ausentes" in by_reg["H2"]["nota"]
+    assert "Sem estudo com humanos externos" in by_reg["H11"]["nota"]

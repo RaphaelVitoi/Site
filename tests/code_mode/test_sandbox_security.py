@@ -174,6 +174,23 @@ def test_docker_backend_command_enforces_hardened_flags(tmp_path: Path) -> None:
         "nexus-codemode-sandbox:py312",
     ):
         assert flag in cmd, f"Missing hardened flag {flag!r} in {cmd}"
+    # ENTRYPOINT do Dockerfile ja contem o interpretador; o comando so adiciona o script.
+    assert cmd[-2:] == ["nexus-codemode-sandbox:py312", "/work/eval_runner.py"]
+    entrypoint = next(
+        line
+        for line in Path("code_mode/Dockerfile.sandbox").read_text(encoding="utf-8").splitlines()
+        if line.startswith("ENTRYPOINT ")
+    )
+    assert json.loads(entrypoint.removeprefix("ENTRYPOINT ")) == ["python3", "-I", "-B"]
+
+
+def test_sandbox_image_build_script_matches_config() -> None:
+    from scripts.ops.build_sandbox_image import build_command
+
+    cmd = build_command()
+    assert cmd[:2] == ["docker", "build"]
+    assert CodeModeConfig().docker_image in cmd
+    assert Path(cmd[cmd.index("--file") + 1]).name == "Dockerfile.sandbox"
 
 
 def test_docker_backend_fails_closed_when_required_and_unavailable() -> None:

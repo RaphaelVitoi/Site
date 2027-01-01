@@ -254,21 +254,25 @@ def test_live_acl_policy_is_fail_closed(monkeypatch: pytest.MonkeyPatch) -> None
 
     monkeypatch.delenv("MCP_ACL_STRICT_AUTONOMY", raising=False)
     dec_unknown, reason_unknown = avaliar_acl_ferramenta("unregistered_tool_probe")
-    assert dec_unknown == "needs_approval"
-    assert reason_unknown == "default_policy"
+    assert dec_unknown == "block"
+    assert reason_unknown == "default_policy_strict_autonomy"
 
-    dec_strict, reason_strict = avaliar_acl_ferramenta("unregistered_tool_probe", fail_closed_unlisted=True)
-    assert dec_strict == "block"
-    assert reason_strict == "default_policy_strict_autonomy"
+    dec_relaxed, reason_relaxed = avaliar_acl_ferramenta("unregistered_tool_probe", fail_closed_unlisted=False)
+    assert dec_relaxed == "needs_approval"
+    assert reason_relaxed == "default_policy"
 
     filtradas, telem = interceptar_e_podar_ferramentas_s1(
         tools=[{"name": "unregistered_tool_probe"}],
         prompt="executar probe desconhecida",
         registrar_telemetria=False,
-        fail_closed_unlisted=True,
     )
     assert filtradas == []
     assert telem.acl_blocked == ("unregistered_tool_probe",)
+
+    monkeypatch.setenv("MCP_ACL_STRICT_AUTONOMY", "0")
+    dec_optout, reason_optout = avaliar_acl_ferramenta("unregistered_tool_probe")
+    assert dec_optout == "needs_approval"
+    assert reason_optout == "default_policy"
 
     monkeypatch.setenv("MCP_ACL_STRICT_AUTONOMY", "1")
     dec_env, reason_env = avaliar_acl_ferramenta("unregistered_tool_probe")

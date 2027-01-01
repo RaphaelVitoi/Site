@@ -115,3 +115,13 @@ preservando todas as 18 licoes permanentes.
   legado pre-B2=49 visivel em legado_sem_motivo, sem backfill); frota optimized
   8/8 sincronizada e modelo pinado por automacao (heartbeat grace 120);
   Chrysalis sem token sonda /v1/health direto (1716x 401 no log -> warning).
+- 2027-01-01 ALERTA dead-man: dispatch_failed - The bot's turn ended without
+  finishing (failure).
+- 2027-01-01 auditoria quinzenal (opencode/muse-ember-1.1-free,
+  ses_da31c10c6ffe): guards 95/95, rules_ssot 10/10, malha limpa pela 1a vez;
+  manifesto 20->4 agentes e skills fractal/marionetista fundidas em
+  sota-delegation (docs que as citam = residuo B2); 5 pendencias abertas, 4
+  vencidas (B1). Relatorio
+  reports/REGISTRO-2027-01-01-auditoria-integral-quinzenal.md (sem commit por
+  proibicao do prompt; monocracia restringida: raiz com escrita alheia em
+  curso).
