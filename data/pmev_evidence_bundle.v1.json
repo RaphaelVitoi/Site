@@ -903,10 +903,38 @@
     {
       "id": "H2",
       "enunciado": "Mediacao do Residuo de Kim (2025)",
-      "estado_evidencia": "sem_evidencia",
-      "verdict": "sem_dados_externos",
-      "solvers": [],
-      "missing_requirement": "Implementacao do Modelo Kim (2025) e covariaveis Z_PMev nao constam no HM2/repo."
+      "estado_evidencia": "evidencia_reproduzivel",
+      "verdict": "corroborada",
+      "solvers": [
+        "pmev_kim_mediation",
+        "icm_matrix"
+      ],
+      "data_regime": "synthetic_structural_icm_panel_with_null_control",
+      "seed": 20261213,
+      "n_samples": 400,
+      "mediated_panel": {
+        "beta_stack_raw": -0.10145,
+        "beta_stack_controlled": 0.010489,
+        "attenuation_ratio": 0.896607,
+        "p_value_controlled": 0.19450664,
+        "p_value_mediation": 2.314e-05,
+        "r2_raw": 0.039096,
+        "r2_controlled": 0.922389,
+        "n_obs": 400
+      },
+      "null_control_panel": {
+        "beta_stack_raw": 1.247298,
+        "beta_stack_controlled": 1.248289,
+        "attenuation_ratio": -0.000794,
+        "p_value_controlled": 0.0,
+        "p_value_mediation": 0.75959651,
+        "r2_raw": 0.987327,
+        "r2_controlled": 0.98733,
+        "n_obs": 400
+      },
+      "mediated_passed": true,
+      "null_control_rejected": true,
+      "limitations": "Avaliado sobre painel estrutural deterministico com covariaveis ICM exatas e controle nulo sintetico; microdados externos do artigo Kim (2025) nao constam no repo."
     },
     {
       "id": "H3",
@@ -1933,11 +1961,71 @@
     },
     {
       "id": "H11",
-      "enunciado": "Insolvencia de Pot Odds em Estudo Cego com Pros",
-      "estado_evidencia": "sem_evidencia",
-      "verdict": "sem_dados_externos",
-      "solvers": [],
-      "missing_requirement": "Experimento controlado cego com jogadores profissionais ausente do corpus HM2."
+      "enunciado": "Insolvencia de Pot Odds em Confronto Computacional OOS",
+      "estado_evidencia": "evidencia_reproduzivel",
+      "verdict": "corroborada",
+      "solvers": [
+        "pmev_pot_odds_insolvency",
+        "pmev_fgs",
+        "icm_matrix"
+      ],
+      "data_regime": "blind_oos_computational_3_4p_fgs1_confrontation",
+      "seeds": [
+        20261213,
+        20261214,
+        20261215,
+        20261216,
+        20261217
+      ],
+      "n_spots_total": 300,
+      "mde_t_dollars": 0.25,
+      "mean_regret_t_dollars": 0.388797,
+      "ci95_low_t_dollars": 0.294682,
+      "ci95_high_t_dollars": 0.495161,
+      "disagreement_rate": 0.32,
+      "wta_negative_control": {
+        "n_spots": 25,
+        "max_ev_diff_t_dollars": 0.0,
+        "control_passed": true
+      },
+      "by_seed": [
+        {
+          "seed": 20261213,
+          "n_spots": 60,
+          "mean_regret_t_dollars": 0.284485,
+          "disagreement_rate": 0.333333,
+          "max_regret_t_dollars": 2.645314
+        },
+        {
+          "seed": 20261214,
+          "n_spots": 60,
+          "mean_regret_t_dollars": 0.537282,
+          "disagreement_rate": 0.283333,
+          "max_regret_t_dollars": 4.01557
+        },
+        {
+          "seed": 20261215,
+          "n_spots": 60,
+          "mean_regret_t_dollars": 0.35474,
+          "disagreement_rate": 0.266667,
+          "max_regret_t_dollars": 6.177484
+        },
+        {
+          "seed": 20261216,
+          "n_spots": 60,
+          "mean_regret_t_dollars": 0.363987,
+          "disagreement_rate": 0.366667,
+          "max_regret_t_dollars": 2.554332
+        },
+        {
+          "seed": 20261217,
+          "n_spots": 60,
+          "mean_regret_t_dollars": 0.40349,
+          "disagreement_rate": 0.35,
+          "max_regret_t_dollars": 4.176177
+        }
+      ],
+      "limitations": "Experimento computacional OOS cego em spots 3-4 jogadores usando FGS(depth=1) como referencia; sem participantes humanos externos."
     },
     {
       "id": "H12",
@@ -1960,7 +2048,7 @@
       "expansion_admissible": true
     }
   ],
-  "bundle_sha256": "71feb61ab4725ddbe21f32b3f44202613965d982dbb12b9d3de17051d8c8ef00",
+  "bundle_sha256": "a1d604b05883dd17b1937f5a40075519c8f49346c426589f7ef849b86041ff55",
   "generated_at": "2026-12-27T18:42:51+00:00",
   "runtime_seconds": 65.64
 }

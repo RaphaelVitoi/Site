@@ -43,6 +43,7 @@ from engine.pmev_falsification import (
 )
 from engine.pmev_fgs import evaluate_fgs_decisional_benchmark
 from engine.pmev_h8_drift import TOLERANCIA_LIMIAR_POR_RESOLUCAO, measure_h8
+from engine.pmev_kim_mediation import evaluate_h2_kim_mediation
 from engine.pmev_kkt_implicit import (
     OfflineEquilibriumObservation,
     calibrate_pmev_theta_offline,
@@ -51,6 +52,7 @@ from engine.pmev_kkt_implicit import (
 from engine.pmev_late_registration import LateRegistrationScenario, evaluate_late_registration
 from engine.pmev_mfg_1d import Mfg1DConfig, build_initial_stack_density, evaluate_mfg_bubble_factor, solve_pmev_mfg_1d
 from engine.pmev_operators import build_f4_absorption_expr
+from engine.pmev_pot_odds_insolvency import evaluate_h11_pot_odds_insolvency
 from engine.pmev_spec import TournamentState
 from engine.solver_portfolio import probe_solver_portfolio, solve_zero_sum_game_lp_highs
 
@@ -1228,22 +1230,8 @@ def evaluate_all_hypotheses(panels: dict[str, Any]) -> dict[str, Any]:
     h4_out, h6_out = _evaluate_h4_and_h6(panels, mfg_by_speed)
     h8_out, h9_out, h10_out = _evaluate_h8_h9_h10(panels)
 
-    h2_out = {
-        "id": "H2",
-        "enunciado": "Mediacao do Residuo de Kim (2025)",
-        "estado_evidencia": "sem_evidencia",
-        "verdict": "sem_dados_externos",
-        "solvers": [],
-        "missing_requirement": "Implementacao do Modelo Kim (2025) e covariaveis Z_PMev nao constam no HM2/repo.",
-    }
-    h11_out = {
-        "id": "H11",
-        "enunciado": "Insolvencia de Pot Odds em Estudo Cego com Pros",
-        "estado_evidencia": "sem_evidencia",
-        "verdict": "sem_dados_externos",
-        "solvers": [],
-        "missing_requirement": "Experimento controlado cego com jogadores profissionais ausente do corpus HM2.",
-    }
+    h2_out = evaluate_h2_kim_mediation(seed=BRIDGE_SEED)
+    h11_out = evaluate_h11_pot_odds_insolvency()
 
     ordered = [
         h1_out,

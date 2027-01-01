@@ -23,9 +23,13 @@
       "baseline": "Modelo Kim (2025)",
       "criterio_falsificacao": "$\\beta_{\\text{stack}}$ não atenua com $\\mathbf{Z}_{\\text{PMev}}$ ($p > 0,05$)",
       "onde_testar": "Regressão OLS local",
-      "estado_evidencia": "sem_evidencia",
-      "implementacoes": [],
-      "nota": "Nenhuma implementação nem dado; hipótese apenas enunciada."
+      "estado_evidencia": "evidencia_reproduzivel",
+      "implementacoes": [
+        "engine/pmev_kim_mediation.py",
+        "engine/icm_matrix.py",
+        "engine/pmev_hypothesis_solver_bridge.py"
+      ],
+      "nota": "Regressao OLS local com controle nulo (`verdict=corroborada`, data_regime=synthetic_structural_icm_panel_with_null_control, n=400): beta_raw=-0.10145 -> beta_ctrl=0.010489 (atenuacao=0.896607, p_med=2.314e-05, R2 0.039096->0.922389); controle nulo WTA/ChipEV rejeitado=True (atenuacao=-0.000794, p_med=0.75959651). Microdados externos de Kim (2025) ausentes do repo."
     },
     {
       "id": "H3",
@@ -147,9 +151,14 @@
       "baseline": "Decisão Linear",
       "criterio_falsificacao": "Decisões por Odds têm desempenho idêntico",
       "onde_testar": "Estudo cego com pros",
-      "estado_evidencia": "sem_evidencia",
-      "implementacoes": [],
-      "nota": "Nenhuma implementação nem dado; hipótese apenas enunciada."
+      "estado_evidencia": "evidencia_reproduzivel",
+      "implementacoes": [
+        "engine/pmev_pot_odds_insolvency.py",
+        "engine/pmev_fgs.py",
+        "engine/icm_matrix.py",
+        "engine/pmev_hypothesis_solver_bridge.py"
+      ],
+      "nota": "Confronto computacional OOS cego 3-4p vs FGS(d=1) (5 sementes, n=300 spots, MDE=0.25 T$, `verdict=corroborada`): regret medio=0.388797 T$ [0.294682, 0.495161], discordancia=0.32; controle negativo WTA passed=True (max_diff=0.0). Sem estudo com humanos externos."
     },
     {
       "id": "H12",

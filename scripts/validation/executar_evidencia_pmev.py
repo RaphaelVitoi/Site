@@ -4,8 +4,8 @@ Uso (da raiz do Site):
     .venv/Scripts/python.exe scripts/validation/executar_evidencia_pmev.py
 
 Produz ``data/pmev_evidence_bundle.v1.json`` e sincroniza ``data/pmev_hypotheses.json`` +
-``docs/research/pmev/ARQUITETURA_ESTRATEGICA_ARCABOUCO_PMEV.md`` mantendo ``H2`` e ``H11``
-em ``sem_evidencia`` ate existencia de seus respectivos datasets externos.
+``docs/research/pmev/ARQUITETURA_ESTRATEGICA_ARCABOUCO_PMEV.md`` para todas as 12 hipoteses
+(incluindo ``H2`` via painel estrutural com controle nulo e ``H11`` via confronto computacional OOS).
 """
 
 from __future__ import annotations
@@ -47,6 +47,11 @@ _BRIDGE_IMPLS: dict[str, list[str]] = {
         "engine/pmev_mfg_1d.py",
         "engine/pmev_fgs.py",
     ],
+    "H2": [
+        "engine/pmev_kim_mediation.py",
+        "engine/icm_matrix.py",
+        "engine/pmev_hypothesis_solver_bridge.py",
+    ],
     "H3": ["engine/pmev_spec.py", "engine/pmev_empirical_feeder.py", "engine/pmev_mfg_1d.py"],
     "H4": [
         "engine/pmev_falsification.py",
@@ -74,6 +79,12 @@ _BRIDGE_IMPLS: dict[str, list[str]] = {
         "engine/pmev_hypothesis_solver_bridge.py",
     ],
     "H10": ["engine/pmev_empirical_feeder.py", "engine/pmev_hypothesis_solver_bridge.py"],
+    "H11": [
+        "engine/pmev_pot_odds_insolvency.py",
+        "engine/pmev_fgs.py",
+        "engine/icm_matrix.py",
+        "engine/pmev_hypothesis_solver_bridge.py",
+    ],
     "H12": ["engine/pmev_falsification.py", "engine/pmev_pipeline.py", "engine/pmev_hypothesis_solver_bridge.py"],
 }
 
@@ -115,6 +126,17 @@ def _format_hypothesis_note(h_out: dict[str, Any], prev_note: str) -> str:
             f"(canonical prize_ev_diff={nc['canonical_prize_ev_diff']}, brier_lugar_diff={nc['canonical_brier_diff']}, "
             f"fgs_wta_max_diff={nc.get('fgs_wta_max_equity_diff')}, hm2_spin_control_mode={nc.get('hm2_spin_control_mode')}). "
             "Veredito emerge mecanicamente dos dois niveis (Brier + EV decisional em T$) e do controle negativo spin_wta."
+        )
+    if hid == "H2":
+        mp = h_out["mediated_panel"]
+        np_ = h_out["null_control_panel"]
+        return (
+            f"Regressao OLS local com controle nulo (`verdict={verdict}`, data_regime={h_out['data_regime']}, "
+            f"n={h_out['n_samples']}): beta_raw={mp['beta_stack_raw']} -> beta_ctrl={mp['beta_stack_controlled']} "
+            f"(atenuacao={mp['attenuation_ratio']}, p_med={mp['p_value_mediation']}, R2 {mp['r2_raw']}->{mp['r2_controlled']}); "
+            f"controle nulo WTA/ChipEV rejeitado={h_out['null_control_rejected']} "
+            f"(atenuacao={np_['attenuation_ratio']}, p_med={np_['p_value_mediation']}). "
+            "Microdados externos de Kim (2025) ausentes do repo."
         )
     if hid == "H3":
         spd = h_out["by_speed_bucket"]
@@ -159,6 +181,15 @@ def _format_hypothesis_note(h_out: dict[str, Any], prev_note: str) -> str:
         )
     if hid == "H10":
         return f"Taxa 3-bet FT/short-table (CL+Vice vs outros) por regime HM2 reproduzivel (`verdict={verdict}`, {len(h_out['by_regime'])} regimes)."
+    if hid == "H11":
+        nc = h_out["wta_negative_control"]
+        return (
+            f"Confronto computacional OOS cego 3-4p vs FGS(d=1) ({len(h_out['seeds'])} sementes, "
+            f"n={h_out['n_spots_total']} spots, MDE={h_out['mde_t_dollars']} T$, `verdict={verdict}`): "
+            f"regret medio={h_out['mean_regret_t_dollars']} T$ [{h_out['ci95_low_t_dollars']}, {h_out['ci95_high_t_dollars']}], "
+            f"discordancia={h_out['disagreement_rate']}; controle negativo WTA passed={nc['control_passed']} "
+            f"(max_diff={nc['max_ev_diff_t_dollars']}). Sem estudo com humanos externos."
+        )
     if hid == "H12":
         return (
             f"Parcimonia BIC OOS em {h_out['n_test_tournaments']} torneios de teste HM2 (`verdict={verdict}`, "

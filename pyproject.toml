@@ -437,7 +437,7 @@ omit = ["*/tests/*", "*/__pycache__/*", "*/migrations/*"]
 # (25.154 stmts), subestimado porque 276 testes de infra/git abortaram por
 # edicoes concorrentes na mesma arvore. O piso fica ~4,5 pts abaixo do
 # medido para nao reprovar ruido; subir quando a cobertura real subir.
-fail_under = 60
+fail_under = 68
 exclude_lines = [
     "pragma: no cover",
     "def __repr__",

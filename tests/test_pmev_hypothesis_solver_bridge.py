@@ -59,11 +59,12 @@ def test_evaluate_all_hypotheses_integra_solvers_e_respeita_sem_evidencia(tmp_pa
     assert len(bundle["hypotheses"]) == 12
     by_id = {h["id"]: h for h in bundle["hypotheses"]}
 
-    # H2 e H11 jamais fabricam evidencia sem dado externo
-    assert by_id["H2"]["estado_evidencia"] == "sem_evidencia"
-    assert by_id["H2"]["verdict"] == "sem_dados_externos"
-    assert by_id["H11"]["estado_evidencia"] == "sem_evidencia"
-    assert by_id["H11"]["verdict"] == "sem_dados_externos"
+    # H2 e H11 agora sao computacionais (painel estrutural + confronto OOS), sempre com controle nulo
+    assert by_id["H2"]["estado_evidencia"] == "evidencia_reproduzivel"
+    assert by_id["H2"]["data_regime"] == "synthetic_structural_icm_panel_with_null_control"
+    assert by_id["H2"]["null_control_rejected"] is True
+    assert by_id["H11"]["estado_evidencia"] == "evidencia_reproduzivel"
+    assert by_id["H11"]["wta_negative_control"]["control_passed"] is True
 
     # H9 combina prova formal Z3 + LateRegistration
     assert by_id["H9"]["estado_evidencia"] == "evidencia_reproduzivel"

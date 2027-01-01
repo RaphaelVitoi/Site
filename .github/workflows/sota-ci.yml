@@ -116,9 +116,21 @@ jobs:
       - name: 🧪 Execute Pytest Suite
         run: |
           # Superficie completa declarada em pyproject [tool.coverage.run] e
-          # piso fail_under=60 de [tool.coverage.report] — Fase 5: o piso
-          # anterior (engine-only, 10%) era simbolico e nunca media o runtime.
+          # piso fail_under=68 de [tool.coverage.report] (Onda C / P2.1).
           uv run --python "${{ matrix.python-version }}" pytest -q -n auto --dist loadfile -o log_cli=false --cov --cov-report=
+
+      # MEDIDO EM 2027-01-01 (branch coverage, mesma metrica do gate global): nucleo
+      # engine+llm+code_mode = 76%. Piso inicial 75% (degrau 1, trava regressao);
+      # meta 80% exige ~900 stmts de teste em llm/ (vegaml_bridge, translategemma...).
+      - name: 🎯 Verify Core Coverage >= 75% (engine, llm, code_mode)
+        if: matrix.python-version == '3.12'
+        run: |
+          uv run --python "3.12" coverage report --include="engine/*,llm/*,code_mode/*" --fail-under=75
+
+      - name: 🎲 Execute Property-Based Testing (Hypothesis PBT)
+        if: matrix.python-version == '3.12'
+        run: |
+          uv run --python "3.12" pytest -q -o log_cli=false tests/pbt/test_pmev_invariants_pbt.py
 
       - name: 🧮 Execute PMev Solvers Parity Gate (Python 3.12)
         if: matrix.python-version == '3.12'
