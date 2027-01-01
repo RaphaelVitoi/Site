@@ -132,27 +132,41 @@ const TABLE_RE = /^Table ['"]([^'"]+)['"]\s+(\d+)-max(?:\s+Seat #(\d+) is the bu
 // (S8786) sem estreitar a classe -- nicks hostis contem "(" e ")" (Reg Pro (BR)).
 // Parser linear em duas etapas (S5843/S8786): a linha de seat e capturada sem
 // quantificadores ambiguos, e o parentese de stack/bounty e validado a parte.
-const SEAT_LINE_RE = /^Seat (\d+):[ \t]*([^\r\n]*)$/gm;
-const SEAT_STACK_RE =
-  /^[$€£]?([\d,]+(?:\.\d+)?)(?:[ \t]+in chips)?(?:,[ \t]*[$€£]?([\d,]+(?:\.\d+)?)[ \t]+bounty)?$/;
+const SEAT_PREFIX_RE = /^Seat (\d+):/;
+const SEAT_STACK_MAIN_RE = /^[$€£]?([\d,]+(?:\.\d+)?)(?:[ \t]+in chips)?$/;
+const SEAT_STACK_BOUNTY_RE = /^[$€£]?([\d,]+(?:\.\d+)?)[ \t]+bounty$/;
 interface SeatLine {
   seatNum: string;
   name: string;
   stack: string;
   bounty?: string | undefined;
 }
+function parseSeatStack(body: string): { stack: string; bounty?: string | undefined } | null {
+  const main = SEAT_STACK_MAIN_RE.exec(body);
+  if (main) return { stack: main[1] ?? '0' };
+  const comma = body.lastIndexOf(',');
+  if (comma < 0) return null;
+  const head = SEAT_STACK_MAIN_RE.exec(body.slice(0, comma));
+  const tail = SEAT_STACK_BOUNTY_RE.exec(body.slice(comma + 1).trim());
+  if (!head || !tail) return null;
+  return { stack: head[1] ?? '0', bounty: tail[1] };
+}
 function parseSeatLines(preCards: string): SeatLine[] {
   const out: SeatLine[] = [];
-  for (const m of preCards.matchAll(SEAT_LINE_RE)) {
-    const rest = m[2] ?? '';
+  for (const line of preCards.split('\n')) {
+    const prefix = SEAT_PREFIX_RE.exec(line);
+    if (!prefix) continue;
+    let pos = prefix[0].length;
+    while (pos < line.length && (line[pos] === ' ' || line[pos] === '\t')) pos += 1;
+    const rest = line.slice(pos);
     const open = rest.lastIndexOf('(');
     const close = rest.lastIndexOf(')');
     if (open < 0 || close <= open) continue;
-    const stackM = SEAT_STACK_RE.exec(rest.slice(open + 1, close));
-    if (!stackM) continue;
+    const parsed = parseSeatStack(rest.slice(open + 1, close));
+    if (!parsed) continue;
     const name = rest.slice(0, open).trim();
     if (!name) continue;
-    out.push({ seatNum: m[1] ?? '', name, stack: stackM[1] ?? '0', bounty: stackM[2] });
+    out.push({ seatNum: prefix[1] ?? '', name, stack: parsed.stack, bounty: parsed.bounty });
   }
   return out;
 }

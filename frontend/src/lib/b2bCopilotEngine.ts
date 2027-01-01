@@ -220,13 +220,20 @@ function createMulberry32(seed: number): () => number {
 }
 
 function normalizeHeader(raw: string): string {
-  return raw
+  const normalized = raw
     .replace(/^\ufeff/, '')
     .trim()
     .toLowerCase()
-    .replace(/[\s/-]+/g, '_')
-    .replace(/^_+/, '')
-    .replace(/_+$/, '');
+    .replace(/[\s/-]+/g, '_');
+  return trimUnderscores(normalized);
+}
+
+function trimUnderscores(raw: string): string {
+  let start = 0;
+  let end = raw.length;
+  while (start < end && raw[start] === '_') start += 1;
+  while (end > start && raw[end - 1] === '_') end -= 1;
+  return raw.slice(start, end);
 }
 
 function detectCurrency(raw: string): string | null {
@@ -456,10 +463,7 @@ export function parseB2bTournamentCsv(rawCsv: string): B2bCsvIngestResult {
     }
   }
 
-  let piiRedacted = 0;
-  for (const key of playerMap.keys()) {
-    if (key !== '__default_player__') piiRedacted += 1;
-  }
+  const piiRedacted = Array.from(playerMap.keys()).filter((k) => k !== '__default_player__').length;
   const currenciesFound = Array.from(currencies).sort((a, b) => a.localeCompare(b));
   return {
     rows,
@@ -854,7 +858,9 @@ function sampleDemoPrize(
   // Primeiros 200 saudaveis, depois queda estrutural severa para acionar DRIFT_DETECTED.
   const healthyPhase = i < 200;
   const cashCut = healthyPhase ? 0.84 : 0.985;
-  return u > cashCut ? roundTo(buyIn * (healthyPhase ? 3.5 + rng() * 4.5 : 1.1), 2) : 0;
+  if (u <= cashCut) return 0;
+  const multiplier = healthyPhase ? 3.5 + rng() * 4.5 : 1.1;
+  return roundTo(buyIn * multiplier, 2);
 }
 
 export const DEMO_B2B_STABLE_CSV = (() => {
