@@ -238,6 +238,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: [python-test-and-lint, frontend-build-and-typecheck]
+    # Atestado de proveniencia SLSA Build L3 do SBOM: OIDC de curta duracao,
+    # sem credenciais estaticas e sem escalonar permissoes dos demais jobs.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     env:
       MEMORY_MANIFEST_HMAC_KEY: ${{ secrets.MEMORY_MANIFEST_HMAC_KEY }}
 
@@ -349,6 +355,15 @@ jobs:
           name: sbom-cyclonedx-1.5-${{ github.sha }}
           path: sbom-cyclonedx-1.5.json
           retention-days: 30
+
+      # D6/SLSA: proveniencia nao-falsificavel do SBOM em pushes (GitHub-hosted
+      # runner + OIDC); PRs de fork nao tem id-token: write, por isso o passo
+      # e limitado a push/workflow_dispatch.
+      - name: 🛡️ Attest SBOM Build Provenance (SLSA Build L3)
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: sbom-cyclonedx-1.5.json
 
       # P2.3 + revisao 2027-01-01: o gate passa a ler o INTERVALO inteiro (push e PR),
       # o e-mail do autor e o trailer `supervisao=` -- nao mais so o nome do

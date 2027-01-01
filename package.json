@@ -14,6 +14,8 @@
     "prepare": "git config core.hooksPath .husky || exit 0",
     "postinstall": "npm --workspace frontend exec prisma generate",
     "wasm:build": "node scripts/build-wasm.mjs",
+    "build:speedforce": "pwsh -NoProfile -File scripts/nexus_speedforce_build.ps1",
+    "lint:nexus-integrity": "pwsh -NoProfile -File scripts/sota_workflows/pre_commit_hook.ps1",
     "dev": "npm run dev --workspace=frontend",
     "build": "npm --workspace frontend run build",
     "lint": "npm --workspace frontend run lint",
