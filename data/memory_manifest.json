@@ -1,0 +1,333 @@
+{
+  "schema_version": "1.0",
+  "roots": [
+    "memory",
+    ".claude/agent-memory"
+  ],
+  "file_count": 46,
+  "manifest_sha256": "03307c1004cb2d727692d14b5180b3f84e0cf9f5634edeb75b0bdf7d0ddb9f29",
+  "entries": [
+    {
+      "path": ".claude/agent-memory/bolt/MEMORY.md",
+      "sha256": "9bd8e59e6b72f23bec64f6906c45c7e9265d2155c4e1c50e27c92327b386fd3c",
+      "bytes": 4411,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": ".claude/agent-memory/chico/HANDOFF_LATEST.md",
+      "sha256": "0041ad53d87a7202951edc73dca0a07443820e006ade6dfdc3b73613b5a9be64",
+      "bytes": 3479,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": ".claude/agent-memory/chico/MEMORY.md",
+      "sha256": "53ea6be5e4a721a646bd85f32521c778ef35b50cfb5e456b3275f7962256c76c",
+      "bytes": 4952,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": ".claude/agent-memory/gemma4/MEMORY.md",
+      "sha256": "0c5d52d361e41576b1a405f9d8c8919274c98d9606e84f45e2835d346187d429",
+      "bytes": 1305,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": ".claude/agent-memory/maverick/MEMORY.md",
+      "sha256": "ecb020cb2303f655703dafb96575c5e7bcfa97ff8c62109c77ce3709432d24d7",
+      "bytes": 2984,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": ".claude/agent-memory/tinsel-alpha/MEMORY.md",
+      "sha256": "4d15a6929904124e87b46674f8c648da7cdd9c52c34f99a32218e9751c4224fe",
+      "bytes": 6322,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": ".claude/agent-memory/tinsel-alpha/NOTEPAD.md",
+      "sha256": "56dcccf13dbeb99bdf6f5845c72532ef44b07a1d72ef5ef4112cf9b338b6703c",
+      "bytes": 3904,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": ".claude/agent-memory/tinsel-alpha/RESTART-RUNBOOK.md",
+      "sha256": "0e6f26e267931ffa5dc9f876d26564cc88b6a91dbf5fceffebdffdf8c3233260",
+      "bytes": 7363,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": ".claude/agent-memory/tinsel-alpha/SOUL.md",
+      "sha256": "6c678e0a6e1c93b006f19078dd56f424f1c87dbbdc1703beb69dc1ed1d1350bc",
+      "bytes": 5054,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": ".claude/agent-memory/tinsel-alpha/diagtrend.py",
+      "sha256": "1c7633aeafb9b266c1cd3390953695796cffdc7b7c81ffc70782e244ab78078b",
+      "bytes": 4663,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": ".claude/agent-memory/tinsel-alpha/supervisor-bot-prompt.txt",
+      "sha256": "3445190a51ae9e992a5b2bb450a472e2b4f322c2252c4ebcff93d8a449638766",
+      "bytes": 1960,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": ".claude/agent-memory/virtus/MEMORY.md",
+      "sha256": "008b6d202ff33ab69344cbdb870cf069e5e63ec42fffb6c18389556cb85818a2",
+      "bytes": 881,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/devin-release-digest-2026-11.md",
+      "sha256": "647d718c0b37ee26db5f3ca9717dbf67c6b3781de2128f3f0ece86a5dea941f4",
+      "bytes": 4432,
+      "trust_tier": "verified_ci",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_20260829_sessao_v8_gold_10_10.md",
+      "sha256": "5c3ca51a888369db8b714ca24a17c4e94c15dc55b6ee6fda136e6a4b560c9ce9",
+      "bytes": 1531,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_20261114_meta_agente_zoom_out.md",
+      "sha256": "52b89a7c069841c8951f67d43128fcc6061ee2200ba4783dd06cf2157411427d",
+      "bytes": 4312,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_20261115_calibracao_arvore_zoomout_selo_gemini4.md",
+      "sha256": "14b8ff5b8d47a35499120a0231f1f0aa65992fde2b0358233465cbe78d8e85f7",
+      "bytes": 4834,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_20261115_calibracao_presencial_tier0.md",
+      "sha256": "fae37b441f51876f9e25af141921a137590e8e6011503feebbabcb16fecfd6d9",
+      "bytes": 1860,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_20261115_memoria_contexto_fim_janela.md",
+      "sha256": "b3696e7fbb8fdcd65ebc4d0c435c7740c5100016bbb7c0ad2fa6b55ed74446b8",
+      "bytes": 2817,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_20261118_arbitragem_tier0_e_escopo_de_reteste.md",
+      "sha256": "899f4a5deca9163d9cf324804ac23771f9078eca9043b4827e284d25d384627e",
+      "bytes": 1764,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_audit_before_build.md",
+      "sha256": "7f9b6415d8ed754c6ccac33475c019c75a2cc67e3c0991f4b24d1b0d89b7608c",
+      "bytes": 929,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_collective_clarity.md",
+      "sha256": "08e633ceaada3f3aeb05cfe9b02c678ecf4c1db49a5dab96c6c0213cec387093",
+      "bytes": 1255,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_commit_only_session_changes.md",
+      "sha256": "edd1713f75bda70515ba154e50e892645f07b7d54168bcfc857afe170a4d3db0",
+      "bytes": 788,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_empty_file_duplicates.md",
+      "sha256": "89514d6135dd1939a5f258875d7fd826a4eaf2a402eb7b6194b7ba3afcdb480b",
+      "bytes": 731,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_gemini_agent_model_break.md",
+      "sha256": "7daf0a45369b4066a1184dd8213def41fcfb98c969b60de863612b25ecc2ac5f",
+      "bytes": 862,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_gemini_patterns_20260321.md",
+      "sha256": "6ca4e6ff15868c9da5189108227a3951d537de4ba50ed667602750c50a976954",
+      "bytes": 2137,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_never_rewrite_from_scratch.md",
+      "sha256": "dd87497abc8e6eb56462452a765a7333fcff2e7719d560b91114f03870b5aea0",
+      "bytes": 1103,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_parallel_agents_efficiency.md",
+      "sha256": "b61816a5f666acc8a6ba5a1c33341ec47015d43c1cada78fb506af4b153186e2",
+      "bytes": 679,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_session_conductor_model_and_mode.md",
+      "sha256": "dd3afa63201138629550b696726b16edf1fa9c2db5fa8a86452876c06811b2d7",
+      "bytes": 1648,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_site_poker_only.md",
+      "sha256": "7a00cc069fd060a520a910d3daaf95262e615ffbb8fc1f41b1fab7615ed2e6ea",
+      "bytes": 814,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/feedback/feedback_universal_communication.md",
+      "sha256": "d7f2e9b8ea84ad4ea329551ab18b9961755ffc83e3ea03006bdb974beec7a56e",
+      "bytes": 1454,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/notepad_active.md",
+      "sha256": "731ab7864bef38c85f3dcbbe40384d976226c602dd0abd459f019cfd87ad8646",
+      "bytes": 682,
+      "trust_tier": "verified_ci",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/notepad_memory.py",
+      "sha256": "2111923a81f6965a92dcd9efccec8ddce7fcaf8a2c7c9fbc8ca15930418fbae8",
+      "bytes": 7222,
+      "trust_tier": "verified_ci",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/notepad_state.json",
+      "sha256": "ec8fc2692294ebe108846d1f85db3eb450e0efb13b7638ef00a7532461423217",
+      "bytes": 961,
+      "trust_tier": "verified_ci",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/project/project_classificacao_estruturas_premios.md",
+      "sha256": "743a6a692132cb79e19ef5171e586fdb763da514d202196cbc18fb3d0fdf9061",
+      "bytes": 8262,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/project/project_hrc_tournament_structure.md",
+      "sha256": "9228e3f1b782771f002f37c1a040a476363f9a041a88657b5c58e1410d29b88f",
+      "bytes": 1551,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/project/project_pko_feature_idea.md",
+      "sha256": "58622226091792e733d929cbe85c25a4767d64536c3bb4ea54d5434386c9adbb",
+      "bytes": 815,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/project/project_site_identity.md",
+      "sha256": "572c4954a7276e488c5a8902bda60103bc6d416792621bad2a45b4546fc76183",
+      "bytes": 600,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/project/project_teoria_icm_original_20260321.md",
+      "sha256": "91a2f3755d566921e92d9b3c3dae73457736940800ba91b22f970ef975a73188",
+      "bytes": 7273,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/project/project_teoria_icm_perspectiva_esperanca.md",
+      "sha256": "ffabf6bdab36e8d7e3d0d022d1d800af214c292cb6849bbcff7fba84f91c3885",
+      "bytes": 5558,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/rag/__init__.py",
+      "sha256": "2d9d8e5bfd9a82c2e42d72796c62a50ea7bffe04b0000190daa4d8c59e5236ff",
+      "bytes": 1371,
+      "trust_tier": "verified_ci",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/rag/embeddings.py",
+      "sha256": "afe2b7729faa3115615e0206346223238f9914538e88127ac113ed1f3f58782c",
+      "bytes": 4876,
+      "trust_tier": "verified_ci",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/rag/lancedb_backend.py",
+      "sha256": "226d8d3460e14322ba69cba966f5d3cb3791ae129643ac55bab6987af1701243",
+      "bytes": 6382,
+      "trust_tier": "verified_ci",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/rag/provenance_gate.py",
+      "sha256": "de1ac4acd06bce9b19563ae7e1c248f10dde107ba85e4d6b9812af1b30977871",
+      "bytes": 33375,
+      "trust_tier": "verified_ci",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/replay_buffer.py",
+      "sha256": "bac25e8c1a6117722d5ade87ff4907577c21cc11fb4c3b875df0f6e1349f98ac",
+      "bytes": 6033,
+      "trust_tier": "verified_ci",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/user_chico_identity.md",
+      "sha256": "42907abcd0f8f1ea799ad5a373cbd2be943eb08b000bf1371c7c88b008857b54",
+      "bytes": 2182,
+      "trust_tier": "tier0_human",
+      "approved_by": "RaphaelVitoi"
+    },
+    {
+      "path": "memory/windsurf-cascade-feature-map.md",
+      "sha256": "bfac4a23fa28c7a2bac8f1b03df2466a0f3ac5b3164d5d8be0fca9ade58c3e53",
+      "bytes": 2678,
+      "trust_tier": "verified_ci",
+      "approved_by": "RaphaelVitoi"
+    }
+  ]
+}
