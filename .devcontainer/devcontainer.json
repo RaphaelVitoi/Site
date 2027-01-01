@@ -1,0 +1,14 @@
+{
+  "name": "Site SOTA (paridade sota-ci.yml)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" },
+    "ghcr.io/devcontainers/features/rust:1": { "version": "1.97.1", "profile": "minimal", "targets": "wasm32-unknown-unknown" }
+  },
+  "containerEnv": { "UV_PYTHON": "3.12" },
+  "onCreateCommand": "pip install --user uv && cargo install wasm-pack --version 0.15.0 --locked",
+  "postCreateCommand": "uv sync --frozen --extra dev --extra control-plane --extra llm-sdks --extra pmev-data --python 3.12 && npm ci",
+  "customizations": {
+    "vscode": { "extensions": ["ms-python.python", "charliermarsh.ruff", "dbaeumer.vscode-eslint"] }
+  }
+}
