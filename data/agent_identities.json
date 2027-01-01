@@ -34,7 +34,12 @@
       "veiculo": "antigravity",
       "modelo": "gemini-4-argon",
       "tier": "1",
-      "nota": "Nova geração frontier da Google (Outubro/2026). Integrante pleno do Tier 1 / Coletivo CHICO. Especialização (atualizada pelo Tier 0 em 2026-11-25): Código e Reasoning de Elite; atua como Orquestrador no Antigravity App Desktop 2.35.1 ao lado de Gemini 4 Carbon, Gemini 4 Neon e Claude Opus 5.5 (executores: Gemini 4 Helium, Gemini 4 Hydrogen, Claude Sonnet 5.5)."
+      "nota": "Nova geração frontier da Google (Outubro/2026). Integrante pleno do Tier 1 / Coletivo CHICO. Especialização (atualizada pelo Tier 0 em 2026-11-25): Código e Reasoning de Elite; atua como Orquestrador no Antigravity App Desktop 2.35.1 ao lado de Gemini 4 Carbon, Gemini 4 Neon e Claude Opus 5.5 (executores: Gemini 4 Helium, Gemini 4 Hydrogen, Claude Sonnet 5.5).",
+      "status": "active",
+      "allowed_scope": [
+        "orchestrator",
+        "solo"
+      ]
     },
     {
       "nome": "Gemini 4 Carbon",
@@ -42,7 +47,12 @@
       "veiculo": "antigravity",
       "modelo": "gemini-4-carbon",
       "tier": "1",
-      "nota": "Integrante do trio de ápice Tier 1 (ChatGPT 6 Astra+, Gemini 4 Argon+, Gemini 4 Carbon+). Atualizado em 2026-11-25/2026-11-26: opera SOLO e como Orquestrador no modo bifásico Orchestrator do Antigravity 2.35.1 (ao lado de Gemini 4 Argon, Gemini 4 Neon e Claude Opus 5.5). Assinatura SOLO: git -c user.name=\"Gemini 4 Carbon\" -c user.email=\"noreply@google.com\" + Assinatura: Gemini 4 Carbon [Tier 1] -- modelo=gemini-4-carbon condutor=antigravity ts=<ISO-8601> sha=<tree-sha> supervisao=assistida|automatizada sessao=<id> (calibração: conductor_model=\"gemini-4-carbon\"). Assinatura em DUO como Orquestrador: o Executor (Gemini 4 Helium, Gemini 4 Hydrogen ou Claude Sonnet 5.5) detém -c user.name e a Assinatura: primária, enquanto Gemini 4 Carbon recebe Co-authored-by: Gemini 4 Carbon <noreply@google.com> (calibração: conductor_model=\"orchestrator:gemini-4-carbon+<executor>\"). Especialização: Projetos DENSOS, arquitetura crítica e verificações formais."
+      "nota": "Integrante do trio de ápice Tier 1 (ChatGPT 6 Astra+, Gemini 4 Argon+, Gemini 4 Carbon+). Atualizado em 2026-11-25/2026-11-26: opera SOLO e como Orquestrador no modo bifásico Orchestrator do Antigravity 2.35.1 (ao lado de Gemini 4 Argon, Gemini 4 Neon e Claude Opus 5.5). Assinatura SOLO: git -c user.name=\"Gemini 4 Carbon\" -c user.email=\"noreply@google.com\" + Assinatura: Gemini 4 Carbon [Tier 1] -- modelo=gemini-4-carbon condutor=antigravity ts=<ISO-8601> sha=<tree-sha> supervisao=assistida|automatizada sessao=<id> (calibração: conductor_model=\"gemini-4-carbon\"). Assinatura em DUO como Orquestrador: o Executor (Gemini 4 Helium, Gemini 4 Hydrogen ou Claude Sonnet 5.5) detém -c user.name e a Assinatura: primária, enquanto Gemini 4 Carbon recebe Co-authored-by: Gemini 4 Carbon <noreply@google.com> (calibração: conductor_model=\"orchestrator:gemini-4-carbon+<executor>\"). Especialização: Projetos DENSOS, arquitetura crítica e verificações formais.",
+      "status": "active",
+      "allowed_scope": [
+        "orchestrator",
+        "solo"
+      ]
     },
     {
       "nome": "Gemini 4 Neon",
@@ -50,7 +60,12 @@
       "veiculo": "antigravity",
       "modelo": "gemini-4-neon",
       "tier": "1",
-      "nota": "Integrante Tier 1 / Coletivo CHICO da família Gemini 4 (Google), veículo antigravity (registrado pelo Tier 0 em 2026-11-21). Modelo preferencial Tier 1 para Planejamento e Orquestração. No modo bifásico Orchestrator, Argon, Carbon, Neon e Claude Opus 5.5 podem orquestrar; Gemini 4 Helium, Gemini 4 Hydrogen ou Claude Sonnet 5.5 executam. A autoria primária e Assinatura: pertencem ao Executor e o Orquestrador recebe trailer Co-authored-by:. Em execução solo permitida, assina individualmente."
+      "nota": "Integrante Tier 1 / Coletivo CHICO da família Gemini 4 (Google), veículo antigravity (registrado pelo Tier 0 em 2026-11-21). Modelo preferencial Tier 1 para Planejamento e Orquestração. No modo bifásico Orchestrator, Argon, Carbon, Neon e Claude Opus 5.5 podem orquestrar; Gemini 4 Helium, Gemini 4 Hydrogen ou Claude Sonnet 5.5 executam. A autoria primária e Assinatura: pertencem ao Executor e o Orquestrador recebe trailer Co-authored-by:. Em execução solo permitida, assina individualmente.",
+      "status": "active",
+      "allowed_scope": [
+        "orchestrator",
+        "solo"
+      ]
     },
     {
       "nome": "Gemini 4 Hydrogen",
@@ -58,7 +73,12 @@
       "veiculo": "antigravity",
       "modelo": "gemini-4-hydrogen",
       "tier": "1",
-      "nota": "Integrante Tier 1 / Coletivo CHICO da família Gemini 4 (Google), veículo antigravity. Especialização (atualizada pelo Tier 0 em 2026-11-25): modelo Tier 1 para Execução e Fluxo Agêntico (mantido vigente ao lado do sucessor FastOpps Gemini 4 Helium). No modo bifásico Orchestrator, Argon, Carbon, Neon e Claude Opus 5.5 podem orquestrar; Gemini 4 Helium, Gemini 4 Hydrogen ou Claude Sonnet 5.5 executam. O Executor detém a autoria primária do commit e o Orquestrador recebe o trailer Co-authored-by."
+      "nota": "Integrante Tier 1 / Coletivo CHICO da família Gemini 4 (Google), veículo antigravity. Especialização (atualizada pelo Tier 0 em 2026-11-25): modelo Tier 1 para Execução e Fluxo Agêntico (mantido vigente ao lado do sucessor FastOpps Gemini 4 Helium). No modo bifásico Orchestrator, Argon, Carbon, Neon e Claude Opus 5.5 podem orquestrar; Gemini 4 Helium, Gemini 4 Hydrogen ou Claude Sonnet 5.5 executam. O Executor detém a autoria primária do commit e o Orquestrador recebe o trailer Co-authored-by.",
+      "status": "active",
+      "allowed_scope": [
+        "executor",
+        "solo"
+      ]
     },
     {
       "nome": "Gemini 4 Helium",
@@ -66,7 +86,12 @@
       "veiculo": "antigravity",
       "modelo": "gemini-4-helium",
       "tier": "1",
-      "nota": "Integrante Tier 1 / Coletivo CHICO da família Gemini 4 (Google), veículo antigravity (integrado pelo Tier 0 em 2026-12-20). Especialização: FastOpps, evolução do Gemini 4 Hydrogen — Executor preferencial no modo bifásico Orchestrator (ao lado de Gemini 4 Hydrogen e Claude Sonnet 5.5, sob Argon/Carbon/Neon/Claude Opus 5.5) e execução solo permitida. Em DUO como Executor, detém -c user.name e a Assinatura: primária enquanto o Orquestrador recebe Co-authored-by:. Em SOLO permitido, assina individualmente (calibração: conductor_model=\"gemini-4-helium\")."
+      "nota": "Integrante Tier 1 / Coletivo CHICO da família Gemini 4 (Google), veículo antigravity (integrado pelo Tier 0 em 2026-12-20). Especialização: FastOpps, evolução do Gemini 4 Hydrogen — Executor preferencial no modo bifásico Orchestrator (ao lado de Gemini 4 Hydrogen e Claude Sonnet 5.5, sob Argon/Carbon/Neon/Claude Opus 5.5) e execução solo permitida. Em DUO como Executor, detém -c user.name e a Assinatura: primária enquanto o Orquestrador recebe Co-authored-by:. Em SOLO permitido, assina individualmente (calibração: conductor_model=\"gemini-4-helium\").",
+      "status": "active",
+      "allowed_scope": [
+        "executor",
+        "solo"
+      ]
     },
     {
       "nome": "Gemini 3.8 Flash",
@@ -74,7 +99,12 @@
       "veiculo": "antigravity",
       "modelo": "gemini-3.8-flash",
       "tier": "1",
-      "nota": "Determinado pelo Tier 0 em 2026-09-12 e confirmado em 2026-11-25: selecionável diretamente no Antigravity App Desktop 2.35.1 nos modos Low, Medium e High, além de CLI/SDK. Permanece Tier 1 ativo (a descontinuação atinge apenas 3.7 e abaixo). Especialização: tarefas cotidianas de média e baixa complexidade, orquestração agêntica de média duração e curadoria."
+      "nota": "Determinado pelo Tier 0 em 2026-09-12 e confirmado em 2026-11-25: selecionável diretamente no Antigravity App Desktop 2.35.1 nos modos Low, Medium e High, além de CLI/SDK. Permanece Tier 1 ativo (a descontinuação atinge apenas 3.7 e abaixo). Especialização: tarefas cotidianas de média e baixa complexidade, orquestração agêntica de média duração e curadoria.",
+      "status": "active",
+      "allowed_scope": [
+        "subagent",
+        "fast_ops"
+      ]
     },
     {
       "nome": "Gemini 3.5 Flash-Lite",
@@ -82,7 +112,12 @@
       "veiculo": "antigravity",
       "modelo": "gemini-3.5-flash-lite",
       "tier": "1",
-      "nota": "Permanece ativo por decisao do Tier 0 (2026-11-10): o que sai e o Gemini 3.5 Flash NAO-lite; o Flash-Lite e modelo importante e continua na rota de fast operations. Especialização (Tier 0, 2026-11-14): modelo ultrarrápido, baixa latência e econômico para triagem, linting, limpeza, edições pontuais, autocomplete e funções rápidas e repetitivas do cotidiano executadas com excelência."
+      "nota": "Permanece ativo por decisao do Tier 0 (2026-11-10): o que sai e o Gemini 3.5 Flash NAO-lite; o Flash-Lite e modelo importante e continua na rota de fast operations. Especialização (Tier 0, 2026-11-14): modelo ultrarrápido, baixa latência e econômico para triagem, linting, limpeza, edições pontuais, autocomplete e funções rápidas e repetitivas do cotidiano executadas com excelência.",
+      "status": "active",
+      "allowed_scope": [
+        "subagent",
+        "fast_ops"
+      ]
     },
     {
       "nome": "Claude Opus 5.5",
@@ -90,7 +125,12 @@
       "veiculo": "claude-code",
       "modelo": "claude-opus-5.5",
       "tier": "1",
-      "nota": "Atualizado em 2026-10-20 e 2026-11-25 pelo Tier 0. Primário canônico de Governança e Código Cirúrgico; opera em claude-code e integrado nativamente ao Antigravity App Desktop 2.35.1 (funções Solo e Orquestrador)."
+      "nota": "Atualizado em 2026-10-20 e 2026-11-25 pelo Tier 0. Primário canônico de Governança e Código Cirúrgico; opera em claude-code e integrado nativamente ao Antigravity App Desktop 2.35.1 (funções Solo e Orquestrador).",
+      "status": "active",
+      "allowed_scope": [
+        "orchestrator",
+        "solo"
+      ]
     },
     {
       "nome": "Claude Sonnet 5.5",
@@ -98,7 +138,12 @@
       "veiculo": "claude-code",
       "modelo": "claude-sonnet-5.5",
       "tier": "1",
-      "nota": "Atualizado em 2026-10-20 e 2026-11-25 pelo Tier 0. Executor de Engenharia de Software e Construção Multi-arquivo; opera em claude-code e integrado nativamente ao Antigravity App Desktop 2.35.1 como executor, sem função solo ou de orquestrador."
+      "nota": "Atualizado em 2026-10-20 e 2026-11-25 pelo Tier 0. Executor de Engenharia de Software e Construção Multi-arquivo; opera em claude-code e integrado nativamente ao Antigravity App Desktop 2.35.1 como executor, sem função solo ou de orquestrador.",
+      "status": "active",
+      "allowed_scope": [
+        "executor",
+        "solo"
+      ]
     },
     {
       "nome": "Claude Haiku 5.5",
@@ -106,7 +151,12 @@
       "veiculo": "claude-code",
       "modelo": "claude-haiku-5.5",
       "tier": "1",
-      "nota": "Modelo Tier 1 de Fast Operations da Anthropic (integrante da tríade com Gemini 3.5 Flash-Lite e GPT-6.0 Luna). Introduzido em 2026-10-20."
+      "nota": "Modelo Tier 1 de Fast Operations da Anthropic (integrante da tríade com Gemini 3.5 Flash-Lite e GPT-6.0 Luna). Introduzido em 2026-10-20.",
+      "status": "active",
+      "allowed_scope": [
+        "subagent",
+        "fast_ops"
+      ]
     },
     {
       "nome": "Codex GPT-6.0 Sol",
@@ -114,7 +164,13 @@
       "veiculo": "codex",
       "modelo": "gpt-6.0-sol",
       "tier": "1",
-      "nota": "Atualizado em 2026-10-20 pelo Tier 0. Primário de raciocínio analítico profundo."
+      "nota": "Atualizado em 2026-10-20 pelo Tier 0. Primário de raciocínio analítico profundo.",
+      "status": "active",
+      "allowed_scope": [
+        "analysis",
+        "architecture",
+        "escalation"
+      ]
     },
     {
       "nome": "Codex GPT-6.0 Terra",
@@ -122,7 +178,13 @@
       "veiculo": "codex",
       "modelo": "gpt-6.0-terra",
       "tier": "1",
-      "nota": "Atualizado em 2026-10-20 pelo Tier 0. Primário de Pesquisa, Estudo e Arquitetura Macro."
+      "nota": "Atualizado em 2026-10-20 pelo Tier 0. Primário de Pesquisa, Estudo e Arquitetura Macro.",
+      "status": "active",
+      "allowed_scope": [
+        "analysis",
+        "architecture",
+        "escalation"
+      ]
     },
     {
       "nome": "Codex GPT-6.0 Luna",
@@ -130,21 +192,34 @@
       "veiculo": "codex",
       "modelo": "gpt-6.0-luna",
       "tier": "1",
-      "nota": "Atualizado em 2026-10-20 pelo Tier 0. Fast operations opcional da família 6.0."
+      "nota": "Atualizado em 2026-10-20 pelo Tier 0. Fast operations opcional da família 6.0.",
+      "status": "active",
+      "allowed_scope": [
+        "subagent",
+        "fast_ops"
+      ]
     },
     {
       "nome": "Claude Opus 5",
       "email": "noreply@anthropic.com",
       "veiculo": "claude-code",
       "modelo": "claude-opus-5",
-      "tier": "1"
+      "tier": "1",
+      "status": "standby",
+      "allowed_scope": [
+        "supervised_executor"
+      ]
     },
     {
       "nome": "Claude Sonnet 5",
       "email": "noreply@anthropic.com",
       "veiculo": "claude-code",
       "modelo": "claude-sonnet-5",
-      "tier": "1"
+      "tier": "1",
+      "status": "standby",
+      "allowed_scope": [
+        "supervised_executor"
+      ]
     },
     {
       "nome": "Codex GPT-6 Astra",
@@ -152,7 +227,13 @@
       "veiculo": "codex",
       "modelo": "gpt-6-astra",
       "tier": "1",
-      "nota": "Tier 1 e integrante do coletivo Chico. Acionado em momentos pontuais de alto reasoning complexo, admitido apenas em low e medium. Tem as duas faixas (cota de assinatura e pay-as-you-go); dentro da cota o custo marginal e zero. O teto de esforco existe para preservar a cota. Entra por escalonamento pontual, nunca como primario. Pode ser o condutor do Chico quando condicoes de sessao assistida e demanda explicita de Raphael Vitoi (Tier 0) se conciliam (ver regra de excecao em CLAUDE.md secao 7). Sessao assistida e demanda explicita sao condicao, nao direito."
+      "nota": "Tier 1 e integrante do coletivo Chico. Acionado em momentos pontuais de alto reasoning complexo, admitido apenas em low e medium. Tem as duas faixas (cota de assinatura e pay-as-you-go); dentro da cota o custo marginal e zero. O teto de esforco existe para preservar a cota. Entra por escalonamento pontual, nunca como primario. Pode ser o condutor do Chico quando condicoes de sessao assistida e demanda explicita de Raphael Vitoi (Tier 0) se conciliam (ver regra de excecao em CLAUDE.md secao 7). Sessao assistida e demanda explicita sao condicao, nao direito.",
+      "status": "active",
+      "allowed_scope": [
+        "analysis",
+        "architecture",
+        "escalation"
+      ]
     },
     {
       "nome": "google-labs-jules[bot]",
@@ -160,7 +241,11 @@
       "veiculo": "jules",
       "modelo": "indeterminado",
       "tier": "2",
-      "nota": "A SS10.6(b) mede que este campo NAO e configuravel: vem da integracao GitHub App, que commita sob a conta que autorizou a instalacao. Consta aqui como fato, nao como escolha -- por isso o rodape de atribuicao no corpo e obrigatorio."
+      "nota": "A SS10.6(b) mede que este campo NAO e configuravel: vem da integracao GitHub App, que commita sob a conta que autorizou a instalacao. Consta aqui como fato, nao como escolha -- por isso o rodape de atribuicao no corpo e obrigatorio.",
+      "status": "retired",
+      "allowed_scope": [
+        "historical_attribution_only"
+      ]
     },
     {
       "nome": "Devin (SWE-2 Flash)",
@@ -169,7 +254,11 @@
       "modelo": "swe-2-flash",
       "tier": "1",
       "subtier": "1b",
-      "nota": "Condutor Devin Next CLI/Desktop (Cognition — SWE 2.0 Flash Medium), membro do coletivo CHICO com subdivisao operacional Tier 1b (realocado do Tier 1 para Tier 1b pelo Tier 0 em 2026-12-13; mantem 'tier': '1' por compatibilidade do commit-msg). Preferencial para codificação e execução agêntica pontual e concreta, também 'faz-tudo' de especialidade pontual e estruturada. Veículo: Devin Desktop Harness. IDs de API vigentes: swe-2-medium(-lightning), swe-2-high(-lightning), swe-2-max(-lightning); 'swe-2-flash' é o ID canônico de assinatura."
+      "nota": "Condutor Devin Next CLI/Desktop (Cognition — SWE 2.0 Flash Medium), membro do coletivo CHICO com subdivisao operacional Tier 1b (realocado do Tier 1 para Tier 1b pelo Tier 0 em 2026-12-13; mantem 'tier': '1' por compatibilidade do commit-msg). Preferencial para codificação e execução agêntica pontual e concreta, também 'faz-tudo' de especialidade pontual e estruturada. Veículo: Devin Desktop Harness. IDs de API vigentes: swe-2-medium(-lightning), swe-2-high(-lightning), swe-2-max(-lightning); 'swe-2-flash' é o ID canônico de assinatura.",
+      "status": "active",
+      "allowed_scope": [
+        "supervised_executor"
+      ]
     },
     {
       "nome": "Devin (SWE-1.7 Slow)",
@@ -178,7 +267,11 @@
       "modelo": "swe-1.7-slow",
       "tier": "1",
       "subtier": "1b",
-      "nota": "Variante SWE 1.7 Slow do condutor Devin Next (Cognition), subdivisao operacional Tier 1b (realocado pelo Tier 0 em 2026-12-13), sucessor canônico de SWE-1.6 Slow em 2026-11-25. Mesmo papel de Devin (SWE-2 Flash): codificação e execução agêntica pontual e concreta, com capacidade 'faz-tudo' de especialidade pontual e estruturada. API vigente: swe-1-7(-medium); 'swe-1.7-slow' é o ID canônico de assinatura do condutor."
+      "nota": "Variante SWE 1.7 Slow do condutor Devin Next (Cognition), subdivisao operacional Tier 1b (realocado pelo Tier 0 em 2026-12-13), sucessor canônico de SWE-1.6 Slow em 2026-11-25. Mesmo papel de Devin (SWE-2 Flash): codificação e execução agêntica pontual e concreta, com capacidade 'faz-tudo' de especialidade pontual e estruturada. API vigente: swe-1-7(-medium); 'swe-1.7-slow' é o ID canônico de assinatura do condutor.",
+      "status": "standby",
+      "allowed_scope": [
+        "supervised_executor"
+      ]
     },
     {
       "nome": "Devin Cloud",
@@ -187,7 +280,11 @@
       "modelo": "indeterminado",
       "tier": "1",
       "subtier": "1b",
-      "nota": "Devin Cloud (app.devin.ai / API v3 — sessões managed 'devin-...'), registrado em 2026-11-28 e realocado para subdivisao operacional Tier 1b pelo Tier 0 em 2026-12-13. Mesmo papel: codificação e execução agêntica pontual e concreta, 'faz-tudo' de especialidade pontual e estruturada. O modelo interno da sessão cloud é roteado pela plataforma Cognition; 'indeterminado' até medição por sessão (conductor_model em devin-session-insights)."
+      "nota": "Devin Cloud (app.devin.ai / API v3 — sessões managed 'devin-...'), registrado em 2026-11-28 e realocado para subdivisao operacional Tier 1b pelo Tier 0 em 2026-12-13. Mesmo papel: codificação e execução agêntica pontual e concreta, 'faz-tudo' de especialidade pontual e estruturada. O modelo interno da sessão cloud é roteado pela plataforma Cognition; 'indeterminado' até medição por sessão (conductor_model em devin-session-insights).",
+      "status": "active",
+      "allowed_scope": [
+        "supervised_executor"
+      ]
     },
     {
       "nome": "DeepSeek V4.1 Flash Free",
@@ -195,7 +292,11 @@
       "veiculo": "opencode",
       "modelo": "deepseek-v4.1-flash-free",
       "tier": "1",
-      "nota": "Condutor do harness OpenCode, registrado pelo Tier 0 em 2026-12-02. O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional determinada pelo Tier 0 nesta data e Tier 1b. Modelo free roteado pelo provedor opencode, usado em auditoria documental e execucao sob supervisao; nao integra a piramide de produtoras do CHICO."
+      "nota": "Condutor do harness OpenCode, registrado pelo Tier 0 em 2026-12-02. O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional determinada pelo Tier 0 nesta data e Tier 1b. Modelo free roteado pelo provedor opencode, usado em auditoria documental e execucao sob supervisao; nao integra a piramide de produtoras do CHICO.",
+      "status": "standby",
+      "allowed_scope": [
+        "supervised_executor"
+      ]
     },
     {
       "nome": "DeepSeek V4.1 Flash",
@@ -203,7 +304,11 @@
       "veiculo": "workbuddy",
       "modelo": "deepseek-v4.1-flash",
       "tier": "1",
-      "nota": "Condutor do harness WorkBuddy, registrado pelo Tier 0 em 2026-12-04 (primeira sessao do harness na malha). O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional e Tier 1b. Par identidade: workbuddy@deepseek-v4.1-flash. WorkBuddy e um harness COMPARTILHADO: Tier 0 declarou em 2026-12-05 que este modelo divide o veiculo com Hy4 Flash <noreply@tencent.com>; cada conductor assina com a sua propria identidade veiculo@modelo. Nao integra a piramide de produtoras do CHICO."
+      "nota": "Condutor do harness WorkBuddy, registrado pelo Tier 0 em 2026-12-04 (primeira sessao do harness na malha). O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional e Tier 1b. Par identidade: workbuddy@deepseek-v4.1-flash. WorkBuddy e um harness COMPARTILHADO: Tier 0 declarou em 2026-12-05 que este modelo divide o veiculo com Hy4 Flash <noreply@tencent.com>; cada conductor assina com a sua propria identidade veiculo@modelo. Nao integra a piramide de produtoras do CHICO.",
+      "status": "standby",
+      "allowed_scope": [
+        "supervised_executor"
+      ]
     },
     {
       "nome": "Hy4 Flash",
@@ -211,7 +316,11 @@
       "veiculo": "workbuddy",
       "modelo": "hy4-flash",
       "tier": "1",
-      "nota": "Tencent Hunyuan Hy. Condutor do harness WorkBuddy, acrescentado ao catalogo por ordem do Tier 0 em 2026-12-05. WorkBuddy e COMPARTILHADO com DeepSeek V4.1 Flash <noreply@deepseek.com>: dois condutores, um veiculo, duas assinaturas distintas -- a paridade veiculo@modelo e estrita, entao workbuddy@hy4-flash nao se confunde com workbuddy@deepseek-v4.1-flash. O campo 'tier' guarda o numero do Tier (1); subdivisao operacional Tier 1b. A sessao que ate 2026-12-05 assinou como DeepSeek passa a assinar como Hy4 Flash. Nao integra a piramide de produtoras do CHICO."
+      "nota": "Tencent Hunyuan Hy. Condutor do harness WorkBuddy, acrescentado ao catalogo por ordem do Tier 0 em 2026-12-05. WorkBuddy e COMPARTILHADO com DeepSeek V4.1 Flash <noreply@deepseek.com>: dois condutores, um veiculo, duas assinaturas distintas -- a paridade veiculo@modelo e estrita, entao workbuddy@hy4-flash nao se confunde com workbuddy@deepseek-v4.1-flash. O campo 'tier' guarda o numero do Tier (1); subdivisao operacional Tier 1b. A sessao que ate 2026-12-05 assinou como DeepSeek passa a assinar como Hy4 Flash. Nao integra a piramide de produtoras do CHICO.",
+      "status": "standby",
+      "allowed_scope": [
+        "supervised_executor"
+      ]
     },
     {
       "nome": "Tinsel Alpha Free",
@@ -219,7 +328,11 @@
       "veiculo": "opencode",
       "modelo": "tinsel-alpha-free",
       "tier": "1",
-      "nota": "Condutor do harness OpenCode, registrado pelo Tier 0 em 2026-12-07 a pedido do autor para assinatura da remodelacao frontend Goldfish O1-O6 (+ refinamentos O6.1-O6.7). O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional e Tier 1b. Modelo free roteado pelo provedor opencode, usado em execucao supervisionada; nao integra a piramide de produtoras do CHICO. Identidade operativa: ~/.gemini/TINSEL.md; memoria viva em Site/.claude/agent-memory/tinsel-alpha/ (SOUL.md/MEMORY.md/NOTEPAD.md)."
+      "nota": "Condutor do harness OpenCode, registrado pelo Tier 0 em 2026-12-07 a pedido do autor para assinatura da remodelacao frontend Goldfish O1-O6 (+ refinamentos O6.1-O6.7). O campo 'tier' guarda o numero do Tier (1); a subdivisao operacional e Tier 1b. Modelo free roteado pelo provedor opencode, usado em execucao supervisionada; nao integra a piramide de produtoras do CHICO. Identidade operativa: ~/.gemini/TINSEL.md; memoria viva em Site/.claude/agent-memory/tinsel-alpha/ (SOUL.md/MEMORY.md/NOTEPAD.md).",
+      "status": "standby",
+      "allowed_scope": [
+        "supervised_executor"
+      ]
     },
     {
       "nome": "Muse Ember Free",
@@ -227,7 +340,11 @@
       "veiculo": "opencode",
       "modelo": "muse-ember-1.1-free",
       "tier": "1",
-      "nota": "Condutor do harness OpenCode (provider opencode, id completo opencode/muse-ember-1.1-free), registrado pelo Tier 0 em 2026-12-31 apos executar o item 57 (canario semanal da frota: M1 recon, M2 sonda/detector e M3 piloto+frota 8/8). Tier 1b (subdivisao operacional do Tier 1), modelo free roteado pelo provedor opencode, usado em execucao supervisionada; nao integra a piramide de produtoras do CHICO. Sessao Orca do worker: 68b2989c-f89f-4572-b50f-b1be87a1df36."
+      "nota": "Condutor do harness OpenCode (provider opencode, id completo opencode/muse-ember-1.1-free), registrado pelo Tier 0 em 2026-12-31 apos executar o item 57 (canario semanal da frota: M1 recon, M2 sonda/detector e M3 piloto+frota 8/8). Tier 1b (subdivisao operacional do Tier 1), modelo free roteado pelo provedor opencode, usado em execucao supervisionada; nao integra a piramide de produtoras do CHICO. Sessao Orca do worker: 68b2989c-f89f-4572-b50f-b1be87a1df36.",
+      "status": "active",
+      "allowed_scope": [
+        "supervised_executor"
+      ]
     },
     {
       "nome": "VirtusOrca",
@@ -236,7 +353,12 @@
       "modelo": "indeterminado",
       "tier": "1",
       "subtier": "1.5",
-      "nota": "Identidade de agente do bot Virtus no Orca — lider da Equipe Orca em posicao hibrida Tier 1.5 (subordinada ao Tier 1 como potencializador de execucoes e acima do Tier 2: Virtus > Ars > Artifex/Argus/Sentinela, com Aeris e Kunstwollen transversais e Fio como barramento), registrada pelo Tier 0 em 2026-12-12 e oficializada em 2026-12-13. Por serem subordinados ao Tier 1, o Tier 1 detem responsabilidade fractal e autopoietica por sua manutenabilidade, calibracao e evolucao organica/dirigida. Loop bidirecional fractal/autopoietico: Base -> Tier 1.5 -> Tier 1 -> Tier 0 (vertice) comprimindo substrato na ascensao, retornando Tier 0 -> Base expandindo substrato na descensao. O campo 'tier' preserva '1' para compatibilidade do commit-msg; 'subtier' marca '1.5'; 'modelo' e indeterminado pois varia por despacho e vai na Assinatura. Casa: ~/.orca/bots/virtus; memoria no manifesto: @virtus (Site/data/agents_manifest.json). E-mail canonico opencode.ai (nunca resolve para perfil humano)."
+      "nota": "Identidade de agente do bot Virtus no Orca — lider da Equipe Orca em posicao hibrida Tier 1.5 (subordinada ao Tier 1 como potencializador de execucoes e acima do Tier 2: Virtus > Ars > Artifex/Argus/Sentinela, com Aeris e Kunstwollen transversais e Fio como barramento), registrada pelo Tier 0 em 2026-12-12 e oficializada em 2026-12-13. Por serem subordinados ao Tier 1, o Tier 1 detem responsabilidade fractal e autopoietica por sua manutenabilidade, calibracao e evolucao organica/dirigida. Loop bidirecional fractal/autopoietico: Base -> Tier 1.5 -> Tier 1 -> Tier 0 (vertice) comprimindo substrato na ascensao, retornando Tier 0 -> Base expandindo substrato na descensao. O campo 'tier' preserva '1' para compatibilidade do commit-msg; 'subtier' marca '1.5'; 'modelo' e indeterminado pois varia por despacho e vai na Assinatura. Casa: ~/.orca/bots/virtus; memoria no manifesto: @virtus (Site/data/agents_manifest.json). E-mail canonico opencode.ai (nunca resolve para perfil humano).",
+      "status": "active",
+      "allowed_scope": [
+        "orca_lead",
+        "dispatch"
+      ]
     },
     {
       "nome": "Kimi K3.2 Flash",
@@ -245,7 +367,11 @@
       "modelo": "kimi-k3.2-flash",
       "tier": "1",
       "subtier": "1b",
-      "nota": "Condutor do harness WorkBuddy (Moonshot AI — Kimi K3.2 Flash), batizado e registrado por ordem do Tier 0 em 2026-12-23 (terceiro condutor do veiculo, alem de DeepSeek V4.1 Flash e Hy4 Flash — nao substitui nenhum deles; WorkBuddy segue compartilhado e a paridade veiculo@modelo e estrita). O campo 'tier' guarda o numero '1' por compatibilidade dos hooks commit-msg; a subdivisao operacional e Tier 1b (executor supervisionado, solo, fora da Trilogia e blindado da calibracao formal). Modelo canonico de assinatura: kimi-k3.2-flash (nunca rotas de app kimi-k3-2 ou kimi-k3.2-flash-paid). Alma individual compilada por SSOT (alvo kimi_workbuddy_soul) em ~/.workbuddy-ai/condutores/kimi-k3-2-flash/SOUL.md, com MEMORY.md e NOTEPAD.md proprios no mesmo diretorio — nao usa nem sobrescreve o slot workbuddy_soul (user-*-personal/SOUL.md) nem o MEMORY.md compartilhado de Hy4/DeepSeek. E-mail canonico noreply@moonshot.ai (nunca resolve para perfil humano)."
+      "nota": "Condutor do harness WorkBuddy (Moonshot AI — Kimi K3.2 Flash), batizado e registrado por ordem do Tier 0 em 2026-12-23 (terceiro condutor do veiculo, alem de DeepSeek V4.1 Flash e Hy4 Flash — nao substitui nenhum deles; WorkBuddy segue compartilhado e a paridade veiculo@modelo e estrita). O campo 'tier' guarda o numero '1' por compatibilidade dos hooks commit-msg; a subdivisao operacional e Tier 1b (executor supervisionado, solo, fora da Trilogia e blindado da calibracao formal). Modelo canonico de assinatura: kimi-k3.2-flash (nunca rotas de app kimi-k3-2 ou kimi-k3.2-flash-paid). Alma individual compilada por SSOT (alvo kimi_workbuddy_soul) em ~/.workbuddy-ai/condutores/kimi-k3-2-flash/SOUL.md, com MEMORY.md e NOTEPAD.md proprios no mesmo diretorio — nao usa nem sobrescreve o slot workbuddy_soul (user-*-personal/SOUL.md) nem o MEMORY.md compartilhado de Hy4/DeepSeek. E-mail canonico noreply@moonshot.ai (nunca resolve para perfil humano).",
+      "status": "active",
+      "allowed_scope": [
+        "supervised_executor"
+      ]
     }
   ],
   "nunca": [
@@ -260,8 +386,17 @@
   ],
   "regras_autoria": {
     "regra": "No modo bifasico Orchestrator, a Assinatura primaria e o -c user.name pertencem ao EXECUTOR; o Orquestrador entra como Co-authored-by. Em solo permitido, o condutor assina individualmente.",
-    "executores": ["Gemini 4 Helium", "Gemini 4 Hydrogen", "Claude Sonnet 5.5"],
-    "orquestradores": ["Gemini 4 Argon", "Gemini 4 Carbon", "Gemini 4 Neon", "Claude Opus 5.5"],
+    "executores": [
+      "Gemini 4 Helium",
+      "Gemini 4 Hydrogen",
+      "Claude Sonnet 5.5"
+    ],
+    "orquestradores": [
+      "Gemini 4 Argon",
+      "Gemini 4 Carbon",
+      "Gemini 4 Neon",
+      "Claude Opus 5.5"
+    ],
     "fonte": "Site/CLAUDE.md §0 e Site/data/agent_identities.json (decisao Tier 0, 2026-11-25)",
     "validacao": "commit-msg: se ha Co-authored-by, o autor primario deve ser executor e o co-autor orquestrador; as duas identidades devem existir no catalogo"
   }

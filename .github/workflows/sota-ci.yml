@@ -298,3 +298,23 @@ jobs:
       - name: 🔐 Memory Provenance & Anti-Poisoning Gate
         run: |
           uv run --no-project --python 3.12 python core/memory_provenance.py --check
+
+      # P2.3 (2027-01-01): CVE so passa com aceite exato (pacote, versao, id) e
+      # revisar_em vigente em data/python_cve_acceptances.json; qualquer outra falha fecha.
+      - name: 🔍 Supply Chain Audit (pip-audit + accepted CVEs gate)
+        run: |
+          uv export --frozen --no-hashes --no-emit-project --format requirements-txt --output-file "$RUNNER_TEMP/requirements.frozen.txt"
+          uv run --no-project --python 3.12 --with pip-audit pip-audit -r "$RUNNER_TEMP/requirements.frozen.txt" --no-deps --disable-pip --format json --output "$RUNNER_TEMP/pip-audit.json" || true
+          test -s "$RUNNER_TEMP/pip-audit.json"
+          uv run --no-project --python 3.12 python scripts/validation/ci_supply_chain_gate.py --audit-json "$RUNNER_TEMP/pip-audit.json" --acceptances data/python_cve_acceptances.json
+
+      - name: 📦 Generate CycloneDX 1.5 SBOM
+        run: |
+          uv run --no-project --python 3.12 python scripts/validation/ci_supply_chain_gate.py --generate-sbom --requirements "$RUNNER_TEMP/requirements.frozen.txt" --output sbom-cyclonedx-1.5.json --commit "${{ github.sha }}"
+
+      - name: 📤 Upload CycloneDX SBOM Artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx-1.5-${{ github.sha }}
+          path: sbom-cyclonedx-1.5.json
+          retention-days: 30

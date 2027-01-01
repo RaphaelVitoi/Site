@@ -387,6 +387,74 @@ def _evaluate_orca_rl_ledger(
     return rl_stats
 
 
+def compute_roi_economia(
+    base_dir: Path | None = None,
+    *,
+    now: datetime | None = None,
+    window_days: int = ORCA_RL_MAX_IDADE_DIAS,
+) -> dict[str, Any]:
+    """Telemetria agregada de ROI (custo/latencia por condutor vs hipoteses PMev) na janela viva.
+
+    Deterministica e fail-safe: arquivo ausente ou linha ilegivel nao levanta; campos de
+    tokens/custo ausentes contam zero. Ortogonal ao HAC (nao altera `passed`/`reasons`).
+    """
+    root = base_dir or BASE_DIR
+    ref_now = _resolve_ref_now(now)
+    cutoff = window_days * 86_400
+    por_condutor: dict[str, dict[str, Any]] = {}
+    ledger = root / "data" / "orca_rl_ledger.jsonl"
+    if ledger.is_file():
+        for raw in ledger.read_text(encoding="utf-8", errors="replace").splitlines():
+            rec = _rl_record(raw.strip()) if raw.strip() else None
+            if rec is None:
+                continue
+            ts = _parse_event_timestamp(rec)
+            if ts is None or max(0.0, (ref_now - ts).total_seconds()) > cutoff:
+                continue
+            nome = str(rec.get("bot") or "desconhecido")
+            ent = por_condutor.setdefault(
+                nome, {"dispatches": 0, "valid_dispatches": 0, "_soma_s": 0.0, "total_tokens": 0, "total_cost_usd": 0.0}
+            )
+            ent["dispatches"] += 1
+            actual = rec.get("actual_s")
+            if isinstance(actual, (int, float)) and not isinstance(actual, bool):
+                ent["valid_dispatches"] += 1
+                ent["_soma_s"] += float(actual)
+            tok = rec.get("total_tokens", rec.get("tokens", 0))
+            cost = rec.get("cost_usd", 0.0)
+            ent["total_tokens"] += int(tok) if isinstance(tok, (int, float)) and not isinstance(tok, bool) else 0
+            ent["total_cost_usd"] += (
+                float(cost) if isinstance(cost, (int, float)) and not isinstance(cost, bool) else 0.0
+            )
+    total_d = sum(e["dispatches"] for e in por_condutor.values())
+    total_v = sum(e["valid_dispatches"] for e in por_condutor.values())
+    soma_s = sum(e["_soma_s"] for e in por_condutor.values())
+    for ent in por_condutor.values():
+        soma = ent.pop("_soma_s")
+        ent["mean_actual_s"] = round(soma / ent["valid_dispatches"], 4) if ent["valid_dispatches"] else None
+        ent["total_cost_usd"] = round(ent["total_cost_usd"], 6)
+    hip = {"reproducible": 0, "total": 0, "ratio": None}
+    reg = root / "data" / "pmev_hypotheses.json"
+    if reg.is_file():
+        try:
+            itens = json.loads(reg.read_text(encoding="utf-8")).get("hipoteses", [])
+        except (OSError, ValueError):
+            itens = []
+        hip["total"] = len(itens)
+        hip["reproducible"] = sum(1 for h in itens if h.get("estado_evidencia") == "evidencia_reproduzivel")
+        hip["ratio"] = round(hip["reproducible"] / hip["total"], 4) if hip["total"] else None
+    return {
+        "window_days": window_days,
+        "dispatches_14d": total_d,
+        "valid_dispatches_14d": total_v,
+        "mean_actual_s_14d": round(soma_s / total_v, 4) if total_v else None,
+        "total_tokens_14d": sum(e["total_tokens"] for e in por_condutor.values()),
+        "total_cost_usd_14d": round(sum(e["total_cost_usd"] for e in por_condutor.values()), 6),
+        "by_conductor": dict(sorted(por_condutor.items())),
+        "hypotheses": hip,
+    }
+
+
 def _scan_agent_memories(root: Path, reasons: list[str]) -> tuple[list[dict[str, Any]], list[str]]:
     oversized_memories: list[dict[str, Any]] = []
     tcb_flags: list[str] = []
@@ -529,6 +597,7 @@ def execute_autopoietic_cycle(promote: bool = False) -> dict[str, Any]:
             "tested_suites": len(test_targets),
         },
         "control_plane": cp_summary,
+        "roi_economia": compute_roi_economia(),
         "roi_metrics": {
             "local_compute_savings": (
                 f"100% cloud offloaded (Jules VMs) em {round(elapsed, 2)}s" if jules_status == "OK" else "nao_medido"
