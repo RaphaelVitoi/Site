@@ -32,7 +32,7 @@ def run_asyncio[T](coro: Coroutine[Any, Any, T]) -> T:
     """Executa uma corrotina raiz com winloop (libuv) no Windows quando disponivel."""
     if _should_use_winloop():
         try:
-            import winloop  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+            import winloop  # type: ignore[import-not-found]  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
 
             return winloop.run(coro)
         except ImportError:

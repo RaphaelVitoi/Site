@@ -85,11 +85,12 @@ jobs:
       - name: 🔬 Pyrefly Static Typecheck (Python 3.12)
         if: matrix.python-version == '3.12'
         run: |
-          # Sobrescreve os caminhos Windows do pyrefly.toml para o venv Linux do runner.
+          # Sobrescreve os caminhos Windows do pyrefly.toml para o venv Linux do runner,
+          # preservando stubs win32 para APIs Windows (winreg/ctypes.windll/msvcrt).
           uv run --python "3.12" pyrefly check \
             --python-interpreter-path .venv/bin/python \
             --site-packages-path .venv/lib/python3.12/site-packages \
-            --python-platform linux \
+            --python-platform win32 \
             --python-version 3.12
 
       # MEDIDO EM 2026-09-08: tests/test_cwv_gate_truthfulness.py invoca

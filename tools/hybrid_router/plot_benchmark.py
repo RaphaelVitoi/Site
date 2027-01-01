@@ -17,9 +17,9 @@ import sys
 from typing import TYPE_CHECKING, Any, cast
 
 if TYPE_CHECKING:
-    import matplotlib
-    import matplotlib.gridspec as gridspec
-    import matplotlib.pyplot as plt
+    import matplotlib  # type: ignore[import-not-found]
+    import matplotlib.gridspec as gridspec  # type: ignore[import-not-found]
+    import matplotlib.pyplot as plt  # type: ignore[import-not-found]
     import numpy as np
     import pandas as pd
     import seaborn as sns  # type: ignore[import-untyped,import-not-found]
