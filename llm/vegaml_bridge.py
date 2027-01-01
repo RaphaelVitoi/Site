@@ -57,6 +57,7 @@ __all__ = [
     "get_calibration",
     "observe_vegaml_result",
     "flush_vegaml_monitor",
+    "vegaml_monitor_health",
     "vegaml_provenia",
 ]
 
@@ -683,6 +684,77 @@ def flush_vegaml_monitor() -> dict[str, Any] | None:
     except Exception as exc:  # pylint: disable=broad-except
         logger.debug("[vegaml] monitor flush falhou (%s).", exc)
         return None
+
+
+def _extract_per_qid_psi(payload: dict[str, Any]) -> dict[str, float]:
+    """Extrai mapa {qid: psi} tolerando formatos de report ou state persistido."""
+    per_qid: dict[str, float] = {}
+    candidates = payload.get("questions") or payload.get("per_question") or payload.get("psi") or {}
+    if not isinstance(candidates, dict):
+        return per_qid
+    for qid, val in candidates.items():
+        if isinstance(val, (int, float)) and not isinstance(val, bool):
+            per_qid[str(qid)] = round(float(val), 6)
+        elif isinstance(val, dict):
+            raw_psi = val.get("psi")
+            if isinstance(raw_psi, (int, float)) and not isinstance(raw_psi, bool):
+                per_qid[str(qid)] = round(float(raw_psi), 6)
+    return per_qid
+
+
+def vegaml_monitor_health(
+    *,
+    psi_threshold: float = 0.20,
+    state_path: Path | None = None,
+) -> dict[str, Any]:
+    """Retorna saude de drift PSI do monitor vegaml sem forcar import de torch."""
+    threshold = float(psi_threshold)
+    payload: dict[str, Any] | None = None
+    if state_path is not None:
+        target = Path(state_path)
+        if target.is_file():
+            try:
+                loaded = json.loads(target.read_text(encoding="utf-8"))
+                payload = loaded if isinstance(loaded, dict) else None
+            except (OSError, json.JSONDecodeError) as exc:
+                logger.debug("[vegaml] falha lendo estado PSI em %s (%s).", target, exc)
+    else:
+        if _MONITOR is not None:
+            report = flush_vegaml_monitor()
+            payload = report if isinstance(report, dict) else None
+        if payload is None:
+            default_path = Path(DEFAULT_MONITOR_STATE_PATH)
+            if default_path.is_file():
+                try:
+                    loaded = json.loads(default_path.read_text(encoding="utf-8"))
+                    payload = loaded if isinstance(loaded, dict) else None
+                except (OSError, json.JSONDecodeError) as exc:
+                    logger.debug("[vegaml] falha lendo estado PSI default (%s).", exc)
+
+    if payload is None:
+        return {
+            "available": False,
+            "max_psi": 0.0,
+            "psi_threshold": threshold,
+            "recalibration_required": False,
+            "drifted_qids": [],
+            "per_qid_psi": {},
+        }
+
+    per_qid = _extract_per_qid_psi(payload)
+    max_psi = max(per_qid.values(), default=0.0)
+    raw_global = payload.get("max_psi")
+    if isinstance(raw_global, (int, float)) and not isinstance(raw_global, bool):
+        max_psi = max(max_psi, round(float(raw_global), 6))
+    drifted = sorted(qid for qid, psi_val in per_qid.items() if psi_val > threshold)
+    return {
+        "available": True,
+        "max_psi": round(max_psi, 6),
+        "psi_threshold": threshold,
+        "recalibration_required": bool(drifted) or max_psi > threshold,
+        "drifted_qids": drifted,
+        "per_qid_psi": dict(sorted(per_qid.items())),
+    }
 
 
 def vegaml_provenia(model_used: str, latency_ms: float, n_tokens: int) -> Provenia:
