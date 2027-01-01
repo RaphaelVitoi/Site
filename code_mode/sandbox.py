@@ -14,6 +14,7 @@ import logging
 import os
 from pathlib import Path
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -476,12 +477,161 @@ def _build_sanitized_env(
     return env
 
 
+def docker_available(timeout_s: float = 2.0) -> bool:
+    """Return True when docker CLI is installed and its daemon responds cleanly."""
+    if shutil.which("docker") is None:
+        return False
+    try:
+        res = subprocess.run(
+            ["docker", "info", "--format", "{{.ServerVersion}}"],
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+            check=False,
+        )
+        return res.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def docker_image_available(image: str, timeout_s: float = 2.0) -> bool:
+    """Return True when the pinned sandbox container image exists locally."""
+    if not image.strip() or shutil.which("docker") is None:
+        return False
+    try:
+        res = subprocess.run(
+            ["docker", "image", "inspect", image],
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+            check=False,
+        )
+        return res.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+class DockerContainerBackend:
+    """Ephemeral network-isolated Docker container execution backend."""
+
+    def __init__(self, config: CodeModeConfig) -> None:
+        self.config = config
+
+    def build_docker_command(
+        self,
+        work_host_dir: Path,
+        *,
+        script_name: str = "_cm_bootstrap.py",
+        ro_mounts: tuple[tuple[Path, str], ...] = (),
+        extra_env: dict[str, str] | None = None,
+    ) -> list[str]:
+        """Build hardened docker run command enforcing zero network and read-only rootfs."""
+        cmd: list[str] = [
+            "docker",
+            "run",
+            "--rm",
+            "--network=none",
+            "--read-only",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges:true",
+            f"--pids-limit={max(16, self.config.pids_limit)}",
+            f"--memory={self.config.memory_limit}",
+            f"--cpus={max(0.1, float(self.config.cpu_quota)):g}",
+            "--tmpfs",
+            "/tmp:rw,noexec,nosuid,size=64m",  # noqa: S108  # Record-Id: spec-2026-12-06-code-mode-gateway
+            "--user",
+            "10001:10001",
+            "-v",
+            f"{work_host_dir}:/work:ro",
+        ]
+        for host_path, container_path in ro_mounts:
+            cmd.extend(["-v", f"{host_path}:{container_path}:ro"])
+        for key, value in sorted((extra_env or {}).items()):
+            cmd.extend(["-e", f"{key}={value}"])
+        cmd.extend([self.config.docker_image, "python3", "-I", "-B", f"/work/{script_name}"])
+        return cmd
+
+    def ensure_ready(self) -> None:
+        """Fail closed when Docker daemon or sandbox image is unavailable."""
+        if not docker_available():
+            raise RuntimeError("Docker backend required by CodeModeConfig, but Docker daemon is unavailable.")
+        if not docker_image_available(self.config.docker_image):
+            raise RuntimeError(f"Docker backend required, but sandbox image {self.config.docker_image!r} is missing.")
+
+    def execute_script(
+        self,
+        python_code: str,
+        *,
+        timeout_s: float,
+        script_name: str = "agent_job.py",
+        ro_mounts: tuple[tuple[Path, str], ...] = (),
+        extra_env: dict[str, str] | None = None,
+        backend_label: str = "docker_network_none",
+    ) -> tuple[str, int, str, str, str]:
+        """Run a Python script inside an ephemeral --network=none container."""
+        self.ensure_ready()
+        with tempfile.TemporaryDirectory(prefix="cm_docker_") as tmp_str:
+            tmp_dir = Path(tmp_str)
+            script_path = tmp_dir / script_name
+            script_path.write_text(python_code, encoding="utf-8")
+            cmd = self.build_docker_command(
+                tmp_dir,
+                script_name=script_name,
+                ro_mounts=ro_mounts,
+                extra_env=extra_env,
+            )
+            try:
+                proc = subprocess.run(
+                    cmd,
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=timeout_s,
+                    check=False,
+                )
+                exit_code = proc.returncode or 0
+                status = "OK" if exit_code == 0 else "RUNTIME_ERROR"
+                return status, exit_code, proc.stdout, proc.stderr, backend_label
+            except subprocess.TimeoutExpired as exc:
+                raw_out = (
+                    exc.stdout.decode("utf-8", errors="replace")
+                    if isinstance(exc.stdout, bytes)
+                    else (exc.stdout or "")
+                )
+                raw_err = (
+                    exc.stderr.decode("utf-8", errors="replace")
+                    if isinstance(exc.stderr, bytes)
+                    else (exc.stderr or "")
+                )
+                return (
+                    "TIMEOUT",
+                    -9,
+                    raw_out,
+                    f"Docker sandbox execution timed out after {timeout_s:.1f}s.\n{raw_err}".strip(),
+                    backend_label,
+                )
+
+
 class CodeModeSandbox:
-    """Isolated Python execution sandbox backed by AST Gate, Job Object, and RPC Broker."""
+    """Isolated Python execution sandbox backed by AST Gate, Docker (--network=none), Job Object, and RPC Broker."""
 
     def __init__(self, registry: ToolRegistry, config: CodeModeConfig | None = None) -> None:
         self.registry = registry
         self.config = config or CodeModeConfig()
+        self._docker_backend = DockerContainerBackend(self.config)
+
+    def _should_use_docker(self, *, has_tools: bool) -> bool:
+        """Select container backend fail-closed when required, or auto when ready without host RPC."""
+        if self.config.execution_backend == "docker" or self.config.strict_container_required:
+            self._docker_backend.ensure_ready()
+            return True
+        if self.config.execution_backend == "win32_job":
+            return False
+        if has_tools:
+            return False
+        return docker_available() and docker_image_available(self.config.docker_image)
 
     def _run_subprocess(
         self,
@@ -533,7 +683,7 @@ class CodeModeSandbox:
                         backend_label = "win32_job_object"
                 try:
                     raw_stdout, raw_stderr = proc.communicate(timeout=eff_timeout)
-                    exit_code = int(proc.returncode or 0)
+                    exit_code = proc.returncode or 0
                     if exit_code != 0:
                         status = "APPROVAL_REQUIRED" if state.pending_mutations else "RUNTIME_ERROR"
                 except subprocess.TimeoutExpired:
@@ -586,6 +736,32 @@ class CodeModeSandbox:
         eff_stdout_cap = max(200, max_stdout_chars if max_stdout_chars is not None else self.config.max_stdout_chars)
         eff_stderr_cap = self.config.max_stderr_chars
 
+        has_tools = bool(self.registry.list_names())
+        if self._should_use_docker(has_tools=has_tools):
+            status, exit_code, raw_stdout, raw_stderr, backend_label = self._docker_backend.execute_script(
+                python_code,
+                timeout_s=eff_timeout,
+            )
+            stdout_truncated = len(raw_stdout) > eff_stdout_cap
+            stderr_truncated = len(raw_stderr) > eff_stderr_cap
+            stdout = raw_stdout[:eff_stdout_cap]
+            stderr = raw_stderr[:eff_stderr_cap]
+            stdout_bytes = len(stdout.encode("utf-8"))
+            return SandboxResult(
+                status=status,
+                exit_code=exit_code,
+                stdout=stdout,
+                stderr=stderr,
+                stdout_truncated=stdout_truncated,
+                stderr_truncated=stderr_truncated,
+                tool_calls_count=0,
+                raw_tool_bytes=0,
+                stdout_bytes=stdout_bytes,
+                estimated_tokens_saved=0,
+                duration_ms=(time.perf_counter() - t0) * 1000.0,
+                sandbox_backend=backend_label,
+            )
+
         auth_token = secrets.token_hex(32)
         state = _BrokerState(
             registry=self.registry,
@@ -635,4 +811,103 @@ class CodeModeSandbox:
             duration_ms=(time.perf_counter() - t0) * 1000.0,
             sandbox_backend=backend_label,
             pending_mutations=tuple(state.pending_mutations),
+        )
+
+    def run_isolated_eval(
+        self,
+        agent_code: str,
+        *,
+        test_suite_dir: Path,
+        artifact_filename: str = "artifact.py",
+        timeout_s: float | None = None,
+    ) -> SandboxResult:
+        """Bicontainer evaluation: run agent code in container 1, test exported artifact :ro in container 2."""
+        t0 = time.perf_counter()
+        violations = audit_python_ast(agent_code)
+        if violations:
+            return SandboxResult(
+                status="POLICY_VIOLATION",
+                exit_code=-1,
+                stdout="",
+                stderr="AST policy blocked script execution:\n- " + "\n- ".join(violations),
+                stdout_truncated=False,
+                stderr_truncated=False,
+                tool_calls_count=0,
+                raw_tool_bytes=0,
+                stdout_bytes=0,
+                estimated_tokens_saved=0,
+                duration_ms=(time.perf_counter() - t0) * 1000.0,
+                sandbox_backend="ast_gate",
+                policy_violations=tuple(violations),
+            )
+
+        self._docker_backend.ensure_ready()
+        eff_timeout = min(
+            max(0.5, timeout_s if timeout_s is not None else self.config.default_timeout_s),
+            self.config.max_timeout_s,
+        )
+        eff_stdout_cap = self.config.max_stdout_chars
+        eff_stderr_cap = self.config.max_stderr_chars
+
+        safe_name = Path(artifact_filename).name
+        if not safe_name or safe_name in {".", ".."}:
+            raise ValueError(f"Invalid artifact_filename: {artifact_filename!r}")
+
+        status_gen, exit_gen, out_gen, err_gen, _ = self._docker_backend.execute_script(
+            agent_code,
+            timeout_s=eff_timeout,
+            script_name="agent_build.py",
+            backend_label="docker_bicontainer_gen",
+        )
+        if status_gen != "OK":
+            stdout = out_gen[:eff_stdout_cap]
+            stderr = err_gen[:eff_stderr_cap]
+            return SandboxResult(
+                status=status_gen,
+                exit_code=exit_gen,
+                stdout=stdout,
+                stderr=stderr,
+                stdout_truncated=len(out_gen) > eff_stdout_cap,
+                stderr_truncated=len(err_gen) > eff_stderr_cap,
+                tool_calls_count=0,
+                raw_tool_bytes=0,
+                stdout_bytes=len(stdout.encode("utf-8")),
+                estimated_tokens_saved=0,
+                duration_ms=(time.perf_counter() - t0) * 1000.0,
+                sandbox_backend="docker_bicontainer_gen",
+            )
+
+        with tempfile.TemporaryDirectory(prefix="cm_eval_art_") as art_tmp:
+            art_dir = Path(art_tmp)
+            (art_dir / safe_name).write_text(out_gen, encoding="utf-8")
+            eval_runner = (
+                "import pathlib, sys, unittest\n"
+                "sys.path.insert(0, '/artifact')\n"
+                "sys.path.insert(0, '/tests')\n"
+                "suite = unittest.defaultTestLoader.discover('/tests')\n"
+                "res = unittest.TextTestRunner(verbosity=2).run(suite)\n"
+                "sys.exit(0 if res.wasSuccessful() else 1)\n"
+            )
+            status_ev, exit_ev, out_ev, err_ev, _ = self._docker_backend.execute_script(
+                eval_runner,
+                timeout_s=eff_timeout,
+                script_name="eval_runner.py",
+                ro_mounts=((art_dir, "/artifact"), (test_suite_dir, "/tests")),
+                backend_label="docker_bicontainer_eval",
+            )
+        stdout = out_ev[:eff_stdout_cap]
+        stderr = err_ev[:eff_stderr_cap]
+        return SandboxResult(
+            status=status_ev,
+            exit_code=exit_ev,
+            stdout=stdout,
+            stderr=stderr,
+            stdout_truncated=len(out_ev) > eff_stdout_cap,
+            stderr_truncated=len(err_ev) > eff_stderr_cap,
+            tool_calls_count=0,
+            raw_tool_bytes=0,
+            stdout_bytes=len(stdout.encode("utf-8")),
+            estimated_tokens_saved=0,
+            duration_ms=(time.perf_counter() - t0) * 1000.0,
+            sandbox_backend="docker_bicontainer_eval",
         )

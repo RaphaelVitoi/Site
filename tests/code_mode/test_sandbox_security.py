@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 import secrets
+import subprocess
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 
 from code_mode.config import CodeModeConfig
 from code_mode.registry import ToolRegistry, ToolSpec, compute_approval_token
-from code_mode.sandbox import CodeModeSandbox, audit_python_ast
+from code_mode.sandbox import CodeModeSandbox, DockerContainerBackend, audit_python_ast
 
 
 @pytest.mark.parametrize(
@@ -135,3 +138,103 @@ def test_sandbox_mutation_gate_requires_exact_payload_bound_hmac_token() -> None
     assert approved.status == "OK"
     assert json.loads(approved.stdout) == {"ok": True}
     assert calls == [{"channel": "#alerts", "text": "deploy ok"}]
+
+
+def test_docker_backend_command_enforces_hardened_flags(tmp_path: Path) -> None:
+    cfg = CodeModeConfig(
+        execution_backend="docker",
+        docker_image="nexus-codemode-sandbox:py312",
+        memory_limit="512m",
+        pids_limit=64,
+        cpu_quota=1.0,
+    )
+    backend = DockerContainerBackend(cfg)
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    cmd = backend.build_docker_command(
+        tmp_path,
+        script_name="eval_runner.py",
+        ro_mounts=((tests_dir, "/tests"),),
+        extra_env={"MODE": "eval"},
+    )
+    assert cmd[:3] == ["docker", "run", "--rm"]
+    for flag in (
+        "--network=none",
+        "--read-only",
+        "--cap-drop=ALL",
+        "--security-opt=no-new-privileges:true",
+        "--pids-limit=64",
+        "--memory=512m",
+        "--cpus=1",
+        "/tmp:rw,noexec,nosuid,size=64m",
+        "10001:10001",
+        f"{tmp_path}:/work:ro",
+        f"{tests_dir}:/tests:ro",
+        "MODE=eval",
+        "nexus-codemode-sandbox:py312",
+    ):
+        assert flag in cmd, f"Missing hardened flag {flag!r} in {cmd}"
+
+
+def test_docker_backend_fails_closed_when_required_and_unavailable() -> None:
+    with (
+        patch("code_mode.sandbox.docker_available", return_value=False),
+        patch("code_mode.sandbox.docker_image_available", return_value=False),
+    ):
+        sb_strict = CodeModeSandbox(
+            ToolRegistry(),
+            CodeModeConfig(strict_container_required=True),
+        )
+        with pytest.raises(RuntimeError, match="Docker daemon is unavailable"):
+            sb_strict.execute("print(1 + 1)")
+
+        sb_forced = CodeModeSandbox(
+            ToolRegistry(),
+            CodeModeConfig(execution_backend="docker"),
+        )
+        with pytest.raises(RuntimeError, match="Docker daemon is unavailable"):
+            sb_forced.execute("print(1 + 1)")
+
+        # auto mode safely falls back to local isolated subprocess when Docker is absent.
+        sb_auto = CodeModeSandbox(ToolRegistry(), CodeModeConfig(execution_backend="auto"))
+        res = sb_auto.execute("print(2 + 2)")
+        assert res.status == "OK"
+        assert res.stdout.strip() == "4"
+        assert res.sandbox_backend in {"win32_job_object", "subprocess_isolated"}
+
+
+def test_bicontainer_run_isolated_eval_separates_executor_and_evaluator(tmp_path: Path) -> None:
+    test_suite = tmp_path / "suite"
+    test_suite.mkdir()
+    (test_suite / "test_art.py").write_text("import unittest\n", encoding="utf-8")
+
+    sb = CodeModeSandbox(ToolRegistry(), CodeModeConfig(execution_backend="docker"))
+    # AST gate blocks unsafe code before invoking Docker.
+    blocked = sb.run_isolated_eval("import os\nprint(os.listdir('/'))", test_suite_dir=test_suite)
+    assert blocked.status == "POLICY_VIOLATION"
+    assert blocked.sandbox_backend == "ast_gate"
+
+    captured_cmds: list[list[str]] = []
+
+    def _fake_run(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        captured_cmds.append(list(cmd))
+        out = "VALUE = 42\n" if len(captured_cmds) == 1 else "OK\n"
+        return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
+
+    with (
+        patch("code_mode.sandbox.docker_available", return_value=True),
+        patch("code_mode.sandbox.docker_image_available", return_value=True),
+        patch("code_mode.sandbox.subprocess.run", side_effect=_fake_run),
+    ):
+        res = sb.run_isolated_eval("print('VALUE = 42')", test_suite_dir=test_suite)
+
+    assert res.status == "OK"
+    assert res.sandbox_backend == "docker_bicontainer_eval"
+    assert len(captured_cmds) == 2
+    for cmd in captured_cmds:
+        assert "--network=none" in cmd
+        assert "--read-only" in cmd
+        assert "--cap-drop=ALL" in cmd
+    assert not any(":/tests:ro" in part for part in captured_cmds[0])
+    assert any(part == f"{test_suite}:/tests:ro" for part in captured_cmds[1])
+    assert any(part.endswith(":/artifact:ro") for part in captured_cmds[1])
