@@ -285,4 +285,4 @@ jobs:
 
       - name: 🔐 Memory Provenance & Anti-Poisoning Gate
         run: |
-          uv run --no-project --python 3.12 python -m core.memory_provenance --check
+          uv run --no-project --python 3.12 python core/memory_provenance.py --check
