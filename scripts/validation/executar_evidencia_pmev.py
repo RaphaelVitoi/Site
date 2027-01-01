@@ -92,7 +92,7 @@ _BRIDGE_IMPLS: dict[str, list[str]] = {
 def _format_hypothesis_note(h_out: dict[str, Any], prev_note: str) -> str:
     hid = h_out["id"]
     verdict = h_out.get("verdict", "sem_dados_externos")
-    if h_out["estado_evidencia"] != "evidencia_reproduzivel":
+    if h_out["estado_evidencia"] not in {"evidencia_reproduzivel", "evidencia_computacional"}:
         return prev_note
     if hid == "H1":
         nc = h_out["negative_control_spin_wta"]
@@ -210,7 +210,10 @@ def sync_hypotheses_and_doc(
         hid = item["id"]
         h_out = by_id[hid]
         item["estado_evidencia"] = h_out["estado_evidencia"]
-        if hid in _BRIDGE_IMPLS and h_out["estado_evidencia"] == "evidencia_reproduzivel":
+        if hid in _BRIDGE_IMPLS and h_out["estado_evidencia"] in {
+            "evidencia_reproduzivel",
+            "evidencia_computacional",
+        }:
             existing = list(item.get("implementacoes", []))
             for impl in _BRIDGE_IMPLS[hid]:
                 if impl not in existing and (RAIZ / impl).is_file():

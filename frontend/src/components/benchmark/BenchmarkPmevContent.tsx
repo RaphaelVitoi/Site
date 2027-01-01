@@ -78,6 +78,7 @@ const COPY = {
       'Submeta contraexemplos estruturados citando ID da hipótese (H1–H12), bucket de regime e critério de falsificação violado.',
     noEvidence: 'sem evidência',
     transcribed: 'transcrita (não reproduzível)',
+    computational: 'computacional (in silico)',
     reproducible: 'reproduzível',
     colabTitle: 'V-B. Benchmark Cego Multi-Modelo (LLMs vs. Oráculo Determinístico)',
     colabSub:
@@ -169,6 +170,7 @@ const COPY = {
       'Report structured counterexamples citing hypothesis ID (H1–H12), regime bucket, and the exact falsification criterion breached.',
     noEvidence: 'no evidence yet',
     transcribed: 'transcribed (non-reproducible)',
+    computational: 'computational (in silico)',
     reproducible: 'reproducible',
     colabTitle: 'V-B. Blind Multi-Model Benchmark (LLMs vs. Deterministic Oracle)',
     colabSub:
@@ -210,6 +212,9 @@ function evidenceLabel(
 ): { text: string; toneClass: string } {
   if (status === 'evidencia_reproduzivel') {
     return { text: t.reproducible, toneClass: 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200' };
+  }
+  if (status === 'evidencia_computacional') {
+    return { text: t.computational, toneClass: 'border-sky-400/30 bg-sky-500/15 text-sky-200' };
   }
   if (status === 'evidencia_transcrita_nao_reproduzivel') {
     return { text: t.transcribed, toneClass: 'border-amber-400/30 bg-amber-500/15 text-amber-200' };
@@ -319,6 +324,10 @@ export function BenchmarkPmevContent({
 
   const reproducibleCount = useMemo(
     () => data.hypotheses.filter((h) => h.estado_evidencia === 'evidencia_reproduzivel').length,
+    [data.hypotheses],
+  );
+  const computationalCount = useMemo(
+    () => data.hypotheses.filter((h) => h.estado_evidencia === 'evidencia_computacional').length,
     [data.hypotheses],
   );
 
@@ -452,6 +461,9 @@ export function BenchmarkPmevContent({
             <span className="text-text-muted block font-mono text-[10px] uppercase">{t.statsReproducible}</span>
             <span className="mt-1 block text-2xl font-black text-amber-200">
               {reproducibleCount} / {data.hypotheses.length}
+            </span>
+            <span className="text-text-muted mt-0.5 block font-mono text-[10px]">
+              + {computationalCount} {t.computational}
             </span>
           </GlassPanel>
         </div>

@@ -1254,3 +1254,83 @@ def test_gerar_plano_reconciliacao_produz_yaml_agrupado_e_supersede(tmp_path, mo
     assert parsed["revisoes_de_ancora"][0]["registros"] == ["v1", "v2"]
     assert parsed["revisoes_de_ancora"][0]["caminhos"] == ["a.py"]
     assert parsed["supersede"] == ["s1"]
+
+
+def test_pendencia_re_prazada_move_prazo_e_preserva_a_declaracao_original(tmp_path, monkeypatch):
+    """Re-prazo e append: muda prazo/dono vigentes, nunca reescreve o registro que declarou."""
+    origem = _registro_com_pendencia(
+        tmp_path,
+        "ORIGEM-REPRAZO.md",
+        "pendencias:\n  - id: pend-teste-reprazar\n    o_que: Depende de dado externo\n    dono: Tier 0\n    prazo: 2026-09-01\n",
+    )
+    reprazo = _registro_com_pendencia(
+        tmp_path,
+        "REPRAZO.md",
+        "pendencias_reprazadas:\n  - id: pend-teste-reprazar\n    dono: Tier 0\n    prazo: 2099-01-01\n    motivo: Decisao do Tier 0 em 2026-09-12\n",
+    )
+    monkeypatch.setattr(record_gate, "RAIZ", tmp_path)
+    monkeypatch.setattr(record_gate, "arquivos_em_stage", lambda: [reprazo])
+    monkeypatch.setattr(record_gate, "_git", lambda *a: f"{origem}\n{reprazo}\n" if a[:1] == ("ls-files",) else "")
+
+    erros, _ = record_gate.verificar()
+    assert not erros, erros
+    abertas, orfas = record_gate.coletar_pendencias(hoje=date(2026, 9, 12))
+    assert not orfas
+    assert len(abertas) == 1
+    item = abertas[0]
+    assert item["vencida"] is False, "re-prazo vigente tem de valer no calculo de vencimento"
+    assert item["prazo"] == "2099-01-01"
+    assert item["origem"] == origem, "a declaracao original permanece como origem"
+    assert item["reprazada"]["origem"] == reprazo
+    assert "2026-09-01" in (tmp_path / origem).read_text(encoding="utf-8"), "registro original reescrito"
+
+
+@pytest.mark.parametrize(
+    ("bloco", "fragmento"),
+    [
+        (
+            "pendencias_reprazadas:\n  - id: pend-teste-sem-motivo\n    prazo: 2099-01-01\n",
+            "motivo e obrigatorio",
+        ),
+        (
+            "pendencias_reprazadas:\n  - id: pend-teste-data-ruim\n    prazo: amanha\n    motivo: x\n",
+            "data ISO",
+        ),
+        (
+            "pendencias_reprazadas:\n  - id: pend-nunca-declarado\n    prazo: 2099-01-01\n    motivo: x\n",
+            "nunca foi declarado",
+        ),
+    ],
+)
+def test_re_prazo_malformado_ou_orfao_reprova(tmp_path, monkeypatch, bloco, fragmento):
+    rel = _registro_com_pendencia(tmp_path, "REPRAZO-RUIM.md", bloco)
+    monkeypatch.setattr(record_gate, "RAIZ", tmp_path)
+    monkeypatch.setattr(record_gate, "arquivos_em_stage", lambda: [rel])
+    monkeypatch.setattr(record_gate, "_git", lambda *a: f"{rel}\n" if a[:1] == ("ls-files",) else "")
+
+    erros, _ = record_gate.verificar()
+    assert any(fragmento in e for e in erros), f"esperava {fragmento!r} em {erros}"
+
+
+def test_re_prazo_de_pendencia_ja_encerrada_reprova(tmp_path, monkeypatch):
+    origem = _registro_com_pendencia(
+        tmp_path,
+        "ORIGEM-FECHADA.md",
+        "pendencias:\n  - id: pend-teste-fechada\n    o_que: Ja resolvida\n    dono: Tier 0\n",
+    )
+    fecho = _registro_com_pendencia(tmp_path, "FECHO-R.md", "pendencias_resolvidas:\n  - pend-teste-fechada\n")
+    reprazo = _registro_com_pendencia(
+        tmp_path,
+        "REPRAZO-FECHADA.md",
+        "pendencias_reprazadas:\n  - id: pend-teste-fechada\n    prazo: 2099-01-01\n    motivo: x\n",
+    )
+    monkeypatch.setattr(record_gate, "RAIZ", tmp_path)
+    monkeypatch.setattr(record_gate, "arquivos_em_stage", lambda: [reprazo])
+    monkeypatch.setattr(
+        record_gate,
+        "_git",
+        lambda *a: f"{origem}\n{fecho}\n{reprazo}\n" if a[:1] == ("ls-files",) else "",
+    )
+
+    erros, _ = record_gate.verificar()
+    assert any("ja encerrado" in e for e in erros), erros

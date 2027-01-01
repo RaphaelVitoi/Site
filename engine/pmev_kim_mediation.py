@@ -240,7 +240,7 @@ def evaluate_h2_kim_mediation(seed: int = 20261213, n_samples: int = 400) -> dic
     return {
         "id": "H2",
         "enunciado": "Mediacao do Residuo de Kim (2025)",
-        "estado_evidencia": "evidencia_reproduzivel",
+        "estado_evidencia": "evidencia_computacional",
         "verdict": verdict,
         "solvers": ["pmev_kim_mediation", "icm_matrix"],
         "data_regime": "synthetic_structural_icm_panel_with_null_control",

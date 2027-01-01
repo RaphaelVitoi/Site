@@ -246,7 +246,7 @@ def evaluate_h11_pot_odds_insolvency(
     return {
         "id": "H11",
         "enunciado": "Insolvencia de Pot Odds em Confronto Computacional OOS",
-        "estado_evidencia": "evidencia_reproduzivel",
+        "estado_evidencia": "evidencia_computacional",
         "verdict": verdict,
         "solvers": ["pmev_pot_odds_insolvency", "pmev_fgs", "icm_matrix"],
         "data_regime": "blind_oos_computational_3_4p_fgs1_confrontation",

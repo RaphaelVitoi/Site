@@ -220,12 +220,15 @@ def evaluate_commit_series(catalog: Mapping[str, Any], commits: list[dict[str, s
     }
 
 
-def _commits_from_range(rev_range: str, cwd: str | None = None) -> list[dict[str, str]]:
+def _commits_from_range(
+    rev_range: str, cwd: str | None = None, env: Mapping[str, str] | None = None
+) -> list[dict[str, str]]:
     """Le commits de um intervalo git (`A..B`, `HEAD~1..HEAD`, `HEAD`)."""
     fmt = "%H%x00%an%x00%ae%x00%B%x1e"
     proc = subprocess.run(
         ["git", "log", f"--format={fmt}", rev_range],
         cwd=cwd,
+        env=dict(env) if env is not None else None,
         capture_output=True,
         text=True,
         encoding="utf-8",

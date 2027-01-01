@@ -903,7 +903,7 @@
     {
       "id": "H2",
       "enunciado": "Mediacao do Residuo de Kim (2025)",
-      "estado_evidencia": "evidencia_reproduzivel",
+      "estado_evidencia": "evidencia_computacional",
       "verdict": "corroborada",
       "solvers": [
         "pmev_kim_mediation",
@@ -1962,7 +1962,7 @@
     {
       "id": "H11",
       "enunciado": "Insolvencia de Pot Odds em Confronto Computacional OOS",
-      "estado_evidencia": "evidencia_reproduzivel",
+      "estado_evidencia": "evidencia_computacional",
       "verdict": "corroborada",
       "solvers": [
         "pmev_pot_odds_insolvency",
@@ -2048,7 +2048,7 @@
       "expansion_admissible": true
     }
   ],
-  "bundle_sha256": "a1d604b05883dd17b1937f5a40075519c8f49346c426589f7ef849b86041ff55",
+  "bundle_sha256": "fba903f0027c10a1bdb42d62511d099d45c955ba56862b4c855552d0fef1de7e",
   "generated_at": "2026-12-27T18:42:51+00:00",
   "runtime_seconds": 65.64
 }

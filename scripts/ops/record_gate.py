@@ -731,40 +731,74 @@ def _resolvidas_de(fm: dict) -> list[str]:
     return [str(i) for i in itens] if isinstance(itens, list) else []
 
 
-def _acumular_pendencias(fm: dict, rel: str, declaradas: dict[str, dict], resolvidas: set[str]) -> None:
-    """Guarda a primeira declaracao de cada id e toda resolucao vista no corpus."""
+def _reprazadas_de(fm: dict) -> list[dict]:
+    itens = fm.get("pendencias_reprazadas") or []
+    return [i for i in itens if isinstance(i, dict)] if isinstance(itens, list) else []
+
+
+def _acumular_pendencias(
+    fm: dict,
+    rel: str,
+    declaradas: dict[str, dict],
+    resolvidas: set[str],
+    reprazadas: dict[str, dict] | None = None,
+) -> None:
+    """Guarda a primeira declaracao de cada id, toda resolucao e o ultimo re-prazo vistos no corpus."""
     for item in _pendencias_de(fm):
         pid = str(item.get("id") or "")
         if pid and pid not in declaradas:
             declaradas[pid] = {**item, "origem": rel}
     resolvidas.update(_resolvidas_de(fm))
+    if reprazadas is not None:
+        for item in _reprazadas_de(fm):
+            pid = str(item.get("id") or "")
+            if pid:
+                reprazadas[pid] = {**item, "origem": rel}
 
 
 def _varrer_pendencias_do_corpus(
     registros_lidos: list[tuple[str, dict]] | None = None,
-) -> tuple[dict[str, dict], set[str]]:
+) -> tuple[dict[str, dict], set[str], dict[str, dict]]:
     declaradas: dict[str, dict] = {}
     resolvidas: set[str] = set()
+    reprazadas: dict[str, dict] = {}
     if registros_lidos is not None:
         for rel, fm in registros_lidos:
-            _acumular_pendencias(fm, rel, declaradas, resolvidas)
-        return declaradas, resolvidas
+            _acumular_pendencias(fm, rel, declaradas, resolvidas, reprazadas)
+        return declaradas, resolvidas, reprazadas
     for rel, texto in _corpus_do_indice():
         if "pendencias" not in texto:
             continue
         fm, _ = ler_frontmatter_de_texto(texto)
         if not fm:
             continue
-        _acumular_pendencias(fm, rel, declaradas, resolvidas)
-    return declaradas, resolvidas
+        _acumular_pendencias(fm, rel, declaradas, resolvidas, reprazadas)
+    return declaradas, resolvidas, reprazadas
 
 
-def _pendencias_abertas(declaradas: dict[str, dict], resolvidas: set[str], hoje: date) -> list[dict]:
-    """Descarta as resolvidas, marca vencimento e ordena por urgencia."""
+def _pendencias_abertas(
+    declaradas: dict[str, dict],
+    resolvidas: set[str],
+    hoje: date,
+    reprazadas: dict[str, dict] | None = None,
+) -> list[dict]:
+    """Descarta as resolvidas, aplica re-prazo, marca vencimento e ordena por urgencia."""
     abertas = []
     for pid, item in declaradas.items():
         if pid in resolvidas:
             continue
+        rep = (reprazadas or {}).get(pid)
+        if rep:
+            item = {
+                **item,
+                "prazo": str(rep.get("prazo") or item.get("prazo") or ""),
+                "dono": str(rep.get("dono") or item.get("dono") or ""),
+                "reprazada": {
+                    "prazo": rep.get("prazo"),
+                    "motivo": rep.get("motivo"),
+                    "origem": rep.get("origem"),
+                },
+            }
         abertas.append({**item, "vencida": _pendencia_vencida(item, hoje)})
     abertas.sort(key=lambda i: (not i["vencida"], str(i.get("prazo") or "9999-12-31"), i["id"]))
     return abertas
@@ -794,11 +828,23 @@ def coletar_pendencias(
     NAO BLOQUEIA. Pendencia que impede commit vira pendencia que alguem apaga; o
     valor esta em ela APARECER na tela que todo condutor ve. O que bloqueia e
     declaracao malformada, porque ai o portao nao consegue nem exibi-la.
+
+    RE-PRAZO E POR APPEND, como o encerramento: um registro NOVO declara
+    `pendencias_reprazadas:` (id, prazo, dono opcional, motivo). A declaracao
+    original permanece intacta -- o que muda e o prazo/dono vigentes na exibicao.
+    Sem esse caminho, divida vencida so tinha duas saidas: encerrar sem ter
+    resolvido (falso verde) ou ficar vermelha para sempre (ruido).
     """
     hoje = hoje or date.today()
-    declaradas, resolvidas = _varrer_pendencias_do_corpus(registros_lidos=registros_lidos)
-    abertas = _pendencias_abertas(declaradas, resolvidas, hoje)
+    declaradas, resolvidas, reprazadas = _varrer_pendencias_do_corpus(registros_lidos=registros_lidos)
+    abertas = _pendencias_abertas(declaradas, resolvidas, hoje, reprazadas)
     return abertas, sorted(resolvidas - set(declaradas))
+
+
+def reprazadas_orfas(registros_lidos: list[tuple[str, dict]] | None = None) -> list[str]:
+    """Ids re-prazados que nunca foram declarados ou que ja estao encerrados."""
+    declaradas, resolvidas, reprazadas = _varrer_pendencias_do_corpus(registros_lidos=registros_lidos)
+    return sorted(pid for pid in reprazadas if pid not in declaradas or pid in resolvidas)
 
 
 def _prefixos_submodulos_vazios() -> tuple[str, ...]:
@@ -1040,6 +1086,34 @@ def _verificar_pendencias(registros_em_stage: list[str], erros: list[str]) -> No
         cru_resolvidas = fm.get("pendencias_resolvidas")
         if cru_resolvidas is not None and not isinstance(cru_resolvidas, (list, str)):
             erros.append(f"{rel}: `pendencias_resolvidas` tem de ser uma lista de ids.")
+        bruto_rep = fm.get("pendencias_reprazadas")
+        if bruto_rep is not None:
+            if not isinstance(bruto_rep, list):
+                erros.append(f"{rel}: `pendencias_reprazadas` tem de ser uma lista de itens.")
+            else:
+                _verificar_itens_reprazadas(rel, bruto_rep, erros)
+
+
+def _verificar_itens_reprazadas(rel: str, bruto: list, erros: list[str]) -> None:
+    """Re-prazo e declaracao: id declarado, prazo ISO e motivo escrito."""
+    for indice, item in enumerate(bruto):
+        onde = f"{rel}: pendencias_reprazadas[{indice}]"
+        if not isinstance(item, dict):
+            erros.append(f"{onde} deve ser um mapa com id, prazo e motivo.")
+            continue
+        pid = str(item.get("id") or "").strip()
+        if not RE_ID_PENDENCIA.match(pid):
+            erros.append(f"{onde}.id invalido: {pid!r}.")
+        prazo = str(item.get("prazo") or "").strip()
+        try:
+            date.fromisoformat(prazo)
+        except ValueError:
+            erros.append(f"{onde}.prazo tem de ser uma data ISO YYYY-MM-DD, e veio {prazo!r}.")
+        if not str(item.get("motivo") or "").strip():
+            erros.append(f"{onde}.motivo e obrigatorio: re-prazo sem motivo e sumico de divida.")
+        dono = item.get("dono")
+        if dono is not None and not str(dono).strip():
+            erros.append(f"{onde}.dono, quando presente, nao pode ser vazio.")
 
 
 def _verificar_itens_frontmatter(fm: dict, rel: str, erros: list[str]) -> None:
@@ -1062,7 +1136,9 @@ def _verificar_frontmatter(rel: str, hoje: date, ambiente: dict, erros: list[str
     bruto = texto.split("\n---", 2)[0][3:]
     try:
         fm = yaml.load(bruto, Loader=YAML_LOADER)  # noqa: S506 -- Record-Id: registro-2026-12-20-otimizacao-record-gate-e-reconciliacao-lote (CSafeLoader/SafeLoader estrito)
-    except yaml.YAMLError as e:
+    except (yaml.YAMLError, ValueError) as e:
+        # ValueError: data invalida no frontmatter (ex.: 2099-13-40) estoura dentro do
+        # construtor de timestamp do PyYAML -- tem de virar erro de frontmatter, nao crash.
         marca = getattr(e, "problem_mark", None)
         onde = f" (linha {marca.line + 1} do frontmatter)" if marca else ""
         erros.append(f"Frontmatter nao e YAML valido{onde}: {rel} -- {getattr(e, 'problem', e)}")
@@ -1412,6 +1488,14 @@ def _verificar_detalhado(hoje: date | None = None) -> tuple[list[str], list[str]
             + ", ".join(orfas)
             + ". Encerrar o que nao existe esconde o que existe."
         )
+    declaradas, resolvidas, reprazadas = _varrer_pendencias_do_corpus(registros_lidos=registros_lidos)
+    for pid in sorted(reprazadas):
+        if pid in resolvidas:
+            erros.append(
+                f"pendencias_reprazadas aponta id ja encerrado: {pid}. Re-prazo nao reabre o que foi resolvido."
+            )
+        elif pid not in declaradas:
+            erros.append(f"pendencias_reprazadas aponta id que nunca foi declarado: {pid}.")
 
     return erros, avisos, registros_lidos
 
@@ -1714,7 +1798,11 @@ def _listar_pendencias(registros_lidos: list[tuple[str, dict]] | None = None) ->
         print(f"   {marca} | {prazo} | {i['dono']} | {i['id']}")
         print(f"             {i['o_que']}")
         print(f"             declarada em {i['origem']}")
-    print("   Encerrar: declare o id em `pendencias_resolvidas:` num registro NOVO.\n")
+        if i.get("reprazada"):
+            rep = i["reprazada"]
+            print(f"             re-prazada para {rep.get('prazo')} em {rep.get('origem')}: {rep.get('motivo')}")
+    print("   Encerrar: declare o id em `pendencias_resolvidas:` num registro NOVO.")
+    print("   Re-prazar: declare `pendencias_reprazadas:` (id, prazo, motivo) num registro NOVO.\n")
 
 
 if __name__ == "__main__":

@@ -184,12 +184,19 @@ def test_serie_de_commits_reprova_se_qualquer_um_for_irregular() -> None:
 
 
 def test_cli_range_le_commits_do_repositorio_temporario(tmp_path: Path) -> None:
+    import os
     import subprocess
+
+    # Repo temporario isolado de QUALQUER GIT_* herdado do hook/suite (GIT_DIR,
+    # GIT_INDEX_FILE, GIT_CONFIG_PARAMETERS, ...): sem isso o teste e sensivel a
+    # variaveis exportadas pelo pre-commit e reprova so na corrida do gate.
+    ambiente = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
     def git(*args: str) -> None:
         subprocess.run(
             ["git", "-c", "user.name=Test", "-c", "user.email=test@local", *args],
             cwd=tmp_path,
+            env=ambiente,
             check=True,
             capture_output=True,
         )
@@ -202,7 +209,7 @@ def test_cli_range_le_commits_do_repositorio_temporario(tmp_path: Path) -> None:
     git("add", "a.txt")
     git("commit", "-q", "-m", "Assinatura: Fulano de Tal [Tier 1] -- supervisao=assistida")
 
-    commits = gate._commits_from_range("HEAD~1..HEAD", cwd=str(tmp_path))
+    commits = gate._commits_from_range("HEAD~1..HEAD", cwd=str(tmp_path), env=ambiente)
     assert len(commits) == 1
     serie = gate.evaluate_commit_series(
         json.loads((RAIZ / "data" / "agent_identities.json").read_text(encoding="utf-8")), commits

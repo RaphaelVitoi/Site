@@ -29,7 +29,11 @@ export interface HypothesisEntry {
   readonly baseline: string;
   readonly criterio_falsificacao: string;
   readonly onde_testar: string;
-  readonly estado_evidencia: 'sem_evidencia' | 'evidencia_transcrita_nao_reproduzivel' | 'evidencia_reproduzivel';
+  readonly estado_evidencia:
+    | 'sem_evidencia'
+    | 'evidencia_transcrita_nao_reproduzivel'
+    | 'evidencia_computacional'
+    | 'evidencia_reproduzivel';
   readonly implementacoes: readonly string[];
   readonly nota: string;
 }

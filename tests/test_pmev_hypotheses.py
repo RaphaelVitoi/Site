@@ -37,7 +37,9 @@ def test_todas_as_doze_hipoteses_reproduziveis_exigem_bundle_verificado():
     """Todas as 12 hipoteses (H1-H12) tem evidencia reproduzivel e bundle SHA-256 verificado."""
     hipoteses = load_registry()
     assert len(hipoteses) == 12
-    assert all(h.estado_evidencia is EvidenceState.REPRODUCIBLE for h in hipoteses)
+    computacionais = {h.id for h in hipoteses if h.estado_evidencia is EvidenceState.COMPUTATIONAL}
+    assert computacionais == {"H2", "H11"}
+    assert all(h.estado_evidencia in {EvidenceState.REPRODUCIBLE, EvidenceState.COMPUTATIONAL} for h in hipoteses)
 
     bundle_path = REGISTRY_PATH.parent / "pmev_evidence_bundle.v1.json"
     assert bundle_path.is_file(), "Bundle ausente para hipoteses reproduziveis"
@@ -49,7 +51,7 @@ def test_todas_as_doze_hipoteses_reproduziveis_exigem_bundle_verificado():
     bundle_by_id = {entry["id"]: entry for entry in raw_bundle.get("hypotheses", [])}
     for h in hipoteses:
         assert h.id in bundle_by_id
-        assert bundle_by_id[h.id]["estado_evidencia"] == "evidencia_reproduzivel"
+        assert bundle_by_id[h.id]["estado_evidencia"] == h.estado_evidencia.value
 
 
 def _escrever(tmp_path: Path, mutar) -> Path:

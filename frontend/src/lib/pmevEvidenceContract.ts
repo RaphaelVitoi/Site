@@ -1,6 +1,10 @@
 export const PMEV_EVIDENCE_SCHEMA = 'pmev-evidence-bundle/v1' as const;
 
-export type EvidenceStateValue = 'sem_evidencia' | 'evidencia_transcrita_nao_reproduzivel' | 'evidencia_reproduzivel';
+export type EvidenceStateValue =
+  | 'sem_evidencia'
+  | 'evidencia_transcrita_nao_reproduzivel'
+  | 'evidencia_computacional'
+  | 'evidencia_reproduzivel';
 
 export type HypothesisVerdictValue =
   'corroborada' | 'parcial_por_regime' | 'falsificada' | 'inconclusiva' | 'sem_dados_externos';
@@ -88,6 +92,7 @@ function assertCountRecord(value: unknown, label: string): Readonly<Record<strin
 const VALID_EVIDENCE_STATES: ReadonlySet<string> = new Set([
   'sem_evidencia',
   'evidencia_transcrita_nao_reproduzivel',
+  'evidencia_computacional',
   'evidencia_reproduzivel',
 ]);
 

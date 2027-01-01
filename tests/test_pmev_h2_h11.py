@@ -17,7 +17,7 @@ from engine.pmev_pot_odds_insolvency import (
 def test_h2_mediation_corroborated_with_null_control_rejected() -> None:
     res = evaluate_h2_kim_mediation(seed=20261213, n_samples=400)
     assert res["id"] == "H2"
-    assert res["estado_evidencia"] == "evidencia_reproduzivel"
+    assert res["estado_evidencia"] == "evidencia_computacional"
     assert res["data_regime"] == "synthetic_structural_icm_panel_with_null_control"
     assert res["mediated_passed"] is True
     assert res["null_control_rejected"] is True
@@ -83,7 +83,7 @@ def test_h11_pmev_fgs_call_runs_deterministically() -> None:
 def test_h11_blind_oos_confrontation_corroborated_and_wta_control_passes() -> None:
     res = evaluate_h11_pot_odds_insolvency()
     assert res["id"] == "H11"
-    assert res["estado_evidencia"] == "evidencia_reproduzivel"
+    assert res["estado_evidencia"] == "evidencia_computacional"
     assert res["data_regime"] == "blind_oos_computational_3_4p_fgs1_confrontation"
     assert res["wta_negative_control"]["control_passed"] is True
     assert res["wta_negative_control"]["max_ev_diff_t_dollars"] <= 1e-8

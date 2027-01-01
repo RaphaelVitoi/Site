@@ -44,12 +44,14 @@ __all__ = [
 class EvidenceState(StrEnum):
     NONE = "sem_evidencia"
     TRANSCRIBED = "evidencia_transcrita_nao_reproduzivel"
+    COMPUTATIONAL = "evidencia_computacional"
     REPRODUCIBLE = "evidencia_reproduzivel"
 
 
 _ROTULO: Final[dict[EvidenceState, str]] = {
     EvidenceState.NONE: "sem evid\u00eancia",
     EvidenceState.TRANSCRIBED: "transcrita, n\u00e3o reproduz\u00edvel",
+    EvidenceState.COMPUTATIONAL: "computacional (in silico), sem valida\u00e7\u00e3o externa",
     EvidenceState.REPRODUCIBLE: "reproduz\u00edvel",
 }
 

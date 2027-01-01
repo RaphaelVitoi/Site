@@ -235,6 +235,11 @@ jobs:
     steps:
       - name: 📥 Checkout Codebase
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # O gate de memoria roda NESTE job com --diff-base; sem historico o
+          # `git diff base...HEAD` nao resolve e o gate reprova por
+          # `diff_base_unresolved` (medido na run 53151404111).
+          fetch-depth: 0
 
       - name: 🔗 Initialize and Validate Pinned Submodules
         run: |

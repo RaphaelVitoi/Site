@@ -11,8 +11,10 @@ confronta exatamente o que cada resolvedor mede:
   - ``pmev_falsification`` + ``pmev_late_registration`` + ``z3-solver`` (prova simbolica em T$);
   - ``pmev_h8_drift`` + ``aula12_pairs`` + drift de estagio HM2.
 
-H2 (residuo de Kim 2025) e H11 (estudo cego com pros) permanecem explicitamente em
-``sem_evidencia`` por ausencia de dado externo, sem nunca fabricar corroboracao.
+H2 (residuo de Kim 2025) e H11 (estudo cego com pros) sao ``evidencia_computacional``:
+validados em painel estrutural sintetico e confronto OOS computacional com controle nulo,
+sem validacao externa (microdados de Kim 2025 ausentes; sem participantes humanos). O
+rotulo nao se confunde com ``evidencia_reproduzivel`` (HM2 real) nem com ``sem_evidencia``.
 """
 
 from __future__ import annotations
