@@ -923,7 +923,8 @@ def test_devolutorio_contract_rejects_blank_evidence_and_fabricated_declaration(
     )
     assert rec["contract_valid"] is False
     assert rec["evidence_count"] == 0
-    assert rec["not_verified_declared"] is True  # devolutorio presente, evidencia vazia
+    # Devolutorio presente nao declara nao-verificado: o campo que declara e `not_verified`.
+    assert rec["not_verified_declared"] is False
 
     rec_no_dev = orca_rl.record_task_dispatch_event(
         bot="Argus",
@@ -936,3 +937,36 @@ def test_devolutorio_contract_rejects_blank_evidence_and_fabricated_declaration(
     assert rec_no_dev["contract_valid"] is False
     assert rec_no_dev["not_verified_declared"] is False
     assert rec_no_dev["dimensions"]["evidence_rigor"] < 0.7
+
+
+def test_not_verified_declared_deriva_da_lista_nao_do_devolutorio(tmp_path: Path) -> None:
+    """Devolutorio e obrigatorio no contrato; o bonus so existe se `not_verified` declara algo."""
+    ledger = tmp_path / "ledger.jsonl"
+    base = {
+        "verdict": "pass",
+        "evidence": ["pytest ok"],
+        "devolutorio": {"aprendizado": "x", "ajuste_sugerido": "y", "propagacao_memoria": "z"},
+    }
+    com_lista = orca_rl.record_task_dispatch_event(
+        bot="Ars",
+        request_id="req_nao_verif_a",
+        tier="L1",
+        actual_s=10.0,
+        eta_s=20.0,
+        eta_source="executor_declared",
+        response={**base, "not_verified": ["deploy remoto"]},
+        ledger_path=ledger,
+    )
+    sem_lista = orca_rl.record_task_dispatch_event(
+        bot="Ars",
+        request_id="req_nao_verif_b",
+        tier="L1",
+        actual_s=10.0,
+        eta_s=20.0,
+        eta_source="executor_declared",
+        response={**base, "not_verified": []},
+        ledger_path=ledger,
+    )
+    assert com_lista["not_verified_declared"] is True
+    assert sem_lista["not_verified_declared"] is False
+    assert com_lista["reward"] > sem_lista["reward"]

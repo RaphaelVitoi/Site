@@ -483,7 +483,10 @@ def record_task_dispatch_event(
         eta_source=eta_source,
         actual_s=round(float(actual_s), 4),
         evidence_count=evidence_count,
-        not_verified_declared=devolutorio_present,
+        # `devolutorio_present` e obrigatorio no contrato (missing_devolutorio reprova),
+        # entao usa-lo aqui deixava o bonus +0.3 ligado em todo despacho valido. O que
+        # expressa "declarou o que nao foi verificado" e a lista `not_verified` do payload.
+        not_verified_declared=bool(_evidencia_substancial(payload.get("not_verified"))),
         contract_valid=contract_valid,
         devolutorio_present=devolutorio_present,
         correction_note=note,

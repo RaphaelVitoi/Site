@@ -121,3 +121,90 @@ def test_enforcement_de_status_e_allowed_scope_do_autor() -> None:
         gate.main(["--identities", str(RAIZ / "data" / "agent_identities.json"), "--author", "google-labs-jules[bot]"])
         == 1
     )
+
+
+def test_identidade_fail_closed_para_autor_ausente_ou_fora_do_catalogo() -> None:
+    """Ausencia de autor nao e aprovacao: vazio e nao-canonico reprovam."""
+    catalogo = json.loads((RAIZ / "data" / "agent_identities.json").read_text(encoding="utf-8"))
+    vazio = gate.evaluate_identity_status(catalogo, "")
+    assert vazio["passed"] is False
+    assert vazio["checked"] is False
+    assert vazio["reason"] == "author_unavailable"
+
+    estranho = gate.evaluate_identity_status(catalogo, "Fulano de Tal")
+    assert estranho["passed"] is False
+    assert estranho["checked"] is False
+    assert estranho["reason"] == "author_not_canonical"
+
+
+def test_identidade_compara_email_canonico() -> None:
+    catalogo = json.loads((RAIZ / "data" / "agent_identities.json").read_text(encoding="utf-8"))
+    errado = gate.evaluate_identity_status(catalogo, "Tinsel Alpha Free", author_email="raphavitoi@gmail.com")
+    assert errado["passed"] is False
+    assert errado["reason"] == "author_email_mismatch"
+
+    certo = gate.evaluate_identity_status(catalogo, "Tinsel Alpha Free", author_email="noreply@opencode.ai")
+    assert certo["passed"] is True
+
+
+def test_standby_exige_supervisao_assistida_no_trailer() -> None:
+    catalogo = json.loads((RAIZ / "data" / "agent_identities.json").read_text(encoding="utf-8"))
+    base = "Assinatura: Tinsel Alpha Free [Tier 1] -- modelo=tinsel-alpha-free condutor=opencode"
+    automatizada = gate.evaluate_identity_status(
+        catalogo, "Tinsel Alpha Free", commit_message=f"{base} supervisao=automatizada"
+    )
+    assert automatizada["passed"] is False
+    assert automatizada["reason"] == "standby_requires_supervisao_assistida_trailer"
+
+    assistida = gate.evaluate_identity_status(
+        catalogo, "Tinsel Alpha Free", commit_message=f"{base} supervisao=assistida"
+    )
+    assert assistida["passed"] is True
+
+
+def test_serie_de_commits_reprova_se_qualquer_um_for_irregular() -> None:
+    catalogo = json.loads((RAIZ / "data" / "agent_identities.json").read_text(encoding="utf-8"))
+    commits = [
+        {"sha": "a" * 40, "author": "Gemini 4 Helium", "email": "noreply@google.com", "message": "ok"},
+        {"sha": "b" * 40, "author": "Fulano de Tal", "email": "x@y.z", "message": "irregular"},
+        {
+            "sha": "c" * 40,
+            "author": "Tinsel Alpha Free",
+            "email": "noreply@opencode.ai",
+            "message": "Assinatura: Tinsel Alpha Free [Tier 1] -- supervisao=assistida",
+        },
+    ]
+    serie = gate.evaluate_commit_series(catalogo, commits)
+    assert serie["passed"] is False
+    assert serie["checked"] == 3
+    assert serie["failed"] == 1
+
+    only_good = gate.evaluate_commit_series(catalogo, [commits[0], commits[2]])
+    assert only_good["passed"] is True
+
+
+def test_cli_range_le_commits_do_repositorio_temporario(tmp_path: Path) -> None:
+    import subprocess
+
+    def git(*args: str) -> None:
+        subprocess.run(
+            ["git", "-c", "user.name=Test", "-c", "user.email=test@local", *args],
+            cwd=tmp_path,
+            check=True,
+            capture_output=True,
+        )
+
+    git("init", "-q")
+    (tmp_path / "a.txt").write_text("1\n", encoding="utf-8")
+    git("add", "a.txt")
+    git("commit", "-q", "-m", "Assinatura: Gemini 4 Helium [Tier 1] -- supervisao=assistida")
+    (tmp_path / "a.txt").write_text("2\n", encoding="utf-8")
+    git("add", "a.txt")
+    git("commit", "-q", "-m", "Assinatura: Fulano de Tal [Tier 1] -- supervisao=assistida")
+
+    commits = gate._commits_from_range("HEAD~1..HEAD", cwd=str(tmp_path))
+    assert len(commits) == 1
+    serie = gate.evaluate_commit_series(
+        json.loads((RAIZ / "data" / "agent_identities.json").read_text(encoding="utf-8")), commits
+    )
+    assert serie["passed"] is False

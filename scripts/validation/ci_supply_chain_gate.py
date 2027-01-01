@@ -3,9 +3,14 @@
 Uso:
     ci_supply_chain_gate.py --audit-json pip-audit.json --acceptances data/python_cve_acceptances.json
     ci_supply_chain_gate.py --generate-sbom --requirements req.txt --output sbom.json [--commit SHA]
+    ci_supply_chain_gate.py --identities data/agent_identities.json --author "Nome" [--author-email EMAIL]
+    ci_supply_chain_gate.py --identities data/agent_identities.json --range "BASE..HEAD"
 
 Fail-closed: CVE reportada so passa se (pacote, versao, id) casar com um aceite
-`status == "accepted"` cuja `revisar_em` ainda nao venceu. Stdlib pura.
+`status == "accepted"` cuja `revisar_em` ainda nao venceu. Identidade: autor ausente,
+fora do catalogo, `retired`, com e-mail divergente ou `standby` sem
+`supervisao=assistida` no trailer `Assinatura:` reprova; `--range` avalia TODOS os
+commits do intervalo (push e PR), nao apenas o head. Stdlib pura.
 """
 
 from __future__ import annotations
@@ -16,6 +21,7 @@ from datetime import UTC, date, datetime
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 from typing import Any
 import uuid
@@ -106,14 +112,36 @@ def build_sbom(components: list[tuple[str, str]], commit: str = "") -> dict[str,
     }
 
 
-def evaluate_identity_status(catalog: Mapping[str, Any], author: str = "") -> dict[str, Any]:
-    """Enforce status/allowed_scope de identidades canonicas para autoria de commits."""
+def _assinatura_field(commit_message: str, field: str) -> str:
+    """Extrai `campo=valor` da linha `Assinatura:` do commit (ou string vazia)."""
+    for line in commit_message.splitlines():
+        if "Assinatura:" not in line:
+            continue
+        m = re.search(rf"\b{re.escape(field)}=([^\s]+)", line)
+        if m:
+            return m.group(1).strip()
+    return ""
+
+
+def evaluate_identity_status(
+    catalog: Mapping[str, Any],
+    author: str = "",
+    *,
+    author_email: str = "",
+    commit_message: str = "",
+) -> dict[str, Any]:
+    """Enforce status/allowed_scope de identidades canonicas para autoria de commits.
+
+    Fail-closed: autor ausente ou fora do catalogo REPROVA. O bootstrap de um condutor
+    novo continua possivel porque o catalogo e lido da mesma arvore do commit que o
+    registra (`data/agent_identities.json` no HEAD do push).
+    """
     name = author.strip()
     if not name:
-        return {"passed": True, "checked": False, "reason": "author_unavailable"}
+        return {"passed": False, "checked": False, "reason": "author_unavailable"}
     entry = next((i for i in catalog.get("canonicas", []) if str(i.get("nome", "")) == name), None)
     if entry is None:
-        return {"passed": True, "checked": False, "reason": "author_not_canonical"}
+        return {"passed": False, "checked": False, "reason": "author_not_canonical"}
     status = str(entry.get("status", ""))
     scope = [str(s) for s in (entry.get("allowed_scope") or [])]
     if status == "retired" or scope == ["historical_attribution_only"]:
@@ -134,6 +162,16 @@ def evaluate_identity_status(catalog: Mapping[str, Any], author: str = "") -> di
             "allowed_scope": scope,
             "reason": "invalid_status_or_scope",
         }
+    canonical_email = str(entry.get("email", "")).strip().lower()
+    if author_email and canonical_email and author_email.strip().lower() != canonical_email:
+        return {
+            "passed": False,
+            "checked": True,
+            "author": name,
+            "status": status,
+            "allowed_scope": scope,
+            "reason": "author_email_mismatch",
+        }
     if status == "standby" and "supervised_executor" not in scope:
         return {
             "passed": False,
@@ -143,6 +181,15 @@ def evaluate_identity_status(catalog: Mapping[str, Any], author: str = "") -> di
             "allowed_scope": scope,
             "reason": "standby_requires_supervised_executor_scope",
         }
+    if status == "standby" and commit_message and _assinatura_field(commit_message, "supervisao") != "assistida":
+        return {
+            "passed": False,
+            "checked": True,
+            "author": name,
+            "status": status,
+            "allowed_scope": scope,
+            "reason": "standby_requires_supervisao_assistida_trailer",
+        }
     return {
         "passed": True,
         "checked": True,
@@ -151,6 +198,49 @@ def evaluate_identity_status(catalog: Mapping[str, Any], author: str = "") -> di
         "allowed_scope": scope,
         "reason": "allowed",
     }
+
+
+def evaluate_commit_series(catalog: Mapping[str, Any], commits: list[dict[str, str]]) -> dict[str, Any]:
+    """Avalia TODOS os commits do push/PR -- nao apenas o head_commit."""
+    results: list[dict[str, Any]] = []
+    for commit in commits:
+        res = evaluate_identity_status(
+            catalog,
+            str(commit.get("author", "")),
+            author_email=str(commit.get("email", "")),
+            commit_message=str(commit.get("message", "")),
+        )
+        results.append({"sha": str(commit.get("sha", ""))[:12], **res})
+    failed = [r for r in results if not r["passed"]]
+    return {
+        "passed": bool(results) and not failed,
+        "checked": len(results),
+        "failed": len(failed),
+        "commits": results,
+    }
+
+
+def _commits_from_range(rev_range: str, cwd: str | None = None) -> list[dict[str, str]]:
+    """Le commits de um intervalo git (`A..B`, `HEAD~1..HEAD`, `HEAD`)."""
+    fmt = "%H%x00%an%x00%ae%x00%B%x1e"
+    proc = subprocess.run(
+        ["git", "log", f"--format={fmt}", rev_range],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    if proc.returncode != 0:
+        return []
+    commits: list[dict[str, str]] = []
+    for record in proc.stdout.split("\x1e"):
+        parts = record.strip("\n").split("\x00")
+        if len(parts) < 4:
+            continue
+        commits.append({"sha": parts[0], "author": parts[1], "email": parts[2], "message": parts[3]})
+    return commits
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -164,11 +254,33 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--commit", default="")
     ap.add_argument("--identities", type=Path, default=Path("data/agent_identities.json"))
     ap.add_argument("--author", default=None, help="Autor do commit a conferir contra status/allowed_scope")
+    ap.add_argument("--author-email", default="", help="E-mail do autor; quando dado, tem de casar com o do catalogo")
+    ap.add_argument("--message", default="", help="Mensagem do commit (para exigir supervisao=assistida de standby)")
+    ap.add_argument(
+        "--range", dest="rev_range", default=None, help="Intervalo git (A..B) com TODOS os commits a conferir"
+    )
     args = ap.parse_args(argv)
+
+    if args.rev_range is not None:
+        catalog = json.loads(args.identities.read_text(encoding="utf-8"))
+        rev = args.rev_range
+        if rev.split("..")[0].strip("0") == "":
+            rev = "HEAD~1..HEAD"  # push de branch novo: before = 0000...0
+        commits = _commits_from_range(rev)
+        if not commits and ".." in rev:
+            commits = _commits_from_range("HEAD")
+        if not commits:
+            result = {"passed": False, "checked": 0, "reason": "empty_commit_range", "range": args.rev_range}
+        else:
+            result = evaluate_commit_series(catalog, commits)
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 0 if result["passed"] else 1
 
     if args.author is not None:
         catalog = json.loads(args.identities.read_text(encoding="utf-8"))
-        result = evaluate_identity_status(catalog, args.author)
+        result = evaluate_identity_status(
+            catalog, args.author, author_email=args.author_email, commit_message=args.message
+        )
         print(json.dumps(result, indent=2))
         return 0 if result["passed"] else 1
 

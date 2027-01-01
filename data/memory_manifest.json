@@ -6,91 +6,91 @@
   ],
   "file_count": 46,
   "seal_algorithm": "sha256",
-  "manifest_sha256": "3c2b37724388161d435d11067d6c0c0a7fafff3ef4303274ff038f350991c9dc",
+  "manifest_sha256": "fb025d8a631ee03077a632d6510d8d41cf05b13bd45a7edf8cb2863f49c27389",
   "entries": [
     {
       "path": ".claude/agent-memory/bolt/MEMORY.md",
       "sha256": "9bd8e59e6b72f23bec64f6906c45c7e9265d2155c4e1c50e27c92327b386fd3c",
       "bytes": 4411,
-      "trust_tier": "tier0_human",
-      "approved_by": "RaphaelVitoi"
+      "trust_tier": "agent_authored",
+      "approved_by": null
     },
     {
       "path": ".claude/agent-memory/chico/HANDOFF_LATEST.md",
       "sha256": "0041ad53d87a7202951edc73dca0a07443820e006ade6dfdc3b73613b5a9be64",
       "bytes": 3479,
-      "trust_tier": "tier0_human",
-      "approved_by": "RaphaelVitoi"
+      "trust_tier": "agent_authored",
+      "approved_by": null
     },
     {
       "path": ".claude/agent-memory/chico/MEMORY.md",
       "sha256": "53ea6be5e4a721a646bd85f32521c778ef35b50cfb5e456b3275f7962256c76c",
       "bytes": 4952,
-      "trust_tier": "tier0_human",
-      "approved_by": "RaphaelVitoi"
+      "trust_tier": "agent_authored",
+      "approved_by": null
     },
     {
       "path": ".claude/agent-memory/gemma4/MEMORY.md",
       "sha256": "0c5d52d361e41576b1a405f9d8c8919274c98d9606e84f45e2835d346187d429",
       "bytes": 1305,
-      "trust_tier": "tier0_human",
-      "approved_by": "RaphaelVitoi"
+      "trust_tier": "agent_authored",
+      "approved_by": null
     },
     {
       "path": ".claude/agent-memory/maverick/MEMORY.md",
       "sha256": "ecb020cb2303f655703dafb96575c5e7bcfa97ff8c62109c77ce3709432d24d7",
       "bytes": 2984,
-      "trust_tier": "tier0_human",
-      "approved_by": "RaphaelVitoi"
+      "trust_tier": "agent_authored",
+      "approved_by": null
     },
     {
       "path": ".claude/agent-memory/tinsel-alpha/MEMORY.md",
       "sha256": "7fdc09e9f8fa713618ce138eb6b0a377d9a31c9341df42ed09d7a80dd0139c7c",
       "bytes": 6897,
-      "trust_tier": "tier0_human",
-      "approved_by": "RaphaelVitoi"
+      "trust_tier": "agent_authored",
+      "approved_by": null
     },
     {
       "path": ".claude/agent-memory/tinsel-alpha/NOTEPAD.md",
       "sha256": "56dcccf13dbeb99bdf6f5845c72532ef44b07a1d72ef5ef4112cf9b338b6703c",
       "bytes": 3904,
-      "trust_tier": "tier0_human",
-      "approved_by": "RaphaelVitoi"
+      "trust_tier": "agent_authored",
+      "approved_by": null
     },
     {
       "path": ".claude/agent-memory/tinsel-alpha/RESTART-RUNBOOK.md",
       "sha256": "0e6f26e267931ffa5dc9f876d26564cc88b6a91dbf5fceffebdffdf8c3233260",
       "bytes": 7363,
-      "trust_tier": "tier0_human",
-      "approved_by": "RaphaelVitoi"
+      "trust_tier": "agent_authored",
+      "approved_by": null
     },
     {
       "path": ".claude/agent-memory/tinsel-alpha/SOUL.md",
       "sha256": "6c678e0a6e1c93b006f19078dd56f424f1c87dbbdc1703beb69dc1ed1d1350bc",
       "bytes": 5054,
-      "trust_tier": "tier0_human",
-      "approved_by": "RaphaelVitoi"
+      "trust_tier": "agent_authored",
+      "approved_by": null
     },
     {
       "path": ".claude/agent-memory/tinsel-alpha/diagtrend.py",
       "sha256": "1c7633aeafb9b266c1cd3390953695796cffdc7b7c81ffc70782e244ab78078b",
       "bytes": 4663,
-      "trust_tier": "tier0_human",
-      "approved_by": "RaphaelVitoi"
+      "trust_tier": "agent_authored",
+      "approved_by": null
     },
     {
       "path": ".claude/agent-memory/tinsel-alpha/supervisor-bot-prompt.txt",
       "sha256": "3445190a51ae9e992a5b2bb450a472e2b4f322c2252c4ebcff93d8a449638766",
       "bytes": 1960,
-      "trust_tier": "tier0_human",
-      "approved_by": "RaphaelVitoi"
+      "trust_tier": "agent_authored",
+      "approved_by": null
     },
     {
       "path": ".claude/agent-memory/virtus/MEMORY.md",
       "sha256": "008b6d202ff33ab69344cbdb870cf069e5e63ec42fffb6c18389556cb85818a2",
       "bytes": 881,
-      "trust_tier": "tier0_human",
-      "approved_by": "RaphaelVitoi"
+      "trust_tier": "agent_authored",
+      "approved_by": null
     },
     {
       "path": "memory/devin-release-digest-2026-11.md",

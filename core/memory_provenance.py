@@ -5,11 +5,19 @@ Enforces:
 1. Tamper detection (hash mismatch, missing file, unmanifested new file, manifest
    seal). The default seal is an unkeyed SHA-256 over entries: it detects file
    corruption and drift, NOT a malicious rewrite of the manifest itself. To anchor
-   the seal cryptographically, set `MEMORY_MANIFEST_HMAC_KEY` (HMAC-SHA256).
+   the seal cryptographically, set `MEMORY_MANIFEST_HMAC_KEY` (HMAC-SHA256) and
+   generate with `--with-hmac`. With the key present in the environment, an unkeyed
+   manifest is rejected (`hmac_downgrade`) and `--generate` never signs implicitly.
 2. Promotion barrier preventing `quarantined_external` content from entering
    protected memory directories without explicit human approval.
 3. Static anti-poisoning scan against hidden Unicode bidi/zero-width obfuscation
    and persistent prompt-override / shell-execution payloads.
+4. Authorship provenance: `memory/project|feedback|user_*` is `tier0_human`;
+   `.claude/agent-memory/` is `agent_authored` (episodic memory written by the
+   conductor, `approved_by: null`); anything else is `verified_ci`.
+5. Anti-self-stamp: with `--diff-base`, a commit that edits memory AND regenerates
+   `data/memory_manifest.json` without an HMAC seal is rejected
+   (`memory_and_manifest_same_commit_requires_hmac`).
 """
 
 from __future__ import annotations
@@ -26,6 +34,9 @@ import sys
 from typing import Any
 
 HMAC_KEY_ENV = "MEMORY_MANIFEST_HMAC_KEY"
+# Aprovador canonico Tier 0. A checagem e DECLARATIVA (o agente pode digitar o nome);
+# a ancora criptografica e o HMAC, cuja chave vive so no secret do CI / maquina humana.
+APPROVER_CANONICO = "RaphaelVitoi"
 VALID_SEAL_ALGORITHMS: frozenset[str] = frozenset({"sha256", "hmac-sha256"})
 
 SITE_ROOT = Path(__file__).resolve().parent.parent
@@ -38,6 +49,7 @@ PROTECTED_PROMOTION_PREFIXES: tuple[str, ...] = (
 VALID_TRUST_TIERS: frozenset[str] = frozenset(
     {
         "tier0_human",
+        "agent_authored",
         "verified_ci",
         "quarantined_external",
     }
@@ -79,7 +91,12 @@ def _compute_manifest_seal(entries: list[dict[str, Any]], hmac_key: str | None =
 
 
 def _classify_trust_tier(rel_path: str) -> str:
-    if rel_path.startswith(("memory/project/", "memory/feedback/", "memory/user_", ".claude/agent-memory/")):
+    # `.claude/agent-memory/` e memoria EPISODICA escrita pelo condutor, nao por humano:
+    # carimba-la como tier0_human era atribuicao falsa de autoridade (medido 2027-01-01:
+    # 0d87e693 editou a MEMORY.md do Tinsel e regenerou o manifesto como "RaphaelVitoi").
+    if rel_path.startswith(".claude/agent-memory/"):
+        return "agent_authored"
+    if rel_path.startswith(("memory/project/", "memory/feedback/", "memory/user_")):
         return "tier0_human"
     return "verified_ci"
 
@@ -173,18 +190,24 @@ def generate_manifest(
     """
     if not approved_by or not approved_by.strip():
         raise ValueError("generate_manifest exige approved_by explicito (autoridade humana)")
+    if approved_by.strip() != APPROVER_CANONICO:
+        raise ValueError(
+            f"approved_by deve ser o aprovador canonico Tier 0 ({APPROVER_CANONICO}); recebido {approved_by!r}"
+        )
     entries: list[dict[str, Any]] = []
     for rel_path in _list_memory_files(repo_root):
         full_path = repo_root / rel_path
         raw = full_path.read_bytes()
         norm_raw = raw.replace(b"\r\n", b"\n")
+        trust_tier = _classify_trust_tier(rel_path)
         entries.append(
             {
                 "path": rel_path,
                 "sha256": _sha256_bytes(norm_raw),
                 "bytes": len(norm_raw),
-                "trust_tier": _classify_trust_tier(rel_path),
-                "approved_by": approved_by,
+                "trust_tier": trust_tier,
+                # Memoria episodica escrita por agente nao carrega aprovacao humana.
+                "approved_by": None if trust_tier == "agent_authored" else approved_by,
             }
         )
     return {
@@ -231,9 +254,29 @@ def _verify_entry_integrity(
         violations.append(f"poisoning_pattern:{rel_path}:{','.join(hits)}")
 
 
+def _diff_paths(repo_root: Path, diff_base: str) -> set[str] | None:
+    """Arquivos alterados em `diff_base...HEAD` via git; None quando o intervalo nao resolve."""
+    if not (repo_root / ".git").exists():
+        return None
+    res = subprocess.run(
+        ["git", "diff", "--name-only", f"{diff_base}...HEAD"],
+        cwd=str(repo_root),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    if res.returncode != 0:
+        return None
+    return {line.strip().replace("\\", "/") for line in res.stdout.splitlines() if line.strip()}
+
+
 def verify_manifest(
     repo_root: Path = SITE_ROOT,
     manifest_path: Path | None = None,
+    *,
+    diff_base: str | None = None,
 ) -> dict[str, Any]:
     """Verify repository memory files against the signed manifest and anti-poisoning scanner."""
     default_path = DEFAULT_MANIFEST_PATH if repo_root == SITE_ROOT else repo_root / "data" / "memory_manifest.json"
@@ -275,10 +318,28 @@ def verify_manifest(
         violations.append(f"invalid_seal_algorithm:{seal_algorithm}")
     if seal_algorithm == "hmac-sha256" and not key:
         violations.append("hmac_key_missing")
+    if seal_algorithm != "hmac-sha256" and key:
+        # Chave disponivel + manifesto sem chave = downgrade: o selo perde a ancora
+        # criptografica e qualquer agente que regenere o JSON volta a passar.
+        violations.append("hmac_downgrade:manifest_unkeyed_with_key_present")
     expected_seal = str(manifest.get("manifest_sha256", ""))
     actual_seal = _compute_manifest_seal(entries, key if seal_algorithm == "hmac-sha256" else None)
     if actual_seal != expected_seal:
         violations.append("manifest_seal_mismatch")
+
+    if diff_base:
+        touched = _diff_paths(repo_root, diff_base)
+        if touched is None:
+            violations.append(f"diff_base_unresolved:{diff_base}")
+        else:
+            memory_touched = any(
+                p == root or p.startswith(root.rstrip("/") + "/") for p in touched for root in MEMORY_ROOTS
+            )
+            manifest_touched = "data/memory_manifest.json" in touched
+            if memory_touched and manifest_touched and seal_algorithm != "hmac-sha256":
+                # Editar memoria e regenerar o proprio selo no mesmo commit e auto-carimbo.
+                # Sem HMAC (chave que o agente nao possui), isso e proibido.
+                violations.append("memory_and_manifest_same_commit_requires_hmac")
 
     manifest_paths: set[str] = set()
     for entry in entries:
@@ -315,6 +376,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=SITE_ROOT, help="Repository root path.")
     parser.add_argument("--manifest", type=Path, default=None, help="Override manifest JSON path.")
     parser.add_argument("--approved-by", default=None, help="Autoridade humana que aprova o manifesto (obrigatorio).")
+    parser.add_argument(
+        "--with-hmac", action="store_true", help="Assina com HMAC-SHA256 usando MEMORY_MANIFEST_HMAC_KEY do ambiente."
+    )
+    parser.add_argument("--diff-base", default=None, help="Rev base: proibe editar memoria e regenerar selo sem HMAC.")
     parser.add_argument("--json", action="store_true", help="Emit structured JSON output.")
     args = parser.parse_args(argv)
 
@@ -325,7 +390,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.generate:
         if not args.approved_by or not args.approved_by.strip():
             parser.error("--generate exige --approved-by explicito")
-        manifest = generate_manifest(repo_root, approved_by=args.approved_by, hmac_key=os.environ.get(HMAC_KEY_ENV))
+        if args.with_hmac and not os.environ.get(HMAC_KEY_ENV):
+            parser.error(f"--with-hmac exige {HMAC_KEY_ENV} no ambiente")
+        # A chave do ambiente so e usada quando a assinatura e pedida explicitamente:
+        # agente com a variavel exportada nao assina por acidente.
+        hmac_key = os.environ.get(HMAC_KEY_ENV) if args.with_hmac else None
+        if manifest_path.is_file():
+            try:
+                prev_alg = str(json.loads(manifest_path.read_text(encoding="utf-8")).get("seal_algorithm", "sha256"))
+            except (OSError, json.JSONDecodeError):
+                prev_alg = ""
+            if prev_alg == "hmac-sha256" and not hmac_key:
+                parser.error(
+                    "--generate recusado: manifesto existente e hmac-sha256 e --with-hmac nao foi pedido com chave"
+                )
+        try:
+            manifest = generate_manifest(repo_root, approved_by=args.approved_by, hmac_key=hmac_key)
+        except ValueError as exc:
+            parser.error(str(exc))
         manifest_path.parent.mkdir(parents=True, exist_ok=True)
         manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
         if args.json:
@@ -337,7 +419,10 @@ def main(argv: list[str] | None = None) -> int:
             )
         return 0
 
-    result = verify_manifest(repo_root, manifest_path=manifest_path)
+    diff_base = args.diff_base or None
+    if diff_base is not None and diff_base.strip("0") == "":
+        diff_base = None  # push de branch novo: before = 0000...0 nao e base valida
+    result = verify_manifest(repo_root, manifest_path=manifest_path, diff_base=diff_base)
     if args.json:
         print(json.dumps(result, indent=2, ensure_ascii=True))
     elif result["passed"]:
