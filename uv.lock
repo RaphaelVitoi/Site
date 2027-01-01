@@ -3574,6 +3574,7 @@ dev = [
     { name = "schemathesis" },
     { name = "types-aiofiles" },
     { name = "types-defusedxml" },
+    { name = "types-openpyxl" },
     { name = "types-psutil" },
     { name = "types-pyyaml" },
 ]
@@ -3626,6 +3627,7 @@ dev = [
     { name = "schemathesis" },
     { name = "types-aiofiles" },
     { name = "types-defusedxml" },
+    { name = "types-openpyxl" },
     { name = "types-psutil" },
     { name = "types-pyyaml" },
 ]
@@ -3695,7 +3697,7 @@ requires-dist = [
     { name = "pyautogui", marker = "extra == 'all'", specifier = ">=0.9.54" },
     { name = "pyautogui", marker = "extra == 'computer-use'", specifier = ">=0.9.54" },
     { name = "pydantic", specifier = ">=2.14.4" },
-    { name = "pydantic-settings", specifier = ">=2.16.4" },
+    { name = "pydantic-settings", specifier = ">=2.17.0" },
     { name = "pylint", marker = "extra == 'dev'", specifier = ">=4.2.1" },
     { name = "pypdf", specifier = ">=7.4.2,<8.0.0" },
     { name = "pyperclip", specifier = ">=1.11.0" },
@@ -3736,6 +3738,7 @@ requires-dist = [
     { name = "typer", specifier = ">=0.35.0" },
     { name = "types-aiofiles", marker = "extra == 'dev'", specifier = ">=25.1.0.20261220" },
     { name = "types-defusedxml", marker = "extra == 'dev'", specifier = ">=0.7.0.20261226" },
+    { name = "types-openpyxl", marker = "extra == 'dev'", specifier = ">=3.1.5.20270101" },
     { name = "types-psutil", marker = "extra == 'dev'", specifier = ">=7.2.2.20261223" },
     { name = "types-pyyaml", marker = "extra == 'dev'", specifier = ">=6.0.12.20261230" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.58.0" },
@@ -3770,6 +3773,7 @@ dev = [
     { name = "schemathesis", specifier = ">=4.36.5" },
     { name = "types-aiofiles", specifier = ">=25.1.0.20261220" },
     { name = "types-defusedxml", specifier = ">=0.7.0.20261226" },
+    { name = "types-openpyxl", specifier = ">=3.1.5.20270101" },
     { name = "types-psutil", specifier = ">=7.2.2.20261223" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261230" },
 ]
@@ -4988,7 +4992,7 @@ wheels = [
 
 [[package]]
 name = "pydantic-settings"
-version = "2.16.4"
+version = "2.17.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
@@ -4996,9 +5000,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5b/4f/bc9ffaa137ad0f0b0391632531e089cb0a6cfc879d7ef3185cfc00af60ab/pydantic_settings-2.16.4.tar.gz", hash = "sha256:673acf91cd87e608bdebb9fe45796ba643714357299f9484642d5601b145b508", size = 318325, upload-time = "2026-12-03T10:49:00.357Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fc/c8/fa4e2265932ffd0d303b662052583d22ef09c27cddb17bbd522e189700e1/pydantic_settings-2.17.0.tar.gz", hash = "sha256:dacbf915aaeb94155d9956269ccb9fce3b755905a67101f90aa4f56904d167c9", size = 345896, upload-time = "2027-01-01T17:09:39.167Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d3/35/b4540541f66c9bd9508e44e1147af2032a43bed1f279a696c22dfa4e0e4e/pydantic_settings-2.16.4-py3-none-any.whl", hash = "sha256:4847e7bee4579e8cc3c74beb22e462807270811e6aaadb4d07271a481e9daa75", size = 85055, upload-time = "2026-12-03T10:48:59.138Z" },
+    { url = "https://files.pythonhosted.org/packages/6a/0b/68db489df72df2c69d5b47aa295578b5892b1aa23384d1266b30ff96498c/pydantic_settings-2.17.0-py3-none-any.whl", hash = "sha256:442b2ec7795f85901d70c3fcea47a9a0abb3627995723af9372010cbc2fa4499", size = 92872, upload-time = "2027-01-01T17:09:37.597Z" },
 ]
 
 [[package]]
@@ -6410,6 +6414,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/f7/70/dea86568d791e79932e42799539a154dfc8863b186c9d76146c5943696a8/types_defusedxml-0.7.0.20261226.tar.gz", hash = "sha256:c383af62864f9d1e54855cf7ed6257df639d756e00e3732202ea492e505cec5a", size = 11006, upload-time = "2026-12-26T07:56:23.468Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b2/63/a3c3533f664aa1440a6a68fa844b8026948f4719ee395476dd040db2cf39/types_defusedxml-0.7.0.20261226-py3-none-any.whl", hash = "sha256:c08b7a1da8ba7ad404b78dfbd70a13cf110d8a28341f03423573d61d238bff43", size = 13583, upload-time = "2026-12-26T07:56:22.743Z" },
+]
+
+[[package]]
+name = "types-openpyxl"
+version = "3.1.5.20270101"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/50/2a/9588d0808257b2bb491a56bd52a960bd67ef71ccbdac6c88e3ae652069a4/types_openpyxl-3.1.5.20270101.tar.gz", hash = "sha256:b4e808701b228b1f7b79cdd4593aa4422d2864a8cb4b4a47bee059e34f50595f", size = 103798, upload-time = "2027-01-01T08:59:01.628Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/51/82/de3392306e57e98ef75a09edaa342b9e22e5481277fad3fb061196f36b0e/types_openpyxl-3.1.5.20270101-py3-none-any.whl", hash = "sha256:a1d941f2e96a199e4fe8e1a24afaf5111847f9f16a0aba35990142d7b63727b1", size = 167164, upload-time = "2027-01-01T08:59:00.413Z" },
 ]
 
 [[package]]

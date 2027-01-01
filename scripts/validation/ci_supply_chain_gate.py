@@ -233,11 +233,11 @@ def evaluate_commit_series(catalog: Mapping[str, Any], commits: list[dict[str, s
     for commit in commits:
         res = evaluate_identity_status(
             catalog,
-            str(commit.get("author", "")),
-            author_email=str(commit.get("email", "")),
-            commit_message=str(commit.get("message", "")),
+            commit.get("author", ""),
+            author_email=commit.get("email", ""),
+            commit_message=commit.get("message", ""),
         )
-        results.append({"sha": str(commit.get("sha", ""))[:12], **res})
+        results.append({"sha": commit.get("sha", "")[:12], **res})
     failed = [r for r in results if not r["passed"]]
     return {
         "passed": bool(results) and not failed,

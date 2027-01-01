@@ -123,14 +123,39 @@ const SAFE_LABEL_RE = /^(?:Hero|Villain_\d+)$/;
 const ANY_HAND_START_RE = /^(?:PokerStars (?:Hand|Game) #|Poker Hand #|GGPoker Hand #)/;
 const HAND_SPLIT_RE = /(?=^(?:PokerStars (?:Hand|Game) #|Poker Hand #|GGPoker Hand #))/m;
 const PS_HEADER_RE =
-  /^PokerStars (?:Hand|Game) #(\d+):[ \t]*Tournament #(\d+),[ \t]*([^,+\s]+(?:\+[^,+\s]+)*)[ \t]+(?:(?:USD|EUR|GBP)[ \t]+)?([^\n]*)/m;
+  /^PokerStars (?:Hand|Game) #(\d+):[ \t]*Tournament #(\d+),[ \t]*([^,+\s]+(?:\+[^,+\s]+)*)[ \t]+([^\n]*)/m;
+const CURRENCY_PREFIX_RE = /^(?:USD|EUR|GBP)[ \t]+/;
 const GG_HEADER_RE = /^(?:Poker Hand|GGPoker Hand) #([\w-]+):\s*Tournament #([\w-]+),\s*([^\n]*)/m;
 const BLINDS_RE = /\([$€£]?([\d,]+(?:\.\d+)?)\/[$€£]?([\d,]+(?:\.\d+)?)\)/;
 const TABLE_RE = /^Table ['"]([^'"]+)['"]\s+(\d+)-max(?:\s+Seat #(\d+) is the button)?/m;
 // Nome sem espaco/tab nas pontas + separador [ \t]+ explicito: fronteira deterministica
 // (S8786) sem estreitar a classe -- nicks hostis contem "(" e ")" (Reg Pro (BR)).
-const SEAT_RE =
-  /^Seat (\d+):\s*([^ \t](?:.*?[^ \t])?)[ \t]+\([$€£]?([\d,]+(?:\.\d+)?)(?:\s+in chips)?(?:,\s*[$€£]?([\d,]+(?:\.\d+)?)\s*bounty)?\)/gm;
+// Parser linear em duas etapas (S5843/S8786): a linha de seat e capturada sem
+// quantificadores ambiguos, e o parentese de stack/bounty e validado a parte.
+const SEAT_LINE_RE = /^Seat (\d+):[ \t]*([^\r\n]*)$/gm;
+const SEAT_STACK_RE =
+  /^[$€£]?([\d,]+(?:\.\d+)?)(?:[ \t]+in chips)?(?:,[ \t]*[$€£]?([\d,]+(?:\.\d+)?)[ \t]+bounty)?$/;
+interface SeatLine {
+  seatNum: string;
+  name: string;
+  stack: string;
+  bounty?: string | undefined;
+}
+function parseSeatLines(preCards: string): SeatLine[] {
+  const out: SeatLine[] = [];
+  for (const m of preCards.matchAll(SEAT_LINE_RE)) {
+    const rest = m[2] ?? '';
+    const open = rest.lastIndexOf('(');
+    const close = rest.lastIndexOf(')');
+    if (open < 0 || close <= open) continue;
+    const stackM = SEAT_STACK_RE.exec(rest.slice(open + 1, close));
+    if (!stackM) continue;
+    const name = rest.slice(0, open).trim();
+    if (!name) continue;
+    out.push({ seatNum: m[1] ?? '', name, stack: stackM[1] ?? '0', bounty: stackM[2] });
+  }
+  return out;
+}
 // Nome termina em nao-espaco: nicks hostis contem "[" ("[TAG]User_Secret_999") e as
 // cartas "[As Td]" tem espaco interno; fronteira deterministica evita backtracking (S8786).
 const DEALT_TO_RE = /^Dealt to ([^ \t]|.+?[^ \t])[ \t]+\[([2-9TJQKAshdc ]{4,6})\][ \t]*$/m;
@@ -262,7 +287,8 @@ const SUMMARY_HEADER_RE = /^(?:PokerStars|GGPoker)?[ \t]*Tournament #([\w-]+)[^\
 const SUMMARY_POOL_RE = /^Total Prize Pool:\s*[$€£]?([\d,]+(?:\.\d+)?)/m;
 const SUMMARY_CHIPS_RE = /^Total Chips:\s*([\d,]+(?:\.\d+)?)/m;
 const SUMMARY_PAID_RE =
-  /^[ \t]*(\d+):[ \t]*[^,\r\n \t][^,\r\n]*,[ \t]*[$€£]([\d,]+(?:\.\d+)?)(?:\s+[A-Z]{3})?(?:\s+\([\d.]+%\))?$/gm;
+  /^[ \t]*(\d+):[ \t]*[^,\r\n \t][^,\r\n]*,[ \t]*[$€£]([\d,]+(?:\.\d+)?)/gm;
+const SUMMARY_PAID_TAIL_RE = /^(?:[ \t]+[A-Z]{3})?(?:[ \t]+\([\d.]+%\))?[ \t]*$/;
 const VALID_POSITIONS = new Set(['BTN', 'SB', 'BB', 'UTG', 'MP', 'HJ', 'CO']);
 const VALID_ACTIONS = new Set<HeroAction>(['FOLD', 'CALL', 'RAISE_SHOVE']);
 const VALID_STREETS = new Set<StreetName>(['preflop', 'flop', 'turn', 'river']);
@@ -461,7 +487,11 @@ function extractTournamentSummary(text: string): TournamentSummary | null {
   const tail = text.slice(hdr.index);
   const poolM = SUMMARY_POOL_RE.exec(tail);
   const chipsM = SUMMARY_CHIPS_RE.exec(tail);
-  const paidMatches = [...tail.matchAll(SUMMARY_PAID_RE)];
+  const paidMatches = [...tail.matchAll(SUMMARY_PAID_RE)].filter((m) => {
+    const pos = (m.index ?? 0) + m[0].length;
+    const nl = tail.indexOf('\n', pos);
+    return SUMMARY_PAID_TAIL_RE.test(nl === -1 ? tail.slice(pos) : tail.slice(pos, nl));
+  });
   const positions = paidMatches.map((m) => Number(m[1]));
   let prizes = paidMatches.map((m) => parseAmount(m[2] ?? '0'));
   const poolVal = poolM?.[1] ? parseAmount(poolM[1]) : null;
@@ -483,7 +513,7 @@ function extractTournamentSummary(text: string): TournamentSummary | null {
 }
 
 function buildNameMap(
-  seatMatches: RegExpMatchArray[],
+  seatMatches: SeatLine[],
   heroRawName: string | null,
 ): { nameMap: Map<string, string>; seatLabels: string[]; redactedCount: number } {
   const nameMap = new Map<string, string>();
@@ -491,7 +521,7 @@ function buildNameMap(
   let villainCounter = 0;
 
   for (const m of seatMatches) {
-    const rawName = (m[2] ?? '').trim();
+    const rawName = m.name.trim();
     const existing = nameMap.get(rawName);
     if (existing) {
       seatLabels.push(existing);
@@ -506,7 +536,7 @@ function buildNameMap(
   }
 
   if (!seatLabels.includes('Hero') && seatMatches[0]) {
-    const firstRaw = (seatMatches[0][2] ?? '').trim();
+    const firstRaw = seatMatches[0]?.name.trim() ?? '';
     nameMap.set(firstRaw, 'Hero');
     seatLabels[0] = 'Hero';
   }
@@ -521,7 +551,9 @@ function buildNameMap(
 function isChatLine(line: string): boolean {
   // Equivalente linear de `^[^\r\n:]+said,\s*"[^\r\n]*"[ \t]*$` (S8786): existe "said,"
   // precedido de prefixo nao-vazio sem ":", seguido de aspas abertas e de aspas fechando a linha.
-  const trimmed = line.replace(/[ \t]+$/, '');
+  let end = line.length;
+  while (end > 0 && (line[end - 1] === ' ' || line[end - 1] === '\t')) end -= 1;
+  const trimmed = line.slice(0, end);
   if (!trimmed.endsWith('"')) return false;
   const colonIdx = line.indexOf(':');
   let searchFrom = 0;
@@ -531,7 +563,7 @@ function isChatLine(line: string): boolean {
     searchFrom = p + 1;
     if (p === 0 || (colonIdx !== -1 && colonIdx < p)) continue;
     const tail = line.slice(p + 5);
-    const strippedTail = tail.replace(/^\s+/, '');
+    const strippedTail = tail.trimStart();
     if (!strippedTail.startsWith('"')) continue;
     const openingIdx = p + 5 + (tail.length - strippedTail.length);
     if (openingIdx < trimmed.length - 1) return true;
@@ -823,7 +855,7 @@ interface TextHandContext {
   preCards: string;
   postHole: string;
   tableM: RegExpExecArray;
-  seatMatches: RegExpMatchArray[];
+  seatMatches: SeatLine[];
 }
 
 function prepareTextHand(block: string, summary: TournamentSummary | null): TextHandContext | { violation: string } {
@@ -837,7 +869,7 @@ function prepareTextHand(block: string, summary: TournamentSummary | null): Text
   const sourceFormat: SourceFormat = psM ? 'pokerstars' : 'ggpoker';
   const tourneyId = (psM ? psM[2] : ggM?.[2]) ?? null;
   const buyinToken = psM?.[3] ?? '';
-  const headerRest = (psM ? psM[4] : ggM?.[3]) ?? '';
+  const headerRest = ((psM ? psM[4] : ggM?.[3]) ?? '').replace(CURRENCY_PREFIX_RE, '');
   if (!NLHE_GAME_RE.test(headerRest)) return { violation: 'unsupported_non_nlhe_mtt' };
 
   const holeParts = block.split('*** HOLE CARDS ***');
@@ -850,7 +882,7 @@ function prepareTextHand(block: string, summary: TournamentSummary | null): Text
   }
 
   const tableM = TABLE_RE.exec(preCards);
-  const seatMatches = [...preCards.matchAll(SEAT_RE)];
+  const seatMatches = parseSeatLines(preCards);
   if (!tableM || seatMatches.length < 2) return { violation: 'unsupported_non_nlhe_mtt' };
   return { sourceFormat, headerRest, buyinToken, tourneyId, preCards, postHole, tableM, seatMatches };
 }
@@ -867,15 +899,15 @@ interface CollectedSeats {
 }
 
 function collectTextSeats(
-  seatMatches: RegExpMatchArray[],
+  seatMatches: SeatLine[],
   heroRawName: string | null,
   headerRest: string,
   buyinToken: string,
 ): CollectedSeats | null {
   const { nameMap, seatLabels: rawLabels, redactedCount } = buildNameMap(seatMatches, heroRawName);
-  const stacksAll = seatMatches.map((m) => parseAmount(m[3] ?? '0'));
-  const seatNumsAll = seatMatches.map((m) => Number(m[1]));
-  const bountiesAll = seatMatches.map((m) => (m[4] ? parseAmount(m[4]) : 0));
+  const stacksAll = seatMatches.map((m) => parseAmount(m.stack));
+  const seatNumsAll = seatMatches.map((m) => Number(m.seatNum));
+  const bountiesAll = seatMatches.map((m) => (m.bounty ? parseAmount(m.bounty) : 0));
   const isPko = bountiesAll.some((b) => b > 0) || PKO_TAG_RE.test(`${headerRest} ${buyinToken}`);
 
   const aliveIdx: number[] = [];
@@ -944,7 +976,7 @@ function parseSingleTextHand(
 
   const regime = resolveTextRegime(sourceFormat, buyinToken, tableMax, stacks, tourneyId, summary, preCards);
   const { street, board } = extractStreetAndBoard(postHole);
-  const fallbackHeroRaw = (seatMatches[aliveIdx[heroIdx] ?? 0]?.[2] ?? 'Hero').trim();
+  const fallbackHeroRaw = (seatMatches[aliveIdx[heroIdx] ?? 0]?.name ?? 'Hero').trim();
   const actionInfo = extractHeroAction(postHole, heroRawName ?? fallbackHeroRaw, stacks, heroIdx, bb, sb, ante);
 
   const record: SanitizedHandRecord = {
@@ -1397,8 +1429,25 @@ function parseHrcTextBlock(block: string, handIndex: number): { record: Sanitize
   return { record: res.record, redactedCount: redactedHere + res.redactedCount };
 }
 
+function splitHrcBlocks(rawText: string): string[] {
+  const blocks: string[] = [];
+  let current: string[] = [];
+  for (const line of rawText.split('\n')) {
+    if (/^[ \t]*-{3,}[ \t]*$/.test(line)) {
+      const block = current.join('\n').trim();
+      if (block) blocks.push(block);
+      current = [];
+    } else {
+      current.push(line);
+    }
+  }
+  const tail = current.join('\n').trim();
+  if (tail) blocks.push(tail);
+  return blocks;
+}
+
 function parseHrcTextBatch(rawText: string, maxHands: number): ParsedBatchResult {
-  const blocks = rawText.split(/\n\s*---+\s*\n/).map((b) => b.trim()).filter(Boolean);
+  const blocks = splitHrcBlocks(rawText);
   const records: SanitizedHandRecord[] = [];
   let totalRedacted = 0;
   for (const [idx, block] of blocks.slice(0, maxHands).entries()) {

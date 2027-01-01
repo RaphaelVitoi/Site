@@ -183,8 +183,8 @@ def _slice_xlsx_toc(wb: Any, path: Path) -> dict[str, Any]:
         charts_count = len(getattr(ws, "_charts", []))
         if charts_count > 0:
             sheets_with_charts.append(title)
-        max_col = int(ws.max_column or 1)
-        max_row = int(ws.max_row or 1)
+        max_col = ws.max_column or 1
+        max_row = ws.max_row or 1
         headers = [ws.cell(1, col).value for col in range(1, min(max_col, 20) + 1)]
         sheets_info.append(
             {
@@ -222,8 +222,8 @@ def _slice_xlsx_range(
     ws = wb[target_name]
     if not isinstance(ws, Worksheet):
         raise ValueError(f"Sheet {target_name!r} is a chartsheet without tabular cells; inspect visually.")
-    max_row = int(ws.max_row or 1)
-    max_col = int(ws.max_column or 1)
+    max_row = ws.max_row or 1
+    max_col = ws.max_column or 1
     r1, r2, c1, c2 = _parse_cell_range(cell_range, max(max_row, 1), max(max_col, 1))
     rows: list[list[Any]] = []
     used_chars = 0

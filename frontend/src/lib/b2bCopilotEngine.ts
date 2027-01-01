@@ -224,8 +224,9 @@ function normalizeHeader(raw: string): string {
     .replace(/^\ufeff/, '')
     .trim()
     .toLowerCase()
-    .replace(/[\s\-/]+/g, '_')
-    .replace(/^_+|_+$/g, '');
+    .replace(/[\s/-]+/g, '_')
+    .replace(/^_+/, '')
+    .replace(/_+$/, '');
 }
 
 function detectCurrency(raw: string): string | null {
@@ -265,16 +266,16 @@ function parseMoney(raw: string): { value: number; currency: string | null } {
   const text = raw.trim();
   if (!text) throw new Error('empty_value');
   const currency = detectCurrency(text);
-  let cleaned = text.replace(/[^\d.,+\-]/g, '');
+  let cleaned = text.replace(/[^\d.,+-]/g, '');
   if (!cleaned) throw new Error('non_numeric');
   if (cleaned.includes(',') && cleaned.includes('.')) {
     cleaned = cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')
-      ? cleaned.replace(/\./g, '').replace(',', '.')
-      : cleaned.replace(/,/g, '');
+      ? cleaned.replaceAll('.', '').replace(',', '.')
+      : cleaned.replaceAll(',', '');
   } else if (cleaned.includes(',')) {
     const parts = cleaned.split(',');
-    const last = parts[parts.length - 1] ?? '';
-    cleaned = last.length === 1 || last.length === 2 ? cleaned.replace(',', '.') : cleaned.replace(/,/g, '');
+    const last = parts.at(-1) ?? '';
+    cleaned = last.length === 1 || last.length === 2 ? cleaned.replace(',', '.') : cleaned.replaceAll(',', '');
   }
   const value = Number(cleaned);
   if (!Number.isFinite(value)) throw new Error('non_finite');
@@ -292,7 +293,7 @@ function parseBuyinAndRake(rawBuyin: string, rawRake: string | undefined): {
   if (compound) {
     const base = parseMoney(compound[1] ?? '').value;
     let fee = parseMoney(compound[2] ?? '').value;
-    if (rawRake && rawRake.trim()) {
+    if (rawRake?.trim()) {
       const explicit = parseMoney(rawRake);
       currency = currency ?? explicit.currency;
       fee = explicit.value;
@@ -301,7 +302,7 @@ function parseBuyinAndRake(rawBuyin: string, rawRake: string | undefined): {
   }
   const bi = parseMoney(rawBuyin);
   currency = currency ?? bi.currency;
-  if (!rawRake || !rawRake.trim()) {
+  if (!rawRake?.trim()) {
     return { buyIn: bi.value, rake: 0, currency };
   }
   const rk = parseMoney(rawRake);
@@ -313,34 +314,16 @@ function bumpReason(reasons: Record<string, number>, key: string): void {
   reasons[key] = (reasons[key] ?? 0) + 1;
 }
 
-export function parseB2bTournamentCsv(rawCsv: string): B2bCsvIngestResult {
-  const cleaned = rawCsv.replace(/^\ufeff/, '');
-  const lines = cleaned.split(/\r?\n/).filter((line) => line.trim().length > 0);
-  const firstLine = lines[0] ?? '';
-  let delimiter = ',';
+function detectDelimiter(firstLine: string): string {
   const semiCount = (firstLine.match(/;/g) ?? []).length;
   const commaCount = (firstLine.match(/,/g) ?? []).length;
   const tabCount = (firstLine.match(/\t/g) ?? []).length;
-  if (semiCount > commaCount) delimiter = ';';
-  else if (tabCount > commaCount) delimiter = '\t';
+  if (semiCount > commaCount) return ';';
+  if (tabCount > commaCount) return '\t';
+  return ',';
+}
 
-  if (lines.length === 0) {
-    return {
-      rows: [],
-      rowsRead: 0,
-      rowsValid: 0,
-      malformedRows: 0,
-      malformedReasons: { empty_csv: 1 },
-      currenciesFound: [],
-      mixedCurrencyDetected: false,
-      playerLabels: [],
-      piiTokensRedacted: 0,
-      zeroPiiVerified: true,
-      delimiterUsed: delimiter,
-    };
-  }
-
-  const headers = splitCsvLine(firstLine, delimiter).map(normalizeHeader);
+function buildColMap(headers: string[]): Record<string, number> {
   const colMap: Record<string, number> = {};
   for (const [canonical, aliases] of Object.entries(HEADER_ALIASES)) {
     for (const alias of aliases) {
@@ -351,22 +334,94 @@ export function parseB2bTournamentCsv(rawCsv: string): B2bCsvIngestResult {
       }
     }
   }
+  return colMap;
+}
 
+function emptyCsvResult(delimiter: string, reasons: Record<string, number>): B2bCsvIngestResult {
+  return {
+    rows: [],
+    rowsRead: 0,
+    rowsValid: 0,
+    malformedRows: 0,
+    malformedReasons: reasons,
+    currenciesFound: [],
+    mixedCurrencyDetected: false,
+    playerLabels: [],
+    piiTokensRedacted: 0,
+    zeroPiiVerified: true,
+    delimiterUsed: delimiter,
+  };
+}
+
+function cellAt(cells: string[], idx?: number): string | undefined {
+  return idx === undefined ? undefined : cells[idx];
+}
+
+function parseOptionalInt(raw: string | undefined, fallback: number): number {
+  return raw?.trim() ? Math.round(Number(raw.replace(',', '.'))) : fallback;
+}
+
+function labelForPlayer(rawPlayer: string, playerMap: Map<string, string>): string {
+  const tokenKey = rawPlayer || '__default_player__';
+  let label = playerMap.get(tokenKey);
+  if (!label) {
+    label = `Player_${playerMap.size + 1}`;
+    playerMap.set(tokenKey, label);
+  }
+  return label;
+}
+
+function parseB2bRow(
+  cells: string[],
+  colMap: Record<string, number>,
+  playerMap: Map<string, string>,
+): B2bTournamentRow {
+  const biParsed = parseBuyinAndRake(cellAt(cells, colMap['buy_in']) ?? '', cellAt(cells, colMap['rake']));
+  const prParsed = parseMoney(cellAt(cells, colMap['prize']) ?? '');
+  const rawBounty = cellAt(cells, colMap['bounty']);
+  const bounty = rawBounty?.trim() ? parseMoney(rawBounty).value : 0;
+  const entries = parseOptionalInt(cellAt(cells, colMap['entries']), 1);
+  const fieldSize = parseOptionalInt(cellAt(cells, colMap['field_size']), 180);
+  const currency = detectCurrency(cellAt(cells, colMap['currency']) ?? '')
+    ?? biParsed.currency
+    ?? prParsed.currency
+    ?? 'USD';
+
+  if (!Number.isFinite(entries) || entries < 1 || !Number.isFinite(fieldSize) || fieldSize < 2) {
+    throw new Error('invalid_int');
+  }
+  const effBuyIn = biParsed.buyIn * entries;
+  const effRake = biParsed.rake * entries;
+  if (effBuyIn <= 0 || prParsed.value < 0 || bounty < 0 || effRake < 0 || effRake >= effBuyIn) {
+    throw new Error('invalid_record');
+  }
+
+  const rawTimestamp = cellAt(cells, colMap['date'])?.trim();
+  return {
+    playerLabel: labelForPlayer((cellAt(cells, colMap['player']) ?? '').trim(), playerMap),
+    buyIn: effBuyIn,
+    rake: effRake,
+    prize: prParsed.value,
+    bounty,
+    fieldSize,
+    entries,
+    currency,
+    roi: (prParsed.value + bounty - effBuyIn) / effBuyIn,
+    timestamp: rawTimestamp || null,
+  };
+}
+
+export function parseB2bTournamentCsv(rawCsv: string): B2bCsvIngestResult {
+  const cleaned = rawCsv.replace(/^\ufeff/, '');
+  const lines = cleaned.split(/\r?\n/).filter((line) => line.trim().length > 0);
+  const firstLine = lines[0] ?? '';
+  const delimiter = detectDelimiter(firstLine);
+  if (lines.length === 0) return emptyCsvResult(delimiter, { empty_csv: 1 });
+
+  const colMap = buildColMap(splitCsvLine(firstLine, delimiter).map(normalizeHeader));
   if (colMap['buy_in'] === undefined || colMap['prize'] === undefined) {
     const missing = ['buy_in', 'prize'].filter((k) => colMap[k] === undefined);
-    return {
-      rows: [],
-      rowsRead: 0,
-      rowsValid: 0,
-      malformedRows: 1,
-      malformedReasons: { [`missing_column_${missing.join('_')}`]: 1 },
-      currenciesFound: [],
-      mixedCurrencyDetected: false,
-      playerLabels: [],
-      piiTokensRedacted: 0,
-      zeroPiiVerified: true,
-      delimiterUsed: delimiter,
-    };
+    return emptyCsvResult(delimiter, { [`missing_column_${missing.join('_')}`]: 1 });
   }
 
   const playerMap = new Map<string, string>();
@@ -381,67 +436,17 @@ export function parseB2bTournamentCsv(rawCsv: string): B2bCsvIngestResult {
     if (!line) continue;
     rowsRead += 1;
     const cells = splitCsvLine(line, delimiter);
-    const biIdx = colMap['buy_in'] ?? -1;
-    const prIdx = colMap['prize'] ?? -1;
-    const rawBi = cells[biIdx];
-    const rawPr = cells[prIdx];
+    const rawBi = cells[colMap['buy_in'] ?? -1];
+    const rawPr = cells[colMap['prize'] ?? -1];
     if (rawBi === undefined || rawPr === undefined) {
       malformedRows += 1;
       bumpReason(reasons, 'missing_required_cell');
       continue;
     }
-
     try {
-      const rkIdx = colMap['rake'];
-      const boIdx = colMap['bounty'];
-      const fsIdx = colMap['field_size'];
-      const enIdx = colMap['entries'];
-      const cuIdx = colMap['currency'];
-      const dtIdx = colMap['date'];
-
-      const biParsed = parseBuyinAndRake(rawBi, rkIdx !== undefined ? cells[rkIdx] : undefined);
-      const prParsed = parseMoney(rawPr);
-      const rawBounty = boIdx !== undefined ? cells[boIdx] : undefined;
-      const bounty = rawBounty && rawBounty.trim() ? parseMoney(rawBounty).value : 0;
-      const rawEntries = enIdx !== undefined ? cells[enIdx] : undefined;
-      const entries = rawEntries && rawEntries.trim() ? Math.round(Number(rawEntries.replace(',', '.'))) : 1;
-      const rawField = fsIdx !== undefined ? cells[fsIdx] : undefined;
-      const fieldSize = rawField && rawField.trim() ? Math.round(Number(rawField.replace(',', '.'))) : 180;
-      const rawCurr = cuIdx !== undefined ? cells[cuIdx] : undefined;
-      const currency = (rawCurr ? detectCurrency(rawCurr) : null) ?? biParsed.currency ?? prParsed.currency ?? 'USD';
-
-      if (!Number.isFinite(entries) || entries < 1 || !Number.isFinite(fieldSize) || fieldSize < 2) {
-        throw new Error('invalid_int');
-      }
-      const effBuyIn = biParsed.buyIn * entries;
-      const effRake = biParsed.rake * entries;
-      if (effBuyIn <= 0 || prParsed.value < 0 || bounty < 0 || effRake < 0 || effRake >= effBuyIn) {
-        throw new Error('invalid_record');
-      }
-
-      const plIdx = colMap['player'];
-      const rawPlayer = (plIdx !== undefined ? cells[plIdx] ?? '' : '').trim();
-      const tokenKey = rawPlayer || '__default_player__';
-      let label = playerMap.get(tokenKey);
-      if (!label) {
-        label = `Player_${playerMap.size + 1}`;
-        playerMap.set(tokenKey, label);
-      }
-
-      const roi = (prParsed.value + bounty - effBuyIn) / effBuyIn;
-      currencies.add(currency);
-      rows.push({
-        playerLabel: label,
-        buyIn: effBuyIn,
-        rake: effRake,
-        prize: prParsed.value,
-        bounty,
-        fieldSize,
-        entries,
-        currency,
-        roi,
-        timestamp: dtIdx !== undefined && cells[dtIdx]?.trim() ? cells[dtIdx]!.trim() : null,
-      });
+      const row = parseB2bRow(cells, colMap, playerMap);
+      currencies.add(row.currency);
+      rows.push(row);
     } catch (err) {
       malformedRows += 1;
       const code = err instanceof Error && ['empty_value', 'non_numeric', 'non_finite', 'invalid_int'].includes(err.message)
@@ -455,7 +460,7 @@ export function parseB2bTournamentCsv(rawCsv: string): B2bCsvIngestResult {
   for (const key of playerMap.keys()) {
     if (key !== '__default_player__') piiRedacted += 1;
   }
-  const currenciesFound = Array.from(currencies).sort();
+  const currenciesFound = Array.from(currencies).sort((a, b) => a.localeCompare(b));
   return {
     rows,
     rowsRead,
@@ -568,6 +573,39 @@ function quantileSorted(sorted: number[], q: number): number {
   return vLo + (vHi - vLo) * (pos - lo);
 }
 
+function runBootstrapPath(
+  rois: number[],
+  rng: () => number,
+  maxH: number,
+  pRestart: number,
+  ruinLevel: number,
+  cols: Map<number, number[]>,
+): boolean {
+  const n = rois.length;
+  let idx = Math.floor(rng() * n);
+  let cum = 0;
+  let ruined = false;
+  for (let step = 1; step <= maxH; step += 1) {
+    if (step > 1) idx = rng() < pRestart ? Math.floor(rng() * n) : (idx + 1) % n;
+    cum += rois[idx] ?? 0;
+    if (cum <= ruinLevel) ruined = true;
+    cols.get(step)?.push(cum);
+  }
+  return ruined;
+}
+
+function buildBands(horizons: readonly number[], cols: Map<number, number[]>): B2bHorizonBand[] {
+  return horizons.map((h) => {
+    const arr = (cols.get(h) ?? []).slice().sort((a, b) => a - b);
+    return {
+      horizon: h,
+      q10Bi: roundTo(quantileSorted(arr, 0.1), 2),
+      q50Bi: roundTo(quantileSorted(arr, 0.5), 2),
+      q90Bi: roundTo(quantileSorted(arr, 0.9), 2),
+    };
+  });
+}
+
 export function computeStationaryBootstrapBands(
   rois: number[],
   bankrollBi: number,
@@ -590,36 +628,10 @@ export function computeStationaryBootstrapBands(
   for (const h of horizons) cols.set(h, []);
   const ruinLevel = -Math.abs(bankrollBi);
   let ruinCount = 0;
-
   for (let p = 0; p < nPaths; p += 1) {
-    let idx = Math.floor(rng() * n);
-    let cum = 0;
-    let ruined = false;
-    for (let step = 1; step <= maxH; step += 1) {
-      if (step > 1) {
-        idx = rng() < pRestart ? Math.floor(rng() * n) : (idx + 1) % n;
-      }
-      cum += rois[idx] ?? 0;
-      if (cum <= ruinLevel) ruined = true;
-      const bucket = cols.get(step);
-      if (bucket) bucket.push(cum);
-    }
-    if (ruined) ruinCount += 1;
+    if (runBootstrapPath(rois, rng, maxH, pRestart, ruinLevel, cols)) ruinCount += 1;
   }
-
-  const bands = horizons.map((h) => {
-    const arr = (cols.get(h) ?? []).slice().sort((a, b) => a - b);
-    return {
-      horizon: h,
-      q10Bi: roundTo(quantileSorted(arr, 0.1), 2),
-      q50Bi: roundTo(quantileSorted(arr, 0.5), 2),
-      q90Bi: roundTo(quantileSorted(arr, 0.9), 2),
-    };
-  });
-  return {
-    bands,
-    riskOfRuinPct: roundTo((ruinCount / nPaths) * 100, 2),
-  };
+  return { bands: buildBands(horizons, cols), riskOfRuinPct: roundTo((ruinCount / nPaths) * 100, 2) };
 }
 
 export function computeCalibratedDriftAndPower(
@@ -830,6 +842,21 @@ export function evaluateConservativeLateRegH9(input: LateRegH9Input): LateRegH9R
 }
 
 /** Gera CSV sintetico deterministico (600 MTTs, 3 jogadores com nomes canarios anonimizados na ingestao). */
+function sampleDemoPrize(
+  roiMode: 'healthy' | 'small_watch' | 'drift',
+  u: number,
+  i: number,
+  buyIn: number,
+  rng: () => number,
+): number {
+  if (roiMode === 'healthy') return u > 0.85 ? roundTo(buyIn * (1.8 + rng() * 6.5), 2) : 0;
+  if (roiMode === 'small_watch') return u > 0.86 ? roundTo(buyIn * (1.7 + rng() * 4.5), 2) : 0;
+  // Primeiros 200 saudaveis, depois queda estrutural severa para acionar DRIFT_DETECTED.
+  const healthyPhase = i < 200;
+  const cashCut = healthyPhase ? 0.84 : 0.985;
+  return u > cashCut ? roundTo(buyIn * (healthyPhase ? 3.5 + rng() * 4.5 : 1.1), 2) : 0;
+}
+
 export const DEMO_B2B_STABLE_CSV = (() => {
   const rng = createMulberry32(20261213);
   const rows: string[] = ['date,player,buy_in,rake,prize,bounty,field_size,entries,currency'];
@@ -844,19 +871,7 @@ export const DEMO_B2B_STABLE_CSV = (() => {
       const month = String((Math.floor(i / 28) % 12) + 1).padStart(2, '0');
       const buyIn = 22;
       const rake = 2;
-      const u = rng();
-      let prize = 0;
-      if (roiMode === 'healthy') {
-        if (u > 0.85) prize = roundTo(buyIn * (1.8 + rng() * 6.5), 2);
-        else if (u > 0.995) prize = roundTo(buyIn * 18, 2);
-      } else if (roiMode === 'small_watch') {
-        if (u > 0.86) prize = roundTo(buyIn * (1.7 + rng() * 4.5), 2);
-      } else {
-        // Primeiros 200 saudaveis, depois queda estrutural severa para acionar DRIFT_DETECTED.
-        const healthyPhase = i < 200;
-        const cashCut = healthyPhase ? 0.84 : 0.985;
-        if (u > cashCut) prize = roundTo(buyIn * (healthyPhase ? 3.5 + rng() * 4.5 : 1.1), 2);
-      }
+      const prize = sampleDemoPrize(roiMode, rng(), i, buyIn, rng);
       rows.push(`2026-${month}-${day},${rawName},${buyIn},${rake},${prize},0,360,1,USD`);
     }
   };

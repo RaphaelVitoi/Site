@@ -775,7 +775,7 @@ class CodeModeSandbox:
         )
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _make_broker_handler(state))
         server.daemon_threads = True
-        port = int(server.server_address[1])
+        port = server.server_address[1]
         broker_thread = threading.Thread(target=server.serve_forever, daemon=True)
         broker_thread.start()
 
