@@ -787,3 +787,119 @@ def test_chat_fanout_devolve_o_lease_no_fecho(monkeypatch: pytest.MonkeyPatch) -
     assert results[0]["ok"] is True
     assert len(releases) == 1
     assert "req_fanout000001" in releases[0]
+
+
+def test_validate_devolutorio_contract_and_strict_emission(tmp_path: Path) -> None:
+    ok_valid, dev_valid, errs_valid = orca_rl.validate_devolutorio_contract(
+        {
+            "verdict": "pass",
+            "devolutorio": {"summary": "ok", "next": "none"},
+            "evidence": ["pytest: 10 passed"],
+        }
+    )
+    assert ok_valid is True
+    assert dev_valid is True
+    assert errs_valid == []
+
+    ok_info, dev_info, errs_info = orca_rl.validate_devolutorio_contract(
+        {"verdict": "info", "devolutorio": "", "evidence": []}
+    )
+    assert ok_info is False
+    assert dev_info is False
+    assert "invalid_verdict:info" in errs_info
+    assert "missing_devolutorio" in errs_info
+    assert "empty_evidence" in errs_info
+
+    # Reject malformed actual_s, event_kind, and timestamp before writing.
+    ledger = tmp_path / "strict_rl.jsonl"
+    with pytest.raises(ValueError, match="actual_s"):
+        orca_rl.record_task_dispatch_event(
+            bot="Argus",
+            request_id="req_bad_zero",
+            tier="L1",
+            actual_s=0.0,
+            response={"verdict": "pass", "devolutorio": "ok", "evidence": ["e1"]},
+            ledger_path=ledger,
+        )
+    with pytest.raises(ValueError, match="actual_s"):
+        orca_rl.record_rl_event(
+            orca_rl.RLSignalInput(bot="Argus", request_id="req_nan", tier="L1", verdict="pass", actual_s=float("nan")),
+            ledger_path=ledger,
+        )
+    with pytest.raises(ValueError, match="event_kind"):
+        orca_rl.record_rl_event(
+            orca_rl.RLSignalInput(
+                bot="Argus", request_id="req_kind", tier="L1", verdict="pass", actual_s=1.0, event_kind="unknown"
+            ),
+            ledger_path=ledger,
+        )
+    with pytest.raises(ValueError, match="timestamp"):
+        orca_rl.record_rl_event(
+            orca_rl.RLSignalInput(
+                bot="Argus",
+                request_id="req_ts",
+                tier="L1",
+                verdict="pass",
+                actual_s=1.0,
+                timestamp="not-a-timestamp",
+            ),
+            ledger_path=ledger,
+        )
+    assert not ledger.exists()
+
+
+def test_ten_task_dispatches_pass_temporal_14d_gate_and_isolate_diagnostics(tmp_path: Path) -> None:
+    from datetime import UTC, datetime
+
+    from scripts.ops.autopoietic_daily_cycle import evaluate_admissibility_gates
+
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    ledger = data_dir / "orca_rl_ledger.jsonl"
+    now = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
+
+    for idx in range(10):
+        rec = orca_rl.record_task_dispatch_event(
+            bot="Argus" if idx % 2 == 0 else "Fio",
+            request_id=f"req_p13_{idx:03d}",
+            tier="L1",
+            actual_s=12.5 + idx,
+            eta_s=15.0,
+            eta_source="executor_declared",
+            response={
+                "verdict": "pass",
+                "devolutorio": f"Entregue item {idx}.",
+                "evidence": [f"ev_{idx}_a", f"ev_{idx}_b"],
+            },
+            timestamp="2027-01-01T11:00:00+00:00",
+            ledger_path=ledger,
+        )
+        assert rec["contract_valid"] is True
+        assert rec["devolutorio_present"] is True
+        assert rec["event_kind"] == "task_dispatch"
+
+    # Diagnostic event must be counted separately without polluting EMA reward.
+    orca_rl.record_rl_event(
+        orca_rl.RLSignalInput(
+            bot="Argus",
+            request_id="req_diag_001",
+            tier="L1",
+            verdict="info",
+            actual_s=1.0,
+            contract_valid=False,
+            devolutorio_present=False,
+            task_kind="diagnostic",
+            event_kind="diagnostic",
+            timestamp="2027-01-01T11:05:00+00:00",
+        ),
+        ledger_path=ledger,
+    )
+    summary = orca_rl.summarize_rl_profiles(ledger)
+    assert summary["bots"]["Argus"]["diagnostic_events_count"] == 1
+    assert summary["bots"]["Argus"]["pass_count"] == 5
+
+    # Ensure diagnostic rows are also ignored or kept within null_rate=0 in HAC temporal_14d.
+    gate = evaluate_admissibility_gates(base_dir=tmp_path, tests_ok=True, now=now)
+    assert gate["orca_rl_ledger"]["freshness_mode"] == "temporal_14d"
+    assert gate["orca_rl_ledger"]["valid"] >= 10
+    assert gate["passed"] is True

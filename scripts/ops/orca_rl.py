@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 import json
+import math
 from pathlib import Path
 import sys
 import time
@@ -159,6 +160,8 @@ _VERDICT_SCORES: dict[str, float] = {
     "blocked": 0.25,
     "fail": -0.5,
 }
+VALID_EVENT_KINDS: frozenset[str] = frozenset({"task_dispatch", "diagnostic"})
+_DISPATCH_CONTRACT_VERDICTS: frozenset[str] = frozenset({"pass", "fail", "blocked"})
 
 
 @dataclass(frozen=True)
@@ -183,6 +186,7 @@ class RLSignalInput:
     correction_note: str = ""
     task_kind: str = "general"
     timestamp: str = ""
+    event_kind: str = "task_dispatch"
 
 
 def normalize_bot_name(name: str) -> str:
@@ -408,6 +412,76 @@ def _max_sequence(events: list[dict[str, Any]]) -> int:
     return best
 
 
+def validate_devolutorio_contract(response: Mapping[str, Any] | None) -> tuple[bool, bool, list[str]]:
+    """Valida deterministicamente o schema do devolutorio de um despacho."""
+    if not isinstance(response, Mapping):
+        return False, False, ["response_not_mapping"]
+    errors: list[str] = []
+    verdict = str(response.get("verdict") or "").strip().lower()
+    if verdict not in _DISPATCH_CONTRACT_VERDICTS:
+        errors.append(f"invalid_verdict:{verdict or 'empty'}")
+    devolutorio = response.get("devolutorio")
+    if isinstance(devolutorio, str):
+        devolutorio_present = bool(devolutorio.strip())
+    elif isinstance(devolutorio, Mapping):
+        devolutorio_present = bool(devolutorio)
+    else:
+        devolutorio_present = False
+    if not devolutorio_present:
+        errors.append("missing_devolutorio")
+    evidence = response.get("evidence")
+    if not isinstance(evidence, list):
+        errors.append("evidence_not_list")
+    elif verdict != "blocked" and len(evidence) == 0:
+        errors.append("empty_evidence")
+    return not errors, devolutorio_present, errors
+
+
+def record_task_dispatch_event(
+    *,
+    bot: str,
+    request_id: str,
+    tier: str,
+    actual_s: float,
+    response: Mapping[str, Any] | None,
+    origin_conductor: str = "antigravity",
+    eta_s: float | None = None,
+    eta_source: str | None = None,
+    task_kind: str = "dispatch",
+    timestamp: str = "",
+    ledger_path: Path = DEFAULT_RL_LEDGER,
+) -> dict[str, Any]:
+    """Emissor de despacho de tarefa com validacao de devolutorio e carimbo UTC."""
+    if isinstance(actual_s, bool) or not math.isfinite(actual_s) or actual_s <= 0.0:
+        raise ValueError(f"record_task_dispatch_event exige actual_s finito > 0; recebido {actual_s!r}")
+    contract_valid, devolutorio_present, errors = validate_devolutorio_contract(response)
+    payload = response if isinstance(response, Mapping) else {}
+    raw_verdict = str(payload.get("verdict") or "").strip().lower()
+    verdict = raw_verdict if raw_verdict in _VERDICT_SCORES else "fail"
+    raw_evidence = payload.get("evidence")
+    evidence_count = len(raw_evidence) if isinstance(raw_evidence, list) else 0
+    note = "" if contract_valid else "contract_errors=" + ",".join(errors)
+    sig = RLSignalInput(
+        bot=bot,
+        request_id=request_id,
+        tier=tier,
+        verdict=verdict,
+        origin_conductor=origin_conductor,
+        eta_s=eta_s,
+        eta_source=eta_source,
+        actual_s=round(float(actual_s), 4),
+        evidence_count=evidence_count,
+        not_verified_declared=True,
+        contract_valid=contract_valid,
+        devolutorio_present=devolutorio_present,
+        correction_note=note,
+        task_kind=task_kind,
+        timestamp=timestamp.strip() or datetime.now(UTC).isoformat(timespec="seconds"),
+        event_kind="task_dispatch",
+    )
+    return record_rl_event(sig, ledger_path=ledger_path)
+
+
 def record_rl_event(
     signal: RLSignalInput,
     *,
@@ -420,10 +494,16 @@ def record_rl_event(
     Idempotente por (bot, request_id): repeticao devolve a linha existente com
     `duplicate=True` no retorno (nao persistido) e nao anexa outra.
     """
+    if signal.event_kind not in VALID_EVENT_KINDS:
+        raise ValueError(f"event_kind invalido: {signal.event_kind!r}; esperados: {sorted(VALID_EVENT_KINDS)}")
     if signal.eta_s is not None and not signal.eta_source:
         raise ValueError("record_rl_event exige eta_source {aeris_cell, executor_declared} quando eta_s presente")
     if signal.eta_source and signal.eta_source not in {"aeris_cell", "executor_declared"}:
         raise ValueError(f"eta_source invalido: {signal.eta_source!r}")
+    if signal.actual_s is not None and (
+        isinstance(signal.actual_s, bool) or not math.isfinite(signal.actual_s) or signal.actual_s < 0.0
+    ):
+        raise ValueError(f"actual_s invalido: {signal.actual_s!r}; deve ser finito >= 0.0")
     if signal.actual_s is None and not signal.actual_unknown_reason:
         raise ValueError(
             "record_rl_event exige actual_s ou actual_unknown_reason "
@@ -435,9 +515,15 @@ def record_rl_event(
         "pending_close",
     }:
         raise ValueError(f"actual_unknown_reason invalido: {signal.actual_unknown_reason!r}")
+    raw_ts = signal.timestamp.strip()
+    if raw_ts:
+        try:
+            datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError(f"timestamp ISO-8601 invalido: {raw_ts!r}") from exc
     bot = normalize_bot_name(signal.bot)
     reward = compute_rl_reward(signal)
-    ts = signal.timestamp.strip() or datetime.now(UTC).isoformat(timespec="seconds")
+    ts = raw_ts or datetime.now(UTC).isoformat(timespec="seconds")
 
     payload = asdict(signal)
     payload["bot"] = bot
@@ -496,6 +582,12 @@ def _ema_update(current: float | None, value: float, alpha: float) -> float:
 
 
 def _accumulate_rl_event(ev: dict[str, Any], alpha: float, state: dict[str, Any]) -> None:
+    is_diagnostic = ev.get("event_kind") == "diagnostic" or (
+        ev.get("verdict") == "info" and ev.get("task_kind") == "diagnostic"
+    )
+    if is_diagnostic:
+        state["diagnostic_events_count"] += 1
+        return
     state["ema_reward"] = _ema_update(state["ema_reward"], float(ev.get("reward", 0.0)), alpha)
 
     eta_ratio = ev.get("eta_ratio")
@@ -540,6 +632,7 @@ def _summarize_single_bot(bot: str, events: list[dict[str, Any]], *, alpha: floa
         "ema_eta_ratio": None,
         "clean_streak": 0,
         "pass_count": 0,
+        "diagnostic_events_count": 0,
         "deviation_counts": {},
         "positives": [],
         "corrections": [],
@@ -556,6 +649,7 @@ def _summarize_single_bot(bot: str, events: list[dict[str, Any]], *, alpha: floa
         "role_folder": BOT_DIR_MAP[bot],
         "weights": dict(ROLE_RL_WEIGHTS[bot]),
         "events_count": len(events),
+        "diagnostic_events_count": state["diagnostic_events_count"],
         "pass_count": state["pass_count"],
         "clean_streak": state["clean_streak"],
         "ema_reward": round(state["ema_reward"], 4) if state["ema_reward"] is not None else 0.0,
