@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-31",
-  "default_policy": "allow",
+  "updated_at": "2027-01-01",
+  "default_policy": "needs_approval",
   "precedence": ["block", "needs_approval", "allow", "default_policy"],
   "rules": [
     {
@@ -189,6 +189,48 @@
       "scope": "exact",
       "decision": "allow",
       "reason": "Read-only code search."
+    },
+    {
+      "pattern": "get_file_contents",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only file contents retrieval."
+    },
+    {
+      "pattern": "read_url_content",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only URL content fetch."
+    },
+    {
+      "pattern": "search_web",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only web search."
+    },
+    {
+      "pattern": "web_search_exa",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only Exa web search."
+    },
+    {
+      "pattern": "web_fetch_exa",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only Exa web fetch."
+    },
+    {
+      "pattern": "google_search",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only Google web search."
+    },
+    {
+      "pattern": "fetch",
+      "scope": "exact",
+      "decision": "allow",
+      "reason": "Read-only HTTP fetch."
     }
   ]
 }

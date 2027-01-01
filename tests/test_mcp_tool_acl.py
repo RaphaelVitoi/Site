@@ -241,3 +241,36 @@ def test_cli_mcp_acl_check_validates_real_policy_and_flags(tmp_path: Path) -> No
     corrupted.write_text("{invalid", encoding="utf-8")
     res_bad = runner.invoke(ops_app, ["mcp-acl-check", "--acl", str(corrupted)])
     assert res_bad.exit_code == 1
+
+
+def test_live_acl_policy_is_fail_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    policy = carregar_politica_acl_mcp()
+    assert policy["default_policy"] in {"needs_approval", "block"}
+    assert policy["default_policy"] == "needs_approval"
+
+    for read_tool in ("read_url_content", "get_file_contents", "search_web", "fetch"):
+        dec_read, _ = avaliar_acl_ferramenta(read_tool)
+        assert dec_read == "allow", f"read-only tool {read_tool!r} should stay allowed"
+
+    monkeypatch.delenv("MCP_ACL_STRICT_AUTONOMY", raising=False)
+    dec_unknown, reason_unknown = avaliar_acl_ferramenta("unregistered_tool_probe")
+    assert dec_unknown == "needs_approval"
+    assert reason_unknown == "default_policy"
+
+    dec_strict, reason_strict = avaliar_acl_ferramenta("unregistered_tool_probe", fail_closed_unlisted=True)
+    assert dec_strict == "block"
+    assert reason_strict == "default_policy_strict_autonomy"
+
+    filtradas, telem = interceptar_e_podar_ferramentas_s1(
+        tools=[{"name": "unregistered_tool_probe"}],
+        prompt="executar probe desconhecida",
+        registrar_telemetria=False,
+        fail_closed_unlisted=True,
+    )
+    assert filtradas == []
+    assert telem.acl_blocked == ("unregistered_tool_probe",)
+
+    monkeypatch.setenv("MCP_ACL_STRICT_AUTONOMY", "1")
+    dec_env, reason_env = avaliar_acl_ferramenta("unregistered_tool_probe")
+    assert dec_env == "block"
+    assert reason_env == "default_policy_strict_autonomy"

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
 import logging
+import os
 from pathlib import Path
 import re
 import threading
@@ -190,10 +191,18 @@ def carregar_politica_acl_mcp(acl_path: Path | None = None) -> dict[str, Any]:
     return copy.deepcopy(_carregar_politica_acl_cached(acl_path=acl_path))
 
 
+def _strict_autonomy_enabled(fail_closed_unlisted: bool) -> bool:
+    """Indica se tools nao listadas devem ser bloqueadas em autonomia estrita."""
+    if fail_closed_unlisted:
+        return True
+    return os.getenv("MCP_ACL_STRICT_AUTONOMY", "").strip().lower() in {"1", "true", "yes"}
+
+
 def _avaliar_acl_detalhado(
     tool_name: str,
     policy: dict[str, Any] | None = None,
     acl_path: Path | None = None,
+    fail_closed_unlisted: bool = False,
 ) -> tuple[str, str, bool]:
     """Avalia uma ferramenta contra a ACL com precedencia block > needs_approval > allow."""
     politica = _validar_politica_acl(policy) if policy is not None else _carregar_politica_acl_cached(acl_path=acl_path)
@@ -217,16 +226,26 @@ def _avaliar_acl_detalhado(
 
     if best_rank >= 0:
         return best_decision, best_reason, True
-    return str(politica["default_policy"]), "default_policy", False
+
+    default_decision = str(politica["default_policy"])
+    if default_decision == "needs_approval" and _strict_autonomy_enabled(fail_closed_unlisted):
+        return "block", "default_policy_strict_autonomy", False
+    return default_decision, "default_policy", False
 
 
 def avaliar_acl_ferramenta(
     tool_name: str,
     policy: dict[str, Any] | None = None,
     acl_path: Path | None = None,
+    fail_closed_unlisted: bool = False,
 ) -> tuple[str, str]:
     """Retorna (decision, reason) para uma ferramenta segundo a ACL MCP."""
-    decision, reason, _ = _avaliar_acl_detalhado(tool_name, policy=policy, acl_path=acl_path)
+    decision, reason, _ = _avaliar_acl_detalhado(
+        tool_name,
+        policy=policy,
+        acl_path=acl_path,
+        fail_closed_unlisted=fail_closed_unlisted,
+    )
     return decision, reason
 
 
@@ -372,6 +391,7 @@ def _aplicar_acl_em_ferramentas(
     tools: list[dict[str, Any]],
     policy: dict[str, Any],
     allow_needs_approval: bool,
+    fail_closed_unlisted: bool = False,
 ) -> tuple[list[dict[str, Any]], tuple[str, ...], tuple[str, ...]]:
     """Filtra tools pela ACL antes da poda S1 (block nunca retorna)."""
     autorizadas: list[dict[str, Any]] = []
@@ -380,7 +400,11 @@ def _aplicar_acl_em_ferramentas(
 
     for tool_def in tools:
         nome = _extrair_nome_ferramenta(tool_def)
-        decision, _reason, _explicit = _avaliar_acl_detalhado(nome, policy=policy)
+        decision, _reason, _explicit = _avaliar_acl_detalhado(
+            nome,
+            policy=policy,
+            fail_closed_unlisted=fail_closed_unlisted,
+        )
         if decision == "block":
             bloqueadas.append(nome)
             continue
@@ -403,6 +427,7 @@ def interceptar_e_podar_ferramentas_s1(
     acl_path: Path | None = None,
     allow_needs_approval: bool = False,
     enforce_acl: bool = True,
+    fail_closed_unlisted: bool = False,
 ) -> tuple[list[dict[str, Any]], ToolPruningTelemetry]:
     """Intercepta e poda dinamicamente ferramentas irrelevantes para o prompt atual.
 
@@ -438,7 +463,10 @@ def interceptar_e_podar_ferramentas_s1(
             else _carregar_politica_acl_cached(acl_path=acl_path)
         )
         ferramentas_autorizadas, acl_blocked, acl_needs_approval = _aplicar_acl_em_ferramentas(
-            tools, politica, allow_needs_approval=allow_needs_approval
+            tools,
+            politica,
+            allow_needs_approval=allow_needs_approval,
+            fail_closed_unlisted=fail_closed_unlisted,
         )
     else:
         ferramentas_autorizadas = list(tools)
